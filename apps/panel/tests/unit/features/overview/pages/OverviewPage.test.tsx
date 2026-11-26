@@ -26,8 +26,8 @@ import { cop } from '@/shared/lib/format';
 
 const mySalesMock = vi.mocked(mySales);
 const agencySalesMock = vi.mocked(agencySales);
-const misLiquidacionesMock = vi.mocked(misLiquidaciones);
-const cuentasMock = vi.mocked(cuentasResumen);
+const settlementsMock = vi.mocked(misLiquidaciones);
+const accountsMock = vi.mocked(cuentasResumen);
 const attendeesMock = vi.mocked(listAttendees);
 const reviewsMock = vi.mocked(recentReviews);
 
@@ -86,8 +86,8 @@ function load(
 ) {
   mySalesMock.mockResolvedValue({ agency: agency(), plans: [rio, san], sales: [], ...partial });
   agencySalesMock.mockResolvedValue(extras.byPeriod ?? []);
-  misLiquidacionesMock.mockResolvedValue(extras.settlements ?? [settlement()]);
-  cuentasMock.mockResolvedValue(extras.accounts ?? [payoutAccountSummary()]);
+  settlementsMock.mockResolvedValue(extras.settlements ?? [settlement()]);
+  accountsMock.mockResolvedValue(extras.accounts ?? [payoutAccountSummary()]);
   reviewsMock.mockResolvedValue(extras.reviews ?? []);
   attendeesMock.mockResolvedValue(extras.bookings ?? []);
 }
@@ -312,8 +312,8 @@ describe('ResumenPage · cifras del período', () => {
 
   it('si fallan los pagos, el resto sigue y lo avisa sin inventar nada', async () => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [rio, san], sales: paid });
-    misLiquidacionesMock.mockRejectedValue(new Error('sin red'));
-    cuentasMock.mockRejectedValue(new Error('sin red'));
+    settlementsMock.mockRejectedValue(new Error('sin red'));
+    accountsMock.mockRejectedValue(new Error('sin red'));
     reviewsMock.mockResolvedValue([]);
     const { container } = await renderPage();
     expect(figure(container, 'Próximo pago')).toMatchObject({ value: '—' });
@@ -954,7 +954,7 @@ describe('ResumenPage · estados de carga', () => {
     mySalesMock.mockResolvedValue({ agency: null, plans: [], sales: [] });
     render(<OverviewPage />);
     expect(await screen.findByText('Aún no tienes agencia')).toBeTruthy();
-    expect(misLiquidacionesMock).not.toHaveBeenCalled();
+    expect(settlementsMock).not.toHaveBeenCalled();
     expect(reviewsMock).not.toHaveBeenCalled();
     expect(attendeesMock).not.toHaveBeenCalled();
   });

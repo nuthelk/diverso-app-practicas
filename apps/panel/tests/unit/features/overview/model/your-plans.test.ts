@@ -35,8 +35,8 @@ describe('tusPlanes · viajeros por plan en el período', () => {
   });
 
   it('el ancho de la barra es relativo al plan con más viajeros', () => {
-    const planes = yourPlans([departure('a', 'A', 12), departure('b', 'B', 6), departure('c', 'C', 0)]);
-    expect(planes.map((p) => [p.title, p.width])).toEqual([
+    const plans = yourPlans([departure('a', 'A', 12), departure('b', 'B', 6), departure('c', 'C', 0)]);
+    expect(plans.map((p) => [p.title, p.width])).toEqual([
       ['A', 100],
       ['B', 50],
       ['C', 0],
