@@ -129,10 +129,10 @@ describe('Shell · barra superior', () => {
 
   it('un solo «Modo de prueba»: ni en la franja ni en el contenido se repite', async () => {
     const { container } = await renderLoaded();
-    expect(container.querySelectorAll('.prueba')).toHaveLength(1);
+    expect(container.querySelectorAll('.sandbox')).toHaveLength(1);
     expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
-    expect(text(container.querySelector('.prueba'))).toBe('Modo de prueba: los pagos no mueven dinero real');
-    expect(container.querySelector('.prueba')?.getAttribute('role')).toBe('status');
+    expect(text(container.querySelector('.sandbox'))).toBe('Modo de prueba: los pagos no mueven dinero real');
+    expect(container.querySelector('.sandbox')?.getAttribute('role')).toBe('status');
   });
 });
 

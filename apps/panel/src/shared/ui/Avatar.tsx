@@ -9,7 +9,7 @@ export default function Avatar({ initials, size = 34 }: { initials: string; size
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-brote bg-helecho font-bold text-sobre-helecho"
+      className="flex shrink-0 items-center justify-center rounded-bud bg-fern font-bold text-on-fern"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {letters}

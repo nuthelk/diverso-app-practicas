@@ -36,7 +36,7 @@ function cell(v: SaleRow, c: Column) {
     case 'codigo':
       return <span className="font-semibold whitespace-nowrap">{v.codigo}</span>;
     case 'plan_titulo':
-      return <span className="block max-w-sm truncate text-tinta-2">{v.plan_titulo}</span>;
+      return <span className="block max-w-sm truncate text-ink-2">{v.plan_titulo}</span>;
     case 'fecha':
       return <span className="whitespace-nowrap">{shortDate(v.fecha)}</span>;
     case 'pax':
@@ -44,7 +44,7 @@ function cell(v: SaleRow, c: Column) {
     case 'monto_total':
       return cop(v.monto_total);
     case 'comision':
-      return <span className="text-prueba-ink">- {cop(v.comision)}</span>;
+      return <span className="text-sandbox-ink">- {cop(v.comision)}</span>;
     case 'saldo_agencia':
       return <span className="font-bold">{cop(v.saldo_agencia)}</span>;
     default:
@@ -73,7 +73,7 @@ export default function SalesPage() {
         context={
           <>
             Cada venta con la comisión de Diverso y el saldo que le toca a tu agencia. Compara esos saldos con tus{' '}
-            <a className="enlace" href="#/liquidaciones">
+            <a className="link" href="#/liquidaciones">
               Liquidaciones
             </a>
             .
@@ -96,8 +96,8 @@ export default function SalesPage() {
       <Card label="Detalle de ventas" flush className="mt-6 overflow-hidden">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-5 pt-4 pb-3">
           <div>
-            <h2 className="text-seccion">Detalle por reserva</h2>
-            <p className="text-detalle text-tinta-2">Las cifras de arriba cuentan solo las ventas pagadas.</p>
+            <h2 className="text-section">Detalle por reserva</h2>
+            <p className="text-detail text-ink-2">Las cifras de arriba cuentan solo las ventas pagadas.</p>
           </div>
           <Chips label="Filtrar ventas" options={options} value={filter} onChange={(v) => setFilter(v as SalesFilter)} />
         </div>
@@ -113,7 +113,7 @@ export default function SalesPage() {
               <Empty icon="receipt" title={emptyTitle} message="Cuando los viajeros reserven tus planes, verás aquí cada venta." />
             ) : (
               <Empty icon="receipt" title={emptyTitle} message="Ninguna reserva cumple este filtro.">
-                <button type="button" className="btn btn-secundario" onClick={() => setFilter('all')}>
+                <button type="button" className="btn btn-secondary" onClick={() => setFilter('all')}>
                   Ver todas
                 </button>
               </Empty>

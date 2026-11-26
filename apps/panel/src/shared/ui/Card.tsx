@@ -23,19 +23,19 @@ export default function Card({
   const uid = useId();
   return (
     <section
-      className={`tarjeta ${title ? 'overflow-hidden' : ''} ${className}`}
+      className={`card ${title ? 'overflow-hidden' : ''} ${className}`}
       aria-labelledby={title ? uid : undefined}
       aria-label={title ? undefined : label}
     >
       {title && (
-        <div className="border-b border-linea px-5 pt-4 pb-3">
+        <div className="border-b border-line px-5 pt-4 pb-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id={uid} className="text-seccion">
+            <h2 id={uid} className="text-section">
               {title}
             </h2>{' '}
             {action}
           </div>{' '}
-          {description && <p className="mt-0.5 text-detalle text-tinta-2">{description}</p>}
+          {description && <p className="mt-0.5 text-detail text-ink-2">{description}</p>}
         </div>
       )}{' '}
       <div className={flush ? '' : 'p-5'}>{children}</div>

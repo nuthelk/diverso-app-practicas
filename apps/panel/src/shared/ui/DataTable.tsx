@@ -43,8 +43,8 @@ export default function DataTable<T>({
   className?: string;
 }) {
   return (
-    <div className={`tabla-datos overflow-x-auto ${className}`}>
-      <table className="tabla" role="table">
+    <div className={`ledger-stack overflow-x-auto ${className}`}>
+      <table className="ledger" role="table">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
@@ -74,7 +74,7 @@ export default function DataTable<T>({
             ))
           ) : (
             <tr role="row">
-              <td role="cell" colSpan={columns.length} data-principal="" className="text-center text-tinta-2">
+              <td role="cell" colSpan={columns.length} data-principal="" className="text-center text-ink-2">
                 {empty}
               </td>
             </tr>

@@ -18,11 +18,11 @@ export default function Empty({
   const extra = action ?? children;
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center sm:px-10 sm:py-16">
-      <div className="flex size-14 items-center justify-center rounded-brote bg-niebla-2 text-helecho ring-1 ring-linea">
+      <div className="flex size-14 items-center justify-center rounded-bud bg-fog-2 text-fern ring-1 ring-line">
         <Icon path={ICONS[icon]} className="size-6" />
       </div>
-      <h3 className="mt-4 text-seccion">{title}</h3>{' '}
-      <p className="mt-1 max-w-sm text-cuerpo text-tinta-2">{message}</p>{' '}
+      <h3 className="mt-4 text-section">{title}</h3>{' '}
+      <p className="mt-1 max-w-sm text-body text-ink-2">{message}</p>{' '}
       {extra != null && extra !== false && <div className="mt-5">{extra}</div>}
     </div>
   );

@@ -31,51 +31,51 @@ export default function Consent({
     <fieldset className="space-y-3">
       <legend className="sr-only">Autorizaciones</legend>
       <div>
-        <label className="flex cursor-pointer items-start gap-3 text-cuerpo">
+        <label className="flex cursor-pointer items-start gap-3 text-body">
           <input
             type="checkbox"
             required
             checked={privacy}
             onChange={(e) => setPrivacy(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-helecho"
+            className="mt-0.5 size-5 shrink-0 accent-fern"
             aria-invalid={privacyError ? 'true' : undefined}
             aria-describedby={privacyError ? `${uid}-privacy` : undefined}
           />
-          <span className="text-tinta-2">
+          <span className="text-ink-2">
             Autorizo de manera previa, expresa e informada el tratamiento de mis datos personales según la{' '}
-            <a href="#/legal/privacidad" target="_blank" rel="noopener" className="enlace">
+            <a href="#/legal/privacidad" target="_blank" rel="noopener" className="link">
               política de tratamiento de datos<span className="sr-only"> (se abre en una pestaña nueva)</span>
             </a>{' '}
             (Ley 1581 de 2012).
           </span>
         </label>
         {privacyError && (
-          <ErrorAlert id={`${uid}-privacy`} className="mt-1 ml-8 text-detalle">
+          <ErrorAlert id={`${uid}-privacy`} className="mt-1 ml-8 text-detail">
             {privacyError}
           </ErrorAlert>
         )}
       </div>
       <div>
-        <label className="flex cursor-pointer items-start gap-3 text-cuerpo">
+        <label className="flex cursor-pointer items-start gap-3 text-body">
           <input
             type="checkbox"
             required
             checked={terms}
             onChange={(e) => setTerms(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-helecho"
+            className="mt-0.5 size-5 shrink-0 accent-fern"
             aria-invalid={termsError ? 'true' : undefined}
             aria-describedby={termsError ? `${uid}-terms` : undefined}
           />
-          <span className="text-tinta-2">
+          <span className="text-ink-2">
             Acepto los{' '}
-            <a href={'#/legal/' + termsDoc} target="_blank" rel="noopener" className="enlace">
+            <a href={'#/legal/' + termsDoc} target="_blank" rel="noopener" className="link">
               términos y condiciones<span className="sr-only"> (se abre en una pestaña nueva)</span>
             </a>
             .
           </span>
         </label>
         {termsError && (
-          <ErrorAlert id={`${uid}-terms`} className="mt-1 ml-8 text-detalle">
+          <ErrorAlert id={`${uid}-terms`} className="mt-1 ml-8 text-detail">
             {termsError}
           </ErrorAlert>
         )}

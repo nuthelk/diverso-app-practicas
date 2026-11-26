@@ -27,12 +27,12 @@ export default function ReviewsPage() {
       {error ? (
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
           <ErrorAlert>{error}</ErrorAlert>
-          <button type="button" className="btn btn-secundario btn-chico" onClick={reload}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={reload}>
             Reintentar
           </button>
         </div>
       ) : reviews.length === 0 ? (
-        <div className="mt-6 tarjeta">
+        <div className="mt-6 card">
           <Empty icon="info" title="Aún no tienes reseñas" message="Aparecerán aquí cuando tus viajeros las escriban." />
         </div>
       ) : (
@@ -50,14 +50,14 @@ export default function ReviewsPage() {
           {loadMoreError ? (
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <ErrorAlert>{loadMoreError}</ErrorAlert>
-              <button type="button" className="btn btn-secundario btn-chico" onClick={loadMore}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={loadMore}>
                 Reintentar
               </button>
             </div>
           ) : (
             hasMore && (
               <div className="mt-4 flex justify-center">
-                <button type="button" className="btn btn-secundario" onClick={loadMore} disabled={loadingMore}>
+                <button type="button" className="btn btn-secondary" onClick={loadMore} disabled={loadingMore}>
                   {loadingMore ? 'Cargando…' : 'Cargar más'}
                 </button>
               </div>

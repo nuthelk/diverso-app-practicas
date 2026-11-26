@@ -25,7 +25,7 @@ export default function ConfirmDialog() {
         <>
           <button
             type="button"
-            className="btn btn-secundario"
+            className="btn btn-secondary"
             data-autofocus={p.danger ? '' : undefined}
             onClick={() => answer(false)}
           >
@@ -33,7 +33,7 @@ export default function ConfirmDialog() {
           </button>{' '}
           <button
             type="button"
-            className={`btn ${p.danger ? 'btn-urgente' : 'btn-primario'}`}
+            className={`btn ${p.danger ? 'btn-urgent' : 'btn-primary'}`}
             data-autofocus={p.danger ? undefined : ''}
             onClick={() => answer(true)}
           >

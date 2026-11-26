@@ -43,11 +43,11 @@ export default function IncludesSection({ d, setD }: { d: PlanDraft; setD: Dispa
       {d.includes.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2">
           {d.includes.map((item, i) => (
-            <li key={item} className="inline-flex items-center gap-1 rounded-pildora bg-relleno py-1 pr-1.5 pl-3.5 font-semibold text-tinta">
+            <li key={item} className="inline-flex items-center gap-1 rounded-pill bg-filled py-1 pr-1.5 pl-3.5 font-semibold text-ink">
               {item}
               <button
                 type="button"
-                className="grid size-7 place-items-center rounded-pildora hover:bg-heliconia-bg hover:text-heliconia"
+                className="grid size-7 place-items-center rounded-pill hover:bg-heliconia-bg hover:text-heliconia"
                 aria-label={`Quitar ${item}`}
                 onClick={() => setD((d) => ({ ...d, includes: d.includes.filter((_, j) => j !== i) }))}
               >
@@ -61,7 +61,7 @@ export default function IncludesSection({ d, setD }: { d: PlanDraft; setD: Dispa
         <input
           value={newInclude}
           onChange={(e) => setNewInclude(e.target.value)}
-          className="campo"
+          className="field"
           placeholder="Otro ítem (ej. Guía certificado)"
           aria-label="Otro ítem que incluye el plan"
           onKeyDown={(e) => {
@@ -71,7 +71,7 @@ export default function IncludesSection({ d, setD }: { d: PlanDraft; setD: Dispa
             }
           }}
         />
-        <button type="button" className="boton-icono" aria-label="Agregar ítem" onClick={add}>
+        <button type="button" className="icon-button" aria-label="Agregar ítem" onClick={add}>
           <Icon path={ICONS.plus} className="size-4" />
         </button>
       </div>

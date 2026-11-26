@@ -2,7 +2,7 @@
 export default function Spinner({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`size-7 animate-spin rounded-full border-2 border-helecho border-t-transparent ${className}`}
+      className={`size-7 animate-spin rounded-full border-2 border-fern border-t-transparent ${className}`}
       aria-hidden="true"
     ></div>
   );

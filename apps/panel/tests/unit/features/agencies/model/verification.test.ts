@@ -109,7 +109,7 @@ describe('textoVigencia', () => {
   it('por vencer: hoy, 1 día y varios', () => {
     expect(validityText(agency({ rnt_vigente_hasta: '2026-10-25' }), TODAY)).toEqual({
       text: 'RNT vence hoy',
-      className: 'text-prueba-ink',
+      className: 'text-sandbox-ink',
     });
     expect(validityText(agency({ rnt_vigente_hasta: '2026-10-26' }), TODAY).text).toBe(
       'RNT vence en 1 día',
@@ -122,14 +122,14 @@ describe('textoVigencia', () => {
   it('sin vigencia registrada', () => {
     expect(validityText(agency({ rnt_vigente_hasta: null }), TODAY)).toEqual({
       text: 'Sin vigencia registrada',
-      className: 'text-tinta-2',
+      className: 'text-ink-2',
     });
   });
 
   it('vigente: fecha en texto', () => {
     expect(validityText(agency({ rnt_vigente_hasta: '2027-03-31' }), TODAY)).toEqual({
       text: 'RNT vigente hasta el 31 de marzo de 2027',
-      className: 'text-helecho',
+      className: 'text-fern',
     });
   });
 });

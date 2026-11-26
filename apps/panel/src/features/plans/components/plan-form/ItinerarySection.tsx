@@ -18,20 +18,20 @@ export default function ItinerarySection({ d, setD }: { d: PlanDraft; setD: Disp
             <input
               value={step.time}
               onChange={(e) => changeStep(i, { time: e.target.value })}
-              className="campo cifra w-24 shrink-0 text-center"
+              className="field figure w-24 shrink-0 text-center"
               placeholder="07:00"
               aria-label={`Hora del paso ${i + 1}`}
             />
             <input
               value={step.activity}
               onChange={(e) => changeStep(i, { activity: e.target.value })}
-              className="campo"
+              className="field"
               placeholder="Actividad"
               aria-label={`Actividad del paso ${i + 1}`}
             />
             <button
               type="button"
-              className="grid size-11 shrink-0 place-items-center rounded-pildora text-tinta-2 transition-colors hover:bg-heliconia-bg hover:text-heliconia"
+              className="grid size-11 shrink-0 place-items-center rounded-pill text-ink-2 transition-colors hover:bg-heliconia-bg hover:text-heliconia"
               aria-label={`Quitar paso ${i + 1}`}
               onClick={() => setD((d) => ({ ...d, itinerary: d.itinerary.filter((_, j) => j !== i) }))}
             >
@@ -42,7 +42,7 @@ export default function ItinerarySection({ d, setD }: { d: PlanDraft; setD: Disp
       </div>
       <button
         type="button"
-        className="btn btn-texto -ml-3 mt-3 text-helecho"
+        className="btn btn-text -ml-3 mt-3 text-fern"
         onClick={() => setD((d) => ({ ...d, itinerary: [...d.itinerary, { time: '', activity: '' }] }))}
       >
         <Icon path={ICONS.plus} className="size-4" />

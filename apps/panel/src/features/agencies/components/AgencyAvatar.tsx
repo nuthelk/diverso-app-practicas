@@ -22,7 +22,7 @@ export default function AgencyAvatar({
       src={logo}
       alt={decorative ? '' : `Logo de ${agency.nombre}`}
       style={{ width: size, height: size }}
-      className="shrink-0 rounded-brote border border-linea bg-superficie object-cover"
+      className="shrink-0 rounded-bud border border-line bg-surface object-cover"
       onError={() => setBrokenUrl(logo)}
     />
   ) : (
@@ -30,7 +30,7 @@ export default function AgencyAvatar({
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : `Iniciales de ${agency.nombre}`}
       aria-hidden={decorative ? 'true' : undefined}
-      className="flex shrink-0 items-center justify-center rounded-brote font-bold tracking-wide text-white"
+      className="flex shrink-0 items-center justify-center rounded-bud font-bold tracking-wide text-white"
       style={{ width: size, height: size, fontSize: size * 0.36, backgroundColor: agencyColor(agency.id) }}
     >
       {agencyInitials(agency.nombre)}

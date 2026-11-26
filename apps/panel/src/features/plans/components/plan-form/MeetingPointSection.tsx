@@ -37,7 +37,7 @@ export default function MeetingPointSection({
                   const meetingPoint = e.target.value;
                   setD((d) => ({ ...d, meetingPoint }));
                 }}
-                className="campo"
+                className="field"
               />
             )}
           />
@@ -55,7 +55,7 @@ export default function MeetingPointSection({
                   const departureTime = e.target.value;
                   setD((d) => ({ ...d, departureTime }));
                 }}
-                className="campo cifra"
+                className="field figure"
               />
             )}
           />

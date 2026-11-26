@@ -10,17 +10,17 @@ export default function RecentReviews({ reviews }: { reviews: DisplayedReview[] 
         title="Reseñas recientes"
         description="No dependen del período"
         action={
-          <a href="#/resenas" className="enlace -my-3 inline-flex min-h-11 items-center text-detalle" aria-label="Ver todas las reseñas">
+          <a href="#/resenas" className="link -my-3 inline-flex min-h-11 items-center text-detail" aria-label="Ver todas las reseñas">
             Ver todas
           </a>
         }
       >
         {reviews === null ? (
-          <p className="text-tinta-2" data-sin-carga="">
+          <p className="text-ink-2" data-sin-carga="">
             No pudimos cargar las reseñas ahora.
           </p>
         ) : reviews.length === 0 ? (
-          <p className="text-tinta-2" data-sin-resenas="">
+          <p className="text-ink-2" data-sin-resenas="">
             Aún no tienes reseñas. Aparecerán aquí cuando tus viajeros las escriban.
           </p>
         ) : (

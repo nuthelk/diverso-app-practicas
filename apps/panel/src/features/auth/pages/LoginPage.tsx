@@ -43,22 +43,22 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-[5fr_6fr]">
       {/* Marca: el monte oscuro del marco, con el logo y lo que ofrece el panel */}
-      <aside className="monte hidden bg-bosque p-12 text-sobre-bosque lg:flex lg:flex-col">
+      <aside className="canopy hidden bg-forest p-12 text-on-forest lg:flex lg:flex-col">
         <div className="flex items-center gap-3">
           <Logo size={36} />
-          <span className="text-seccion font-bold">Diverso</span>
+          <span className="text-section font-bold">Diverso</span>
         </div>
 
         <div className="mt-auto">
-          <p className="text-cifra-grande font-bold text-balance">Vende Antioquia al viajero correcto</p>
-          <p className="mt-4 max-w-md text-destacado text-sobre-bosque-2">
+          <p className="text-figure-lg font-bold text-balance">Vende Antioquia al viajero correcto</p>
+          <p className="mt-4 max-w-md text-lead text-on-forest-2">
             El marketplace donde las agencias verificadas publican experiencias y los viajeros del Valle de Aburrá reservan con
             confianza.
           </p>
-          <ul className="mt-8 space-y-4 text-cuerpo font-semibold">
+          <ul className="mt-8 space-y-4 text-body font-semibold">
             {BENEFITS.map((b) => (
               <li key={b.text} className="flex items-center gap-3.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-campo bg-bosque-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-field bg-forest-2">
                   <Icon path={b.icon} className="size-5" />
                 </span>
                 {b.text}
@@ -67,19 +67,19 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="mt-10 text-detalle text-sobre-bosque-2">© Diverso · Turismo de Antioquia</p>
+        <p className="mt-10 text-detail text-on-forest-2">© Diverso · Turismo de Antioquia</p>
       </aside>
 
-      <main className="grid place-items-center bg-niebla px-5 py-12 sm:px-6">
-        <div className="aparecer w-full max-w-md">
-          <div className="mb-6 flex items-center gap-2.5 text-helecho lg:hidden">
+      <main className="grid place-items-center bg-fog px-5 py-12 sm:px-6">
+        <div className="appear w-full max-w-md">
+          <div className="mb-6 flex items-center gap-2.5 text-fern lg:hidden">
             <Logo size={32} />
-            <span className="text-destacado font-bold text-tinta">Diverso</span>
+            <span className="text-lead font-bold text-ink">Diverso</span>
           </div>
 
-          <div className="tarjeta p-6 sm:p-8">
-            <h1 className="text-pagina">Entra a tu panel</h1>
-            <p className="mt-2 text-cuerpo text-tinta-2">Publica planes, gestiona cupos y concilia tus pagos.</p>
+          <div className="card p-6 sm:p-8">
+            <h1 className="text-page">Entra a tu panel</h1>
+            <p className="mt-2 text-body text-ink-2">Publica planes, gestiona cupos y concilia tus pagos.</p>
 
             <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
               <Field
@@ -93,7 +93,7 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="tucorreo@agencia.com"
                     autoComplete="username"
-                    className="campo"
+                    className="field"
                   />
                 )}
               />
@@ -107,14 +107,14 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
-                    className="campo"
+                    className="field"
                   />
                 )}
               />
 
               {error && <ErrorAlert>{error}</ErrorAlert>}
 
-              <button type="submit" disabled={loading} className="btn btn-primario w-full">
+              <button type="submit" disabled={loading} className="btn btn-primary w-full">
                 {loading ? 'Entrando…' : 'Entrar'}
               </button>
             </form>

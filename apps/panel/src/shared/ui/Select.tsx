@@ -102,7 +102,7 @@ export default function Select({
         type="button"
         id={buttonId}
         ref={button}
-        className="campo flex w-full items-center justify-between gap-2 text-left"
+        className="field flex w-full items-center justify-between gap-2 text-left"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-labelledby={nameIds ? `${nameIds} ${buttonId}` : undefined}
@@ -110,13 +110,13 @@ export default function Select({
         onKeyDown={handleButtonKeyDown}
       >
         <span className="truncate">{currentLabel}</span>
-        <Icon path={ICONS.chevron} className={`size-4 text-tinta-2 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <Icon path={ICONS.chevron} className={`size-4 text-ink-2 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>{' '}
       {open && (
         // Las opciones reciben el foco (↓/↑) y el teclado se atiende en la lista.
         <ul
-          className="aparecer absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-hoja-chica border
-        border-linea bg-superficie py-1 shadow-xl shadow-black/20"
+          className="appear absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-leaf-sm border
+        border-line bg-surface py-1 shadow-xl shadow-black/20"
           role="listbox"
           aria-labelledby={nameIds}
           onKeyDown={handleListKeyDown}
@@ -130,8 +130,8 @@ export default function Select({
               ref={(el) => {
                 items.current[i] = el;
               }}
-              className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-cuerpo transition-colors
-            ${o.value === value ? 'bg-niebla-2 font-bold text-helecho' : 'text-tinta hover:bg-niebla-2'}`}
+              className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-body transition-colors
+            ${o.value === value ? 'bg-fog-2 font-bold text-fern' : 'text-ink hover:bg-fog-2'}`}
               onClick={() => choose(o.value)}
             >
               {o.value === value ? <Icon path={ICONS.check} className="size-3.5" /> : <span className="size-3.5 shrink-0"></span>}

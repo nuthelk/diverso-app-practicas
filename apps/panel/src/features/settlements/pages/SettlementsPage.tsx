@@ -36,7 +36,7 @@ function cell(l: Settlement, c: Column) {
   switch (c.key) {
     case 'period':
       return (
-        <a className="enlace font-semibold whitespace-nowrap" href={'#/liquidaciones/' + l.id}>
+        <a className="link font-semibold whitespace-nowrap" href={'#/liquidaciones/' + l.id}>
           {periodText(l.periodo_inicio, l.periodo_fin)}
         </a>
       );
@@ -45,7 +45,7 @@ function cell(l: Settlement, c: Column) {
     case 'gross':
       return cop(l.monto_bruto);
     case 'commission':
-      return <span className="text-prueba-ink">- {cop(l.comision)}</span>;
+      return <span className="text-sandbox-ink">- {cop(l.comision)}</span>;
     case 'net':
       return cop(l.monto_neto);
     case 'advances':
@@ -58,9 +58,9 @@ function cell(l: Settlement, c: Column) {
         <div>
           <StatusPill status={l.estado} />{' '}
           {l.estado === 'pendiente' && !canExecute(l) && (
-            <div className="mt-0.5 text-detalle text-tinta-2">Se descontará de la próxima semanal</div>
+            <div className="mt-0.5 text-detail text-ink-2">Se descontará de la próxima semanal</div>
           )}{' '}
-          {l.referencia_prueba && <div className="mt-0.5 text-detalle text-tinta-2 break-all">{l.referencia_prueba}</div>}
+          {l.referencia_prueba && <div className="mt-0.5 text-detail text-ink-2 break-all">{l.referencia_prueba}</div>}
         </div>
       );
   }
@@ -96,7 +96,7 @@ export default function SettlementsPage() {
           <>
             Cada lunes se liquida lo que prestaste la semana anterior: lo vendido, menos la comisión de Diverso (
             {agency.comision_pct}%) y los anticipos que ya recibiste. Compáralo con tus{' '}
-            <a className="enlace" href="#/ventas">
+            <a className="link" href="#/ventas">
               Ventas
             </a>
             .
@@ -121,20 +121,20 @@ export default function SettlementsPage() {
         </MetricsStrip>
       </div>
 
-      <div className="mt-5 space-y-1.5 text-cuerpo text-tinta-2">
+      <div className="mt-5 space-y-1.5 text-body text-ink-2">
         <p>
           {account ? (
             <>
-              Cuenta para dispersiones: <strong className="text-tinta">{accountText(account)}</strong> ·{' '}
-              <a className="enlace" href="#/cuenta-dispersiones">
+              Cuenta para dispersiones: <strong className="text-ink">{accountText(account)}</strong> ·{' '}
+              <a className="link" href="#/cuenta-dispersiones">
                 Cambiar
               </a>
             </>
           ) : (
             <>
-              <span className="font-bold text-prueba-ink">Aún no registras tu cuenta para dispersiones</span> — sin ella no se
+              <span className="font-bold text-sandbox-ink">Aún no registras tu cuenta para dispersiones</span> — sin ella no se
               puede ejecutar ninguna liquidación.{' '}
-              <a className="enlace" href="#/cuenta-dispersiones">
+              <a className="link" href="#/cuenta-dispersiones">
                 Registrarla
               </a>
             </>

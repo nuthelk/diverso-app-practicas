@@ -39,7 +39,7 @@ export default function SegmentedControl({
       role="radiogroup"
       aria-label={label}
       aria-labelledby={labelledBy}
-      className="grid gap-0.5 rounded-pildora border border-contorno bg-niebla-2 p-[3px]"
+      className="grid gap-0.5 rounded-pill border border-edge bg-fog-2 p-[3px]"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((o, i) => {
@@ -54,8 +54,8 @@ export default function SegmentedControl({
             ref={(el) => {
               buttons.current[i] = el;
             }}
-            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-pildora px-1.5 text-detalle font-bold transition-colors
-        ${selected ? 'bg-helecho text-sobre-helecho' : 'text-tinta-2 hover:text-tinta'}`}
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-pill px-1.5 text-detail font-bold transition-colors
+        ${selected ? 'bg-fern text-on-fern' : 'text-ink-2 hover:text-ink'}`}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => handleKeyDown(e, i)}
           >

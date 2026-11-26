@@ -42,9 +42,9 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
   if (loadError) {
     return (
       <Page width={820}>
-        <div className="tarjeta">
+        <div className="card">
           <Empty icon="warning" title="No pudimos abrir el plan" message={loadError}>
-            <a href="#/planes" className="btn btn-secundario">
+            <a href="#/planes" className="btn btn-secondary">
               Volver a planes
             </a>
           </Empty>
@@ -63,16 +63,16 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
           role="group"
           aria-labelledby={`${uid}-summary`}
           tabIndex={-1}
-          className="mt-5 rounded-hoja-chica border border-heliconia bg-heliconia-bg p-4 text-tinta"
+          className="mt-5 rounded-leaf-sm border border-heliconia bg-heliconia-bg p-4 text-ink"
         >
-          <h2 id={`${uid}-summary`} className="flex items-center gap-2 text-destacado text-heliconia">
+          <h2 id={`${uid}-summary`} className="flex items-center gap-2 text-lead text-heliconia">
             <Icon path={ICONS.warning} className="size-5" />
             {serverError && pendingIssues.length === 0 ? 'No pudimos guardar el plan' : 'Revisa estos puntos para poder guardar'}
           </h2>
           {serverError && (
             <>
               <p className="mt-2">{serverError}</p>
-              <p className="mt-1 text-detalle text-tinta-2">Lo que escribiste sigue aquí; puedes intentarlo de nuevo.</p>
+              <p className="mt-1 text-detail text-ink-2">Lo que escribiste sigue aquí; puedes intentarlo de nuevo.</p>
             </>
           )}
           {pendingIssues.length > 0 && (

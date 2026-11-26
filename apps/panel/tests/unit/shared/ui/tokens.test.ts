@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 // (vitest vacía los `?raw` de CSS, así que se leen del disco; las pruebas corren desde la raíz de la app)
 const css = readFileSync('src/app.css', 'utf8');
-const fonts = readFileSync('src/fuentes.css', 'utf8');
+const fonts = readFileSync('src/fonts.css', 'utf8');
 const sourceFiles = import.meta.glob('/src/**/*.{tsx,ts}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 // `app.css` es la única fuente de los tokens visuales (paleta «Bosque de niebla», claro y oscuro). Aquí se fijan los
@@ -21,9 +21,9 @@ const light = block(':root');
 const dark = block('.dark');
 
 const TOKEN_NAMES = [
-  'niebla', 'niebla-2', 'superficie', 'linea', 'contorno', 'tinta', 'tinta-2', 'tinta-3', 'bosque', 'bosque-2',
-  'sobre-bosque', 'sobre-bosque-2', 'helecho', 'sobre-helecho', 'musgo', 'relleno', 'heliconia', 'sobre-heliconia',
-  'heliconia-bg', 'pico', 'prueba-bg', 'prueba-ink', 'foco', 'foco-bosque', 'bruma',
+  'fog', 'fog-2', 'surface', 'line', 'edge', 'ink', 'ink-2', 'ink-3', 'forest', 'forest-2',
+  'on-forest', 'on-forest-2', 'fern', 'on-fern', 'moss', 'filled', 'heliconia', 'on-heliconia',
+  'heliconia-bg', 'peak', 'sandbox-bg', 'sandbox-ink', 'halo', 'halo-forest', 'haze',
 ];
 
 const luminance = (hex: string) => {
@@ -44,17 +44,17 @@ describe('tokens de app.css', () => {
   });
 
   it('los valores son los del bloque «Tokens propuestos» del artboard (muestra en ambos temas)', () => {
-    expect([light.niebla, light.bosque, light.helecho, light.heliconia, light['prueba-bg']]).toEqual(['#edf0ea', '#1d382a', '#3a6b43', '#b5361e', '#f4e8c6']);
-    expect([dark.niebla, dark.bosque, dark.helecho, dark.heliconia, dark['prueba-bg']]).toEqual(['#0e1612', '#08100c', '#8fcb93', '#ff8f70', '#3a3116']);
+    expect([light.fog, light.forest, light.fern, light.heliconia, light['sandbox-bg']]).toEqual(['#edf0ea', '#1d382a', '#3a6b43', '#b5361e', '#f4e8c6']);
+    expect([dark.fog, dark.forest, dark.fern, dark.heliconia, dark['sandbox-bg']]).toEqual(['#0e1612', '#08100c', '#8fcb93', '#ff8f70', '#3a3116']);
   });
 
   const TEXT_PAIRS: [string, string][] = [
-    ['tinta', 'niebla'], ['tinta', 'superficie'], ['tinta-2', 'niebla'], ['tinta-2', 'niebla-2'], ['tinta-2', 'superficie'],
-    ['tinta-3', 'superficie'], ['tinta-3', 'niebla'], ['sobre-bosque', 'bosque'], ['sobre-bosque-2', 'bosque'], ['sobre-bosque', 'bosque-2'],
-    ['sobre-bosque-2', 'bosque-2'], ['sobre-helecho', 'helecho'], ['helecho', 'superficie'], ['helecho', 'niebla'], ['sobre-heliconia', 'heliconia'],
-    ['heliconia', 'heliconia-bg'], ['heliconia', 'niebla'], ['prueba-ink', 'prueba-bg'], ['pico', 'superficie'], ['tinta', 'relleno'],
+    ['ink', 'fog'], ['ink', 'surface'], ['ink-2', 'fog'], ['ink-2', 'fog-2'], ['ink-2', 'surface'],
+    ['ink-3', 'surface'], ['ink-3', 'fog'], ['on-forest', 'forest'], ['on-forest-2', 'forest'], ['on-forest', 'forest-2'],
+    ['on-forest-2', 'forest-2'], ['on-fern', 'fern'], ['fern', 'surface'], ['fern', 'fog'], ['on-heliconia', 'heliconia'],
+    ['heliconia', 'heliconia-bg'], ['heliconia', 'fog'], ['sandbox-ink', 'sandbox-bg'], ['peak', 'surface'], ['ink', 'filled'],
   ];
-  const CONTROL_PAIRS: [string, string][] = [['contorno', 'superficie'], ['contorno', 'niebla'], ['foco', 'niebla'], ['foco-bosque', 'bosque']];
+  const CONTROL_PAIRS: [string, string][] = [['edge', 'surface'], ['edge', 'fog'], ['halo', 'fog'], ['halo-forest', 'forest']];
 
   for (const [themeName, t] of [['claro', light], ['oscuro', dark]] as const) {
     it(`${themeName}: el texto llega a AA (4,5:1) en los pares del Shell y de las tarjetas`, () => {
@@ -69,7 +69,8 @@ describe('tokens de app.css', () => {
 
   it('ya no quedan los alias temporales (suave, hover, ok-ink…) ni las escalas slate, brand e ink de antes del rediseño', () => {
     expect(css).not.toMatch(/--(suave|hover|pista|barra|acento-ink|ok-ink|alert-ink|error-ink|color-dorado):/);
-    expect(css).not.toMatch(/--color-(slate|brand|ink|paper)[-\w]*:/);
+    // (la escala vieja era ink 50…900; la tinta de ahora es ink, ink 2 e ink 3, sin centenas)
+    expect(css).not.toMatch(/--color-(?:(?:slate|brand|paper)[-\w]*|ink-\d{2,3}):/);
     expect(css).not.toMatch(/--color-(suave|hover|pista|barra|acento-ink|ok-ink|alert-ink|error-ink):/);
   });
 
@@ -93,24 +94,24 @@ describe('tipografías', () => {
 
   it('la escala es de 7 pasos (12/14/16/18/22/28/36 px), cada uno con su interlineado', () => {
     const scale = Object.fromEntries([...css.matchAll(/--text-([\w-]+):\s*(\d+)px;/g)].map((m) => [m[1], Number(m[2])]));
-    expect(scale).toEqual({ nota: 12, detalle: 14, cuerpo: 16, destacado: 18, seccion: 22, pagina: 28, 'cifra-grande': 36 });
+    expect(scale).toEqual({ note: 12, detail: 14, body: 16, lead: 18, section: 22, page: 28, 'figure-lg': 36 });
     for (const step of Object.keys(scale)) expect(css, `--text-${step}--line-height`).toMatch(new RegExp(String.raw`--text-${step}--line-height:\s*[\d.]+;`));
   });
 
   it('el cuerpo usa el paso «cuerpo» y las clases compartidas no traen tamaños en px sueltos', () => {
-    expect(css).toMatch(/body \{[^}]*font-size: var\(--text-cuerpo\)/);
+    expect(css).toMatch(/body \{[^}]*font-size: var\(--text-body\)/);
     const components = css.slice(css.indexOf('@layer components'));
     expect(components.match(/font-size:\s*\d+(\.\d+)?px/g) ?? []).toEqual([]);
   });
 
   it('los radios del artboard son tokens: hoja, hoja chica, hoja grande, brote, píldora y campo', () => {
     for (const [name, value] of [
-      ['hoja', '6px 20px 6px 20px'],
-      ['hoja-chica', '4px 14px 4px 14px'],
-      ['hoja-grande', '8px 30px 8px 30px'],
-      ['brote', '50% 50% 50% 8px'],
-      ['pildora', '999px'],
-      ['campo', '12px'],
+      ['leaf', '6px 20px 6px 20px'],
+      ['leaf-sm', '4px 14px 4px 14px'],
+      ['leaf-lg', '8px 30px 8px 30px'],
+      ['bud', '50% 50% 50% 8px'],
+      ['pill', '999px'],
+      ['field', '12px'],
     ]) {
       expect(css, `--radius-${name}`).toContain(`--radius-${name}: ${value};`);
     }

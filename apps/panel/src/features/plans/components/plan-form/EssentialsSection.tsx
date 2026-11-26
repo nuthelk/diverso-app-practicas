@@ -48,7 +48,7 @@ export default function EssentialsSection({
                 const title = e.target.value;
                 setD((d) => ({ ...d, title }));
               }}
-              className="campo"
+              className="field"
             />
           )}
         />
@@ -65,12 +65,12 @@ export default function EssentialsSection({
                   const destination = e.target.value;
                   setD((d) => ({ ...d, destination }));
                 }}
-                className="campo"
+                className="field"
               />
             )}
           />
           <div>
-            <span className="etiqueta-campo" aria-hidden="true">
+            <span className="field-label" aria-hidden="true">
               Categoría
             </span>
             <Select
@@ -97,13 +97,13 @@ export default function EssentialsSection({
                   const priceCop = numberFromInput(e.target.value) as number;
                   setD((d) => ({ ...d, priceCop }));
                 }}
-                className="campo cifra"
+                className="field figure"
                 placeholder="150000"
               />
             )}
           />
           <div role="group" aria-labelledby="duration-label">
-            <span className="etiqueta-campo" id="duration-label">
+            <span className="field-label" id="duration-label">
               Duración *
             </span>
             <div className="flex gap-2">
@@ -118,7 +118,7 @@ export default function EssentialsSection({
                   setDurationAmount(amount);
                   compose(amount, durationUnit);
                 }}
-                className="campo cifra w-20 shrink-0 text-center"
+                className="field figure w-20 shrink-0 text-center"
               />
               <Select
                 className="flex-1"

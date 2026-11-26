@@ -40,7 +40,7 @@ export default function AgencyFilters({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Nombre, RNT o ciudad"
-            className="campo"
+            className="field"
           />
         )}
       />

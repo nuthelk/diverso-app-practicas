@@ -32,20 +32,20 @@ export default function SettlementGenerator({
           label="Semana a liquidar"
           className="w-full sm:w-56"
           control={(attrs) => (
-            <input {...attrs} type="date" className="campo" value={week} onChange={(e) => setWeek(e.target.value)} />
+            <input {...attrs} type="date" className="field" value={week} onChange={(e) => setWeek(e.target.value)} />
           )}
         />
-        <button className="btn btn-primario" disabled={generating || !weekReady} onClick={onGenerateWeek}>
+        <button className="btn btn-primary" disabled={generating || !weekReady} onClick={onGenerateWeek}>
           {generating ? 'Generando…' : 'Generar liquidaciones de la semana'}
         </button>
-        <button className="btn btn-secundario" disabled={generating} onClick={onAdvances}>
+        <button className="btn btn-secondary" disabled={generating} onClick={onAdvances}>
           Generar anticipos ahora
         </button>
       </div>
       {range && (
-        <p className="mt-3 text-detalle text-tinta-2">
+        <p className="mt-3 text-detail text-ink-2">
           Semana del lunes {proseDate(range.start)} al domingo {proseDate(range.end)}.{' '}
-          {!weekReady && <span className="font-bold text-prueba-ink">Aún no termina: solo se liquidan semanas completas.</span>}
+          {!weekReady && <span className="font-bold text-sandbox-ink">Aún no termina: solo se liquidan semanas completas.</span>}
         </p>
       )}
     </Card>

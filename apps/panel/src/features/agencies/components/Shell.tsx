@@ -31,24 +31,24 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <button type="button" className="saltar" onClick={() => main.current?.focus()}>
+      <button type="button" className="skip-link" onClick={() => main.current?.focus()}>
         Saltar al contenido
       </button>
 
-      <header className="monte sticky top-0 z-40 flex min-h-[60px] items-center gap-3 bg-bosque px-4 py-2 text-sobre-bosque lg:gap-5 lg:px-8">
+      <header className="canopy sticky top-0 z-40 flex min-h-[60px] items-center gap-3 bg-forest px-4 py-2 text-on-forest lg:gap-5 lg:px-8">
         <a href="#/dashboard" className="mr-2 flex min-w-0 items-center gap-2.5 no-underline" aria-label="Diverso, panel de agencias, ir al resumen">
-          <span className="grid size-[34px] shrink-0 place-items-center rounded-brote bg-bosque-2">
+          <span className="grid size-[34px] shrink-0 place-items-center rounded-bud bg-forest-2">
             <Logo size={22} />
           </span>{' '}
-          <b className="text-destacado">Diverso</b>{' '}
-          <small className="hidden text-detalle text-sobre-bosque-2 min-[1340px]:block">Panel de agencias</small>
+          <b className="text-lead">Diverso</b>{' '}
+          <small className="hidden text-detail text-on-forest-2 min-[1340px]:block">Panel de agencias</small>
         </a>
 
         {/* Pestañas desde `lg`; debajo de `lg` la misma lista es la barra inferior, fija sobre la zona segura del teléfono. */}
         <nav
           aria-label="Secciones del panel"
-          className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-linea max-lg:bg-superficie
-      max-lg:pb-[env(safe-area-inset-bottom)] max-lg:text-tinta-2 max-lg:[--anillo:var(--foco)]"
+          className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line max-lg:bg-surface
+      max-lg:pb-[env(safe-area-inset-bottom)] max-lg:text-ink-2 max-lg:[--focus-halo:var(--halo)]"
         >
           <ul className="grid h-[68px] grid-cols-5 lg:flex lg:h-auto lg:items-center lg:gap-0.5">
             {SECTIONS.map((s) => {
@@ -59,15 +59,15 @@ export default function Shell({ children }: { children: ReactNode }) {
                     href={'#' + s.path}
                     aria-current={active ? 'page' : undefined}
                     aria-label={s.short ? s.label : undefined}
-                    className={`relative flex h-full flex-col items-center gap-[3px] px-0.5 pt-[7px] text-center text-nota leading-[1.1] no-underline
-      lg:h-auto lg:min-h-11 lg:flex-row lg:rounded-pildora lg:px-3.5 lg:pt-0 lg:text-cuerpo lg:text-sobre-bosque lg:transition-colors lg:hover:bg-bosque-2
+                    className={`relative flex h-full flex-col items-center gap-[3px] px-0.5 pt-[7px] text-center text-note leading-[1.1] no-underline
+      lg:h-auto lg:min-h-11 lg:flex-row lg:rounded-pill lg:px-3.5 lg:pt-0 lg:text-body lg:text-on-forest lg:transition-colors lg:hover:bg-forest-2
       ${
         active
-          ? 'font-extrabold text-tinta lg:bg-bosque-2 lg:font-bold lg:after:absolute lg:after:inset-x-4 lg:after:bottom-[3px] lg:after:h-[3px] lg:after:rounded-pildora lg:after:bg-sobre-bosque'
+          ? 'font-extrabold text-ink lg:bg-forest-2 lg:font-bold lg:after:absolute lg:after:inset-x-4 lg:after:bottom-[3px] lg:after:h-[3px] lg:after:rounded-pill lg:after:bg-on-forest'
           : 'font-semibold'
       }`}
                   >
-                    <span className={`grid h-7 w-[50px] place-items-center rounded-pildora lg:hidden ${active ? 'bg-heliconia text-sobre-heliconia' : ''}`}>
+                    <span className={`grid h-7 w-[50px] place-items-center rounded-pill lg:hidden ${active ? 'bg-heliconia text-on-heliconia' : ''}`}>
                       <Icon path={s.icon} className="size-5" />
                     </span>{' '}
                     {s.short ? (
@@ -91,7 +91,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
-          <p className="prueba" role="status">
+          <p className="sandbox" role="status">
             <Icon path={ICONS.info} className="size-4 max-[380px]:hidden" />{' '}
             <span>
               Modo de prueba<span className="max-[1180px]:hidden">: los pagos no mueven dinero real</span>
@@ -131,7 +131,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       {/* El Resumen muestra estos avisos arriba, con su acción: ahí el banner los repetiría. */}
       {notice && !isActive(path, '/dashboard') && (
-        <div className={`px-5 py-3 text-cuerpo font-semibold lg:px-8 ${NOTICE_TONES[notice.tone]}`} role="status">
+        <div className={`px-5 py-3 text-body font-semibold lg:px-8 ${NOTICE_TONES[notice.tone]}`} role="status">
           {notice.text}
         </div>
       )}

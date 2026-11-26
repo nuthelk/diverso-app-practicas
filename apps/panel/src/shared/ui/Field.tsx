@@ -32,17 +32,17 @@ export default function Field({
 
   return (
     <div className={className}>
-      <label className="etiqueta-campo" htmlFor={`${uid}-field`}>
+      <label className="field-label" htmlFor={`${uid}-field`}>
         {label}
       </label>{' '}
       {control({ id: `${uid}-field`, 'aria-describedby': describedby, 'aria-invalid': error ? 'true' : undefined })}{' '}
       {help && (
-        <p id={helpId} className="mt-1 text-detalle text-tinta-2">
+        <p id={helpId} className="mt-1 text-detail text-ink-2">
           {help}
         </p>
       )}{' '}
       {error && (
-        <ErrorAlert id={errorId} className="mt-1 text-detalle">
+        <ErrorAlert id={errorId} className="mt-1 text-detail">
           {error}
         </ErrorAlert>
       )}

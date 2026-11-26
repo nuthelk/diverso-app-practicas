@@ -37,10 +37,10 @@ export default function AgencyAdvances({
             accountText(accountOf(a.id))
           ) : (
             <span className="inline-flex flex-wrap items-center gap-2">
-              <span className={`pildora ${a.anticipo_bloqueado ? 'pildora-alerta' : 'pildora-ok'}`}>
+              <span className={`pill ${a.anticipo_bloqueado ? 'pill-warning' : 'pill-ok'}`}>
                 {a.anticipo_bloqueado ? 'Bloqueados' : 'Habilitados'}
               </span>
-              <button className={`btn btn-chico ${a.anticipo_bloqueado ? 'btn-secundario' : 'btn-peligro'}`} onClick={() => onToggle(a)}>
+              <button className={`btn btn-sm ${a.anticipo_bloqueado ? 'btn-secondary' : 'btn-danger'}`} onClick={() => onToggle(a)}>
                 {a.anticipo_bloqueado ? 'Desbloquear anticipo' : 'Bloquear anticipo'}
               </button>
             </span>

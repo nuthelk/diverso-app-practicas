@@ -22,17 +22,17 @@ export default function PageHeader({
     <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <div className="min-w-0 flex-1 basis-[260px]">
         {back && (
-          <a href={back.href} className="enlace mb-1 inline-flex min-h-11 items-center gap-1.5 text-cuerpo">
+          <a href={back.href} className="link mb-1 inline-flex min-h-11 items-center gap-1.5 text-body">
             <Icon path={ICONS.back} className="size-4" />
             {back.text}
           </a>
         )}{' '}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-pagina text-balance">{title}</h1>{' '}
+          <h1 className="text-page text-balance">{title}</h1>{' '}
           {beside}
         </div>{' '}
         {context != null && context !== false && (
-          <p className="mt-1 max-w-[68ch] text-cuerpo text-tinta-2">{context}</p>
+          <p className="mt-1 max-w-[68ch] text-body text-ink-2">{context}</p>
         )}
       </div>{' '}
       {action != null && action !== false && (

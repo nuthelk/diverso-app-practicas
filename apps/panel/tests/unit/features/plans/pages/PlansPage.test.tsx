@@ -71,7 +71,7 @@ describe('Planes · lista', () => {
     expect(text(document.body)).toContain('2 planes · 1 publicado');
     const newLink = screen.getByRole('link', { name: 'Nuevo plan' });
     expect(newLink.getAttribute('href')).toBe('#/planes/nuevo');
-    expect(newLink.classList.contains('btn-primario')).toBe(true);
+    expect(newLink.classList.contains('btn-primary')).toBe(true);
   });
 
   it('cada plan muestra estado, destino, categoría en texto, duración, precio y reseñas', async () => {
@@ -109,19 +109,19 @@ describe('Planes · lista', () => {
   it('un borrador tiene Publicar como acción principal; Editar y Fechas y cupos quedan en estilo discreto', async () => {
     await mount(guatape());
     const c = within(card('Guatapé'));
-    expect(c.getByRole('button', { name: 'Publicar' }).classList.contains('btn-primario')).toBe(true);
-    expect(c.getByRole('link', { name: 'Editar' }).classList.contains('btn-texto')).toBe(true);
+    expect(c.getByRole('button', { name: 'Publicar' }).classList.contains('btn-primary')).toBe(true);
+    expect(c.getByRole('link', { name: 'Editar' }).classList.contains('btn-text')).toBe(true);
     expect(c.getByRole('link', { name: 'Editar' }).getAttribute('href')).toBe('#/planes/editar/p-1');
-    expect(c.getByRole('button', { name: 'Fechas y cupos' }).classList.contains('btn-texto')).toBe(true);
-    expect(c.getAllByRole('button').filter((b) => b.classList.contains('btn-primario'))).toHaveLength(1);
+    expect(c.getByRole('button', { name: 'Fechas y cupos' }).classList.contains('btn-text')).toBe(true);
+    expect(c.getAllByRole('button').filter((b) => b.classList.contains('btn-primary'))).toHaveLength(1);
   });
 
   it('un plan publicado tiene Fechas y cupos como acción principal y Despublicar discreto', async () => {
     await mount(guatape({ estado: 'publicado' }));
     const c = within(card('Guatapé'));
-    expect(c.getByRole('button', { name: 'Fechas y cupos' }).classList.contains('btn-primario')).toBe(true);
-    expect(c.getByRole('button', { name: 'Despublicar' }).classList.contains('btn-texto')).toBe(true);
-    expect(c.getAllByRole('button').filter((b) => b.classList.contains('btn-primario'))).toHaveLength(1);
+    expect(c.getByRole('button', { name: 'Fechas y cupos' }).classList.contains('btn-primary')).toBe(true);
+    expect(c.getByRole('button', { name: 'Despublicar' }).classList.contains('btn-text')).toBe(true);
+    expect(c.getAllByRole('button').filter((b) => b.classList.contains('btn-primary'))).toHaveLength(1);
   });
 });
 

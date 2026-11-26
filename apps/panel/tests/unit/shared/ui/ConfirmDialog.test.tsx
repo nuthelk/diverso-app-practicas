@@ -70,7 +70,7 @@ describe('confirmar', () => {
   it('en una acción que destruye, el foco inicial está en Cancelar y confirmar es el botón urgente', async () => {
     await ask({ title: '¿Eliminar la fecha?', confirmLabel: 'Eliminar', danger: true });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByRole('button', { name: 'Eliminar' }).classList.contains('btn-urgente')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Eliminar' }).classList.contains('btn-urgent')).toBe(true);
   });
 
   it('en una confirmación normal el foco inicial está en el botón de confirmar', async () => {

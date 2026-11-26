@@ -20,7 +20,7 @@ export default function SettlementDetailPage({ id }: { id: string }) {
   if (!settlement) {
     return (
       <Empty icon="receipt" title="No encontramos esta liquidación" message="Puede que no sea de tu agencia o que ya no exista.">
-        <a className="btn btn-secundario" href="#/liquidaciones">
+        <a className="btn btn-secondary" href="#/liquidaciones">
           Volver a Liquidaciones
         </a>
       </Empty>
@@ -45,7 +45,7 @@ export default function SettlementDetailPage({ id }: { id: string }) {
           <>
             {settlement.referencia_prueba ? (
               <>
-                Referencia: <strong className="text-tinta">{settlement.referencia_prueba}</strong>
+                Referencia: <strong className="text-ink">{settlement.referencia_prueba}</strong>
               </>
             ) : null}
           </>
@@ -53,10 +53,10 @@ export default function SettlementDetailPage({ id }: { id: string }) {
       />
 
       {note && (
-        <p className="mt-4 rounded-hoja-chica bg-niebla-2 px-4 py-3 text-cuerpo text-tinta-2" role="status">
+        <p className="mt-4 rounded-leaf-sm bg-fog-2 px-4 py-3 text-body text-ink-2" role="status">
           {note}{' '}
           {settlement.compensada_en && (
-            <a className="enlace" href={'#/liquidaciones/' + settlement.compensada_en}>
+            <a className="link" href={'#/liquidaciones/' + settlement.compensada_en}>
               Ver la liquidación que la absorbió
             </a>
           )}
@@ -82,10 +82,10 @@ export default function SettlementDetailPage({ id }: { id: string }) {
       </Card>
 
       {helps.length > 0 && (
-        <ul className="mt-4 max-w-[78ch] space-y-1 text-detalle text-tinta-2">
+        <ul className="mt-4 max-w-[78ch] space-y-1 text-detail text-ink-2">
           {helps.map(({ type, help }) => (
             <li key={type}>
-              <strong className="font-bold text-tinta">{itemTypeLabel(type)}:</strong> {help}
+              <strong className="font-bold text-ink">{itemTypeLabel(type)}:</strong> {help}
             </li>
           ))}
         </ul>

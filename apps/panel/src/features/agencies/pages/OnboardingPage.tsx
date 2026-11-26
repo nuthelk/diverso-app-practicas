@@ -43,27 +43,27 @@ export default function OnboardingPage() {
 
       <ol className="mt-6 grid gap-3 sm:grid-cols-3">
         {STEPS.map((p) => (
-          <li key={p.n} className="tarjeta flex items-start gap-3 p-4">
-            <span className="grid size-8 shrink-0 place-items-center rounded-pildora bg-helecho text-detalle font-bold text-sobre-helecho">
+          <li key={p.n} className="card flex items-start gap-3 p-4">
+            <span className="grid size-8 shrink-0 place-items-center rounded-pill bg-fern text-detail font-bold text-on-fern">
               {p.n}
             </span>{' '}
             <span>
-              <span className="block text-cuerpo leading-tight font-bold">{p.title}</span>{' '}
-              <span className="mt-0.5 block text-detalle text-tinta-2">{p.text}</span>
+              <span className="block text-body leading-tight font-bold">{p.title}</span>{' '}
+              <span className="mt-0.5 block text-detail text-ink-2">{p.text}</span>
             </span>
           </li>
         ))}
       </ol>
 
-      <form ref={form} className="tarjeta mt-5 grid gap-4 p-5 sm:grid-cols-2 sm:p-6" onSubmit={save} noValidate>
-        <p className="text-detalle text-tinta-2 sm:col-span-2">Todos los campos son obligatorios, salvo WhatsApp y la descripción.</p>
+      <form ref={form} className="card mt-5 grid gap-4 p-5 sm:grid-cols-2 sm:p-6" onSubmit={save} noValidate>
+        <p className="text-detail text-ink-2 sm:col-span-2">Todos los campos son obligatorios, salvo WhatsApp y la descripción.</p>
 
         <Field
           className="sm:col-span-2"
           label="Nombre de la agencia"
           error={errorFor('name')}
           control={(a) => (
-            <input {...a} value={fields.name} onChange={(e) => change('name', e.target.value)} className="campo" autoComplete="organization" />
+            <input {...a} value={fields.name} onChange={(e) => change('name', e.target.value)} className="field" autoComplete="organization" />
           )}
         />
         <Field
@@ -75,7 +75,7 @@ export default function OnboardingPage() {
               {...a}
               value={fields.rntNumber}
               onChange={(e) => change('rntNumber', e.target.value)}
-              className="campo"
+              className="field"
               inputMode="numeric"
               placeholder="Ej. 85421"
             />
@@ -90,7 +90,7 @@ export default function OnboardingPage() {
               {...a}
               value={fields.registration}
               onChange={(e) => change('registration', e.target.value)}
-              className="campo"
+              className="field"
               inputMode="numeric"
               placeholder="Ej. 02345678-9"
             />
@@ -100,7 +100,7 @@ export default function OnboardingPage() {
           label="Ciudad"
           error={errorFor('city')}
           control={(a) => (
-            <input {...a} value={fields.city} onChange={(e) => change('city', e.target.value)} className="campo" autoComplete="address-level2" />
+            <input {...a} value={fields.city} onChange={(e) => change('city', e.target.value)} className="field" autoComplete="address-level2" />
           )}
         />
         <Field
@@ -111,7 +111,7 @@ export default function OnboardingPage() {
               {...a}
               value={fields.phone}
               onChange={(e) => change('phone', e.target.value)}
-              className="campo"
+              className="field"
               type="tel"
               autoComplete="tel"
             />
@@ -125,7 +125,7 @@ export default function OnboardingPage() {
               {...a}
               value={fields.email}
               onChange={(e) => change('email', e.target.value)}
-              className="campo"
+              className="field"
               type="email"
               autoComplete="email"
             />
@@ -139,7 +139,7 @@ export default function OnboardingPage() {
               value={fields.whatsapp}
               onChange={(e) => change('whatsapp', e.target.value)}
               placeholder="+57…"
-              className="campo"
+              className="field"
               type="tel"
             />
           )}
@@ -153,13 +153,13 @@ export default function OnboardingPage() {
               rows={3}
               value={fields.description}
               onChange={(e) => change('description', e.target.value)}
-              className="campo resize-none"
+              className="field resize-none"
               placeholder="Qué tipo de experiencias ofreces y desde cuándo operas."
             ></textarea>
           )}
         />
 
-        <div className="border-t border-linea pt-4 sm:col-span-2">
+        <div className="border-t border-line pt-4 sm:col-span-2">
           <Consent
             privacy={acceptsPrivacy}
             setPrivacy={setAcceptsPrivacy}
@@ -174,7 +174,7 @@ export default function OnboardingPage() {
         {error && <ErrorAlert className="sm:col-span-2">{error}</ErrorAlert>}
 
         <div className="flex justify-end sm:col-span-2">
-          <button type="submit" className="btn btn-primario" disabled={saving}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? 'Enviando…' : 'Enviar a verificación'}
           </button>
         </div>

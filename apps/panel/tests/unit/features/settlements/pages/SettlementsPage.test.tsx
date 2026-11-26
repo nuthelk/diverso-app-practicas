@@ -104,7 +104,7 @@ describe('Liquidaciones', () => {
     const t = text(container);
     expect(t).toContain('Pendiente de dispersar $ 272.800');
     expect(t).toContain('Dispersado (prueba) $ 79.200');
-    expect(container.querySelector('dl.franja')).toBeTruthy();
+    expect(container.querySelector('dl.strip')).toBeTruthy();
   });
 
   it('cada celda lleva su título y el periodo es la principal: en celular la fila pasa a tarjeta sin perder datos', async () => {
@@ -222,7 +222,7 @@ describe('LiquidacionDetalle', () => {
     expect(t).toContain('Liquidación semanal · 2 feb – 8 feb 2026');
     expect(t).not.toContain('Dispersión de prueba');
     expect(t).not.toContain('Modo de prueba');
-    expect(container.querySelector('dl.franja')).toBeTruthy();
+    expect(container.querySelector('dl.strip')).toBeTruthy();
     expect(t).toContain('Bruto $ 400.000');
     expect(t).toContain('Comisión $ 48.000');
     expect(t).toContain('Neto $ 352.000');

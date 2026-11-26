@@ -12,7 +12,7 @@ export default function PlanHeader({ planId, saving }: { planId?: string; saving
         </>
       }
       action={
-        <button form="plan-form" type="submit" disabled={saving} className="btn btn-primario">
+        <button form="plan-form" type="submit" disabled={saving} className="btn btn-primary">
           {saving ? 'Guardando…' : 'Guardar'}
         </button>
       }

@@ -44,7 +44,7 @@ export default function AdminPayoutsPage() {
           {d.loading ? (
             <div className="mt-4 space-y-3" role="status" aria-label="Cargando">
               {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-28 rounded-hoja-chica" />
+                <Skeleton key={i} className="h-28 rounded-leaf-sm" />
               ))}
             </div>
           ) : d.error ? (
@@ -53,7 +53,7 @@ export default function AdminPayoutsPage() {
               title="No pudimos cargar las liquidaciones"
               message={d.error}
               action={
-                <button className="btn btn-secundario" onClick={d.reload}>
+                <button className="btn btn-secondary" onClick={d.reload}>
                   Reintentar
                 </button>
               }
@@ -61,7 +61,7 @@ export default function AdminPayoutsPage() {
           ) : d.visible.length === 0 ? (
             <Empty icon="receipt" title="Nada por aquí" message="No hay liquidaciones en esta categoría. Genera la semana o los anticipos." />
           ) : (
-            <ul className="mt-4 grid items-start gap-5 ancho:grid-cols-2">
+            <ul className="mt-4 grid items-start gap-5 wide:grid-cols-2">
               {d.visible.map((l) => (
                 <SettlementCard
                   key={l.id}

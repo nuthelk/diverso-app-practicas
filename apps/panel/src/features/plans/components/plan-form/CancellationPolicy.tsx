@@ -19,9 +19,9 @@ export default function CancellationPolicy({
   previewText: string;
 }) {
   return (
-    <div className="space-y-3 rounded-hoja-chica border border-linea bg-niebla p-4" role="group" aria-label="Política de cancelación">
-      <h3 className="text-destacado">Política de cancelación y reembolsos</h3>
-      <p className="text-tinta-2">
+    <div className="space-y-3 rounded-leaf-sm border border-line bg-fog p-4" role="group" aria-label="Política de cancelación">
+      <h3 className="text-lead">Política de cancelación y reembolsos</h3>
+      <p className="text-ink-2">
         Las horas se cuentan hacia atrás desde la fecha del plan y su hora de salida. Con estos números se calcula el
         reembolso al cancelar y se escribe el texto que ve el viajero.
       </p>
@@ -43,7 +43,7 @@ export default function CancellationPolicy({
                 const freeCancellationHours = numberFromInput(e.target.value) as number;
                 setD((d) => ({ ...d, freeCancellationHours }));
               }}
-              className="campo"
+              className="field"
             />
           )}
         />
@@ -62,7 +62,7 @@ export default function CancellationPolicy({
                 const partialRefundHours = numberFromInput(e.target.value);
                 setD((d) => ({ ...d, partialRefundHours }));
               }}
-              className="campo"
+              className="field"
               placeholder="Opcional"
             />
           )}
@@ -83,7 +83,7 @@ export default function CancellationPolicy({
                 const partialRefundPercent = numberFromInput(e.target.value);
                 setD((d) => ({ ...d, partialRefundPercent }));
               }}
-              className="campo"
+              className="field"
               placeholder="Opcional"
             />
           )}
@@ -103,7 +103,7 @@ export default function CancellationPolicy({
               const policyNotes = e.target.value;
               setD((d) => ({ ...d, policyNotes }));
             }}
-            className="campo resize-none"
+            className="field resize-none"
             placeholder="Ej.: Avisar restricciones alimentarias."
           />
         )}

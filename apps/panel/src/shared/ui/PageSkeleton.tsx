@@ -14,9 +14,9 @@ export default function PageSkeleton({
   return (
     <Page width={width}>
       <div className="space-y-3" role="status" aria-label="Cargando">
-        <Skeleton className="h-14 w-80 max-w-full rounded-hoja-chica" />
+        <Skeleton className="h-14 w-80 max-w-full rounded-leaf-sm" />
         {Array.from({ length: rows }, (_, i) => (
-          <Skeleton key={i} className={`rounded-hoja ${className}`} />
+          <Skeleton key={i} className={`rounded-leaf ${className}`} />
         ))}
       </div>
     </Page>

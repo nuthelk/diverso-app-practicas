@@ -21,7 +21,7 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
       description={plan.titulo}
       onClose={onClose}
       footer={
-        <button type="button" className="btn btn-secundario" onClick={onClose}>
+        <button type="button" className="btn btn-secondary" onClick={onClose}>
           Listo
         </button>
       }
@@ -38,7 +38,7 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
               min={todayISO()}
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="campo cifra"
+              className="field figure"
             />
           )}
         />
@@ -54,11 +54,11 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
               max="40"
               value={spots ?? ''}
               onChange={(e) => setSpots(numberFromInput(e.target.value))}
-              className="campo cifra"
+              className="field figure"
             />
           )}
         />
-        <button type="submit" disabled={saving} className="btn btn-primario">
+        <button type="submit" disabled={saving} className="btn btn-primary">
           Agregar
         </button>
       </form>
@@ -67,14 +67,14 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
       <ul className="mt-4">
         {dates.length > 0 ? (
           dates.map((f) => (
-            <li key={f.id} className="flex items-center gap-3 border-t border-linea py-2 first:border-t-0">
+            <li key={f.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-2">
-                  <span className="cifra text-destacado">{shortDate(f.fecha)}</span>
-                  {hasDeparted(plan, f) && <span className="pildora pildora-neutra">Ya salió</span>}
+                  <span className="figure text-lead">{shortDate(f.fecha)}</span>
+                  {hasDeparted(plan, f) && <span className="pill pill-neutral">Ya salió</span>}
                 </p>
-                <p className="text-detalle text-tinta-2">
-                  <span className="cifra">
+                <p className="text-detail text-ink-2">
+                  <span className="figure">
                     {f.cupo_disponible} de {f.cupo_total}
                   </span>{' '}
                   cupos libres
@@ -82,7 +82,7 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
               </div>
               <button
                 type="button"
-                className="grid size-11 shrink-0 place-items-center rounded-pildora text-tinta-2 transition-colors hover:bg-heliconia-bg hover:text-heliconia"
+                className="grid size-11 shrink-0 place-items-center rounded-pill text-ink-2 transition-colors hover:bg-heliconia-bg hover:text-heliconia"
                 title="Eliminar fecha"
                 aria-label={`Eliminar la fecha del ${proseDate(f.fecha)}`}
                 onClick={() => remove(f)}
@@ -92,7 +92,7 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
             </li>
           ))
         ) : (
-          <li className="py-6 text-center text-tinta-2">Sin fechas todavía — agrega la primera.</li>
+          <li className="py-6 text-center text-ink-2">Sin fechas todavía — agrega la primera.</li>
         )}
       </ul>
     </Dialog>

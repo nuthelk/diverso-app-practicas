@@ -10,7 +10,7 @@ describe('Avatar', () => {
     const avatar = container.firstElementChild as HTMLElement;
     expect(avatar.textContent).toBe('RY');
     expect(avatar.className).not.toContain('font-titulo');
-    expect(avatar.className).toContain('bg-helecho');
-    expect(avatar.className).toContain('rounded-brote');
+    expect(avatar.className).toContain('bg-fern');
+    expect(avatar.className).toContain('rounded-bud');
   });
 });

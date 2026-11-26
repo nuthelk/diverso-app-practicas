@@ -22,13 +22,13 @@ export default function PeriodFiguresStrip({
         {kpis.map((k) => (
           <Metric key={k.key} label={k.label} value={k.value} sub={k.sub} tone={k.tone} primary={k.primary} />
         ))}
-        <div className="tarjeta px-4 py-4 sm:px-5">
-          <dt className="text-detalle font-bold text-tinta-2">{payout.label}</dt>
+        <div className="card px-4 py-4 sm:px-5">
+          <dt className="text-detail font-bold text-ink-2">{payout.label}</dt>
           <dd className="mt-1">
-            <span className="cifra block text-seccion font-bold [overflow-wrap:anywhere] sm:text-pagina">{payout.value}</span>
-            <span className="mt-0.5 block text-detalle text-tinta-2">
+            <span className="figure block text-section font-bold [overflow-wrap:anywhere] sm:text-page">{payout.value}</span>
+            <span className="mt-0.5 block text-detail text-ink-2">
               {payout.sub} ·{' '}
-              <a className="enlace" href="#/liquidaciones">
+              <a className="link" href="#/liquidaciones">
                 Ver liquidaciones
               </a>
             </span>

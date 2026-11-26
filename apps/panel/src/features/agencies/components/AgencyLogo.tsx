@@ -22,26 +22,26 @@ export default function AgencyLogo({
         <AgencyAvatar agency={agency} size={72} />
 
         <div className="min-w-[220px] flex-1">
-          <p className="text-detalle text-tinta-2">
+          <p className="text-detail text-ink-2">
             Los viajeros lo ven junto al nombre de tu agencia en la app. PNG, JPG o WebP de hasta 2 MB. Mientras no subas
             uno, mostramos tus iniciales.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              className={`btn ${logo ? 'btn-secundario' : 'btn-primario'}`}
+              className={`btn ${logo ? 'btn-secondary' : 'btn-primary'}`}
               disabled={busy !== ''}
               onClick={choose}
             >
               {busy === 'uploading' ? 'Subiendo…' : logo ? 'Reemplazar logo' : 'Subir logo'}
             </button>
             {logo && (
-              <button type="button" className="btn btn-peligro" disabled={busy !== ''} onClick={remove}>
+              <button type="button" className="btn btn-danger" disabled={busy !== ''} onClick={remove}>
                 {busy === 'removing' ? 'Quitando…' : 'Quitar logo'}
               </button>
             )}
           </div>
-          {error && <ErrorAlert className="mt-2 text-detalle">{error}</ErrorAlert>}
+          {error && <ErrorAlert className="mt-2 text-detail">{error}</ErrorAlert>}
         </div>
       </div>
 

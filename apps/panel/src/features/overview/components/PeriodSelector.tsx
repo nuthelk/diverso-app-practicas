@@ -53,15 +53,15 @@ export default function PeriodSelector({
   return (
     <>
       <div
-        className={`inline-flex max-w-full items-center rounded-pildora border ${
-          filtered ? 'border-helecho bg-helecho/10' : 'border-contorno bg-superficie'
+        className={`inline-flex max-w-full items-center rounded-pill border ${
+          filtered ? 'border-fern bg-fern/10' : 'border-edge bg-surface'
         }`}
         data-periodo=""
       >
         <button
           type="button"
           ref={button}
-          className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-pildora pr-3.5 pl-4 font-bold hover:bg-niebla-2"
+          className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-pill pr-3.5 pl-4 font-bold hover:bg-fog-2"
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={`Filtrar por fecha. Período actual: ${text}`}
@@ -74,7 +74,7 @@ export default function PeriodSelector({
         {filtered && (
           <button
             type="button"
-            className="mr-0.5 grid size-10 shrink-0 place-items-center rounded-full hover:bg-niebla-2"
+            className="mr-0.5 grid size-10 shrink-0 place-items-center rounded-full hover:bg-fog-2"
             aria-label="Quitar el filtro de fecha"
             onClick={clear}
           >

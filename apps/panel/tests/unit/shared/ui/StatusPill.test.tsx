@@ -9,26 +9,26 @@ function renderPill(status: string): HTMLElement {
 
 describe('StatusPill', () => {
   it.each([
-    ['verificado', 'Verificada', 'pildora-ok'],
-    ['rechazado', 'Rechazada', 'pildora-error'],
-    ['pendiente', 'Pendiente', 'pildora-alerta'],
-    ['en_verificacion', 'En verificación', 'pildora-alerta'],
-    ['confirmada', 'Confirmada', 'pildora-ok'],
-    ['pendiente_pago', 'Pendiente', 'pildora-alerta'],
-    ['cancelada', 'Cancelada', 'pildora-error'],
-    ['completada', 'Completada', 'pildora-neutra'],
-    ['publicado', 'Publicado', 'pildora-ok'],
-    ['borrador', 'Borrador', 'pildora-neutra'],
-    ['aprobado', 'Aprobado', 'pildora-ok'],
-    ['reembolsado', 'Reembolsado', 'pildora-neutra'],
-    ['pagada_prueba', 'Pagada (prueba)', 'pildora-ok'],
-    ['anulada', 'Anulada', 'pildora-neutra'],
-    ['compensada', 'Compensada', 'pildora-neutra'],
-    ['sin_saldo', 'Sin saldo', 'pildora-neutra'],
-    ['valid', 'RNT vigente', 'pildora-ok'],
-    ['expiring', 'RNT por vencer', 'pildora-alerta'],
-    ['expired', 'RNT vencido', 'pildora-error'],
-    ['missing', 'Sin vigencia', 'pildora-error'],
+    ['verificado', 'Verificada', 'pill-ok'],
+    ['rechazado', 'Rechazada', 'pill-error'],
+    ['pendiente', 'Pendiente', 'pill-warning'],
+    ['en_verificacion', 'En verificación', 'pill-warning'],
+    ['confirmada', 'Confirmada', 'pill-ok'],
+    ['pendiente_pago', 'Pendiente', 'pill-warning'],
+    ['cancelada', 'Cancelada', 'pill-error'],
+    ['completada', 'Completada', 'pill-neutral'],
+    ['publicado', 'Publicado', 'pill-ok'],
+    ['borrador', 'Borrador', 'pill-neutral'],
+    ['aprobado', 'Aprobado', 'pill-ok'],
+    ['reembolsado', 'Reembolsado', 'pill-neutral'],
+    ['pagada_prueba', 'Pagada (prueba)', 'pill-ok'],
+    ['anulada', 'Anulada', 'pill-neutral'],
+    ['compensada', 'Compensada', 'pill-neutral'],
+    ['sin_saldo', 'Sin saldo', 'pill-neutral'],
+    ['valid', 'RNT vigente', 'pill-ok'],
+    ['expiring', 'RNT por vencer', 'pill-warning'],
+    ['expired', 'RNT vencido', 'pill-error'],
+    ['missing', 'Sin vigencia', 'pill-error'],
   ])('«%s» se muestra como «%s» con su color', (status, text, color) => {
     const el = renderPill(status);
     expect(el.textContent?.trim()).toBe(text);
@@ -38,6 +38,6 @@ describe('StatusPill', () => {
   it('un estado desconocido se muestra tal cual en tono neutro', () => {
     const el = renderPill('en_revision');
     expect(el.textContent?.trim()).toBe('en_revision');
-    expect(el.className).toContain('pildora-neutra');
+    expect(el.className).toContain('pill-neutral');
   });
 });

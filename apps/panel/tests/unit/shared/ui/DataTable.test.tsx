@@ -77,7 +77,7 @@ describe('TablaDatos', () => {
 
   it('su envoltura lleva .tabla-datos, la que activa la vista de tarjetas', () => {
     const { container } = render(table());
-    expect(container.querySelector('.tabla-datos table.tabla')).toBeTruthy();
+    expect(container.querySelector('.ledger-stack table.ledger')).toBeTruthy();
   });
 });
 
@@ -103,20 +103,20 @@ describe('Metrica y FranjaMetricas', () => {
   it('la principal va sobre el monte oscuro', () => {
     const { container } = renderMetric({ primary: true });
     const root = container.firstElementChild!;
-    expect(root.classList.contains('monte')).toBe(true);
-    expect(root.className).toContain('bg-bosque');
+    expect(root.classList.contains('canopy')).toBe(true);
+    expect(root.className).toContain('bg-forest');
   });
 
   it('FranjaMetricas es una lista de definiciones que envuelve sus cifras', () => {
     const { container } = render(
       <MetricsStrip>
-        <div className="tarjeta">
+        <div className="card">
           <dt>Salidas</dt>
           <dd>9</dd>
         </div>
       </MetricsStrip>,
     );
-    const dl = container.querySelector('dl.franja')!;
+    const dl = container.querySelector('dl.strip')!;
     expect(dl).toBeTruthy();
     expect(dl.textContent).toContain('Salidas');
   });
@@ -124,9 +124,9 @@ describe('Metrica y FranjaMetricas', () => {
   it('FranjaMetricas acepta el número de columnas de escritorio', () => {
     const { container } = render(
       <MetricsStrip columns={4}>
-        <div className="tarjeta"></div>
+        <div className="card"></div>
       </MetricsStrip>,
     );
-    expect((container.querySelector('dl') as HTMLElement).style.getPropertyValue('--franja-columnas')).toBe('4');
+    expect((container.querySelector('dl') as HTMLElement).style.getPropertyValue('--strip-columns')).toBe('4');
   });
 });

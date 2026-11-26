@@ -36,7 +36,7 @@ export default function AgencyActionForm({
   const submitText = submitLabel(agency, type);
 
   return (
-    <form className="border-t border-linea bg-niebla px-5 py-4" onSubmit={onSubmit}>
+    <form className="border-t border-line bg-fog px-5 py-4" onSubmit={onSubmit}>
       {type === 'reject' ? (
         <Field
           label={`Motivo del ${agency.estado_verificacion === 'verificado' ? 'retiro de la verificación' : 'rechazo'}`}
@@ -48,7 +48,7 @@ export default function AgencyActionForm({
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="campo resize-none"
+              className="field resize-none"
               placeholder="Ej. el número de RNT no coincide con el registro oficial."
             ></textarea>
           )}
@@ -66,16 +66,16 @@ export default function AgencyActionForm({
                 min={todayIso}
                 value={validityDate}
                 onChange={(e) => setValidityDate(e.target.value)}
-                className="campo"
+                className="field"
               />
             )}
           />
-          <label className="mt-3 flex items-start gap-2.5 text-cuerpo text-tinta-2">
+          <label className="mt-3 flex items-start gap-2.5 text-body text-ink-2">
             <input
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-helecho"
+              className="mt-0.5 size-5 shrink-0 accent-fern"
             />
             Confirmo que contrasté el RNT {agency.numero_rnt} y la matrícula {agency.matricula_camara_comercio} en las
             fuentes oficiales.
@@ -83,20 +83,20 @@ export default function AgencyActionForm({
         </>
       )}
 
-      <p className="mt-3 text-detalle text-tinta-2">{actionConsequence(agency, type, validityDate)}</p>
+      <p className="mt-3 text-detail text-ink-2">{actionConsequence(agency, type, validityDate)}</p>
 
-      {error && <ErrorAlert className="mt-3 text-detalle">{error}</ErrorAlert>}
+      {error && <ErrorAlert className="mt-3 text-detail">{error}</ErrorAlert>}
 
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn btn-secundario" onClick={onCancel}>
+        <button type="button" className="btn btn-secondary" onClick={onCancel}>
           Cancelar
         </button>
         {type === 'reject' ? (
-          <button type="submit" className="btn btn-peligro" disabled={processing || !reason.trim()}>
+          <button type="submit" className="btn btn-danger" disabled={processing || !reason.trim()}>
             {processing ? 'Guardando…' : submitText}
           </button>
         ) : (
-          <button type="submit" className="btn btn-primario" disabled={processing || !confirmed}>
+          <button type="submit" className="btn btn-primary" disabled={processing || !confirmed}>
             {processing ? 'Guardando…' : submitText}
           </button>
         )}

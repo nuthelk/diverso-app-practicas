@@ -48,10 +48,10 @@ export default function OverviewPage() {
     return (
       <Page>
         <div className="space-y-4" role="status" aria-label="Cargando">
-          <Skeleton className="h-14 w-80 max-w-full rounded-hoja-chica" />
-          <Skeleton className="h-24 rounded-hoja-chica" />
-          <Skeleton className="h-24 rounded-hoja-chica" />
-          <Skeleton className="h-[360px] rounded-hoja-chica" />
+          <Skeleton className="h-14 w-80 max-w-full rounded-leaf-sm" />
+          <Skeleton className="h-24 rounded-leaf-sm" />
+          <Skeleton className="h-24 rounded-leaf-sm" />
+          <Skeleton className="h-[360px] rounded-leaf-sm" />
         </div>
       </Page>
     );
@@ -81,7 +81,7 @@ export default function OverviewPage() {
         action={
           <>
             <PeriodSelector period={period} activity={activity} today={today} loading={loadingPeriod} onSelect={selectPeriod} />
-            <a className="btn btn-primario" href="#/planes/nuevo">
+            <a className="btn btn-primary" href="#/planes/nuevo">
               <Icon path={ICONS.plus} className="size-4" />
               Nuevo plan
             </a>
@@ -100,7 +100,7 @@ export default function OverviewPage() {
           <ErrorAlert>
             No pudimos cargar las cifras de {chipText(period, today)}: {periodError} Seguimos mostrando {chipText(shownPeriod, today)}.
           </ErrorAlert>
-          <button type="button" className="btn btn-secundario btn-chico" onClick={retryPeriod}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={retryPeriod}>
             Reintentar
           </button>
         </div>

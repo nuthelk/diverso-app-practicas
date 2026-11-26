@@ -36,7 +36,7 @@ export default function PayoutAccountPage() {
         }
       />
 
-      <p className="mt-4 text-detalle text-tinta-2">Todos los campos son obligatorios.</p>
+      <p className="mt-4 text-detail text-ink-2">Todos los campos son obligatorios.</p>
 
       <Card label="Datos de la cuenta" className="mt-3">
         <form className="space-y-4" onSubmit={save} noValidate>
@@ -46,7 +46,7 @@ export default function PayoutAccountPage() {
             control={(attrs) => (
               <>
                 <input
-                  className="campo"
+                  className="field"
                   list="suggested-banks"
                   value={account.bank}
                   onChange={(e) => setAccount((c) => ({ ...c, bank: e.target.value }))}
@@ -65,7 +65,7 @@ export default function PayoutAccountPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <span id="account-type-label" className="etiqueta-campo">
+              <span id="account-type-label" className="field-label">
                 Tipo de cuenta
               </span>
               <Select
@@ -80,7 +80,7 @@ export default function PayoutAccountPage() {
               error={show(errors.accountNumber)}
               control={(attrs) => (
                 <input
-                  className="campo tabular-nums"
+                  className="field tabular-nums"
                   inputMode="numeric"
                   autoComplete="off"
                   aria-required="true"
@@ -97,7 +97,7 @@ export default function PayoutAccountPage() {
             error={show(errors.holder)}
             control={(attrs) => (
               <input
-                className="campo"
+                className="field"
                 value={account.holder}
                 onChange={(e) => setAccount((c) => ({ ...c, holder: e.target.value }))}
                 aria-required="true"
@@ -109,7 +109,7 @@ export default function PayoutAccountPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <span id="document-type-label" className="etiqueta-campo">
+              <span id="document-type-label" className="field-label">
                 Tipo de documento
               </span>
               <Select
@@ -124,7 +124,7 @@ export default function PayoutAccountPage() {
               error={show(errors.documentNumber)}
               control={(attrs) => (
                 <input
-                  className="campo tabular-nums"
+                  className="field tabular-nums"
                   autoComplete="off"
                   aria-required="true"
                   value={account.documentNumber}
@@ -138,10 +138,10 @@ export default function PayoutAccountPage() {
           {error && <ErrorAlert>{error}</ErrorAlert>}
 
           <div className="flex justify-end gap-2 pt-1">
-            <a className="btn btn-secundario" href="#/liquidaciones">
+            <a className="btn btn-secondary" href="#/liquidaciones">
               Cancelar
             </a>
-            <button type="submit" className="btn btn-primario" disabled={saving}>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
               {saving ? 'Guardando…' : exists ? 'Actualizar cuenta' : 'Guardar cuenta'}
             </button>
           </div>

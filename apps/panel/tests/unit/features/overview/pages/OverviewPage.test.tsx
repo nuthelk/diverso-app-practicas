@@ -211,8 +211,8 @@ describe('ResumenPage · estructura', () => {
       expect(html).not.toMatch(/text-\[|rounded-\[/);
     }
     const valueOf = (label: string) => [...container.querySelectorAll('[data-cifras] dt')].find((x) => text(x) === label)!.parentElement!.querySelector('dd > span')!;
-    expect(valueOf('Salidas').className).toContain('cifra');
-    expect(valueOf('Te corresponde').className).toContain('cifra');
+    expect(valueOf('Salidas').className).toContain('figure');
+    expect(valueOf('Te corresponde').className).toContain('figure');
   });
 });
 
@@ -331,7 +331,7 @@ describe('ResumenPage · salidas del período', () => {
     const cells = (id: string) => [...rowOf(container, id).querySelectorAll('td')];
     const [dateTime, planCell, occupancy, travelers, pending, sold] = cells('rc5');
     expect(text(dateTime.querySelector('b'))).toBe('jue 5 nov');
-    expect(text(dateTime.querySelector('.cifra'))).toBe('06:30');
+    expect(text(dateTime.querySelector('.figure'))).toBe('06:30');
     expect(text(planCell)).toBe('Río Claro 2 días con hospedaje');
     expect(text(occupancy)).toBe('5/24 cupos ocupados');
     expect((occupancy.querySelector('i') as HTMLElement).style.width).toBe('21%');
@@ -380,8 +380,8 @@ describe('ResumenPage · salidas del período', () => {
 
     await fireEvent.click(within(group).getByRole('button', { name: /Ya salieron/ }));
     expect(ids(container)).toEqual(['h']);
-    expect(text(rowOf(container, 'h').querySelector('.pildora-neutra'))).toBe('Salió');
-    expect(text(rowOf(container, 'h').querySelector('.pildora-hoy'))).toBe('Hoy');
+    expect(text(rowOf(container, 'h').querySelector('.pill-neutral'))).toBe('Salió');
+    expect(text(rowOf(container, 'h').querySelector('.pill-today'))).toBe('Hoy');
     await fireEvent.click(within(group).getByRole('button', { name: /Todas/ }));
     expect(ids(container)).toEqual(['h', 'rc5', 'sr8', 'rc8', 'sr11', 'rc11']);
   });
@@ -396,7 +396,7 @@ describe('ResumenPage · salidas del período', () => {
   it('una salida llena lo dice', async () => {
     load({ plans: [plan('Lleno', [planDate({ id: 'l', fecha: '2026-11-10', cupo_total: 10, cupo_disponible: 0 })])] });
     const { container } = await renderPage();
-    expect(text(rowOf(container, 'l').querySelector('.pildora-ok'))).toBe('Lleno');
+    expect(text(rowOf(container, 'l').querySelector('.pill-ok'))).toBe('Lleno');
     expect(text(rowOf(container, 'l').querySelectorAll('td')[2])).toContain('10/10');
   });
 
@@ -718,7 +718,7 @@ describe('ResumenPage · filtro de fecha', () => {
     load();
     await renderPage();
     const d = await openCalendar();
-    expect(d.className).toContain('rounded-t-hoja'); // hoja desde abajo; desde `sm` es una ventana centrada
+    expect(d.className).toContain('rounded-t-leaf'); // hoja desde abajo; desde `sm` es una ventana centrada
     expect(d.parentElement!.className).toContain('place-items-end');
   });
 

@@ -11,17 +11,17 @@ export default function StarterPage() {
 
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
-      <div className="aparecer flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <Logo size={40} className="text-helecho" />
+      <div className="appear flex w-full max-w-sm flex-col items-center gap-4 text-center">
+        <Logo size={40} className="text-fern" />
         {error ? (
           <>
-            <h1 className="text-seccion">No pudimos abrir tu panel</h1>
+            <h1 className="text-section">No pudimos abrir tu panel</h1>
             <ErrorAlert className="text-left">{error}</ErrorAlert>
             <div className="flex flex-wrap justify-center gap-2">
-              <button type="button" className="btn btn-primario" onClick={retry}>
+              <button type="button" className="btn btn-primary" onClick={retry}>
                 Reintentar
               </button>
-              <button type="button" className="btn btn-secundario" onClick={() => signOut()}>
+              <button type="button" className="btn btn-secondary" onClick={() => signOut()}>
                 Cerrar sesión
               </button>
             </div>
@@ -29,8 +29,8 @@ export default function StarterPage() {
         ) : (
           <div role="status" className="flex flex-col items-center gap-3">
             <Spinner />
-            <h1 className="text-seccion">Preparando tu panel…</h1>
-            <p className="text-cuerpo text-tinta-2">Estamos revisando tu cuenta y tu agencia.</p>
+            <h1 className="text-section">Preparando tu panel…</h1>
+            <p className="text-body text-ink-2">Estamos revisando tu cuenta y tu agencia.</p>
           </div>
         )}
       </div>

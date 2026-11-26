@@ -8,12 +8,12 @@ const DEMO_ACCOUNTS = [
 /** Cuentas de demostración del login: la página solo las dibuja con `import.meta.env.DEV`, nunca en el build publicado. */
 export default function DemoAccounts({ onSelect }: { onSelect: (email: string, password: string) => void }) {
   return (
-    <section className="mt-8 border-t border-linea pt-5" aria-labelledby="demo-title">
-      <h2 id="demo-title" className="etiqueta-seccion">
+    <section className="mt-8 border-t border-line pt-5" aria-labelledby="demo-title">
+      <h2 id="demo-title" className="section-label">
         Cuentas de demostración
       </h2>
-      <p className="mt-1 text-detalle text-tinta-2">
-        Solo en desarrollo. Contraseña de todas: <span className="font-bold text-tinta">{DEMO_PASSWORD}</span>
+      <p className="mt-1 text-detail text-ink-2">
+        Solo en desarrollo. Contraseña de todas: <span className="font-bold text-ink">{DEMO_PASSWORD}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {DEMO_ACCOUNTS.map((c) => (

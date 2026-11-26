@@ -38,23 +38,23 @@ export function ErrorScreen({ status, error }: { status: number; error: { messag
 
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
-      <div className="aparecer flex max-w-md flex-col items-center text-center">
-        <Logo size={40} className="text-helecho" />
-        <p className="etiqueta-seccion mt-5">Error {status}</p>
-        <h1 className="mt-2 text-pagina text-balance">{notFound ? 'No encontramos esta página' : 'Algo salió mal'}</h1>
-        <p className="mt-3 text-cuerpo text-tinta-2">{message}</p>
+      <div className="appear flex max-w-md flex-col items-center text-center">
+        <Logo size={40} className="text-fern" />
+        <p className="section-label mt-5">Error {status}</p>
+        <h1 className="mt-2 text-page text-balance">{notFound ? 'No encontramos esta página' : 'Algo salió mal'}</h1>
+        <p className="mt-3 text-body text-ink-2">{message}</p>
         <div className="mt-7 flex flex-wrap justify-center gap-2">
           {signedIn ? (
-            <a className="btn btn-primario" href="#/dashboard">
+            <a className="btn btn-primary" href="#/dashboard">
               Ir al resumen
             </a>
           ) : (
-            <a className="btn btn-primario" href="#/login">
+            <a className="btn btn-primary" href="#/login">
               Iniciar sesión
             </a>
           )}
           {!notFound && (
-            <button type="button" className="btn btn-secundario" onClick={() => location.reload()}>
+            <button type="button" className="btn btn-secondary" onClick={() => location.reload()}>
               Reintentar
             </button>
           )}

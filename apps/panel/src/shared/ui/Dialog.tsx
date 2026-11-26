@@ -97,7 +97,7 @@ function OpenDialog({
     <div
       data-fondo-dialogo=""
       ref={backdropRef}
-      className="fixed inset-0 z-[80] grid place-items-end bg-bosque/60 sm:place-items-center sm:p-4"
+      className="fixed inset-0 z-[80] grid place-items-end bg-forest/60 sm:place-items-center sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -107,21 +107,21 @@ function OpenDialog({
         aria-labelledby={`${uid}-title`}
         aria-describedby={description ? `${uid}-description` : undefined}
         tabIndex={-1}
-        className="flex max-h-[min(88vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-t-hoja border border-linea bg-superficie
-        text-tinta shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] outline-none [--anillo:var(--foco)] sm:rounded-hoja"
+        className="flex max-h-[min(88vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-t-leaf border border-line bg-surface
+        text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] outline-none [--focus-halo:var(--halo)] sm:rounded-leaf"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-linea px-5 pt-4 pb-3">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 pt-4 pb-3">
           <div className="min-w-0">
-            <h2 id={`${uid}-title`} className="text-seccion">
+            <h2 id={`${uid}-title`} className="text-section">
               {title}
             </h2>{' '}
             {description && (
-              <p id={`${uid}-description`} className="mt-0.5 text-detalle text-tinta-2">
+              <p id={`${uid}-description`} className="mt-0.5 text-detail text-ink-2">
                 {description}
               </p>
             )}
           </div>
-          <button type="button" className="boton-icono" data-cerrar="" aria-label="Cerrar" onClick={onClose}>
+          <button type="button" className="icon-button" data-cerrar="" aria-label="Cerrar" onClick={onClose}>
             <Icon path={ICONS.close} className="size-5" />
           </button>
         </div>{' '}
@@ -131,7 +131,7 @@ function OpenDialog({
           </div>
         )}{' '}
         {footer != null && footer !== false && (
-          <div data-pie="" className="flex flex-wrap justify-end gap-2 border-t border-linea px-5 py-3">
+          <div data-pie="" className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
             {footer}
           </div>
         )}

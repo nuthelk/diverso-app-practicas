@@ -67,7 +67,7 @@ describe('Ventas', () => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
     const { container } = render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
-    expect(container.querySelector('dl.franja')).toBeTruthy();
+    expect(container.querySelector('dl.strip')).toBeTruthy();
     expect(screen.getAllByRole('columnheader').map((h) => text(h))).toEqual([
       'Código', 'Plan', 'Fecha', 'Viajeros', 'Monto', 'Comisión', 'Saldo', 'Estado',
     ]);

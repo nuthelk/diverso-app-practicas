@@ -80,13 +80,13 @@ export default function PeriodDepartures({
   }
 
   return (
-    <section className="tarjeta overflow-hidden" aria-labelledby="h-salidas" ref={root}>
+    <section className="card overflow-hidden" aria-labelledby="h-salidas" ref={root}>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-5 pt-4 pb-3">
         <div>
-          <h2 id="h-salidas" className="text-seccion">
+          <h2 id="h-salidas" className="text-section">
             Salidas del período
           </h2>
-          {departures.length > 0 && <p className="mt-0.5 text-detalle text-tinta-2">Ordenadas por fecha · {periodTitle(period)}</p>}
+          {departures.length > 0 && <p className="mt-0.5 text-detail text-ink-2">Ordenadas por fecha · {periodTitle(period)}</p>}
         </div>
         <Chips
           label="Qué salidas ver"
@@ -101,25 +101,25 @@ export default function PeriodDepartures({
       </div>
 
       {list.length === 0 ? (
-        <div className="border-t border-linea px-5 py-7 text-center text-tinta-2" data-vacio="">
+        <div className="border-t border-line px-5 py-7 text-center text-ink-2" data-vacio="">
           {departures.length > 0 ? (
             <>
-              <p className="font-bold text-tinta">No hay salidas {filter === 'upcoming' ? 'próximas' : 'que ya hayan salido'} en este período.</p>
+              <p className="font-bold text-ink">No hay salidas {filter === 'upcoming' ? 'próximas' : 'que ya hayan salido'} en este período.</p>
               <p className="mt-1 mb-3">Cambia el filtro para ver las demás.</p>
-              <button type="button" className="btn btn-secundario btn-chico" onClick={() => selectFilter('all', true)}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => selectFilter('all', true)}>
                 Ver todas ({departures.length})
               </button>
             </>
           ) : (
             <>
-              <p className="font-bold text-tinta">No hay salidas {periodPhrase(period)}.</p>
+              <p className="font-bold text-ink">No hay salidas {periodPhrase(period)}.</p>
               <p className="mt-1 mb-3">Prueba con otro período o quita el filtro.</p>
               {isInitialPeriod(period) ? (
-                <a className="btn btn-secundario btn-chico" href="#/planes">
+                <a className="btn btn-secondary btn-sm" href="#/planes">
                   Agregar fechas
                 </a>
               ) : (
-                <button type="button" className="btn btn-secundario btn-chico" onClick={onClearFilter}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={onClearFilter}>
                   Quitar filtro
                 </button>
               )}
@@ -128,8 +128,8 @@ export default function PeriodDepartures({
         </div>
       ) : (
         <>
-          <div className="tabla-datos overflow-x-auto">
-            <table className="tabla" role="table">
+          <div className="ledger-stack overflow-x-auto">
+            <table className="ledger" role="table">
               <caption className="sr-only">Salidas del período seleccionado, ordenadas por fecha</caption>
               <thead>
                 <tr>
@@ -153,18 +153,18 @@ export default function PeriodDepartures({
                     <tr role="row" data-salida-id={s.id}>
                       <td role="cell" data-th="Fecha y hora" data-principal="">
                         <span className="whitespace-nowrap">
-                          <b>{shortDay(s.date)}</b> {s.today && <span className="pildora pildora-hoy">Hoy</span>}{' '}
-                          {s.departed && <span className="pildora pildora-neutra">Salió</span>}{' '}
-                          <span className="cifra ml-1.5 text-detalle font-normal text-tinta-2">{s.time}</span>
+                          <b>{shortDay(s.date)}</b> {s.today && <span className="pill pill-today">Hoy</span>}{' '}
+                          {s.departed && <span className="pill pill-neutral">Salió</span>}{' '}
+                          <span className="figure ml-1.5 text-detail font-normal text-ink-2">{s.time}</span>
                         </span>
                       </td>
                       <td role="cell" data-th="Plan" data-principal="">
                         <button
                           type="button"
                           data-plan-btn=""
-                          className="-ml-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-campo px-2.5 text-left font-semibold hover:bg-niebla-2"
+                          className="-ml-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-field px-2.5 text-left font-semibold hover:bg-fog-2"
                           aria-expanded={open === s.id}
-                          aria-controls={`detalle-${s.id}`}
+                          aria-controls={`detail-${s.id}`}
                           aria-label={`${s.title}, ${longDay(s.date)}. Ver quiénes van`}
                           onClick={() => toggle(s.id)}
                         >
@@ -175,30 +175,30 @@ export default function PeriodDepartures({
                       <td role="cell" data-th="Ocupación">
                         <span className="flex items-center gap-2.5 whitespace-nowrap">
                           <span
-                            className="block h-2 w-24 shrink-0 overflow-hidden rounded-pildora border border-contorno bg-niebla-2 max-[820px]:w-full max-[820px]:max-w-48"
+                            className="block h-2 w-24 shrink-0 overflow-hidden rounded-pill border border-edge bg-fog-2 max-[820px]:w-full max-[820px]:max-w-48"
                             aria-hidden="true"
                           >
-                            <i className="block h-full bg-helecho" style={{ width: `${s.percent}%` }}></i>
+                            <i className="block h-full bg-fern" style={{ width: `${s.percent}%` }}></i>
                           </span>{' '}
-                          <span className="cifra min-w-14 text-detalle">
+                          <span className="figure min-w-14 text-detail">
                             {s.booked}/{s.total} <span className="sr-only">cupos ocupados</span>
                           </span>{' '}
-                          {s.total > 0 && s.free === 0 && <span className="pildora pildora-ok">Lleno</span>}
+                          {s.total > 0 && s.free === 0 && <span className="pill pill-ok">Lleno</span>}
                         </span>
                       </td>
                       <td role="cell" className="num" data-th="Viajeros">
                         {s.booked}
                       </td>
                       <td role="cell" className="num" data-th="Pendientes">
-                        {s.pending > 0 ? <span className="pildora pildora-alerta">{s.pending}</span> : <span className="text-tinta-3">0</span>}
+                        {s.pending > 0 ? <span className="pill pill-warning">{s.pending}</span> : <span className="text-ink-3">0</span>}
                       </td>
                       <td role="cell" className="num font-bold" data-th="Vendido">
                         {cop(s.sold)}
                       </td>
                     </tr>
                     {open === s.id && (
-                      <tr role="row" id={`detalle-${s.id}`} data-detalle="">
-                        <td role="cell" colSpan={6} data-principal="" className="bg-niebla p-0">
+                      <tr role="row" id={`detail-${s.id}`} data-detalle="">
+                        <td role="cell" colSpan={6} data-principal="" className="bg-fog p-0">
                           <div className="px-5 pt-3.5 pb-4 max-[820px]:px-0">
                             <Attendees
                               departure={s}
@@ -219,22 +219,22 @@ export default function PeriodDepartures({
                     Total · {totals.departures} {plural(totals.departures, 'salida', 'salidas')}
                   </th>
                   <td role="cell" className="num">
-                    <span className="hidden font-normal text-tinta-2 max-[820px]:inline">Viajeros</span> {totals.travelers}
+                    <span className="hidden font-normal text-ink-2 max-[820px]:inline">Viajeros</span> {totals.travelers}
                   </td>
                   <td role="cell" className="num">
-                    <span className="hidden font-normal text-tinta-2 max-[820px]:inline">Pendientes</span> {totals.pending}
+                    <span className="hidden font-normal text-ink-2 max-[820px]:inline">Pendientes</span> {totals.pending}
                   </td>
                   <td role="cell" className="num">
-                    <span className="hidden font-normal text-tinta-2 max-[820px]:inline">Vendido</span> {cop(totals.sold)}
+                    <span className="hidden font-normal text-ink-2 max-[820px]:inline">Vendido</span> {cop(totals.sold)}
                   </td>
                 </tr>
               </tfoot>
             </table>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linea px-5 py-3 text-detalle text-tinta-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-detail text-ink-2">
             <span data-mostrando="">{showingText(visible.length, list.length)}</span>
             {list.length > limit && (
-              <button type="button" className="btn btn-secundario btn-chico" onClick={showMore}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={showMore}>
                 Mostrar más ({list.length - limit})
               </button>
             )}

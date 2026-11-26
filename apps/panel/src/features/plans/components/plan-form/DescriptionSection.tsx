@@ -17,7 +17,7 @@ export default function DescriptionSection({ d, setD }: { d: PlanDraft; setD: Di
                 const summary = e.target.value;
                 setD((d) => ({ ...d, summary }));
               }}
-              className="campo"
+              className="field"
               placeholder="Una frase que venda el plan"
             />
           )}
@@ -33,7 +33,7 @@ export default function DescriptionSection({ d, setD }: { d: PlanDraft; setD: Di
                 const description = e.target.value;
                 setD((d) => ({ ...d, description }));
               }}
-              className="campo resize-none"
+              className="field resize-none"
             />
           )}
         />

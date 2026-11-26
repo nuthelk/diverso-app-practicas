@@ -1,4 +1,4 @@
-const TONE_TEXT = { neutral: '', accent: 'text-helecho', warning: 'text-prueba-ink', ok: 'text-helecho' } as const;
+const TONE_TEXT = { neutral: '', accent: 'text-fern', warning: 'text-sandbox-ink', ok: 'text-fern' } as const;
 
 /**
  * Una cifra con su etiqueta (va dentro de un `<dl>`, suelta o en una `MetricsStrip`). La tinta indica de qué lado de la
@@ -20,16 +20,16 @@ export default function Metric({
   className?: string;
 }) {
   return (
-    <div className={`tarjeta px-4 py-4 sm:px-5 ${primary ? 'monte border-bosque-2 bg-bosque text-sobre-bosque' : ''} ${className}`}>
-      <dt className={`text-detalle font-bold ${primary ? 'text-sobre-bosque-2' : 'text-tinta-2'}`}>{label}</dt>{' '}
+    <div className={`card px-4 py-4 sm:px-5 ${primary ? 'canopy border-forest-2 bg-forest text-on-forest' : ''} ${className}`}>
+      <dt className={`text-detail font-bold ${primary ? 'text-on-forest-2' : 'text-ink-2'}`}>{label}</dt>{' '}
       <dd className="mt-1">
         <span
-          className={`cifra block text-seccion font-bold [overflow-wrap:anywhere] sm:text-pagina ${primary ? '' : TONE_TEXT[tone]}`}
+          className={`figure block text-section font-bold [overflow-wrap:anywhere] sm:text-page ${primary ? '' : TONE_TEXT[tone]}`}
         >
           {value}
         </span>{' '}
         {sub && (
-          <span className={`mt-0.5 block text-detalle ${primary ? 'text-sobre-bosque-2' : 'text-tinta-2'}`}>{sub}</span>
+          <span className={`mt-0.5 block text-detail ${primary ? 'text-on-forest-2' : 'text-ink-2'}`}>{sub}</span>
         )}
       </dd>
     </div>

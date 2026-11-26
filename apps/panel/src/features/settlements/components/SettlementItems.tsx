@@ -20,7 +20,7 @@ function cell(it: SettlementItem, c: Column) {
     case 'booking':
       return <span className="font-semibold whitespace-nowrap">{it.bookings?.codigo ?? '—'}</span>;
     case 'plan':
-      return <span className="block max-w-sm truncate text-tinta-2">{it.bookings?.plan_dates?.plans?.titulo ?? '—'}</span>;
+      return <span className="block max-w-sm truncate text-ink-2">{it.bookings?.plan_dates?.plans?.titulo ?? '—'}</span>;
     case 'date':
       return (
         <span className="whitespace-nowrap">{it.bookings?.plan_dates?.fecha ? shortDate(it.bookings.plan_dates.fecha) : '—'}</span>
@@ -30,7 +30,7 @@ function cell(it: SettlementItem, c: Column) {
     case 'gross':
       return cop(it.monto_bruto);
     case 'commission':
-      return <span className="text-prueba-ink">{cop(it.comision)}</span>;
+      return <span className="text-sandbox-ink">{cop(it.comision)}</span>;
     default:
       return <span className="font-bold">{cop(it.monto_neto)}</span>;
   }

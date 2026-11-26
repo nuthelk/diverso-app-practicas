@@ -48,12 +48,12 @@ export default function AgencyCard({
   const validity = validityText(a);
 
   return (
-    <li className="tarjeta overflow-hidden">
+    <li className="card overflow-hidden">
       <div className="flex items-center gap-3 px-5 pt-4 pb-3">
         <Avatar initials={a.nombre} size={44} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-destacado max-sm:break-words max-sm:whitespace-normal">{a.nombre}</h2>
-          <div className="text-detalle text-tinta-2">
+          <h2 className="truncate text-lead max-sm:break-words max-sm:whitespace-normal">{a.nombre}</h2>
+          <div className="text-detail text-ink-2">
             {a.ciudad}
             {a.created_at ? ` · registrada el ${proseDate(a.created_at)}` : ''}
           </div>
@@ -61,29 +61,29 @@ export default function AgencyCard({
         <StatusPill status={a.estado_verificacion} />
       </div>
 
-      <dl className="grid gap-x-6 gap-y-3 border-t border-linea px-5 py-4 sm:grid-cols-3">
+      <dl className="grid gap-x-6 gap-y-3 border-t border-line px-5 py-4 sm:grid-cols-3">
         <div>
-          <dt className="text-detalle text-tinta-2">RNT</dt>
-          <dd className="text-destacado font-semibold tabular-nums">{a.numero_rnt}</dd>
+          <dt className="text-detail text-ink-2">RNT</dt>
+          <dd className="text-lead font-semibold tabular-nums">{a.numero_rnt}</dd>
         </div>
         <div>
-          <dt className="text-detalle text-tinta-2">Matrícula mercantil</dt>
-          <dd className="text-destacado font-semibold tabular-nums">{a.matricula_camara_comercio}</dd>
+          <dt className="text-detail text-ink-2">Matrícula mercantil</dt>
+          <dd className="text-lead font-semibold tabular-nums">{a.matricula_camara_comercio}</dd>
         </div>
         <div>
-          <dt className="text-detalle text-tinta-2">Vigencia</dt>
+          <dt className="text-detail text-ink-2">Vigencia</dt>
           <dd className={`font-bold ${validity.className}`}>{validity.text}</dd>
         </div>
         {(a.email || a.telefono) && (
           <div className="sm:col-span-3">
-            <dt className="text-detalle text-tinta-2">Contacto</dt>
+            <dt className="text-detail text-ink-2">Contacto</dt>
             <dd>{[a.email, a.telefono].filter(Boolean).join(' · ')}</dd>
           </div>
         )}
       </dl>
 
       {a.estado_verificacion === 'rechazado' && a.motivo_rechazo && (
-        <p className="mx-5 mb-4 rounded-campo bg-heliconia-bg px-3.5 py-3 text-detalle text-heliconia">
+        <p className="mx-5 mb-4 rounded-field bg-heliconia-bg px-3.5 py-3 text-detail text-heliconia">
           Motivo del rechazo: {a.motivo_rechazo}
         </p>
       )}
@@ -105,32 +105,32 @@ export default function AgencyCard({
         />
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-linea px-5 py-3">
-        <button className="btn btn-texto -ml-3" aria-expanded={historyOpen} onClick={onHistory}>
+      <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+        <button className="btn btn-text -ml-3" aria-expanded={historyOpen} onClick={onHistory}>
           {historyOpen ? 'Ocultar historial' : 'Ver historial'}
         </button>
         <div className="flex-1"></div>
         {!action &&
           (a.estado_verificacion === 'pendiente' ? (
             <>
-              <button className="btn btn-peligro" onClick={() => onOpen('reject')}>
+              <button className="btn btn-danger" onClick={() => onOpen('reject')}>
                 Rechazar
               </button>
-              <button className="btn btn-primario" onClick={() => onOpen('verify')}>
+              <button className="btn btn-primary" onClick={() => onOpen('verify')}>
                 Verificar
               </button>
             </>
           ) : a.estado_verificacion === 'verificado' ? (
             <>
-              <button className="btn btn-peligro" onClick={() => onOpen('reject')}>
+              <button className="btn btn-danger" onClick={() => onOpen('reject')}>
                 Quitar verificación
               </button>
-              <button className="btn btn-primario" onClick={() => onOpen('renew')}>
+              <button className="btn btn-primary" onClick={() => onOpen('renew')}>
                 Renovar vigencia RNT
               </button>
             </>
           ) : (
-            <button className="btn btn-secundario" onClick={() => onOpen('verify')}>
+            <button className="btn btn-secondary" onClick={() => onOpen('verify')}>
               Verificar agencia
             </button>
           ))}

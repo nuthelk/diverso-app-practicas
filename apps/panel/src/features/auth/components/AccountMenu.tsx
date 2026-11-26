@@ -14,13 +14,13 @@ const THEME_OPTIONS = [
 ];
 
 const ITEM_CLASS =
-  'flex min-h-11 w-full items-center gap-3 rounded-campo px-3 text-left text-cuerpo font-semibold text-tinta transition-colors hover:bg-niebla-2';
+  'flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-left text-body font-semibold text-ink transition-colors hover:bg-fog-2';
 
 /**
  * El menú de la cuenta, único en todo el panel: quién eres (título y estado), Términos y privacidad, el tema
  * (Sistema / Claro / Oscuro, el ÚNICO control de tema) y Cerrar sesión. No lista las secciones del panel; solo los
  * `links` propios de la cuenta que le pase quien lo usa (el perfil de la agencia).
- * Se adapta al fondo: sobre el monte (`.monte`) el botón es de contorno claro.
+ * Se adapta al fondo: sobre el monte (`.canopy`) el botón es de contorno claro.
  */
 export default function AccountMenu({
   title,
@@ -101,9 +101,9 @@ export default function AccountMenu({
       <button
         type="button"
         ref={button}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-pildora border border-contorno bg-superficie py-1 pr-2.5 pl-1.5 text-tinta
-      transition-colors hover:bg-niebla-2 in-[.monte]:border-sobre-bosque-2 in-[.monte]:bg-transparent in-[.monte]:text-sobre-bosque
-      in-[.monte]:hover:bg-bosque-2"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-edge bg-surface py-1 pr-2.5 pl-1.5 text-ink
+      transition-colors hover:bg-fog-2 in-[.canopy]:border-on-forest-2 in-[.canopy]:bg-transparent in-[.canopy]:text-on-forest
+      in-[.canopy]:hover:bg-forest-2"
         aria-label={title ? `Cuenta de ${title}` : 'Cuenta'}
         aria-expanded={open}
         aria-controls={panelId}
@@ -125,15 +125,15 @@ export default function AccountMenu({
         hidden={!open}
         role="group"
         aria-label="Cuenta"
-        className="aparecer absolute top-[calc(100%+8px)] right-0 z-[60] w-[292px] max-w-[calc(100vw-24px)] rounded-hoja border border-linea
-      bg-superficie p-2 text-tinta shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] [--anillo:var(--foco)]"
+        className="appear absolute top-[calc(100%+8px)] right-0 z-[60] w-[292px] max-w-[calc(100vw-24px)] rounded-leaf border border-line
+      bg-surface p-2 text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] [--focus-halo:var(--halo)]"
       >
-        <div className="mb-1.5 flex items-center gap-3 border-b border-linea px-2 pt-2 pb-3">
+        <div className="mb-1.5 flex items-center gap-3 border-b border-line px-2 pt-2 pb-3">
           {avatar ? avatar(42) : <Avatar initials={title} size={42} />}
           <div className="min-w-0">
             <p className="font-bold leading-tight [overflow-wrap:anywhere]">{title}</p>
             {status != null && status !== false && (
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-detalle text-tinta-2">{status}</div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-detail text-ink-2">{status}</div>
             )}
           </div>
         </div>
@@ -151,13 +151,13 @@ export default function AccountMenu({
         </a>
 
         <div className="px-2 pt-2 pb-2.5">
-          <span id={themeLabelId} className="mb-1.5 block text-detalle font-bold text-tinta-2">
+          <span id={themeLabelId} className="mb-1.5 block text-detail font-bold text-ink-2">
             Tema
           </span>
           <SegmentedControl options={THEME_OPTIONS} value={preference} labelledBy={themeLabelId} onChange={(v) => chooseTheme(v as ThemePreference)} />
         </div>
 
-        <div className="mt-1 border-t border-linea pt-1.5">
+        <div className="mt-1 border-t border-line pt-1.5">
           <button
             type="button"
             className={ITEM_CLASS}

@@ -12,11 +12,11 @@ export default function AcceptDocumentsPage() {
   const signOut = useSignOut();
 
   return (
-    <main className="grid min-h-screen place-items-center bg-niebla px-6 py-12">
-      <form ref={form} className="tarjeta aparecer w-full max-w-lg p-6 sm:p-8" onSubmit={accept} noValidate>
-        <Logo size={36} className="text-helecho" />
-        <h1 className="mt-4 text-pagina">Antes de continuar</h1>
-        <p className="mt-2 text-cuerpo text-tinta-2">
+    <main className="grid min-h-screen place-items-center bg-fog px-6 py-12">
+      <form ref={form} className="card appear w-full max-w-lg p-6 sm:p-8" onSubmit={accept} noValidate>
+        <Logo size={36} className="text-fern" />
+        <h1 className="mt-4 text-page">Antes de continuar</h1>
+        <p className="mt-2 text-body text-ink-2">
           Actualizamos nuestros documentos legales. Necesitamos tu autorización expresa para seguir tratando los datos de tu
           cuenta. Léelos con los enlaces de cada casilla.
         </p>
@@ -35,10 +35,10 @@ export default function AcceptDocumentsPage() {
         {error && <ErrorAlert className="mt-4">{error}</ErrorAlert>}
 
         <div className="mt-7 flex items-center justify-between gap-3">
-          <button type="button" className="btn btn-secundario" onClick={() => signOut()}>
+          <button type="button" className="btn btn-secondary" onClick={() => signOut()}>
             Salir
           </button>
-          <button type="submit" className="btn btn-primario" disabled={saving}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? 'Guardando…' : 'Aceptar y continuar'}
           </button>
         </div>

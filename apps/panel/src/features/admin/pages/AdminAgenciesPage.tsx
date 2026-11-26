@@ -38,7 +38,7 @@ export default function AdminAgenciesPage() {
           {v.loading ? (
             <div className="mt-6 space-y-3" role="status" aria-label="Cargando">
               {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="h-36 rounded-hoja-chica" />
+                <Skeleton key={i} className="h-36 rounded-leaf-sm" />
               ))}
             </div>
           ) : v.error ? (
@@ -47,7 +47,7 @@ export default function AdminAgenciesPage() {
               title="No pudimos cargar las agencias"
               message={v.error}
               action={
-                <button className="btn btn-secundario" onClick={v.reload}>
+                <button className="btn btn-secondary" onClick={v.reload}>
                   Reintentar
                 </button>
               }
@@ -59,7 +59,7 @@ export default function AdminAgenciesPage() {
               message={v.filter === 'pending' ? 'No hay agencias esperando verificación.' : 'No hay agencias en esta categoría.'}
             />
           ) : (
-            <ul className="mt-6 grid items-start gap-5 ancho:grid-cols-2">
+            <ul className="mt-6 grid items-start gap-5 wide:grid-cols-2">
               {v.visible.map((a) => (
                 <AgencyCard
                   key={a.id}

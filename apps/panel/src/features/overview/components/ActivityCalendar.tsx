@@ -27,10 +27,10 @@ const WEEKDAYS = [
 ];
 /** Cada nivel pinta su insignia: el relleno crece con los viajeros. */
 const LEVELS: Record<Level, string> = {
-  0: 'border-contorno text-tinta-2',
-  1: 'border-helecho text-tinta',
-  2: 'border-helecho bg-helecho/30 text-tinta',
-  3: 'border-helecho bg-helecho text-sobre-helecho',
+  0: 'border-edge text-ink-2',
+  1: 'border-fern text-ink',
+  2: 'border-fern bg-fern/30 text-ink',
+  3: 'border-fern bg-fern text-on-fern',
 };
 const ROW = 'grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] gap-0.5 sm:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]';
 const LEGEND = [
@@ -40,7 +40,7 @@ const LEGEND = [
 ] as const;
 
 const numberClass = (d: { today: boolean; edge: boolean; inMonth: boolean }) =>
-  d.today ? 'bg-heliconia font-bold text-sobre-heliconia' : d.edge ? 'font-semibold text-sobre-bosque' : d.inMonth ? 'font-semibold' : 'text-tinta-3';
+  d.today ? 'bg-heliconia font-bold text-on-heliconia' : d.edge ? 'font-semibold text-on-forest' : d.inMonth ? 'font-semibold' : 'text-ink-3';
 
 /**
  * El calendario del filtro de fecha: un mes en cuadrícula con los viajeros de cada día (3 niveles) y el total de cada
@@ -112,24 +112,24 @@ export default function ActivityCalendar({
       />
 
       <div className="mt-4 mb-2 flex items-center justify-between gap-2">
-        <button type="button" className="boton-icono" aria-label="Mes anterior" onClick={() => changeMonth(-1)}>
+        <button type="button" className="icon-button" aria-label="Mes anterior" onClick={() => changeMonth(-1)}>
           <Icon path={ICONS.chevron} className="size-5 rotate-90" />
         </button>
-        <h3 id={`${uid}-month`} className="text-center text-destacado" aria-live="polite">
+        <h3 id={`${uid}-month`} className="text-center text-lead" aria-live="polite">
           {month.title}
         </h3>
-        <button type="button" className="boton-icono" aria-label="Mes siguiente" onClick={() => changeMonth(1)}>
+        <button type="button" className="icon-button" aria-label="Mes siguiente" onClick={() => changeMonth(1)}>
           <Icon path={ICONS.chevron} className="size-5 -rotate-90" />
         </button>
       </div>
 
       <div role="grid" aria-labelledby={`${uid}-month`} className="grid gap-0.5" ref={grid}>
         <div role="row" className={ROW}>
-          <span role="columnheader" className="px-0.5 py-0.5 text-center text-nota font-bold text-tinta-2">
+          <span role="columnheader" className="px-0.5 py-0.5 text-center text-note font-bold text-ink-2">
             Semana
           </span>
           {WEEKDAYS.map(([initial, name]) => (
-            <span key={name} role="columnheader" aria-label={name} className="px-0.5 py-0.5 text-center text-nota font-bold text-tinta-2">
+            <span key={name} role="columnheader" aria-label={name} className="px-0.5 py-0.5 text-center text-note font-bold text-ink-2">
               {initial}
             </span>
           ))}
@@ -143,24 +143,24 @@ export default function ActivityCalendar({
                 data-semana={s.monday}
                 aria-pressed={s.selected}
                 aria-label={s.label}
-                className={`flex min-h-14 w-full flex-col items-center justify-center rounded-campo border p-0.5 hover:border-contorno ${
+                className={`flex min-h-14 w-full flex-col items-center justify-center rounded-field border p-0.5 hover:border-edge ${
                   s.selected
-                    ? 'border-bosque bg-bosque text-sobre-bosque'
+                    ? 'border-forest bg-forest text-on-forest'
                     : s.departures > 0
-                      ? 'border-linea bg-niebla-2 text-tinta'
-                      : 'border-transparent text-tinta'
+                      ? 'border-line bg-fog-2 text-ink'
+                      : 'border-transparent text-ink'
                 }`}
                 onClick={() => onSelect(weekPeriod(s.monday))}
               >
                 {s.departures > 0 ? (
                   <>
-                    <b className="cifra text-cuerpo leading-tight" data-total="">
+                    <b className="figure text-body leading-tight" data-total="">
                       {s.travelers}
                     </b>{' '}
-                    <small className={`text-nota ${s.selected ? 'text-sobre-bosque-2' : 'text-tinta-2'}`}>viaj.</small>
+                    <small className={`text-note ${s.selected ? 'text-on-forest-2' : 'text-ink-2'}`}>viaj.</small>
                   </>
                 ) : (
-                  <b className="font-normal text-tinta-3" aria-hidden="true">
+                  <b className="font-normal text-ink-3" aria-hidden="true">
                     —
                   </b>
                 )}
@@ -176,25 +176,25 @@ export default function ActivityCalendar({
                   aria-pressed={d.selected}
                   aria-label={d.label}
                   tabIndex={d.date === focus ? 0 : -1}
-                  className={`flex min-h-14 w-full flex-col items-center justify-start gap-0.5 rounded-campo border py-0.5 outline-offset-1 hover:border-contorno ${
+                  className={`flex min-h-14 w-full flex-col items-center justify-start gap-0.5 rounded-field border py-0.5 outline-offset-1 hover:border-edge ${
                     d.edge
-                      ? 'border-bosque bg-bosque text-sobre-bosque'
+                      ? 'border-forest bg-forest text-on-forest'
                       : d.selected
-                        ? 'border-contorno bg-helecho/15 text-tinta'
-                        : 'border-transparent text-tinta hover:bg-niebla-2'
+                        ? 'border-edge bg-fern/15 text-ink'
+                        : 'border-transparent text-ink hover:bg-fog-2'
                   }`}
                   onClick={() => select(d.date)}
                   onKeyDown={(e) => handleKeyDown(e, d.date)}
                 >
-                  <span className={`cifra grid h-6 min-w-6 place-items-center rounded-full text-detalle leading-none ${numberClass(d)}`}>{d.dayNumber}</span>
+                  <span className={`figure grid h-6 min-w-6 place-items-center rounded-full text-detail leading-none ${numberClass(d)}`}>{d.dayNumber}</span>
                   {d.departures > 0 && (
                     <>
                       {' '}
                       <span
                         data-viajeros=""
                         data-nivel={d.level}
-                        className={`cifra inline-grid h-5 min-w-7 place-items-center rounded-full border-2 px-1.5 text-nota leading-none font-bold ${
-                          d.edge ? 'border-sobre-bosque bg-sobre-bosque text-bosque' : LEVELS[d.level]
+                        className={`figure inline-grid h-5 min-w-7 place-items-center rounded-full border-2 px-1.5 text-note leading-none font-bold ${
+                          d.edge ? 'border-on-forest bg-on-forest text-forest' : LEVELS[d.level]
                         }`}
                       >
                         {d.travelers}
@@ -208,27 +208,27 @@ export default function ActivityCalendar({
         ))}
       </div>
 
-      <div className="mt-3 grid gap-1.5 text-detalle text-tinta-2" data-leyenda="">
+      <div className="mt-3 grid gap-1.5 text-detail text-ink-2" data-leyenda="">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span>Viajeros por día:</span>
           {LEGEND.map(([level, range]) => (
             <span
               key={level}
-              className={`cifra inline-grid h-5 min-w-7 place-items-center rounded-full border-2 px-1.5 text-nota leading-none font-bold ${LEVELS[level]}`}
+              className={`figure inline-grid h-5 min-w-7 place-items-center rounded-full border-2 px-1.5 text-note leading-none font-bold ${LEVELS[level]}`}
             >
               {range}
             </span>
           ))}
         </p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="cifra grid size-6 place-items-center rounded-full bg-heliconia text-nota font-bold text-sobre-heliconia" aria-hidden="true">
+          <span className="figure grid size-6 place-items-center rounded-full bg-heliconia text-note font-bold text-on-heliconia" aria-hidden="true">
             {todayNumber}
           </span>
           <span>Hoy</span>
           <span aria-hidden="true" className="opacity-50">
             ·
           </span>
-          <span className="inline-block h-4 w-6 rounded-hoja-chica border border-linea bg-niebla-2" aria-hidden="true"></span>
+          <span className="inline-block h-4 w-6 rounded-leaf-sm border border-line bg-fog-2" aria-hidden="true"></span>
           <span>Semana con salidas: total de viajeros</span>
         </p>
       </div>
@@ -248,7 +248,7 @@ export default function ActivityCalendar({
         </button>
         <button
           type="button"
-          className="btn btn-texto"
+          className="btn btn-text"
           aria-disabled={unfiltered ? 'true' : undefined}
           title={unfiltered ? 'No hay un filtro de fecha activo' : undefined}
           onClick={clear}
@@ -257,10 +257,10 @@ export default function ActivityCalendar({
         </button>
       </div>
 
-      <p className="mt-3 min-h-11 border-t border-linea pt-3 text-detalle text-tinta-2" role="status" data-estado="">
+      <p className="mt-3 min-h-11 border-t border-line pt-3 text-detail text-ink-2" role="status" data-estado="">
         {status.title && (
           <>
-            <b className="block text-tinta">{status.title}</b>{' '}
+            <b className="block text-ink">{status.title}</b>{' '}
           </>
         )}
         {status.text}

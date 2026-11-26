@@ -22,12 +22,12 @@ export default function PlanPhotos({ photos, setPhotos }: { photos: string[]; se
           {photos.map((f, i) => (
             <li
               key={f}
-              className="inline-flex max-w-full items-center gap-1 rounded-pildora bg-relleno py-1 pr-1.5 pl-3.5 text-detalle text-tinta sm:max-w-[320px]"
+              className="inline-flex max-w-full items-center gap-1 rounded-pill bg-filled py-1 pr-1.5 pl-3.5 text-detail text-ink sm:max-w-[320px]"
             >
               <span className="truncate">{f}</span>
               <button
                 type="button"
-                className="grid size-7 shrink-0 place-items-center rounded-pildora hover:bg-heliconia-bg hover:text-heliconia"
+                className="grid size-7 shrink-0 place-items-center rounded-pill hover:bg-heliconia-bg hover:text-heliconia"
                 aria-label={`Quitar foto ${i + 1}`}
                 onClick={() => setPhotos((photos) => photos.filter((_, j) => j !== i))}
               >
@@ -41,7 +41,7 @@ export default function PlanPhotos({ photos, setPhotos }: { photos: string[]; se
         <input
           value={newPhoto}
           onChange={(e) => setNewPhoto(e.target.value)}
-          className="campo"
+          className="field"
           placeholder="URL de foto (https://…)"
           aria-label="URL de una foto del plan"
           onKeyDown={(e) => {
@@ -51,7 +51,7 @@ export default function PlanPhotos({ photos, setPhotos }: { photos: string[]; se
             }
           }}
         />
-        <button type="button" className="boton-icono" aria-label="Agregar foto" onClick={add}>
+        <button type="button" className="icon-button" aria-label="Agregar foto" onClick={add}>
           <Icon path={ICONS.plus} className="size-4" />
         </button>
       </div>

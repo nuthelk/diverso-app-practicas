@@ -106,14 +106,14 @@ export function validityText(a: Agency, today = new Date()): { text: string; cla
     case 'expiring':
       return {
         text: days === 0 ? 'RNT vence hoy' : `RNT vence en ${days} ${days === 1 ? 'día' : 'días'}`,
-        className: 'text-prueba-ink',
+        className: 'text-sandbox-ink',
       };
     case 'missing':
-      return { text: 'Sin vigencia registrada', className: 'text-tinta-2' };
+      return { text: 'Sin vigencia registrada', className: 'text-ink-2' };
     default:
       return {
         text: `RNT vigente hasta el ${proseDate(a.rnt_vigente_hasta!)}`,
-        className: 'text-helecho',
+        className: 'text-fern',
       };
   }
 }

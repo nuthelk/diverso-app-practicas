@@ -4,16 +4,16 @@ import Select from '@/shared/ui/Select';
 
 // El estilo compartido vive solo en app.css, dentro de `@layer components`. Un CSS propio de un componente (un `<style>`
 // dentro del JSX o una hoja `.css` importada por el componente) queda fuera de toda capa y, por la cascada, gana a las
-// utilidades de Tailwind (`w-[74px]`, `px-4`…) sin importar la especificidad: redeclarar `.campo` o `.btn` ahí rompe en
+// utilidades de Tailwind (`w-[74px]`, `px-4`…) sin importar la especificidad: redeclarar `.field` o `.btn` ahí rompe en
 // silencio las utilidades que se le ponen a cada uso. (En Svelte el riesgo era el bloque `<style>` del componente.)
 const components = import.meta.glob('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const sheets = import.meta.glob(['/src/**/*.css', '!/src/app.css', '!/src/fuentes.css'], {
+const sheets = import.meta.glob(['/src/**/*.css', '!/src/app.css', '!/src/fonts.css'], {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
-const SHARED_CLASSES = ['campo', 'etiqueta-campo', 'etiqueta', 'switch', 'btn', 'tarjeta', 'chip', 'tabla', 'tabla-datos', 'franja', 'pildora'];
+const SHARED_CLASSES = ['field', 'field-label', 'section-label', 'switch', 'btn', 'card', 'chip', 'ledger', 'ledger-stack', 'strip', 'pill'];
 
 const stylesOf = (source: string) => [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 
@@ -34,7 +34,7 @@ describe('Select', () => {
   afterEach(cleanup);
 
   // El formulario de plan se salía de la pantalla a 390 px (scrollWidth 422) por la fila «Duración» (cantidad + Select).
-  // Con `.campo { min-width: 0 }` en app.css y `min-w-0` aquí, cualquiera de las dos guardas basta; jsdom no calcula
+  // Con `.field { min-width: 0 }` en app.css y `min-w-0` aquí, cualquiera de las dos guardas basta; jsdom no calcula
   // el layout, así que esto fija solo la guarda del componente (la medición real se hace en el navegador).
   it('puede encogerse dentro de una fila flex (min-w-0), como la de cantidad + unidad de la duración', () => {
     const { container } = render(<Select options={[{ value: 'dias', label: 'días' }]} value="dias" onChange={() => {}} />);

@@ -6,9 +6,9 @@ const STARS = [1, 2, 3, 4, 5];
 /** Una reseña: estrellas, lo que escribió el viajero (si escribió), quién, qué plan y hace cuánto. La usan el Resumen y la página de reseñas. */
 export default function ReviewItem({ review: r }: { review: DisplayedReview }) {
   return (
-    <li className="border-t border-linea pt-3 first:border-t-0 first:pt-0">
+    <li className="border-t border-line pt-3 first:border-t-0 first:pt-0">
       <figure data-resena="">
-        <span className="inline-flex gap-0.5 text-pico" role="img" aria-label={`${r.stars} de 5 estrellas`}>
+        <span className="inline-flex gap-0.5 text-peak" role="img" aria-label={`${r.stars} de 5 estrellas`}>
           {STARS.map((n) => (
             <svg key={n} className={`size-4 ${n > r.stars ? 'opacity-30' : ''}`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" />
@@ -16,8 +16,8 @@ export default function ReviewItem({ review: r }: { review: DisplayedReview }) {
           ))}
         </span>
         {r.text ? <blockquote className="mt-1 leading-snug">{r.text}</blockquote> : null}
-        <figcaption className="mt-1 text-detalle text-tinta-2">
-          <b className="text-tinta">{r.name}</b> · {r.plan} ·{' '}
+        <figcaption className="mt-1 text-detail text-ink-2">
+          <b className="text-ink">{r.name}</b> · {r.plan} ·{' '}
           <time dateTime={r.date} title={proseDate(r.date)}>
             {r.when}
           </time>
