@@ -14,8 +14,8 @@ import OnboardingPage from '@/features/agencies/pages/OnboardingPage';
 import AgencyProfilePage from '@/features/agencies/pages/AgencyProfilePage';
 import ReviewsPage from '@/features/reviews/pages/ReviewsPage';
 import OverviewPage from '@/features/overview/pages/OverviewPage';
-import PlanesPage from '@/features/planes/pages/PlanesPage';
-import PlanFormPage from '@/features/planes/pages/PlanFormPage';
+import PlansPage from '@/features/plans/pages/PlansPage';
+import PlanFormPage from '@/features/plans/pages/PlanFormPage';
 import SalesPage from '@/features/sales/pages/SalesPage';
 import SettlementsPage from '@/features/settlements/pages/SettlementsPage';
 import SettlementDetailPage from '@/features/settlements/pages/SettlementDetailPage';
@@ -80,7 +80,7 @@ export const routes: RouteObject[] = [
               { path: 'perfil', element: <AgencyProfilePage /> },
               { path: 'resenas', element: <ReviewsPage /> },
               { path: 'dashboard', element: <OverviewPage /> },
-              { path: 'planes', element: <PlanesPage /> },
+              { path: 'planes', element: <PlansPage /> },
               { path: 'planes/nuevo', element: <PlanFormPage /> },
               { path: 'planes/editar/:id?', element: <EditPlanRoute /> },
               { path: 'ventas', element: <SalesPage /> },

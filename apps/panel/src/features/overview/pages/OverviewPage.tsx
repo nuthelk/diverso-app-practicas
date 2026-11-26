@@ -5,7 +5,7 @@ import Icon from '@/shared/ui/Icon';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import { ICONS } from '@/shared/ui/icons';
 import Empty from '@/shared/ui/Empty';
-import { fechaBogota } from '@/features/planes/model/plan';
+import { bogotaDate } from '@/features/plans/model/plan';
 import { activityByDay } from '../model/calendar';
 import { longDay } from '../model/dates';
 import { initialPeriod, chipText } from '../model/period';
@@ -58,7 +58,7 @@ export default function OverviewPage() {
   if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
   if (!agency) return <Empty icon="building" title="Aún no tienes agencia" message="Registra tu agencia para empezar." />;
 
-  const todayISO = fechaBogota(today);
+  const todayISO = bogotaDate(today);
   const all = agencyDepartures(plans, today);
   /** Los viajeros por día del calendario salen de los cupos tomados de todas las salidas ya cargadas, de cualquier mes. */
   const activity = activityByDay(all);

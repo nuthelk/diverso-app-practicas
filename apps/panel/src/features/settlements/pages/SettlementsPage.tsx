@@ -66,7 +66,7 @@ function cell(l: Settlement, c: Column) {
   }
 }
 
-/** Liquidaciones de la agencia. Contenedor: los datos llegan de `useLiquidaciones`. */
+/** Liquidaciones de la agencia. Contenedor: los datos llegan de `useSettlements`. */
 export default function SettlementsPage() {
   const { loading, error, data } = useSettlements();
   const { agency, settlements, account, services } = data;

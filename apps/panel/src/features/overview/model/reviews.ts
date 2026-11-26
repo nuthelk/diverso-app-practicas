@@ -1,13 +1,13 @@
 /** Reseñas recientes de los viajeros, listas para pintar. */
 
-import { fechaBogota } from '@/features/planes/model/plan';
+import { bogotaDate } from '@/features/plans/model/plan';
 import { plural } from '@/shared/lib/format';
 import { toDate } from './dates';
 import type { RecentReview } from './attendees';
 
 /** «hoy», «ayer», «hace 3 días», «hace 2 semanas», «hace 2 meses» o «hace 1 año», contando días de Bogotá. */
 export function timeAgo(iso: string, today = new Date()): string {
-  const days = Math.round((toDate(fechaBogota(today)).getTime() - toDate(fechaBogota(new Date(iso))).getTime()) / 86_400_000);
+  const days = Math.round((toDate(bogotaDate(today)).getTime() - toDate(bogotaDate(new Date(iso))).getTime()) / 86_400_000);
   if (days <= 0) return 'hoy';
   if (days === 1) return 'ayer';
   if (days <= 7) return `hace ${days} días`;
@@ -48,6 +48,6 @@ export function reviewsForDisplay(reviews: (RecentReview & { id?: string })[], t
     name: r.nombre_corto,
     plan: r.plan_titulo,
     when: timeAgo(r.created_at, today),
-    date: fechaBogota(new Date(r.created_at)),
+    date: bogotaDate(new Date(r.created_at)),
   }));
 }

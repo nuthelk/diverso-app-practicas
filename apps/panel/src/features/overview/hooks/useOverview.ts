@@ -3,7 +3,7 @@ import { mySales, agencySales } from '@/features/sales/api/sales.api';
 import { mySettlements, payoutAccountSummaries } from '@/features/settlements/api/settlements.api';
 import { errorMessage } from '@/shared/api/errors';
 import type { Agency } from '@/features/agencies/model/agency';
-import type { Plan } from '@/features/planes/model/plan';
+import type { Plan } from '@/features/plans/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { Settlement } from '@/features/settlements/model/settlements';
 import { recentReviews } from '../api/overview.api';

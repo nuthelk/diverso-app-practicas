@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { Agency } from '@/features/agencies/model/agency';
-import type { Plan, PlanDate } from '@/features/planes/model/plan';
+import type { Plan, PlanDate } from '@/features/plans/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 

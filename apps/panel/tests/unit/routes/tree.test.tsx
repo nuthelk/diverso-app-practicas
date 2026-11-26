@@ -15,8 +15,8 @@ vi.mock('@/features/agencies/pages/OnboardingPage', async () => (await import('@
 vi.mock('@/features/agencies/pages/AgencyProfilePage', async () => (await import('@tests/page-spy')).pageSpy('agencies/pages/AgencyProfilePage'));
 vi.mock('@/features/reviews/pages/ReviewsPage', async () => (await import('@tests/page-spy')).pageSpy('reviews/pages/ReviewsPage'));
 vi.mock('@/features/overview/pages/OverviewPage', async () => (await import('@tests/page-spy')).pageSpy('overview/pages/OverviewPage'));
-vi.mock('@/features/planes/pages/PlanesPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanesPage'));
-vi.mock('@/features/planes/pages/PlanFormPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanFormPage'));
+vi.mock('@/features/plans/pages/PlansPage', async () => (await import('@tests/page-spy')).pageSpy('plans/pages/PlansPage'));
+vi.mock('@/features/plans/pages/PlanFormPage', async () => (await import('@tests/page-spy')).pageSpy('plans/pages/PlanFormPage'));
 vi.mock('@/features/sales/pages/SalesPage', async () => (await import('@tests/page-spy')).pageSpy('sales/pages/SalesPage'));
 vi.mock('@/features/settlements/pages/SettlementsPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/SettlementsPage'));
 vi.mock('@/features/settlements/pages/SettlementDetailPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/SettlementDetailPage'));
@@ -65,9 +65,9 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/perfil': { page: 'agencies/pages/AgencyProfilePage', panel: true },
   '/resenas': { page: 'reviews/pages/ReviewsPage', panel: true },
   '/dashboard': { page: 'overview/pages/OverviewPage', panel: true },
-  '/planes': { page: 'planes/pages/PlanesPage', panel: true },
-  '/planes/nuevo': { page: 'planes/pages/PlanFormPage', panel: true },
-  '/planes/editar/:id?': { page: 'planes/pages/PlanFormPage', panel: true },
+  '/planes': { page: 'plans/pages/PlansPage', panel: true },
+  '/planes/nuevo': { page: 'plans/pages/PlanFormPage', panel: true },
+  '/planes/editar/:id?': { page: 'plans/pages/PlanFormPage', panel: true },
   '/ventas': { page: 'sales/pages/SalesPage', panel: true },
   '/liquidaciones': { page: 'settlements/pages/SettlementsPage', panel: true },
   '/liquidaciones/:id': { page: 'settlements/pages/SettlementDetailPage', panel: true },
@@ -98,13 +98,13 @@ describe('árbol de rutas', () => {
 
   it('editar pasa el id como planId y el detalle como id', async () => {
     await openAt('/planes/editar/p-1');
-    expect(propsOf('planes/pages/PlanFormPage')).toEqual({ planId: 'p-1' });
+    expect(propsOf('plans/pages/PlanFormPage')).toEqual({ planId: 'p-1' });
     cleanup();
     await openAt('/planes/editar');
-    expect(propsOf('planes/pages/PlanFormPage')).toEqual({});
+    expect(propsOf('plans/pages/PlanFormPage')).toEqual({});
     cleanup();
     await openAt('/planes/nuevo');
-    expect(propsOf('planes/pages/PlanFormPage')).toEqual({});
+    expect(propsOf('plans/pages/PlanFormPage')).toEqual({});
     cleanup();
     await openAt('/liquidaciones/liq-1');
     expect(propsOf('settlements/pages/SettlementDetailPage')).toEqual({ id: 'liq-1' });

@@ -17,7 +17,7 @@ const emptyAccount = (): PayoutAccount => ({
 });
 
 /**
- * La cuenta para dispersiones de la agencia: la carga (si ya existe), el borrador `c` que edita el formulario, sus
+ * La cuenta para dispersiones de la agencia: la carga (si ya existe), el borrador `account` que edita el formulario, sus
  * errores (visibles solo después del primer intento) y el guardado, que vuelve a Liquidaciones.
  */
 export function usePayoutAccount() {

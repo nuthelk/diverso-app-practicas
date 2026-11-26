@@ -3,7 +3,7 @@
 import { verificationNotice, type NoticeTone } from '@/features/agencies/model/verification';
 import { weekMonday, canExecute, type Settlement } from '@/features/settlements/model/settlements';
 import { daysUntilExpiry, rntValidity, type Agency } from '@/features/agencies/model/agency';
-import { fechaBogota, yaSalio, type Plan } from '@/features/planes/model/plan';
+import { bogotaDate, hasDeparted, type Plan } from '@/features/plans/model/plan';
 import { salesTotals, paidSales, type SaleRow } from '@/features/sales/model/sales';
 import { cop, plural } from '@/shared/lib/format';
 import { shortDay, addDays } from './dates';
@@ -80,7 +80,7 @@ export function overviewNotices(data: {
     });
   }
 
-  const hasDepartures = plans.some((p) => p.estado === 'publicado' && p.plan_dates.some((d) => !yaSalio(p, d, today)));
+  const hasDepartures = plans.some((p) => p.estado === 'publicado' && p.plan_dates.some((d) => !hasDeparted(p, d, today)));
   if (!noRnt && !hasDepartures) {
     notices.push({
       key: 'departures',
@@ -114,7 +114,7 @@ export function overviewNotices(data: {
 export function nextPayout(settlements: Settlement[], today = new Date()): { date: string; amount: number } | null {
   const amount = settlements.filter(canExecute).reduce((s, l) => s + l.monto_a_pagar, 0);
   if (amount <= 0) return null;
-  const todayISO = fechaBogota(today);
+  const todayISO = bogotaDate(today);
   const monday = weekMonday(todayISO);
   return { date: monday === todayISO ? todayISO : addDays(monday, 7), amount };
 }

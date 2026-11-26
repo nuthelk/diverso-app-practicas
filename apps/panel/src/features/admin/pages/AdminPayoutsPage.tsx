@@ -10,7 +10,7 @@ import SettlementGenerator from '../components/SettlementGenerator';
 import SettlementCard from '../components/SettlementCard';
 import { useAdminPayouts } from '../hooks/useAdminPayouts';
 
-/** Dispersiones de prueba (rol administrador). Contenedor: el estado vive en `useAdminDispersiones`. */
+/** Dispersiones de prueba (rol administrador). Contenedor: el estado vive en `useAdminPayouts`. */
 export default function AdminPayoutsPage() {
   const d = useAdminPayouts();
   const toConfirm = d.toConfirm;

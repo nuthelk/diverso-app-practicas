@@ -1,7 +1,7 @@
 /** El calendario de actividad del Resumen: viajeros por día y por semana, la cuadrícula del mes, el teclado y la selección. */
 
 import { weekMonday } from '@/features/settlements/model/settlements';
-import { fechaBogota } from '@/features/planes/model/plan';
+import { bogotaDate } from '@/features/plans/model/plan';
 import { plural } from '@/shared/lib/format';
 import { shortDay, longDay, monthEnd, monthStart, MONTHS, rangeText, addDays, addMonths } from './dates';
 import { dayPeriod, rangePeriod, chipText, type Period } from './period';
@@ -76,7 +76,7 @@ export function calendarMonth(
   today: Date,
   selection: Pick<Period, 'from' | 'to'>,
 ): { title: string; weeks: MonthWeek[] } {
-  const todayISO = fechaBogota(today);
+  const todayISO = bogotaDate(today);
   const start = monthStart(view);
   const end = monthEnd(view);
   const weeks: MonthWeek[] = [];

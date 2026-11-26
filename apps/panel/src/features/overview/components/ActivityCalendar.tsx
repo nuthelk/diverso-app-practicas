@@ -3,7 +3,7 @@ import Chips from '@/shared/ui/Chips';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
-import { fechaBogota } from '@/features/planes/model/plan';
+import { bogotaDate } from '@/features/plans/model/plan';
 import { pickDay, calendarStatus, calendarMonth, moveFocus, type DailyActivity, type Level } from '../model/calendar';
 import { monthStart, addMonths } from '../model/dates';
 import {
@@ -70,7 +70,7 @@ export default function ActivityCalendar({
   const month = calendarMonth(activity, view, today, anchor ? { from: anchor, to: anchor } : period);
   const status = calendarStatus({ rangeMode, anchor, period, activity, today });
   const unfiltered = isInitialPeriod(period);
-  const todayNumber = Number(fechaBogota(today).slice(8));
+  const todayNumber = Number(bogotaDate(today).slice(8));
 
   function select(day: string) {
     setFocus(day);

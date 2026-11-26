@@ -9,7 +9,7 @@ import ErrorAlert from '@/shared/ui/ErrorAlert';
 import { BANKS, ACCOUNT_TYPES, DOCUMENT_TYPES, type AccountType, type DocumentType } from '../model/settlements';
 import { usePayoutAccount } from '../hooks/usePayoutAccount';
 
-/** La cuenta a la que se dispersan las liquidaciones. Contenedor: el estado vive en `useCuentaDispersion`. */
+/** La cuenta a la que se dispersan las liquidaciones. Contenedor: el estado vive en `usePayoutAccount`. */
 export default function PayoutAccountPage() {
   const { loading, saving, error, agency, exists, account, setAccount, errors, show, save } = usePayoutAccount();
 

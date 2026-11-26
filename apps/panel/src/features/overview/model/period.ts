@@ -4,7 +4,7 @@
  */
 
 import { weekMonday } from '@/features/settlements/model/settlements';
-import { fechaBogota } from '@/features/planes/model/plan';
+import { bogotaDate } from '@/features/plans/model/plan';
 import { monthEnd, monthStart, MONTHS, shortRange, longRange, addDays } from './dates';
 
 export type Preset = 'today' | 'thisWeek' | 'thisMonth' | 'next30';
@@ -28,7 +28,7 @@ export const PRESETS: { kind: Preset; text: string }[] = [
 const INITIAL: Preset = 'thisMonth';
 
 export function presetPeriod(kind: Preset, today = new Date()): Period {
-  const day = fechaBogota(today);
+  const day = bogotaDate(today);
   switch (kind) {
     case 'today':
       return { kind, from: day, to: day };
@@ -70,7 +70,7 @@ export function chipText(p: Period, today = new Date()): string {
   const range = shortRange(p.from, p.to);
   const preset = PRESETS.find((a) => a.kind === p.kind);
   const base = preset ? `${preset.text} · ${range}` : p.kind === 'week' ? `Semana ${range}` : range;
-  const year = fechaBogota(today).slice(0, 4);
+  const year = bogotaDate(today).slice(0, 4);
   return p.from.slice(0, 4) === year && p.to.slice(0, 4) === year ? base : `${base} ${p.to.slice(0, 4)}`;
 }
 

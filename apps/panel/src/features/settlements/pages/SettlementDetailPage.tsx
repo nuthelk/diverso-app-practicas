@@ -11,7 +11,7 @@ import SettlementItems from '../components/SettlementItems';
 import { itemTypeHelp, itemTypeLabel, settlementTypeLabel, statusNote, periodText } from '../model/settlements';
 import { useSettlementDetail } from '../hooks/useSettlementDetail';
 
-/** Detalle de una liquidación (el `id` llega de la ruta). Contenedor: los datos llegan de `useLiquidacionDetalle`. */
+/** Detalle de una liquidación (el `id` llega de la ruta). Contenedor: los datos llegan de `useSettlementDetail`. */
 export default function SettlementDetailPage({ id }: { id: string }) {
   const { loading, error, settlement } = useSettlementDetail(id);
 

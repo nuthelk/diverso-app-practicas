@@ -7,7 +7,7 @@ import AgencyFilters from '../components/AgencyFilters';
 import AgencyCard from '../components/AgencyCard';
 import { useAdminAgencies } from '../hooks/useAdminAgencies';
 
-/** Verificación de agencias (rol administrador). Contenedor: el estado vive en `useAdminAgencias`. */
+/** Verificación de agencias (rol administrador). Contenedor: el estado vive en `useAdminAgencies`. */
 export default function AdminAgenciesPage() {
   const v = useAdminAgencies();
 

@@ -1,6 +1,6 @@
 /** La agencia (tabla `agencies`), su historial de verificación y la vigencia de su RNT. */
 
-import { fechaBogota } from '@/features/planes/model/plan';
+import { bogotaDate } from '@/features/plans/model/plan';
 
 export type VerificationStatus = 'pendiente' | 'verificado' | 'rechazado';
 
@@ -64,7 +64,7 @@ export function rntValidity(a: Pick<Agency, 'rnt_vigente_hasta'>, today = new Da
  */
 export function daysUntilExpiry(a: Pick<Agency, 'rnt_vigente_hasta'>, today = new Date()): number | null {
   if (!a.rnt_vigente_hasta) return null;
-  return (utcDay(a.rnt_vigente_hasta) - utcDay(fechaBogota(today))) / 86_400_000;
+  return (utcDay(a.rnt_vigente_hasta) - utcDay(bogotaDate(today))) / 86_400_000;
 }
 
 /** Medianoche UTC de un `yyyy-mm-dd`: restar dos de ellas da días enteros, sin saltos de horario de verano. */
