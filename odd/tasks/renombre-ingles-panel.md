@@ -67,7 +67,7 @@ Carpetas de features: `agencias`→`agencies`, `liquidaciones`→`settlements`, 
 - T2 [x] `src/shared/**`, `src/app/**`, `src/main.tsx`, `features/auth/**` y sus tests + `tests/*.ts(x)` de soporte — worker — commit: 542f8d2, 483efa0, 8ad57ee, f9cb624, 4c0069b
 - T3 [x] `features/{agencies,legal,sales,reviews,overview}` y sus tests — worker — commit: c4d70b2, 6030915, 8fbc9de, 0395d6f, 83bc657, 83936db, fa61747
 - T4 [x] `features/{plans,admin,settlements}` y sus tests + valores internos de estado + barrido final de identificadores — worker — commit: de85a78, 1faef37, 260651f, 2d02a22, 020c68e, 9de7370 (+ este registro)
-- T5 [ ] Clases y tokens de CSS (`app.css`, `className`) y atributos `data-*` en inglés, con verificación visual — worker — commit: —
+- T5 [x] Clases y tokens de CSS (`app.css`, `className`) y atributos `data-*` en inglés, con verificación visual — worker — commit: 17581c4, c619ec8 (+ este registro)
 - T6 [ ] Verificación: tsc, suite completa, navegador; `ARQUITECTURA.md` y `README.md` al día — inline — commit: —
 
 ## Log
@@ -270,3 +270,60 @@ Carpetas de features: `agencias`→`agencies`, `liquidaciones`→`settlements`, 
   (`not.toMatchObject`) pasarían en falso, revisarlos a mano. (7) Los comentarios con nombres viejos se encuentran
   escaneando solo los tokens de comentario con el escáner de TypeScript contra la lista de nombres viejos de los specs
   (`oldc.mjs`/`stale.mjs` en el scratchpad de T4); un `rg` simple se ahoga en la prosa en español.
+- L7 (T5) Mapeo (fuente única: `mapping.mjs` en el scratchpad de T5; lo aplicó `apply.mjs`, que tokeniza el CSS y, en TS/TSX,
+  solo los strings de clases, los nombres `data-*` de JSX y de selectores, y los ids). **Colores** (`--color-*` y la
+  variable `--x` de `:root`/`.dark`): `niebla`→`fog`, `niebla-2`→`fog-2`, `superficie`→`surface`, `linea`→`line`,
+  `contorno`→`edge`, `tinta(-2,-3)`→`ink(-2,-3)`, `bosque(-2)`→`forest(-2)`, `sobre-bosque(-2)`→`on-forest(-2)`,
+  `helecho`→`fern`, `sobre-helecho`→`on-fern`, `musgo`→`moss`, `relleno`→`filled`, `heliconia` y `heliconia-bg` (igual),
+  `sobre-heliconia`→`on-heliconia`, `pico`→`peak`, `prueba-bg/-ink`→`sandbox-bg/-ink`, `foco`→`halo`. **Variables sin
+  utilidad**: `--foco-bosque`→`--halo-forest`, `--bruma`→`--haze`, `--anillo`→`--focus-halo`, `--franja-columnas`→
+  `--strip-columns`. **Texto**: `nota`→`note`, `detalle`→`detail`, `cuerpo`→`body`, `destacado`→`lead`, `seccion`→`section`,
+  `pagina`→`page`, `cifra-grande`→`figure-lg`. **Radios**: `hoja`→`leaf`, `hoja-chica`→`leaf-sm`, `hoja-grande`→`leaf-lg`,
+  `brote`→`bud`, `pildora`→`pill`, `campo`→`field`. **Breakpoint**: `ancho`→`wide`. **Keyframes**: `aparecer`→`appear`,
+  `pulso`→`breathe`. **Clases**: `aparecer`→`appear`, `pulso`→`breathe`, `boton-icono`→`icon-button`, `btn-chico`→`btn-sm`,
+  `btn-peligro`→`btn-danger`, `btn-primario`→`btn-primary`, `btn-secundario`→`btn-secondary`, `btn-texto`→`btn-text`,
+  `btn-urgente`→`btn-urgent`, `campo`→`field`, `cifra`→`figure`, `enlace`→`link`, `etiqueta-campo`→`field-label`,
+  `etiqueta-seccion`→`section-label`, `franja`→`strip`, `monte`→`canopy` (también en `in-[.canopy]:`), `pildora`→`pill`,
+  `pildora-{ok,alerta,error,neutra,hoy}`→`pill-{ok,warning,error,neutral,today}`, `prueba`→`sandbox`, `saltar`→`skip-link`,
+  `tabla`→`ledger`, `tabla-datos`→`ledger-stack`, `tarjeta`→`card`, `titulo-seccion`→`section-title`, `td.fecha`→`td.date`
+  (selector muerto: ningún componente usa esa clase). Tonos de `StatusPill`: `alerta`→`warning`, `neutra`→`neutral`.
+  **`data-*`**: `al-dia`→`all-clear`, `aviso`→`notice`, `campo`→`field`, `cerrar`→`close`, `cifras`→`figures`,
+  `contenido`→`content`, `cuenta`→`count`, `detalle`→`detail`, `dia`→`day`, `dinero`→`money`, `envoltorio`→`wrapper`,
+  `error-periodo`→`period-error`, `estado`→`status`, `extremo`→`edge`, `fondo-dialogo`→`dialog-backdrop`, `frase`→`phrase`,
+  `leyenda`→`legend`, `mes`→`month`, `migas`→`breadcrumbs`, `mostrando`→`showing`, `nivel`→`level`, `pagina`→`page`,
+  `pendiente`→`pending`, `periodo`→`period`, `pie`→`footer`, `principal`→`primary`, `q-cupos/-error/-fecha/-vacio`→
+  `attendees-spots/-error/-date/-empty`, `quienes`→`attendees`, `resena(s)`→`review(s)`, `reserva(s)`→`booking(s)`,
+  `salida-id`→`departure-id`, `semana`→`week`, `sin-carga`→`load-error`, `sin-resenas`→`no-reviews`, `tus-planes`→
+  `your-plans`, `vacio`→`empty`, `viajeros`→`travelers`. Ya estaban en inglés `data-th`, `data-total`, `data-plan`,
+  `data-plan-btn`, `data-kpi`, `data-spark`, `data-pax`, `data-autofocus`, y los valores de `data-notice`, `data-field` y
+  `data-page`. **Ids**: `principal`→`main-content` (`<main>` de `Shell` y de las páginas de admin; `AdminHeader` lo enfoca
+  con `getElementById`), `h-avisos`→`h-notices`, `h-salidas`→`h-departures`, `h-cifras`→`h-figures`, `detalle-${id}`→
+  `detail-${id}` (con su `aria-controls`), `data-testid="politica-texto"`→`"policy-text"`. **Archivo**: `src/fuentes.css`→
+  `src/fonts.css`.
+- L7 (T5) Choques con Tailwind 4 (`collisions.mjs`: compila `@import "tailwindcss"` solo con los valores por defecto y lee
+  `theme.css` y el design system): ninguna clase nueva genera CSS por sí sola ni es raíz de utilidad o variant (se evitaron
+  `table`, `ring`, `outline`, `fill` y `focus`: por eso `tabla`→`ledger`, `relleno`→`filled`, `foco`→`halo`, `anillo`→`focus-halo`,
+  y `pulso`→`breathe` en vez de `pulse`, que es un keyframes de Tailwind); ningún color, texto, radio o breakpoint coincide con
+  una clave por defecto (`sm`, `lg`, `full`, `base`…) ni con una paleta. `mist` SÍ chocaba (`--color-mist-50…950` existe desde
+  Tailwind 4.2): por eso la niebla es `fog`. Único aviso restante: existe `--tracking-wide`, pero es otro espacio
+  (`tracking-wide`); el variant `wide:` no choca con nada.
+- L7 (T5) Verificación sin servidor: `twbuild.mjs` compila `app.css` con `@tailwindcss/node` y el escáner de `@tailwindcss/oxide`
+  (el mismo motor del plugin de Vite) antes y después; `compare.mjs`/`compare2.mjs` renombran el CSS viejo con el mapeo y lo
+  comparan bloque a bloque con el nuevo: 632 = 632 bloques con las mismas declaraciones; la única diferencia es el selector
+  muerto `td.fecha`→`td.date`. Cambia el ORDEN de 69 pares de utilidades que fijan la misma propiedad (Tailwind desempata por
+  nombre), pero `cooccur.mjs` mostró que ningún elemento lleva a la vez las dos de un par (van en ramas excluyentes de un
+  ternario o de un mapa de tonos). Conteo 1:1 (`counts.mjs`): las 149 formas con prefijo (`bg-x`, `--x`, `data-x`…) tienen
+  tantas apariciones nuevas como viejas había, y cero viejas.
+- L8 (T5) Lecciones: (1) una palabra suelta en strings toca textos: `prueba` es una clase y también «Modo de prueba». La clase
+  suelta solo se cambia en `className`, en un string que ya tiene otra clase real (sacada del CSS compilado) o como único
+  token de `toContain`/`classList.contains`, y nunca en títulos de `describe`/`it`; el `--dry` mostró
+  `not.toContain('Modo de prueba')` convertido en «Modo de sandbox» con la primera regla. (2) Buscar en un objeto literal con
+  `MAP[x]` devuelve lo de `Object.prototype`: el string `'toString'` se volvió el código de la función; los mapas van con
+  `Object.create(null)`. (3) Las clases dentro de un variant arbitrario (`in-[.monte]:`) no son tokens sueltos: lo delató el CSS
+  compilado (`:where(:is(.monte))` en el nuevo). (4) Los regex literales (`/var\(--text-cuerpo\)/`) no son strings para el
+  escáner: a mano. (5) Tailwind escanea también los `.md` de la app: escribir `ring` entre comillas invertidas en
+  `ARQUITECTURA.md` generó una utilidad `.ring` de más, y un comentario con `--color-ink` emitía esa variable. (6) El chequeo
+  `--color-(slate|brand|ink|paper)` de `tokens.test` vigilaba la escala vieja `ink-50…900`; con la tinta nueva llamada `ink` se
+  acotó a `ink-\d{2,3}`. (7) Con autocrlf, `sed -i` de Git Bash pasa el archivo a LF; Git lo normaliza, pero conviene escribir
+  con Node conservando el fin de línea. (8) Quedan títulos de `it` que nombran la clase vieja («su envoltura lleva
+  .tabla-datos…»): son descripciones y quedan en español, como en T4.

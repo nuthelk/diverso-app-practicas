@@ -75,7 +75,7 @@ apps/panel/
   public/                 Archivos servidos tal cual: favicon, íconos PWA, logo_diverso.png, manifest
   src/
     main.tsx              Punto de entrada: crea el router y lo monta en <div id="root">
-    app.css, fuentes.css  Tokens de diseño, clases compartidas (.btn, .campo, .tarjeta…) y fuentes
+    app.css, fonts.css    Tokens de diseño, clases compartidas (.btn, .field, .card…) y fuentes
     app/                  CAPA DE APLICACIÓN: une las features
       router.tsx          Árbol de rutas (todas las URLs del panel)
       layouts/
@@ -281,9 +281,31 @@ sesión (`auth.ready` falso) se muestra un spinner en vez de la página.
 
 ## 8. Diseño visual: idéntico al de Svelte
 
-- `src/app.css` y `src/fuentes.css` se copiaron **sin cambios**. Contienen los tokens (colores claro/oscuro, escala
-  tipográfica de 7 pasos, radios «hoja» y «brote») y las clases compartidas (`.btn`, `.campo`, `.tarjeta`, `.chip`,
-  `.tabla`, `.pildora`…) dentro de `@layer components`.
+- `src/app.css` y `src/fonts.css` (antes `fuentes.css`) vienen de Svelte con los mismos valores; en la migración a
+  inglés (T5 de `odd/tasks/renombre-ingles-panel.md`) cambiaron solo los **nombres**, con un mapeo explícito y sin
+  cambiar ni un valor. Contienen los tokens (colores claro/oscuro, escala tipográfica de 7 pasos, radios «hoja» `leaf*` y
+  «brote» `bud`) y las clases compartidas (`.btn`, `.field`, `.card`, `.chip`, `.ledger`, `.pill`…) dentro de
+  `@layer components`.
+- Nombres de los tokens (la paleta sigue siendo «Bosque de niebla»; el nombre en inglés describe el mismo papel):
+
+  | Grupo | Tokens |
+  |---|---|
+  | Colores (`bg-*`, `text-*`, `border-*`…) | `fog`, `fog-2` (niebla), `surface`, `line`, `edge` (contorno de controles), `ink`, `ink-2`, `ink-3` (tinta), `forest`, `forest-2` (bosque), `on-forest`, `on-forest-2`, `fern` (helecho), `on-fern`, `moss` (musgo), `filled` (relleno de cupos), `heliconia`, `on-heliconia`, `heliconia-bg`, `peak` (pico), `sandbox-bg`, `sandbox-ink` (modo de prueba), `halo` (foco) |
+  | Variables sin utilidad | `--halo-forest` (foco sobre el monte), `--haze` (bruma), `--focus-halo` (el anillo que toca; antes `--anillo`), `--strip-columns` |
+  | Texto (`text-*`) | `note` 12, `detail` 14, `body` 16, `lead` 18, `section` 22, `page` 28, `figure-lg` 36 |
+  | Radios (`rounded-*`) | `leaf`, `leaf-sm`, `leaf-lg`, `bud`, `pill`, `field` |
+  | Breakpoint | `wide:` (86rem) |
+  | Clases | `.appear`, `.breathe`, `.field`, `.field-label`, `.btn-primary`/`-secondary`/`-danger`/`-urgent`/`-text`/`-sm`, `.icon-button`, `.link`, `.section-title`, `.section-label`, `.figure` (cifras), `.ledger` + `.ledger-stack` (tabla de `DataTable`), `.strip` (`MetricsStrip`), `.pill` + `.pill-{ok,warning,error,neutral,today}`, `.skip-link`, `.card`, `.sandbox` (aviso «Modo de prueba»), `.canopy` (el monte oscuro: barra superior y tarjeta de dinero) |
+
+  Ningún nombre choca con Tailwind 4: ni con una utilidad o un variant propios, ni con una
+  paleta por defecto (`mist-*` existe desde Tailwind 4.2: por eso la niebla es `fog`), ni con una clave por defecto
+  de `--text-*`/`--radius-*`/`--breakpoint-*` (`sm`, `lg`, `full`, `base`…). Las utilidades que fijan la
+  misma propiedad se ordenan por nombre en el CSS generado: al renombrar cambió ese orden, pero ningún elemento lleva a la
+  vez dos de ellas (van en ramas excluyentes de un ternario).
+- Ganchos del DOM en inglés: `id="main-content"` del `<main>` (el «Saltar al contenido» lo enfoca), atributos `data-*`
+  (`data-primary` y `data-th` de `DataTable`, `data-dialog-backdrop`/`data-content`/`data-footer`/`data-close` de
+  `Dialog`, `data-field` del formulario de plan, `data-day`/`data-week`/`data-level`/`data-edge` del calendario,
+  `data-page`/`data-wrapper` de `page-spy`…) y `data-testid="policy-text"`.
 - Cada componente conserva **exactamente** las mismas clases de Tailwind, atributos `aria-*`, textos y manejo de foco y
   teclado que su versión Svelte.
 - El tema se decide en un `<script>` dentro de `index.html` **antes** del primer dibujo, para que no haya destello
