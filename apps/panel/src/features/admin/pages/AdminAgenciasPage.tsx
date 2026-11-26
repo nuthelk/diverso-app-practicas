@@ -1,5 +1,5 @@
 import Skeleton from '@/shared/ui/Skeleton';
-import Pagina from '@/shared/ui/Pagina';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
 import Empty from '@/shared/ui/Empty';
 import AdminCabecera from '../components/AdminCabecera';
@@ -16,10 +16,10 @@ export default function AdminAgenciasPage() {
       <AdminCabecera activa="agencias" />
 
       <main id="principal" tabIndex={-1} className="outline-none">
-        <Pagina>
+        <Page>
           <PageHeader
-            titulo="Verificación de agencias"
-            contexto={
+            title="Verificación de agencias"
+            context={
               <>
                 Contrasta el RNT en el registro oficial y la matrícula en la Cámara de Comercio antes de aprobar. Una agencia
                 solo vende mientras su RNT esté vigente; si cambia su RNT o su matrícula vuelve automáticamente a esta cola.
@@ -38,15 +38,15 @@ export default function AdminAgenciasPage() {
           {v.cargando ? (
             <div className="mt-6 space-y-3" role="status" aria-label="Cargando">
               {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} clase="h-36 rounded-hoja-chica" />
+                <Skeleton key={i} className="h-36 rounded-hoja-chica" />
               ))}
             </div>
           ) : v.error ? (
             <Empty
-              icono="sinConexion"
-              titulo="No pudimos cargar las agencias"
-              mensaje={v.error}
-              accion={
+              icon="offline"
+              title="No pudimos cargar las agencias"
+              message={v.error}
+              action={
                 <button className="btn btn-secundario" onClick={v.recargar}>
                   Reintentar
                 </button>
@@ -54,9 +54,9 @@ export default function AdminAgenciasPage() {
             />
           ) : v.visibles.length === 0 ? (
             <Empty
-              icono="check"
-              titulo="Nada pendiente aquí"
-              mensaje={v.filtro === 'pendientes' ? 'No hay agencias esperando verificación.' : 'No hay agencias en esta categoría.'}
+              icon="check"
+              title="Nada pendiente aquí"
+              message={v.filtro === 'pendientes' ? 'No hay agencias esperando verificación.' : 'No hay agencias en esta categoría.'}
             />
           ) : (
             <ul className="mt-6 grid items-start gap-5 ancho:grid-cols-2">
@@ -83,7 +83,7 @@ export default function AdminAgenciasPage() {
               ))}
             </ul>
           )}
-        </Pagina>
+        </Page>
       </main>
     </>
   );

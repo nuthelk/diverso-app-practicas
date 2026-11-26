@@ -1,9 +1,9 @@
-import EsqueletoPagina from '@/shared/ui/EsqueletoPagina';
-import Pagina from '@/shared/ui/Pagina';
+import PageSkeleton from '@/shared/ui/PageSkeleton';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
-import Tarjeta from '@/shared/ui/Tarjeta';
-import FranjaMetricas from '@/shared/ui/FranjaMetricas';
-import Metrica from '@/shared/ui/Metrica';
+import Card from '@/shared/ui/Card';
+import MetricsStrip from '@/shared/ui/MetricsStrip';
+import Metric from '@/shared/ui/Metric';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
 import { cop } from '@/shared/lib/format';
@@ -15,11 +15,11 @@ import { useLiquidacionDetalle } from '../hooks/useLiquidacionDetalle';
 export default function LiquidacionDetallePage({ id }: { id: string }) {
   const { cargando, error, liq } = useLiquidacionDetalle(id);
 
-  if (cargando) return <EsqueletoPagina filas={4} clase="h-14" />;
-  if (error) return <Empty icono="sinConexion" titulo="Sin conexión" mensaje={error} />;
+  if (cargando) return <PageSkeleton rows={4} className="h-14" />;
+  if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
   if (!liq) {
     return (
-      <Empty icono="recibo" titulo="No encontramos esta liquidación" mensaje="Puede que no sea de tu agencia o que ya no exista.">
+      <Empty icon="receipt" title="No encontramos esta liquidación" message="Puede que no sea de tu agencia o que ya no exista.">
         <a className="btn btn-secundario" href="#/liquidaciones">
           Volver a Liquidaciones
         </a>
@@ -35,13 +35,13 @@ export default function LiquidacionDetallePage({ id }: { id: string }) {
   const nota = notaEstado(liq);
 
   return (
-    <Pagina>
+    <Page>
       <PageHeader
-        titulo={`Liquidación ${etiquetaTipoLiquidacion(liq.tipo).toLowerCase()} · ${periodoTexto(liq.periodo_inicio, liq.periodo_fin)}`}
-        atras={{ href: '#/liquidaciones', texto: 'Liquidaciones' }}
-        junto={<StatusPill estado={liq.estado} />}
+        title={`Liquidación ${etiquetaTipoLiquidacion(liq.tipo).toLowerCase()} · ${periodoTexto(liq.periodo_inicio, liq.periodo_fin)}`}
+        back={{ href: '#/liquidaciones', text: 'Liquidaciones' }}
+        beside={<StatusPill status={liq.estado} />}
         // `contexto` se pasa siempre: el fragmento conserva la línea aunque no haya referencia.
-        contexto={
+        context={
           <>
             {liq.referencia_prueba ? (
               <>
@@ -64,22 +64,22 @@ export default function LiquidacionDetallePage({ id }: { id: string }) {
       )}
 
       <div className="mt-6">
-        <FranjaMetricas columnas={5}>
-          <Metrica etiqueta="Bruto" valor={cop(liq.monto_bruto)} />
-          <Metrica etiqueta="Comisión" valor={cop(liq.comision)} tono="alerta" />
-          <Metrica etiqueta="Neto" valor={cop(liq.monto_neto)} sub="Bruto menos comisión" />
-          <Metrica etiqueta="Anticipos ya entregados" valor={cop(liq.anticipos_descontados)} />
-          <Metrica etiqueta="A pagar" valor={cop(liq.monto_a_pagar)} sub="Neto menos anticipos" principal />
-        </FranjaMetricas>
+        <MetricsStrip columns={5}>
+          <Metric label="Bruto" value={cop(liq.monto_bruto)} />
+          <Metric label="Comisión" value={cop(liq.comision)} tone="warning" />
+          <Metric label="Neto" value={cop(liq.monto_neto)} sub="Bruto menos comisión" />
+          <Metric label="Anticipos ya entregados" value={cop(liq.anticipos_descontados)} />
+          <Metric label="A pagar" value={cop(liq.monto_a_pagar)} sub="Neto menos anticipos" primary />
+        </MetricsStrip>
       </div>
 
-      <Tarjeta titulo="Detalle por reserva" sinRelleno clase="mt-6">
+      <Card title="Detalle por reserva" flush className="mt-6">
         {liq.liquidacion_items.length === 0 ? (
-          <Empty icono="recibo" titulo="Sin reservas" mensaje="Esta liquidación no tiene reservas asociadas." />
+          <Empty icon="receipt" title="Sin reservas" message="Esta liquidación no tiene reservas asociadas." />
         ) : (
           <ItemsLiquidacion items={liq.liquidacion_items} />
         )}
-      </Tarjeta>
+      </Card>
 
       {ayudas.length > 0 && (
         <ul className="mt-4 max-w-[78ch] space-y-1 text-detalle text-tinta-2">
@@ -90,6 +90,6 @@ export default function LiquidacionDetallePage({ id }: { id: string }) {
           ))}
         </ul>
       )}
-    </Pagina>
+    </Page>
   );
 }

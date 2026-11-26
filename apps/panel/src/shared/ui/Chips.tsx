@@ -1,29 +1,29 @@
-export type OpcionChip = { valor: string; etiqueta: string; cantidad?: number };
+export type ChipOption = { value: string; label: string; count?: number };
 
 /** Filtro de una lista: un chip por opción, `aria-pressed` en el elegido y, si se da, cuántos elementos tiene cada una. */
 export default function Chips({
-  opciones,
-  valor,
-  onchange,
-  etiqueta,
-  clase = '',
+  options,
+  value,
+  onChange,
+  label,
+  className = '',
 }: {
-  opciones: OpcionChip[];
-  valor: string;
-  onchange: (nuevo: string) => void;
+  options: ChipOption[];
+  value: string;
+  onChange: (next: string) => void;
   /** Nombre del grupo para el lector de pantalla («Qué salidas ver»). */
-  etiqueta: string;
-  clase?: string;
+  label: string;
+  className?: string;
 }) {
   return (
-    <div role="group" aria-label={etiqueta} className={`flex flex-wrap gap-1.5 ${clase}`}>
-      {opciones.map((o) => (
-        <button key={o.valor} type="button" className="chip" aria-pressed={o.valor === valor} onClick={() => onchange(o.valor)}>
-          {o.etiqueta}
-          {o.cantidad !== undefined && (
+    <div role="group" aria-label={label} className={`flex flex-wrap gap-1.5 ${className}`}>
+      {options.map((o) => (
+        <button key={o.value} type="button" className="chip" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+          {o.label}
+          {o.count !== undefined && (
             <>
               {' '}
-              <span className="tabular-nums opacity-90">{o.cantidad}</span>
+              <span className="tabular-nums opacity-90">{o.count}</span>
             </>
           )}
         </button>

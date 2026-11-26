@@ -1,5 +1,5 @@
-import Dialogo from '@/shared/ui/Dialogo';
-import AlertaError from '@/shared/ui/AlertaError';
+import Dialog from '@/shared/ui/Dialog';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import { cop } from '@/shared/lib/format';
 import { AVISO_PRUEBA, textoCuenta, type CuentaResumen, type Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
 
@@ -23,13 +23,13 @@ export default function ConfirmarDispersion({
   onconfirmar: () => void;
 }) {
   return (
-    <Dialogo
-      abierto
-      rol="alertdialog"
-      titulo="Registrar dispersión de prueba"
-      descripcion={`${AVISO_PRUEBA}.`}
-      oncerrar={oncancelar}
-      pie={
+    <Dialog
+      open
+      role="alertdialog"
+      title="Registrar dispersión de prueba"
+      description={`${AVISO_PRUEBA}.`}
+      onClose={oncancelar}
+      footer={
         <>
           <button type="button" className="btn btn-secundario" onClick={oncancelar}>
             Cancelar
@@ -44,7 +44,7 @@ export default function ConfirmarDispersion({
         Vas a registrar una <strong>dispersión de prueba</strong> de <strong>{cop(l.monto_a_pagar)}</strong> a{' '}
         <strong>{l.agencies?.nombre ?? 'la agencia'}</strong> ({textoCuenta(cuenta)}).
       </p>
-      {error && <AlertaError clase="mt-3">{error}</AlertaError>}
-    </Dialogo>
+      {error && <ErrorAlert className="mt-3">{error}</ErrorAlert>}
+    </Dialog>
   );
 }

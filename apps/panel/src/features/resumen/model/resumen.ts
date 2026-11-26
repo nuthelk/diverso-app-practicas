@@ -84,7 +84,7 @@ export function avisosResumen(datos: {
   if (!sinRnt && !haySalidas) {
     avisos.push({
       clave: 'salidas',
-      tono: 'alerta',
+      tono: 'warning',
       urgente: false,
       etiqueta: 'Pendiente',
       texto: 'No tienes salidas próximas: nadie puede reservar con tu agencia.',
@@ -97,7 +97,7 @@ export function avisosResumen(datos: {
   if (hayCuenta === false) {
     avisos.push({
       clave: 'cuenta',
-      tono: 'alerta',
+      tono: 'warning',
       urgente: false,
       etiqueta: 'Pendiente',
       texto: 'Aún no registras la cuenta donde recibirás tus pagos.',
@@ -169,7 +169,7 @@ export interface Kpi {
   valor: string;
   /** Aclara el alcance de la cifra. */
   sub: string;
-  tono: 'neutro' | 'alerta';
+  tono: 'neutral' | 'warning';
   /** La cifra de la plata, destacada sobre el monte oscuro. */
   principal: boolean;
 }
@@ -185,7 +185,7 @@ export function kpisDelPeriodo(c: CifrasPeriodo, comisionPct: number): Kpi[] {
         c.salidas > 0
           ? `${c.yaSalieron} ya ${plural(c.yaSalieron, 'salió', 'salieron')} · ${c.proximas} ${plural(c.proximas, 'próxima', 'próximas')}`
           : 'Sin salidas en el período',
-      tono: 'neutro',
+      tono: 'neutral',
       principal: false,
     },
     {
@@ -193,7 +193,7 @@ export function kpisDelPeriodo(c: CifrasPeriodo, comisionPct: number): Kpi[] {
       etiqueta: 'Viajeros',
       valor: String(c.viajeros),
       sub: c.cupos > 0 ? `${c.ocupacion} % de ${c.cupos} cupos` : 'Sin cupos en el período',
-      tono: 'neutro',
+      tono: 'neutral',
       principal: false,
     },
     {
@@ -201,7 +201,7 @@ export function kpisDelPeriodo(c: CifrasPeriodo, comisionPct: number): Kpi[] {
       etiqueta: 'Pagos pendientes',
       valor: `${c.pendientes} ${plural(c.pendientes, 'persona', 'personas')}`,
       sub: c.pendientes > 0 ? `${cop(c.porCobrar)} por cobrar` : 'Todo pagado',
-      tono: c.pendientes > 0 ? 'alerta' : 'neutro',
+      tono: c.pendientes > 0 ? 'warning' : 'neutral',
       principal: false,
     },
     {
@@ -209,7 +209,7 @@ export function kpisDelPeriodo(c: CifrasPeriodo, comisionPct: number): Kpi[] {
       etiqueta: 'Te corresponde',
       valor: cop(c.aRecibir),
       sub: c.vendido > 0 ? `Vendido ${cop(c.vendido)} · comisión ${comisionPct} %` : 'Aún sin reservas pagadas',
-      tono: 'neutro',
+      tono: 'neutral',
       principal: true,
     },
   ];

@@ -1,7 +1,7 @@
 import Logo from '@/shared/ui/Logo';
-import Aviso from '@/shared/ui/Aviso';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Notice from '@/shared/ui/Notice';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import { DOCUMENTOS, VERSION_LEGAL, type DocumentoLegal } from '../model/legal';
 import { useVolverLegal } from '../hooks/useVolverLegal';
 
@@ -13,13 +13,13 @@ export default function LegalPage({ doc }: { doc: string }) {
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-linea bg-niebla/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4 sm:px-6">
-          <Logo size={28} clase="text-helecho" />
+          <Logo size={28} className="text-helecho" />
           <span className="text-destacado font-bold">
             <span className="max-sm:hidden">Diverso&nbsp;·&nbsp;</span>Documentos legales
           </span>
           <div className="flex-1"></div>
           <button type="button" className="btn btn-secundario whitespace-nowrap" onClick={volver}>
-            <Icono trazo={ICONOS.atras} clase="size-4" />
+            <Icon path={ICONS.back} className="size-4" />
             Volver
           </button>
         </div>
@@ -49,10 +49,10 @@ export default function LegalPage({ doc }: { doc: string }) {
             {/* Es un pendiente del equipo (revisión de un abogado antes del lanzamiento), no información para quien lee el documento. */}
             {import.meta.env.DEV && (
               <div className="mt-6">
-                <Aviso role="note">
+                <Notice role="note">
                   Solo en desarrollo. Borrador para el piloto académico: debe revisarlo un abogado y completarse con los datos
                   del responsable antes del lanzamiento comercial.
-                </Aviso>
+                </Notice>
               </div>
             )}
 

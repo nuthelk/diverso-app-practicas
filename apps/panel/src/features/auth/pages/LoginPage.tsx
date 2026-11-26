@@ -1,17 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import Logo from '@/shared/ui/Logo';
-import Icono from '@/shared/ui/Icono';
-import Campo from '@/shared/ui/Campo';
-import AlertaError from '@/shared/ui/AlertaError';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import Field from '@/shared/ui/Field';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
+import { ICONS } from '@/shared/ui/icons';
 import { signIn, useAuth } from '../model/auth';
 import CuentasDemo from './CuentasDemo';
 
 const BENEFICIOS = [
-  { icono: ICONOS.escudo, texto: 'Sello «Verificada RNT» que genera confianza' },
-  { icono: ICONOS.calendario, texto: 'Cupos por fecha en tiempo real, sin sobreventa' },
-  { icono: ICONOS.edificio, texto: 'Conciliación clara de tu comisión y del saldo a dispersar' },
+  { icono: ICONS.shield, texto: 'Sello «Verificada RNT» que genera confianza' },
+  { icono: ICONS.calendar, texto: 'Cupos por fecha en tiempo real, sin sobreventa' },
+  { icono: ICONS.building, texto: 'Conciliación clara de tu comisión y del saldo a dispersar' },
 ];
 
 export default function LoginPage() {
@@ -59,7 +59,7 @@ export default function LoginPage() {
             {BENEFICIOS.map((b) => (
               <li key={b.texto} className="flex items-center gap-3.5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-campo bg-bosque-2">
-                  <Icono trazo={b.icono} clase="size-5" />
+                  <Icon path={b.icono} className="size-5" />
                 </span>
                 {b.texto}
               </li>
@@ -82,8 +82,8 @@ export default function LoginPage() {
             <p className="mt-2 text-cuerpo text-tinta-2">Publica planes, gestiona cupos y concilia tus pagos.</p>
 
             <form className="mt-6 space-y-4" onSubmit={entrar}>
-              <Campo
-                etiqueta="Correo de la agencia"
+              <Field
+                label="Correo de la agencia"
                 control={(a) => (
                   <input
                     {...a}
@@ -97,8 +97,8 @@ export default function LoginPage() {
                   />
                 )}
               />
-              <Campo
-                etiqueta="Contraseña"
+              <Field
+                label="Contraseña"
                 control={(a) => (
                   <input
                     {...a}
@@ -112,7 +112,7 @@ export default function LoginPage() {
                 )}
               />
 
-              {error && <AlertaError>{error}</AlertaError>}
+              {error && <ErrorAlert>{error}</ErrorAlert>}
 
               <button type="submit" disabled={cargando} className="btn btn-primario w-full">
                 {cargando ? 'Entrando…' : 'Entrar'}

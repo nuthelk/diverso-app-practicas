@@ -39,7 +39,7 @@ export function PantallaError({ status, error }: { status: number; error: { mess
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="aparecer flex max-w-md flex-col items-center text-center">
-        <Logo size={40} clase="text-helecho" />
+        <Logo size={40} className="text-helecho" />
         <p className="etiqueta-seccion mt-5">Error {status}</p>
         <h1 className="mt-2 text-pagina text-balance">{noExiste ? 'No encontramos esta página' : 'Algo salió mal'}</h1>
         <p className="mt-3 text-cuerpo text-tinta-2">{mensaje}</p>

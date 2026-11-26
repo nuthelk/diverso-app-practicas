@@ -8,7 +8,7 @@ vi.mock('@/features/planes/api/planes.api', () => ({
 }));
 
 import { agregarFecha, eliminarFecha } from '@/features/planes/api/planes.api';
-import DialogoConfirmar from '@/shared/ui/DialogoConfirmar';
+import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import { answer } from '@/shared/lib/confirm';
 import FechasModal from '@/features/planes/components/FechasModal';
 import type { Plan } from '@/features/planes/model/plan';
@@ -34,7 +34,7 @@ beforeEach(() => {
   disparador.textContent = 'Fechas y cupos';
   document.body.appendChild(disparador);
   disparador.focus();
-  render(<DialogoConfirmar />);
+  render(<ConfirmDialog />);
 });
 afterEach(() => {
   act(() => answer(false)); // una pregunta sin responder no pasa a la prueba siguiente

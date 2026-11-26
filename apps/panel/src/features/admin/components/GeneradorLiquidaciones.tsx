@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
-import Tarjeta from '@/shared/ui/Tarjeta';
-import Campo from '@/shared/ui/Campo';
+import Card from '@/shared/ui/Card';
+import Field from '@/shared/ui/Field';
 import { proseDate } from '@/shared/lib/format';
 import { rangoSemana, semanaTerminada } from '@/features/liquidaciones/model/liquidaciones';
 
@@ -22,15 +22,15 @@ export default function GeneradorLiquidaciones({
   const semanaLista = !!semana && semanaTerminada(semana);
 
   return (
-    <Tarjeta
-      titulo="Generar a mano"
-      descripcion="Elige cualquier día de la semana que quieras liquidar. Solo se liquidan semanas completas."
-      clase="mt-6"
+    <Card
+      title="Generar a mano"
+      description="Elige cualquier día de la semana que quieras liquidar. Solo se liquidan semanas completas."
+      className="mt-6"
     >
       <div className="flex flex-wrap items-end gap-3">
-        <Campo
-          etiqueta="Semana a liquidar"
-          clase="w-full sm:w-56"
+        <Field
+          label="Semana a liquidar"
+          className="w-full sm:w-56"
           control={(atributos) => (
             <input {...atributos} type="date" className="campo" value={semana} onChange={(e) => setSemana(e.target.value)} />
           )}
@@ -48,6 +48,6 @@ export default function GeneradorLiquidaciones({
           {!semanaLista && <span className="font-bold text-prueba-ink">Aún no termina: solo se liquidan semanas completas.</span>}
         </p>
       )}
-    </Tarjeta>
+    </Card>
   );
 }

@@ -1,28 +1,28 @@
 import type { ReactNode } from 'react';
-import Icono from './Icono';
-import { ICONOS, type NombreIcono } from './iconos';
+import Icon from './Icon';
+import { ICONS, type IconName } from './icons';
 
 export default function Empty({
-  titulo,
-  mensaje,
-  accion,
+  title,
+  message,
+  action,
   children,
-  icono = 'alerta',
+  icon = 'warning',
 }: {
-  titulo: string;
-  mensaje: string;
-  accion?: ReactNode;
+  title: string;
+  message: string;
+  action?: ReactNode;
   children?: ReactNode;
-  icono?: NombreIcono;
+  icon?: IconName;
 }) {
-  const extra = accion ?? children;
+  const extra = action ?? children;
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center sm:px-10 sm:py-16">
       <div className="flex size-14 items-center justify-center rounded-brote bg-niebla-2 text-helecho ring-1 ring-linea">
-        <Icono trazo={ICONOS[icono]} clase="size-6" />
+        <Icon path={ICONS[icon]} className="size-6" />
       </div>
-      <h3 className="mt-4 text-seccion">{titulo}</h3>{' '}
-      <p className="mt-1 max-w-sm text-cuerpo text-tinta-2">{mensaje}</p>{' '}
+      <h3 className="mt-4 text-seccion">{title}</h3>{' '}
+      <p className="mt-1 max-w-sm text-cuerpo text-tinta-2">{message}</p>{' '}
       {extra != null && extra !== false && <div className="mt-5">{extra}</div>}
     </div>
   );

@@ -1,10 +1,10 @@
-import EsqueletoPagina from '@/shared/ui/EsqueletoPagina';
-import Pagina from '@/shared/ui/Pagina';
+import PageSkeleton from '@/shared/ui/PageSkeleton';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
-import Tarjeta from '@/shared/ui/Tarjeta';
-import FranjaMetricas from '@/shared/ui/FranjaMetricas';
-import Metrica from '@/shared/ui/Metrica';
-import TablaDatos, { type Columna } from '@/shared/ui/TablaDatos';
+import Card from '@/shared/ui/Card';
+import MetricsStrip from '@/shared/ui/MetricsStrip';
+import Metric from '@/shared/ui/Metric';
+import DataTable, { type Column } from '@/shared/ui/DataTable';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
 import { cop, plural } from '@/shared/lib/format';
@@ -21,19 +21,19 @@ import { useLiquidaciones } from '../hooks/useLiquidaciones';
 /** Servicios prestados desde los que la agencia recibe anticipo (Anexo 8 §3.2). */
 const MIN_SERVICIOS_ANTICIPO = 10;
 
-const COLUMNAS: Columna[] = [
-  { clave: 'periodo', titulo: 'Periodo', principal: true },
-  { clave: 'tipo', titulo: 'Tipo' },
-  { clave: 'bruto', titulo: 'Bruto', num: true },
-  { clave: 'comision', titulo: 'Comisión', num: true },
-  { clave: 'neto', titulo: 'Neto', num: true },
-  { clave: 'anticipos', titulo: 'Anticipos ya entregados', num: true },
-  { clave: 'a_pagar', titulo: 'A pagar', num: true },
-  { clave: 'estado', titulo: 'Estado' },
+const COLUMNAS: Column[] = [
+  { key: 'periodo', title: 'Periodo', primary: true },
+  { key: 'tipo', title: 'Tipo' },
+  { key: 'bruto', title: 'Bruto', num: true },
+  { key: 'comision', title: 'Comisión', num: true },
+  { key: 'neto', title: 'Neto', num: true },
+  { key: 'anticipos', title: 'Anticipos ya entregados', num: true },
+  { key: 'a_pagar', title: 'A pagar', num: true },
+  { key: 'estado', title: 'Estado' },
 ];
 
-function celda(l: Liquidacion, c: Columna) {
-  switch (c.clave) {
+function celda(l: Liquidacion, c: Column) {
+  switch (c.key) {
     case 'periodo':
       return (
         <a className="enlace font-semibold whitespace-nowrap" href={'#/liquidaciones/' + l.id}>
@@ -56,7 +56,7 @@ function celda(l: Liquidacion, c: Columna) {
       // Los `{' '}` separan la píldora de cada nota en el texto (no se ven: las notas son bloques).
       return (
         <div>
-          <StatusPill estado={l.estado} />{' '}
+          <StatusPill status={l.estado} />{' '}
           {l.estado === 'pendiente' && !puedeEjecutarse(l) && (
             <div className="mt-0.5 text-detalle text-tinta-2">Se descontará de la próxima semanal</div>
           )}{' '}
@@ -71,10 +71,10 @@ export default function LiquidacionesPage() {
   const { cargando, error, datos } = useLiquidaciones();
   const { agencia, liquidaciones, cuenta, servicios } = datos;
 
-  if (cargando) return <EsqueletoPagina filas={5} clase="h-14" />;
-  if (error) return <Empty icono="sinConexion" titulo="Sin conexión" mensaje={error} />;
+  if (cargando) return <PageSkeleton rows={5} className="h-14" />;
+  if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
   if (!agencia) {
-    return <Empty icono="edificio" titulo="Aún no tienes agencia" mensaje="Registra tu agencia para ver tus liquidaciones." />;
+    return <Empty icon="building" title="Aún no tienes agencia" message="Registra tu agencia para ver tus liquidaciones." />;
   }
 
   const resumen = resumenLiquidaciones(liquidaciones);
@@ -89,10 +89,10 @@ export default function LiquidacionesPage() {
         : `El anticipo del 30 % se habilita con ${MIN_SERVICIOS_ANTICIPO} servicios prestados; llevas ${servicios}.`;
 
   return (
-    <Pagina>
+    <Page>
       <PageHeader
-        titulo="Liquidaciones"
-        contexto={
+        title="Liquidaciones"
+        context={
           <>
             Cada lunes se liquida lo que prestaste la semana anterior: lo vendido, menos la comisión de Diverso (
             {agencia.comision_pct}%) y los anticipos que ya recibiste. Compáralo con tus{' '}
@@ -105,20 +105,20 @@ export default function LiquidacionesPage() {
       />
 
       <div className="mt-6">
-        <FranjaMetricas columnas={2}>
-          <Metrica
-            etiqueta="Pendiente de dispersar"
-            valor={cop(resumen.pendiente)}
+        <MetricsStrip columns={2}>
+          <Metric
+            label="Pendiente de dispersar"
+            value={cop(resumen.pendiente)}
             sub={`${nPendientes} ${plural(nPendientes, 'liquidación', 'liquidaciones')}`}
-            tono="alerta"
+            tone="warning"
           />
-          <Metrica
-            etiqueta="Dispersado (prueba)"
-            valor={cop(resumen.pagadoPrueba)}
+          <Metric
+            label="Dispersado (prueba)"
+            value={cop(resumen.pagadoPrueba)}
             sub={`${nPagadas} ${plural(nPagadas, 'liquidación', 'liquidaciones')}`}
-            tono="ok"
+            tone="ok"
           />
-        </FranjaMetricas>
+        </MetricsStrip>
       </div>
 
       <div className="mt-5 space-y-1.5 text-cuerpo text-tinta-2">
@@ -143,23 +143,23 @@ export default function LiquidacionesPage() {
         {anticipo && <p>{anticipo}</p>}
       </div>
 
-      <Tarjeta etiqueta="Liquidaciones de la agencia" sinRelleno clase="mt-6 overflow-hidden">
+      <Card label="Liquidaciones de la agencia" flush className="mt-6 overflow-hidden">
         {liquidaciones.length === 0 ? (
           <Empty
-            icono="recibo"
-            titulo="Aún no hay liquidaciones"
-            mensaje="La primera aparece el lunes siguiente a la semana en que prestes un servicio pagado."
+            icon="receipt"
+            title="Aún no hay liquidaciones"
+            message="La primera aparece el lunes siguiente a la semana en que prestes un servicio pagado."
           />
         ) : (
-          <TablaDatos
+          <DataTable
             caption="Liquidaciones de la agencia, de la más reciente a la más antigua"
-            columnas={COLUMNAS}
-            filas={liquidaciones}
-            clave={(l) => l.id}
-            celda={celda}
+            columns={COLUMNAS}
+            rows={liquidaciones}
+            rowKey={(l) => l.id}
+            cell={celda}
           />
         )}
-      </Tarjeta>
-    </Pagina>
+      </Card>
+    </Page>
   );
 }

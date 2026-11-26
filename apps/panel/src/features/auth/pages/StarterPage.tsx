@@ -1,6 +1,6 @@
 import Logo from '@/shared/ui/Logo';
 import Spinner from '@/shared/ui/Spinner';
-import AlertaError from '@/shared/ui/AlertaError';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import { useCerrarSesion } from '../hooks/useCerrarSesion';
 import { useDestinoStarter } from '../hooks/useDestinoStarter';
 
@@ -12,11 +12,11 @@ export default function StarterPage() {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="aparecer flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <Logo size={40} clase="text-helecho" />
+        <Logo size={40} className="text-helecho" />
         {fallo ? (
           <>
             <h1 className="text-seccion">No pudimos abrir tu panel</h1>
-            <AlertaError clase="text-left">{fallo}</AlertaError>
+            <ErrorAlert className="text-left">{fallo}</ErrorAlert>
             <div className="flex flex-wrap justify-center gap-2">
               <button type="button" className="btn btn-primario" onClick={reintentar}>
                 Reintentar

@@ -1,4 +1,4 @@
-import AlertaError from '@/shared/ui/AlertaError';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Spinner from '@/shared/ui/Spinner';
 import { plural } from '@/shared/lib/format';
 import { diaLargo } from '../model/fechas';
@@ -30,11 +30,11 @@ export default function QuienesVan({
       <div aria-live="polite">
         {estado === 'cargando' ? (
           <div className="mt-3 flex items-center gap-2 text-tinta-2" role="status">
-            <Spinner clase="size-5 motion-reduce:animate-none" /> Buscando quiénes van…
+            <Spinner className="size-5 motion-reduce:animate-none" /> Buscando quiénes van…
           </div>
         ) : estado === 'error' ? (
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2" data-q-error="">
-            <AlertaError>No pudimos cargar quiénes van.</AlertaError>
+            <ErrorAlert>No pudimos cargar quiénes van.</ErrorAlert>
             <button type="button" className="btn btn-secundario btn-chico" onClick={onreintentar}>
               Reintentar
             </button>

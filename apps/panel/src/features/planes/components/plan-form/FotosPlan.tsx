@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import { agregarFoto } from '../../model/plan';
 
 /** Fotos del plan como URLs: chips con las ya cargadas y un campo para sumar otra. */
@@ -31,7 +31,7 @@ export default function FotosPlan({ fotos, setFotos }: { fotos: string[]; setFot
                 aria-label={`Quitar foto ${i + 1}`}
                 onClick={() => setFotos((fotos) => fotos.filter((_, j) => j !== i))}
               >
-                <Icono trazo={ICONOS.cerrar} clase="size-3" />
+                <Icon path={ICONS.close} className="size-3" />
               </button>
             </li>
           ))}
@@ -52,7 +52,7 @@ export default function FotosPlan({ fotos, setFotos }: { fotos: string[]; setFot
           }}
         />
         <button type="button" className="boton-icono" aria-label="Agregar foto" onClick={agregar}>
-          <Icono trazo={ICONOS.mas} clase="size-4" />
+          <Icon path={ICONS.plus} className="size-4" />
         </button>
       </div>
     </>

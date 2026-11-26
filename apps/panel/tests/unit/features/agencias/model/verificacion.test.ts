@@ -80,7 +80,7 @@ describe('avisoVerificacion · RNT por vencer', () => {
   it('el día del vencimiento dice «vence hoy», no «en 0 días»', () => {
     const aviso = avisoVerificacion(agencia({ rnt_vigente_hasta: '2026-10-25' }), HOY);
     expect(aviso).toEqual({
-      tono: 'alerta',
+      tono: 'warning',
       texto: 'Tu RNT vence hoy. Renuévalo hoy mismo para no dejar de vender.',
     });
   });

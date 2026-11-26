@@ -1,5 +1,5 @@
 import Skeleton from '@/shared/ui/Skeleton';
-import Pagina from '@/shared/ui/Pagina';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
 import Empty from '@/shared/ui/Empty';
 import AdminCabecera from '../components/AdminCabecera';
@@ -20,10 +20,10 @@ export default function AdminDispersionesPage() {
       <AdminCabecera activa="dispersiones" />
 
       <main id="principal" tabIndex={-1} className="outline-none">
-        <Pagina>
+        <Page>
           <PageHeader
-            titulo="Dispersiones de prueba"
-            contexto={
+            title="Dispersiones de prueba"
+            context={
               <>
                 Las liquidaciones de la semana se generan solas los lunes por la mañana y los anticipos, cada hora. Aquí puedes
                 generarlos a mano, registrar la dispersión de prueba y bloquear el anticipo de una agencia.
@@ -44,22 +44,22 @@ export default function AdminDispersionesPage() {
           {d.cargando ? (
             <div className="mt-4 space-y-3" role="status" aria-label="Cargando">
               {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} clase="h-28 rounded-hoja-chica" />
+                <Skeleton key={i} className="h-28 rounded-hoja-chica" />
               ))}
             </div>
           ) : d.error ? (
             <Empty
-              icono="sinConexion"
-              titulo="No pudimos cargar las liquidaciones"
-              mensaje={d.error}
-              accion={
+              icon="offline"
+              title="No pudimos cargar las liquidaciones"
+              message={d.error}
+              action={
                 <button className="btn btn-secundario" onClick={d.recargar}>
                   Reintentar
                 </button>
               }
             />
           ) : d.visibles.length === 0 ? (
-            <Empty icono="recibo" titulo="Nada por aquí" mensaje="No hay liquidaciones en esta categoría. Genera la semana o los anticipos." />
+            <Empty icon="receipt" title="Nada por aquí" message="No hay liquidaciones en esta categoría. Genera la semana o los anticipos." />
           ) : (
             <ul className="mt-4 grid items-start gap-5 ancho:grid-cols-2">
               {d.visibles.map((l) => (
@@ -77,7 +77,7 @@ export default function AdminDispersionesPage() {
           )}
 
           {!d.cargando && !d.error && <AnticiposAgencias agencias={d.verificadas} cuentaDe={d.cuentaDe} onalternar={d.alternarBloqueo} />}
-        </Pagina>
+        </Page>
       </main>
 
       {porConfirmar && (

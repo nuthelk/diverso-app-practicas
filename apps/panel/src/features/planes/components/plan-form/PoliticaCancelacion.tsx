@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import Campo from '@/shared/ui/Campo';
+import Field from '@/shared/ui/Field';
 import type { PlanDraft } from '../../model/plan';
 import type { ErroresPolitica } from '../../model/politica';
 import { numeroDe } from '../numero';
@@ -26,8 +26,8 @@ export default function PoliticaCancelacion({
         reembolso al cancelar y se escribe el texto que ve el viajero.
       </p>
       <div className="grid gap-3 min-[640px]:grid-cols-3">
-        <Campo
-          etiqueta="Cancelación gratuita hasta (horas antes) *"
+        <Field
+          label="Cancelación gratuita hasta (horas antes) *"
           error={intentado ? errores.horasGratis : undefined}
           control={(atributos) => (
             <input
@@ -47,8 +47,8 @@ export default function PoliticaCancelacion({
             />
           )}
         />
-        <Campo
-          etiqueta="Reembolso parcial hasta (horas antes)"
+        <Field
+          label="Reembolso parcial hasta (horas antes)"
           error={intentado ? errores.horasParcial : undefined}
           control={(atributos) => (
             <input
@@ -67,8 +67,8 @@ export default function PoliticaCancelacion({
             />
           )}
         />
-        <Campo
-          etiqueta="Porcentaje de reembolso parcial (1–99)"
+        <Field
+          label="Porcentaje de reembolso parcial (1–99)"
           error={intentado ? errores.porcentajeParcial : undefined}
           control={(atributos) => (
             <input
@@ -89,9 +89,9 @@ export default function PoliticaCancelacion({
           )}
         />
       </div>
-      <Campo
-        etiqueta="Notas de la política (opcional)"
-        ayuda="Frases que no cambian el reembolso: se muestran al viajero después de la política."
+      <Field
+        label="Notas de la política (opcional)"
+        help="Frases que no cambian el reembolso: se muestran al viajero después de la política."
         error={intentado ? errores.notas : undefined}
         control={(atributos) => (
           <textarea

@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import Campo from '@/shared/ui/Campo';
+import Field from '@/shared/ui/Field';
 import Select from '@/shared/ui/Select';
 import { CATEGORIAS, type CategoriaValor, type PlanDraft } from '../../model/plan';
 import { componerDuracion, opcionesUnidad, type Unidad } from '../../model/duracion';
@@ -25,7 +25,7 @@ export default function SeccionEsencial({
   /** Por qué el precio no sirve; solo se pasa tras intentar guardar. */
   errorPrecio?: string;
 }) {
-  const unidadesOpciones = opcionesUnidad(duracionCantidad);
+  const unidadesOpciones = opcionesUnidad(duracionCantidad).map((o) => ({ value: o.valor, label: o.etiqueta }));
 
   /** Compone `duracionTexto` con la cantidad y la unidad recién elegidas (no con las props, que aún no cambiaron). */
   function componer(cantidad: number | null, unidad: Unidad) {
@@ -36,8 +36,8 @@ export default function SeccionEsencial({
   return (
     <Seccion titulo="Lo esencial">
       <div className="space-y-3">
-        <Campo
-          etiqueta="Título del plan *"
+        <Field
+          label="Título del plan *"
           control={(atributos) => (
             <input
               {...atributos}
@@ -53,8 +53,8 @@ export default function SeccionEsencial({
           )}
         />
         <div className="grid gap-3 min-[640px]:grid-cols-4">
-          <Campo
-            etiqueta="Destino *"
+          <Field
+            label="Destino *"
             control={(atributos) => (
               <input
                 {...atributos}
@@ -74,15 +74,15 @@ export default function SeccionEsencial({
               Categoría
             </span>
             <Select
-              etiqueta="Categoría"
-              opciones={CATEGORIAS.map((c) => ({ valor: c.valor, etiqueta: c.label }))}
-              valor={d.categoria}
-              onchange={(v) => setD((d) => ({ ...d, categoria: v as CategoriaValor }))}
+              label="Categoría"
+              options={CATEGORIAS.map((c) => ({ value: c.valor, label: c.label }))}
+              value={d.categoria}
+              onChange={(v) => setD((d) => ({ ...d, categoria: v as CategoriaValor }))}
             />
           </div>
-          <Campo
-            etiqueta="Precio final COP *"
-            ayuda="Es el precio final: lo que ve el viajero es lo que paga, sin cargos ocultos."
+          <Field
+            label="Precio final COP *"
+            help="Es el precio final: lo que ve el viajero es lo que paga, sin cargos ocultos."
             error={errorPrecio}
             control={(atributos) => (
               <input
@@ -121,11 +121,11 @@ export default function SeccionEsencial({
                 className="campo cifra w-20 shrink-0 text-center"
               />
               <Select
-                clase="flex-1"
-                etiqueta="Unidad de la duración"
-                opciones={unidadesOpciones}
-                valor={duracionUnidad}
-                onchange={(v) => {
+                className="flex-1"
+                label="Unidad de la duración"
+                options={unidadesOpciones}
+                value={duracionUnidad}
+                onChange={(v) => {
                   const unidad = v as Unidad;
                   setDuracionUnidad(unidad);
                   componer(duracionCantidad, unidad);

@@ -1,12 +1,12 @@
-import Tarjeta from '@/shared/ui/Tarjeta';
-import TablaDatos, { type Columna } from '@/shared/ui/TablaDatos';
+import Card from '@/shared/ui/Card';
+import DataTable, { type Column } from '@/shared/ui/DataTable';
 import { textoCuenta, type CuentaResumen } from '@/features/liquidaciones/model/liquidaciones';
 import type { Agency } from '@/features/agencias/model/agencia';
 
-const COLUMNAS: Columna[] = [
-  { clave: 'agencia', titulo: 'Agencia', principal: true },
-  { clave: 'cuenta', titulo: 'Cuenta para dispersiones' },
-  { clave: 'anticipos', titulo: 'Anticipos' },
+const COLUMNAS: Column[] = [
+  { key: 'agencia', title: 'Agencia', primary: true },
+  { key: 'cuenta', title: 'Cuenta para dispersiones' },
+  { key: 'anticipos', title: 'Anticipos' },
 ];
 
 export default function AnticiposAgencias({
@@ -19,21 +19,21 @@ export default function AnticiposAgencias({
   onalternar: (agencia: Agency) => void;
 }) {
   return (
-    <Tarjeta
-      titulo="Anticipos por agencia"
-      descripcion="Una agencia bloqueada deja de recibir anticipos nuevos; sus liquidaciones semanales siguen igual."
-      sinRelleno
-      clase="mt-10"
+    <Card
+      title="Anticipos por agencia"
+      description="Una agencia bloqueada deja de recibir anticipos nuevos; sus liquidaciones semanales siguen igual."
+      flush
+      className="mt-10"
     >
-      <TablaDatos
+      <DataTable
         caption="Anticipos por agencia"
-        columnas={COLUMNAS}
-        filas={agencias}
-        clave={(a) => a.id}
-        celda={(a, c) =>
-          c.clave === 'agencia' ? (
+        columns={COLUMNAS}
+        rows={agencias}
+        rowKey={(a) => a.id}
+        cell={(a, c) =>
+          c.key === 'agencia' ? (
             a.nombre
-          ) : c.clave === 'cuenta' ? (
+          ) : c.key === 'cuenta' ? (
             textoCuenta(cuentaDe(a.id))
           ) : (
             <span className="inline-flex flex-wrap items-center gap-2">
@@ -46,8 +46,8 @@ export default function AnticiposAgencias({
             </span>
           )
         }
-        vacio="Aún no hay agencias verificadas."
+        empty="Aún no hay agencias verificadas."
       />
-    </Tarjeta>
+    </Card>
   );
 }

@@ -43,7 +43,7 @@ export default function TarjetaLiquidacion({
           <div className="text-detalle font-bold text-tinta-2">A pagar</div>
           <div className="cifra text-seccion font-bold">{cop(l.monto_a_pagar)}</div>
         </div>
-        <StatusPill estado={l.estado} />
+        <StatusPill status={l.estado} />
       </div>
 
       <dl className="grid gap-x-6 gap-y-3 border-t border-linea px-5 py-4 sm:grid-cols-4">

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import Dialogo from '@/shared/ui/Dialogo';
-import Icono from '@/shared/ui/Icono';
+import Dialog from '@/shared/ui/Dialog';
+import Icon from '@/shared/ui/Icon';
 import Spinner from '@/shared/ui/Spinner';
-import { ICONOS } from '@/shared/ui/iconos';
+import { ICONS } from '@/shared/ui/icons';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import type { ActividadPorDia } from '../model/calendario';
 import { esPeriodoInicial, periodoInicial, textoChip, type Periodo } from '../model/periodo';
@@ -67,9 +67,9 @@ export default function PeriodoSelector({
           aria-label={`Filtrar por fecha. Período actual: ${texto}`}
           onClick={() => setAbierto(true)}
         >
-          <Icono trazo={ICONOS.calendario} clase="size-5" />
+          <Icon path={ICONS.calendar} className="size-5" />
           <span className="max-w-56 truncate sm:max-w-none">{texto}</span>
-          {cargando ? <Spinner clase="size-4 motion-reduce:animate-none" /> : <Icono trazo={ICONOS.chevron} clase="size-4" />}
+          {cargando ? <Spinner className="size-4 motion-reduce:animate-none" /> : <Icon path={ICONS.chevron} className="size-4" />}
         </button>
         {conFiltro && (
           <button
@@ -78,19 +78,19 @@ export default function PeriodoSelector({
             aria-label="Quitar el filtro de fecha"
             onClick={quitar}
           >
-            <Icono trazo={ICONOS.cerrar} clase="size-4" />
+            <Icon path={ICONS.close} className="size-4" />
           </button>
         )}
       </div>
 
-      <Dialogo
-        abierto={abierto}
-        titulo="Filtrar por fecha"
-        descripcion="Elige un día, una semana o un rango: se filtran las salidas y las cifras."
-        oncerrar={cerrar}
+      <Dialog
+        open={abierto}
+        title="Filtrar por fecha"
+        description="Elige un día, una semana o un rango: se filtran las salidas y las cifras."
+        onClose={cerrar}
       >
         <CalendarioActividad periodo={periodo} actividad={actividad} hoy={hoy} onelegir={elegir} />
-      </Dialogo>
+      </Dialog>
     </>
   );
 }

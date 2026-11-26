@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import type { ItinerarioPaso, PlanDraft } from '../../model/plan';
 import Seccion from './Seccion';
 
@@ -35,7 +35,7 @@ export default function SeccionItinerario({ d, setD }: { d: PlanDraft; setD: Dis
               aria-label={`Quitar paso ${i + 1}`}
               onClick={() => setD((d) => ({ ...d, itinerario: d.itinerario.filter((_, j) => j !== i) }))}
             >
-              <Icono trazo={ICONOS.papelera} clase="size-4" />
+              <Icon path={ICONS.trash} className="size-4" />
             </button>
           </div>
         ))}
@@ -45,7 +45,7 @@ export default function SeccionItinerario({ d, setD }: { d: PlanDraft; setD: Dis
         className="btn btn-texto -ml-3 mt-3 text-helecho"
         onClick={() => setD((d) => ({ ...d, itinerario: [...d.itinerario, { hora: '', actividad: '' }] }))}
       >
-        <Icono trazo={ICONOS.mas} clase="size-4" />
+        <Icon path={ICONS.plus} className="size-4" />
         Agregar paso
       </button>
     </Seccion>

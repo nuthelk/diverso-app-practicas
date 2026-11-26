@@ -1,6 +1,6 @@
 import Logo from '@/shared/ui/Logo';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import { useAuth } from '@/features/auth/model/auth';
 import MenuCuenta from '@/features/auth/components/MenuCuenta';
 
@@ -53,7 +53,7 @@ export default function AdminCabecera({ activa }: { activa: 'agencias' | 'disper
 
         <div className="ml-auto flex items-center gap-3">
           <p className="prueba" role="status">
-            <Icono trazo={ICONOS.info} clase="size-4 max-[380px]:hidden" />
+            <Icon path={ICONS.info} className="size-4 max-[380px]:hidden" />
             <span>
               Modo de prueba<span className="max-[1180px]:hidden">: los pagos no mueven dinero real</span>
             </span>

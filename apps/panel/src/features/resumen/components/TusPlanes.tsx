@@ -1,4 +1,4 @@
-import Tarjeta from '@/shared/ui/Tarjeta';
+import Card from '@/shared/ui/Card';
 import { plural } from '@/shared/lib/format';
 import type { PlanVendido } from '../model/tus-planes';
 
@@ -6,10 +6,10 @@ import type { PlanVendido } from '../model/tus-planes';
 export default function TusPlanes({ planes }: { planes: PlanVendido[] }) {
   return (
     <div data-tus-planes="">
-      <Tarjeta
-        titulo="Tus planes"
-        descripcion="Viajeros por plan en el período"
-        accion={
+      <Card
+        title="Tus planes"
+        description="Viajeros por plan en el período"
+        action={
           <a href="#/planes" className="enlace -my-3 inline-flex min-h-11 items-center text-detalle" aria-label="Ver todos los planes">
             Ver todos
           </a>
@@ -41,7 +41,7 @@ export default function TusPlanes({ planes }: { planes: PlanVendido[] }) {
             ))}
           </ul>
         )}
-      </Tarjeta>
+      </Card>
     </div>
   );
 }

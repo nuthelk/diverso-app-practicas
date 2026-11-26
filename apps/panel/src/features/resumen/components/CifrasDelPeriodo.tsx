@@ -1,5 +1,5 @@
-import FranjaMetricas from '@/shared/ui/FranjaMetricas';
-import Metrica from '@/shared/ui/Metrica';
+import MetricsStrip from '@/shared/ui/MetricsStrip';
+import Metric from '@/shared/ui/Metric';
 import type { Kpi } from '../model/resumen';
 
 /**
@@ -18,9 +18,9 @@ export default function CifrasDelPeriodo({
       <h2 id="h-cifras" className="sr-only">
         Cifras del período seleccionado
       </h2>
-      <FranjaMetricas>
+      <MetricsStrip>
         {kpis.map((k) => (
-          <Metrica key={k.clave} etiqueta={k.etiqueta} valor={k.valor} sub={k.sub} tono={k.tono} principal={k.principal} />
+          <Metric key={k.clave} label={k.etiqueta} value={k.valor} sub={k.sub} tone={k.tono} primary={k.principal} />
         ))}
         <div className="tarjeta px-4 py-4 sm:px-5">
           <dt className="text-detalle font-bold text-tinta-2">{pago.etiqueta}</dt>
@@ -34,7 +34,7 @@ export default function CifrasDelPeriodo({
             </span>
           </dd>
         </div>
-      </FranjaMetricas>
+      </MetricsStrip>
     </section>
   );
 }

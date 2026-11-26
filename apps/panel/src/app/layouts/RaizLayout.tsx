@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/model/auth';
 import { redireccionSesion } from '@/features/auth/model/sesion';
 import { initTheme } from '@/shared/lib/theme';
 import Toast from '@/shared/ui/Toast';
-import DialogoConfirmar from '@/shared/ui/DialogoConfirmar';
+import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import Spinner from '@/shared/ui/Spinner';
 import AnunciadorRuta from '../AnunciadorRuta';
 
@@ -34,7 +34,7 @@ export default function RaizLayout() {
       {!ready ? <PantallaCargando /> : <Outlet />}
 
       <Toast />
-      <DialogoConfirmar />
+      <ConfirmDialog />
       <AnunciadorRuta />
     </>
   );

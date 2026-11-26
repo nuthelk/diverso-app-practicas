@@ -1,11 +1,11 @@
 import { useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import Logo from '@/shared/ui/Logo';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import Avatar from '@/shared/ui/Avatar';
 import StatusPill from '@/shared/ui/StatusPill';
-import { TONOS_AVISO } from '@/shared/ui/tonos';
+import { NOTICE_TONES } from '@/shared/ui/tones';
 import MenuCuenta from '@/features/auth/components/MenuCuenta';
 import { avisoVerificacion } from '../model/verificacion';
 import { estadoVigencia } from '../model/agencia';
@@ -14,7 +14,7 @@ import { useAgenciaDelMarco } from '../hooks/useAgenciaDelMarco';
 import AvatarAgencia from './AvatarAgencia';
 
 /** El perfil no es una pestaña (esas son el trabajo diario): se abre desde el menú de la cuenta. */
-const ENLACES_CUENTA = [{ ruta: '/perfil', texto: 'Perfil de la agencia', icono: ICONOS.edificio }];
+const ENLACES_CUENTA = [{ ruta: '/perfil', texto: 'Perfil de la agencia', icono: ICONS.building }];
 
 /**
  * El marco del panel («Tablero operativo»): una barra superior sobre el monte con la marca, las secciones, el
@@ -68,7 +68,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       }`}
                   >
                     <span className={`grid h-7 w-[50px] place-items-center rounded-pildora lg:hidden ${activa ? 'bg-heliconia text-sobre-heliconia' : ''}`}>
-                      <Icono trazo={s.icono} clase="size-5" />
+                      <Icon path={s.icono} className="size-5" />
                     </span>{' '}
                     {s.corta ? (
                       <>
@@ -92,7 +92,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
         <div className="ml-auto flex items-center gap-3">
           <p className="prueba" role="status">
-            <Icono trazo={ICONOS.info} clase="size-4 max-[380px]:hidden" />{' '}
+            <Icon path={ICONS.info} className="size-4 max-[380px]:hidden" />{' '}
             <span>
               Modo de prueba<span className="max-[1180px]:hidden">: los pagos no mueven dinero real</span>
             </span>
@@ -104,7 +104,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               agencia?.logo_url ? (
                 <AvatarAgencia agencia={agencia} tam={tam} decorativo />
               ) : (
-                <Avatar iniciales={agencia?.nombre ?? ''} tam={tam} />
+                <Avatar initials={agencia?.nombre ?? ''} size={tam} />
               )
             }
             // Siempre un nodo, aunque no dibuje nada: el renglón del estado se
@@ -114,11 +114,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                 {agencia && (
                   <>
                     {agencia.ciudad}{' '}
-                    <StatusPill estado={agencia.estado_verificacion} />
+                    <StatusPill status={agencia.estado_verificacion} />
                     {agencia.estado_verificacion === 'verificado' && estadoVigencia(agencia) !== 'vigente' && (
                       <>
                         {' '}
-                        <StatusPill estado={estadoVigencia(agencia)} />
+                        <StatusPill status={estadoVigencia(agencia)} />
                       </>
                     )}
                   </>
@@ -131,7 +131,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       {/* El Resumen muestra estos avisos arriba, con su acción: ahí el banner los repetiría. */}
       {aviso && !esActiva(path, '/dashboard') && (
-        <div className={`px-5 py-3 text-cuerpo font-semibold lg:px-8 ${TONOS_AVISO[aviso.tono]}`} role="status">
+        <div className={`px-5 py-3 text-cuerpo font-semibold lg:px-8 ${NOTICE_TONES[aviso.tono]}`} role="status">
           {aviso.texto}
         </div>
       )}

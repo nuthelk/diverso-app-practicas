@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import Tarjeta from '@/shared/ui/Tarjeta';
+import Card from '@/shared/ui/Card';
 
 /** Tarjeta con título que envuelve cada bloque del formulario de plan. */
 export default function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return <Tarjeta titulo={titulo}>{children}</Tarjeta>;
+  return <Card title={titulo}>{children}</Card>;
 }

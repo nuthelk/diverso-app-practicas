@@ -4,14 +4,14 @@ import PageHeader from '@/shared/ui/PageHeader';
 export default function EncabezadoPlan({ planId, guardando }: { planId?: string; guardando: boolean }) {
   return (
     <PageHeader
-      titulo={planId ? 'Editar plan' : 'Nuevo plan'}
-      atras={{ href: '#/planes', texto: 'Volver a planes' }}
-      contexto={
+      title={planId ? 'Editar plan' : 'Nuevo plan'}
+      back={{ href: '#/planes', text: 'Volver a planes' }}
+      context={
         <>
           {!planId && 'Se guarda como borrador; lo publicas desde la lista de planes. '}Los campos con * son obligatorios.
         </>
       }
-      accion={
+      action={
         <button form="form-plan" type="submit" disabled={guardando} className="btn btn-primario">
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>

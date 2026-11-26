@@ -1,44 +1,44 @@
 import { useId, type ReactNode } from 'react';
 
 /** Tarjeta: con título lleva una cabecera con línea inferior, una acción a la derecha y descripción opcional. */
-export default function Tarjeta({
-  titulo,
-  descripcion,
-  etiqueta,
-  accion,
-  sinRelleno = false,
-  clase = '',
+export default function Card({
+  title,
+  description,
+  label,
+  action,
+  flush = false,
+  className = '',
   children,
 }: {
-  titulo?: string;
-  descripcion?: string;
+  title?: string;
+  description?: string;
   /** Nombre accesible cuando la tarjeta no lleva título visible. */
-  etiqueta?: string;
-  accion?: ReactNode;
+  label?: string;
+  action?: ReactNode;
   /** El contenido llega a los bordes (tablas, listas con divisores). */
-  sinRelleno?: boolean;
-  clase?: string;
+  flush?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   const uid = useId();
   return (
     <section
-      className={`tarjeta ${titulo ? 'overflow-hidden' : ''} ${clase}`}
-      aria-labelledby={titulo ? uid : undefined}
-      aria-label={titulo ? undefined : etiqueta}
+      className={`tarjeta ${title ? 'overflow-hidden' : ''} ${className}`}
+      aria-labelledby={title ? uid : undefined}
+      aria-label={title ? undefined : label}
     >
-      {titulo && (
+      {title && (
         <div className="border-b border-linea px-5 pt-4 pb-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id={uid} className="text-seccion">
-              {titulo}
+              {title}
             </h2>{' '}
-            {accion}
+            {action}
           </div>{' '}
-          {descripcion && <p className="mt-0.5 text-detalle text-tinta-2">{descripcion}</p>}
+          {description && <p className="mt-0.5 text-detalle text-tinta-2">{description}</p>}
         </div>
       )}{' '}
-      <div className={sinRelleno ? '' : 'p-5'}>{children}</div>
+      <div className={flush ? '' : 'p-5'}>{children}</div>
     </section>
   );
 }

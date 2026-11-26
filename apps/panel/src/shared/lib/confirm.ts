@@ -1,6 +1,6 @@
 import { createStore, useStore } from './store';
 
-/** Confirmación global: `await confirmar({...})` pregunta antes de una acción que no se deshace y responde true/false. La dibuja `DialogoConfirmar`. */
+/** Confirmación global: `await confirm({...})` pregunta antes de una acción que no se deshace y responde true/false. La dibuja `ConfirmDialog`. */
 export interface Question {
   title: string;
   message?: string;

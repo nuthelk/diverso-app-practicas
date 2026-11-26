@@ -11,7 +11,7 @@ vi.mock('@/features/planes/api/planes.api', () => ({
 
 import { misVentas } from '@/features/ventas/api/ventas.api';
 import { publicarPlan } from '@/features/planes/api/planes.api';
-import DialogoConfirmar from '@/shared/ui/DialogoConfirmar';
+import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import { answer } from '@/shared/lib/confirm';
 import PlanesPage from '@/features/planes/pages/PlanesPage';
 import type { Plan } from '@/features/planes/model/plan';
@@ -40,7 +40,7 @@ const guatape = (extra: Partial<Plan> = {}): Plan => ({
 
 let disparador: HTMLElement;
 beforeEach(() => {
-  render(<DialogoConfirmar />);
+  render(<ConfirmDialog />);
 });
 afterEach(() => {
   act(() => answer(false)); // una pregunta sin responder no pasa a la prueba siguiente

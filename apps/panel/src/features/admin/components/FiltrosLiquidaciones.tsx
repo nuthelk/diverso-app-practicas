@@ -16,12 +16,12 @@ export default function FiltrosLiquidaciones({
   conteos: Record<FiltroLiquidaciones, number>;
   onelegir: (filtro: FiltroLiquidaciones) => void;
 }) {
-  const opciones = FILTROS.map((f) => ({ ...f, cantidad: conteos[f.valor] }));
+  const opciones = FILTROS.map((f) => ({ value: f.valor, label: f.etiqueta, count: conteos[f.valor] }));
 
   return (
     <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
       <h2 className="text-seccion">Liquidaciones</h2>
-      <Chips etiqueta="Qué liquidaciones ver" opciones={opciones} valor={filtro} onchange={(v) => onelegir(v as FiltroLiquidaciones)} />
+      <Chips label="Qué liquidaciones ver" options={opciones} value={filtro} onChange={(v) => onelegir(v as FiltroLiquidaciones)} />
     </div>
   );
 }

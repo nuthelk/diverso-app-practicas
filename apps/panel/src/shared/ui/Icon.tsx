@@ -1,8 +1,8 @@
 /** Ícono de línea decorativo: el texto que lo acompaña (o el `aria-label` del botón) lo nombra. */
-export default function Icono({ trazo, clase = 'size-[18px]' }: { trazo: string; clase?: string }) {
+export default function Icon({ path, className = 'size-[18px]' }: { path: string; className?: string }) {
   return (
     <svg
-      className={`${clase} shrink-0`}
+      className={`${className} shrink-0`}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -11,7 +11,7 @@ export default function Icono({ trazo, clase = 'size-[18px]' }: { trazo: string;
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={trazo} />
+      <path d={path} />
     </svg>
   );
 }

@@ -1,5 +1,5 @@
-import Tarjeta from '@/shared/ui/Tarjeta';
-import AlertaError from '@/shared/ui/AlertaError';
+import Card from '@/shared/ui/Card';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import AvatarAgencia from './AvatarAgencia';
 import { useLogoAgencia } from '../hooks/useLogoAgencia';
 import type { Agency } from '../model/agencia';
@@ -17,7 +17,7 @@ export default function LogoAgencia({
   const logo = agencia.logo_url || null;
 
   return (
-    <Tarjeta titulo="Logo">
+    <Card title="Logo">
       <div className="flex flex-wrap items-center gap-5">
         <AvatarAgencia agencia={agencia} tam={72} />
 
@@ -41,7 +41,7 @@ export default function LogoAgencia({
               </button>
             )}
           </div>
-          {error && <AlertaError clase="mt-2 text-detalle">{error}</AlertaError>}
+          {error && <ErrorAlert className="mt-2 text-detalle">{error}</ErrorAlert>}
         </div>
       </div>
 
@@ -53,6 +53,6 @@ export default function LogoAgencia({
         aria-label="Archivo del logo"
         onChange={elegido}
       />
-    </Tarjeta>
+    </Card>
   );
 }

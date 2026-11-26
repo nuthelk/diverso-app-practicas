@@ -1,22 +1,22 @@
-import TablaDatos, { type Columna } from '@/shared/ui/TablaDatos';
+import DataTable, { type Column } from '@/shared/ui/DataTable';
 import { cop, shortDate } from '@/shared/lib/format';
 import { etiquetaTipoItem, type LiquidacionItem } from '../model/liquidaciones';
 
-const COLUMNAS: Columna[] = [
-  { clave: 'reserva', titulo: 'Reserva', principal: true },
-  { clave: 'plan', titulo: 'Plan' },
-  { clave: 'fecha', titulo: 'Fecha' },
-  { clave: 'concepto', titulo: 'Concepto' },
-  { clave: 'bruto', titulo: 'Bruto', num: true },
-  { clave: 'comision', titulo: 'Comisión', num: true },
-  { clave: 'neto', titulo: 'Neto', num: true },
+const COLUMNAS: Column[] = [
+  { key: 'reserva', title: 'Reserva', primary: true },
+  { key: 'plan', title: 'Plan' },
+  { key: 'fecha', title: 'Fecha' },
+  { key: 'concepto', title: 'Concepto' },
+  { key: 'bruto', title: 'Bruto', num: true },
+  { key: 'comision', title: 'Comisión', num: true },
+  { key: 'neto', title: 'Neto', num: true },
 ];
 
 /** Los ajustes y los netos negativos van en la tinta de urgencia. */
 const esAjuste = (it: LiquidacionItem) => it.tipo === 'ajuste' || it.monto_neto < 0;
 
-function celda(it: LiquidacionItem, c: Columna) {
-  switch (c.clave) {
+function celda(it: LiquidacionItem, c: Column) {
+  switch (c.key) {
     case 'reserva':
       return <span className="font-semibold whitespace-nowrap">{it.bookings?.codigo ?? '—'}</span>;
     case 'plan':
@@ -38,6 +38,6 @@ function celda(it: LiquidacionItem, c: Columna) {
 
 export default function ItemsLiquidacion({ items }: { items: LiquidacionItem[] }) {
   return (
-    <TablaDatos caption="Reservas de la liquidación" columnas={COLUMNAS} filas={items} clave={(it) => it.id} celda={celda} />
+    <DataTable caption="Reservas de la liquidación" columns={COLUMNAS} rows={items} rowKey={(it) => it.id} cell={celda} />
   );
 }

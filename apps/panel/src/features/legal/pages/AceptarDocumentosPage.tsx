@@ -1,5 +1,5 @@
 import Logo from '@/shared/ui/Logo';
-import AlertaError from '@/shared/ui/AlertaError';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import { useCerrarSesion } from '@/features/auth/hooks/useCerrarSesion';
 import Consentimiento from '../components/Consentimiento';
 import { useAceptarDocumentos } from '../hooks/useAceptarDocumentos';
@@ -14,7 +14,7 @@ export default function AceptarDocumentosPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-niebla px-6 py-12">
       <form ref={formulario} className="tarjeta aparecer w-full max-w-lg p-6 sm:p-8" onSubmit={aceptar} noValidate>
-        <Logo size={36} clase="text-helecho" />
+        <Logo size={36} className="text-helecho" />
         <h1 className="mt-4 text-pagina">Antes de continuar</h1>
         <p className="mt-2 text-cuerpo text-tinta-2">
           Actualizamos nuestros documentos legales. Necesitamos tu autorización expresa para seguir tratando los datos de tu
@@ -32,7 +32,7 @@ export default function AceptarDocumentosPage() {
           />
         </div>
 
-        {error && <AlertaError clase="mt-4">{error}</AlertaError>}
+        {error && <ErrorAlert className="mt-4">{error}</ErrorAlert>}
 
         <div className="mt-7 flex items-center justify-between gap-3">
           <button type="button" className="btn btn-secundario" onClick={() => cerrarSesion()}>

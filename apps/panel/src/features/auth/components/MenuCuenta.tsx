@@ -1,16 +1,16 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import Avatar from '@/shared/ui/Avatar';
-import Icono from '@/shared/ui/Icono';
-import Segmentado from '@/shared/ui/Segmentado';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import SegmentedControl from '@/shared/ui/SegmentedControl';
+import { ICONS } from '@/shared/ui/icons';
 import { chooseTheme, useTheme, type ThemePreference } from '@/shared/lib/theme';
 import { useCerrarSesion } from '../hooks/useCerrarSesion';
 
 const TEMAS = [
-  { valor: 'system', etiqueta: 'Sistema', icono: ICONOS.monitor },
-  { valor: 'light', etiqueta: 'Claro', icono: ICONOS.sol },
-  { valor: 'dark', etiqueta: 'Oscuro', icono: ICONOS.luna },
+  { value: 'system', label: 'Sistema', icon: ICONS.monitor },
+  { value: 'light', label: 'Claro', icon: ICONS.sun },
+  { value: 'dark', label: 'Oscuro', icon: ICONS.moon },
 ];
 
 const ITEM =
@@ -115,8 +115,8 @@ export default function MenuCuenta({
           }
         }}
       >
-        {avatar ? avatar(32) : <Avatar iniciales={titulo} tam={32} />}
-        <Icono trazo={ICONOS.chevron} clase={`size-4 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+        {avatar ? avatar(32) : <Avatar initials={titulo} size={32} />}
+        <Icon path={ICONS.chevron} className={`size-4 transition-transform ${abierto ? 'rotate-180' : ''}`} />
       </button>
 
       <div
@@ -129,7 +129,7 @@ export default function MenuCuenta({
       bg-superficie p-2 text-tinta shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] [--anillo:var(--foco)]"
       >
         <div className="mb-1.5 flex items-center gap-3 border-b border-linea px-2 pt-2 pb-3">
-          {avatar ? avatar(42) : <Avatar iniciales={titulo} tam={42} />}
+          {avatar ? avatar(42) : <Avatar initials={titulo} size={42} />}
           <div className="min-w-0">
             <p className="font-bold leading-tight [overflow-wrap:anywhere]">{titulo}</p>
             {estado != null && estado !== false && (
@@ -140,13 +140,13 @@ export default function MenuCuenta({
 
         {enlaces.map((e) => (
           <a key={e.ruta} href={'#' + e.ruta} className={ITEM} aria-current={ruta === e.ruta ? 'page' : undefined}>
-            <Icono trazo={e.icono} />
+            <Icon path={e.icono} />
             {e.texto}
           </a>
         ))}
 
         <a href="#/legal/terminos-agencias" className={ITEM}>
-          <Icono trazo={ICONOS.documento} />
+          <Icon path={ICONS.document} />
           Términos y privacidad
         </a>
 
@@ -154,7 +154,7 @@ export default function MenuCuenta({
           <span id={idTema} className="mb-1.5 block text-detalle font-bold text-tinta-2">
             Tema
           </span>
-          <Segmentado opciones={TEMAS} valor={preference} etiquetadoPor={idTema} onchange={(v) => chooseTheme(v as ThemePreference)} />
+          <SegmentedControl options={TEMAS} value={preference} labelledBy={idTema} onChange={(v) => chooseTheme(v as ThemePreference)} />
         </div>
 
         <div className="mt-1 border-t border-linea pt-1.5">
@@ -166,7 +166,7 @@ export default function MenuCuenta({
               cerrarSesion();
             }}
           >
-            <Icono trazo={ICONOS.salir} />
+            <Icon path={ICONS.logout} />
             Cerrar sesión
           </button>
         </div>

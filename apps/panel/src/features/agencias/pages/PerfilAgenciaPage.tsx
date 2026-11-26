@@ -1,11 +1,11 @@
-import Pagina from '@/shared/ui/Pagina';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
-import EsqueletoPagina from '@/shared/ui/EsqueletoPagina';
-import Tarjeta from '@/shared/ui/Tarjeta';
+import PageSkeleton from '@/shared/ui/PageSkeleton';
+import Card from '@/shared/ui/Card';
 import Empty from '@/shared/ui/Empty';
-import AlertaError from '@/shared/ui/AlertaError';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import StatusPill from '@/shared/ui/StatusPill';
-import Campo from '@/shared/ui/Campo';
+import Field from '@/shared/ui/Field';
 import { textoVigencia } from '../model/verificacion';
 import { avisarCambioAgencia } from '../model/cambios-agencia';
 import LogoAgencia from '../components/LogoAgencia';
@@ -43,17 +43,17 @@ export default function PerfilAgenciaPage() {
     avisarCambioAgencia();
   }
 
-  if (cargando) return <EsqueletoPagina ancho={820} filas={2} clase="h-40" />;
+  if (cargando) return <PageSkeleton width={820} rows={2} className="h-40" />;
 
   const vigencia = agencia ? textoVigencia(agencia) : null;
 
   return (
-    <Pagina ancho={820}>
-      <PageHeader titulo="Perfil de la agencia" contexto="Tu logo y los datos de contacto de tu agencia." />
+    <Page width={820}>
+      <PageHeader title="Perfil de la agencia" context="Tu logo y los datos de contacto de tu agencia." />
 
       {error ? (
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <AlertaError>{error}</AlertaError>
+          <ErrorAlert>{error}</ErrorAlert>
           <button type="button" className="btn btn-secundario btn-chico" onClick={recargar}>
             Reintentar
           </button>
@@ -61,10 +61,10 @@ export default function PerfilAgenciaPage() {
       ) : !agencia ? (
         <div className="mt-6 tarjeta">
           <Empty
-            icono="edificio"
-            titulo="Aún no tienes agencia"
-            mensaje="Registra tu agencia para tener un perfil."
-            accion={
+            icon="building"
+            title="Aún no tienes agencia"
+            message="Registra tu agencia para tener un perfil."
+            action={
               <a className="btn btn-primario" href="#/onboarding">
                 Registrar mi agencia
               </a>
@@ -75,12 +75,12 @@ export default function PerfilAgenciaPage() {
         <div className="mt-6 grid gap-6">
           <LogoAgencia agencia={agencia} onactualizado={logoActualizado} />
 
-          <Tarjeta
-            titulo="Datos de la agencia"
-            descripcion={
+          <Card
+            title="Datos de la agencia"
+            description={
               editando ? 'Los viajeros ven el nombre, la ciudad y la descripción de tu agencia.' : 'Así se presenta y se contacta tu agencia.'
             }
-            accion={
+            action={
               !editando && (
                 <button ref={botonEditar} type="button" className="btn btn-secundario btn-chico" onClick={empezarEdicion}>
                   Editar datos
@@ -91,26 +91,26 @@ export default function PerfilAgenciaPage() {
             {editando ? (
               // Escape llega desde los campos del formulario (el diálogo de confirmación vive fuera de él).
               <form ref={formulario} className="grid gap-4 sm:grid-cols-2" onSubmit={guardar} onKeyDown={alTeclear} noValidate>
-                {fallas.length > 0 && <AlertaError clase="sm:col-span-2">Para guardar falta completar {faltan}.</AlertaError>}
-                {errorGuardado && <AlertaError clase="sm:col-span-2">{errorGuardado}</AlertaError>}
+                {fallas.length > 0 && <ErrorAlert className="sm:col-span-2">Para guardar falta completar {faltan}.</ErrorAlert>}
+                {errorGuardado && <ErrorAlert className="sm:col-span-2">{errorGuardado}</ErrorAlert>}
 
-                <Campo
-                  clase="sm:col-span-2"
-                  etiqueta="Nombre de la agencia"
+                <Field
+                  className="sm:col-span-2"
+                  label="Nombre de la agencia"
                   error={errorDe('nombre')}
                   control={(a) => (
                     <input {...a} value={borrador.nombre} onChange={(e) => cambiar('nombre', e.target.value)} className="campo" autoComplete="organization" />
                   )}
                 />
-                <Campo
-                  etiqueta="Ciudad"
+                <Field
+                  label="Ciudad"
                   error={errorDe('ciudad')}
                   control={(a) => (
                     <input {...a} value={borrador.ciudad} onChange={(e) => cambiar('ciudad', e.target.value)} className="campo" autoComplete="address-level2" />
                   )}
                 />
-                <Campo
-                  etiqueta="Teléfono"
+                <Field
+                  label="Teléfono"
                   error={errorDe('telefono')}
                   control={(a) => (
                     <input
@@ -123,8 +123,8 @@ export default function PerfilAgenciaPage() {
                     />
                   )}
                 />
-                <Campo
-                  etiqueta="Correo de contacto"
+                <Field
+                  label="Correo de contacto"
                   error={errorDe('email')}
                   control={(a) => (
                     <input
@@ -137,8 +137,8 @@ export default function PerfilAgenciaPage() {
                     />
                   )}
                 />
-                <Campo
-                  etiqueta="WhatsApp (opcional)"
+                <Field
+                  label="WhatsApp (opcional)"
                   control={(a) => (
                     <input
                       {...a}
@@ -150,9 +150,9 @@ export default function PerfilAgenciaPage() {
                     />
                   )}
                 />
-                <Campo
-                  clase="sm:col-span-2"
-                  etiqueta="Descripción (opcional)"
+                <Field
+                  className="sm:col-span-2"
+                  label="Descripción (opcional)"
                   control={(a) => (
                     <textarea
                       {...a}
@@ -197,7 +197,7 @@ export default function PerfilAgenciaPage() {
                 <div>
                   <dt className="text-detalle text-tinta-2">Verificación</dt>
                   <dd className="mt-0.5">
-                    <StatusPill estado={agencia.estado_verificacion} />
+                    <StatusPill status={agencia.estado_verificacion} />
                   </dd>
                 </div>
                 <div>
@@ -234,9 +234,9 @@ export default function PerfilAgenciaPage() {
                 </div>
               </dl>
             )}
-          </Tarjeta>
+          </Card>
         </div>
       )}
-    </Pagina>
+    </Page>
   );
 }

@@ -50,7 +50,7 @@ export default function TarjetaAgencia({
   return (
     <li className="tarjeta overflow-hidden">
       <div className="flex items-center gap-3 px-5 pt-4 pb-3">
-        <Avatar iniciales={a.nombre} tam={44} />
+        <Avatar initials={a.nombre} size={44} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-destacado max-sm:break-words max-sm:whitespace-normal">{a.nombre}</h2>
           <div className="text-detalle text-tinta-2">
@@ -58,7 +58,7 @@ export default function TarjetaAgencia({
             {a.created_at ? ` · registrada el ${proseDate(a.created_at)}` : ''}
           </div>
         </div>
-        <StatusPill estado={a.estado_verificacion} />
+        <StatusPill status={a.estado_verificacion} />
       </div>
 
       <dl className="grid gap-x-6 gap-y-3 border-t border-linea px-5 py-4 sm:grid-cols-3">

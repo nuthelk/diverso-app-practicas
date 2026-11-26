@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import Campo from '@/shared/ui/Campo';
+import Field from '@/shared/ui/Field';
 import type { PlanDraft } from '../../model/plan';
 import type { ErroresPolitica } from '../../model/politica';
 import FotosPlan from './FotosPlan';
@@ -27,8 +27,8 @@ export default function SeccionEncuentro({
     <Seccion titulo="Encuentro, cancelación y fotos">
       <div className="space-y-3">
         <div className="grid items-start gap-3 min-[640px]:grid-cols-[1fr_180px]">
-          <Campo
-            etiqueta="Punto de encuentro"
+          <Field
+            label="Punto de encuentro"
             control={(atributos) => (
               <input
                 {...atributos}
@@ -41,8 +41,8 @@ export default function SeccionEncuentro({
               />
             )}
           />
-          <Campo
-            etiqueta="Hora de salida (hora de Colombia) *"
+          <Field
+            label="Hora de salida (hora de Colombia) *"
             error={intentado ? errores.horaSalida : undefined}
             control={(atributos) => (
               <input

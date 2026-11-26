@@ -1,4 +1,4 @@
-import Tarjeta from '@/shared/ui/Tarjeta';
+import Card from '@/shared/ui/Card';
 import type { ResenaMostrada } from '../model/resenas';
 import ResenaItem from './ResenaItem';
 
@@ -6,10 +6,10 @@ import ResenaItem from './ResenaItem';
 export default function ResenasRecientes({ resenas }: { resenas: ResenaMostrada[] | null }) {
   return (
     <div data-resenas="">
-      <Tarjeta
-        titulo="Reseñas recientes"
-        descripcion="No dependen del período"
-        accion={
+      <Card
+        title="Reseñas recientes"
+        description="No dependen del período"
+        action={
           <a href="#/resenas" className="enlace -my-3 inline-flex min-h-11 items-center text-detalle" aria-label="Ver todas las reseñas">
             Ver todas
           </a>
@@ -30,7 +30,7 @@ export default function ResenasRecientes({ resenas }: { resenas: ResenaMostrada[
             ))}
           </ul>
         )}
-      </Tarjeta>
+      </Card>
     </div>
   );
 }

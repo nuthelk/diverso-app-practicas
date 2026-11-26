@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import Chips from '@/shared/ui/Chips';
-import Campo from '@/shared/ui/Campo';
+import Field from '@/shared/ui/Field';
 import type { FiltroAgencias } from '@/features/agencias/model/verificacion';
 
 const FILTROS: { valor: FiltroAgencias; etiqueta: string }[] = [
@@ -25,14 +25,14 @@ export default function FiltrosAgencias({
   setBusqueda: Dispatch<SetStateAction<string>>;
   onelegir: (filtro: FiltroAgencias) => void;
 }) {
-  const opciones = FILTROS.map((f) => ({ ...f, cantidad: conteos[f.valor] }));
+  const opciones = FILTROS.map((f) => ({ value: f.valor, label: f.etiqueta, count: conteos[f.valor] }));
 
   return (
     <div className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-3">
-      <Chips etiqueta="Qué agencias ver" opciones={opciones} valor={filtro} onchange={(v) => onelegir(v as FiltroAgencias)} />
-      <Campo
-        etiqueta="Buscar agencias"
-        clase="w-full sm:ml-auto sm:w-72"
+      <Chips label="Qué agencias ver" options={opciones} value={filtro} onChange={(v) => onelegir(v as FiltroAgencias)} />
+      <Field
+        label="Buscar agencias"
+        className="w-full sm:ml-auto sm:w-72"
         control={(atributos) => (
           <input
             {...atributos}

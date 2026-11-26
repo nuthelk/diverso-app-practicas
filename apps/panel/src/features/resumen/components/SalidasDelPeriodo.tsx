@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState } from 'react';
 import Chips from '@/shared/ui/Chips';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import { cop, plural } from '@/shared/lib/format';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { diaCorto, diaLargo } from '../model/fechas';
@@ -89,13 +89,13 @@ export default function SalidasDelPeriodo({
           {salidas.length > 0 && <p className="mt-0.5 text-detalle text-tinta-2">Ordenadas por fecha · {tituloPeriodo(periodo)}</p>}
         </div>
         <Chips
-          etiqueta="Qué salidas ver"
-          valor={filtro}
-          onchange={(v) => elegirFiltro(v)}
-          opciones={[
-            { valor: 'proximas', etiqueta: 'Próximas', cantidad: conteos.proximas },
-            { valor: 'ya', etiqueta: 'Ya salieron', cantidad: conteos.ya },
-            { valor: 'todas', etiqueta: 'Todas', cantidad: conteos.todas },
+          label="Qué salidas ver"
+          value={filtro}
+          onChange={(v) => elegirFiltro(v)}
+          options={[
+            { value: 'proximas', label: 'Próximas', count: conteos.proximas },
+            { value: 'ya', label: 'Ya salieron', count: conteos.ya },
+            { value: 'todas', label: 'Todas', count: conteos.todas },
           ]}
         />
       </div>
@@ -169,7 +169,7 @@ export default function SalidasDelPeriodo({
                           onClick={() => alternar(s.id)}
                         >
                           {s.titulo}{' '}
-                          <Icono trazo={ICONOS.chevron} clase={`size-4 transition-transform ${abierta === s.id ? 'rotate-180' : ''}`} />
+                          <Icon path={ICONS.chevron} className={`size-4 transition-transform ${abierta === s.id ? 'rotate-180' : ''}`} />
                         </button>
                       </td>
                       <td role="cell" data-th="Ocupación">

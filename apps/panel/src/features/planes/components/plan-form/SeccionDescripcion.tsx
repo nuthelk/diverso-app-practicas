@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import Campo from '@/shared/ui/Campo';
+import Field from '@/shared/ui/Field';
 import type { PlanDraft } from '../../model/plan';
 import Seccion from './Seccion';
 
@@ -7,8 +7,8 @@ export default function SeccionDescripcion({ d, setD }: { d: PlanDraft; setD: Di
   return (
     <Seccion titulo="Resumen y descripción">
       <div className="space-y-3">
-        <Campo
-          etiqueta="Resumen corto"
+        <Field
+          label="Resumen corto"
           control={(atributos) => (
             <input
               {...atributos}
@@ -22,8 +22,8 @@ export default function SeccionDescripcion({ d, setD }: { d: PlanDraft; setD: Di
             />
           )}
         />
-        <Campo
-          etiqueta="Descripción completa"
+        <Field
+          label="Descripción completa"
           control={(atributos) => (
             <textarea
               {...atributos}

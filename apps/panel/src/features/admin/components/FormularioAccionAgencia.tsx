@@ -1,6 +1,6 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
-import Campo from '@/shared/ui/Campo';
-import AlertaError from '@/shared/ui/AlertaError';
+import Field from '@/shared/ui/Field';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import type { Agency } from '@/features/agencias/model/agencia';
 import { consecuenciaAccion, etiquetaEnviar, type TipoAccion } from '../model/admin';
 
@@ -38,9 +38,9 @@ export default function FormularioAccionAgencia({
   return (
     <form className="border-t border-linea bg-niebla px-5 py-4" onSubmit={onsubmit}>
       {tipo === 'rechazar' ? (
-        <Campo
-          etiqueta={`Motivo del ${agencia.estado_verificacion === 'verificado' ? 'retiro de la verificación' : 'rechazo'}`}
-          ayuda="Lo verá la agencia en su panel."
+        <Field
+          label={`Motivo del ${agencia.estado_verificacion === 'verificado' ? 'retiro de la verificación' : 'rechazo'}`}
+          help="Lo verá la agencia en su panel."
           control={(atributos) => (
             <textarea
               {...atributos}
@@ -55,9 +55,9 @@ export default function FormularioAccionAgencia({
         />
       ) : (
         <>
-          <Campo
-            etiqueta="RNT vigente hasta"
-            clase="max-w-64"
+          <Field
+            label="RNT vigente hasta"
+            className="max-w-64"
             control={(atributos) => (
               <input
                 {...atributos}
@@ -85,7 +85,7 @@ export default function FormularioAccionAgencia({
 
       <p className="mt-3 text-detalle text-tinta-2">{consecuenciaAccion(agencia, tipo, fechaVigencia)}</p>
 
-      {error && <AlertaError clase="mt-3 text-detalle">{error}</AlertaError>}
+      {error && <ErrorAlert className="mt-3 text-detalle">{error}</ErrorAlert>}
 
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" className="btn btn-secundario" onClick={oncancelar}>

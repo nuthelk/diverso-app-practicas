@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import EsqueletoPagina from '@/shared/ui/EsqueletoPagina';
-import Pagina from '@/shared/ui/Pagina';
+import PageSkeleton from '@/shared/ui/PageSkeleton';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
 import { cop, decimal1, shortDate, plural } from '@/shared/lib/format';
@@ -21,18 +21,18 @@ export default function PlanesPage() {
   return (
     <>
       {cargando ? (
-        <EsqueletoPagina filas={3} clase="h-44" />
+        <PageSkeleton rows={3} className="h-44" />
       ) : (
-        <Pagina>
+        <Page>
           <PageHeader
-            titulo="Planes"
-            contexto={!error && planes.length > 0 ? resumenPlanes(planes) : 'Los planes que vendes en Diverso.'}
-            accion={
+            title="Planes"
+            context={!error && planes.length > 0 ? resumenPlanes(planes) : 'Los planes que vendes en Diverso.'}
+            action={
               // Siempre se pasa, aunque quede vacío: el hueco del encabezado no cambia.
               <>
                 {!error && planes.length > 0 && (
                   <a href="#/planes/nuevo" className="btn btn-primario">
-                    <Icono trazo={ICONOS.mas} clase="size-4" />
+                    <Icon path={ICONS.plus} className="size-4" />
                     Nuevo plan
                   </a>
                 )}
@@ -42,7 +42,7 @@ export default function PlanesPage() {
 
           {error ? (
             <div className="tarjeta mt-6">
-              <Empty icono="sinConexion" titulo="No pudimos cargar tus planes" mensaje={error}>
+              <Empty icon="offline" title="No pudimos cargar tus planes" message={error}>
                 <button type="button" className="btn btn-secundario" onClick={reintentar}>
                   Reintentar
                 </button>
@@ -51,12 +51,12 @@ export default function PlanesPage() {
           ) : planes.length === 0 ? (
             <div className="tarjeta mt-6">
               <Empty
-                icono="mapa"
-                titulo="Aún no tienes planes"
-                mensaje="Crea tu primer plan turístico; empieza como borrador y lo publicas cuando esté listo."
+                icon="map"
+                title="Aún no tienes planes"
+                message="Crea tu primer plan turístico; empieza como borrador y lo publicas cuando esté listo."
               >
                 <a href="#/planes/nuevo" className="btn btn-primario">
-                  <Icono trazo={ICONOS.mas} clase="size-4" />
+                  <Icon path={ICONS.plus} className="size-4" />
                   Nuevo plan
                 </a>
               </Empty>
@@ -90,14 +90,14 @@ export default function PlanesPage() {
                           )}
                         </p>
                       </div>
-                      <StatusPill estado={p.estado} />
+                      <StatusPill status={p.estado} />
                     </div>
 
                     <div className="mx-5 mt-4 mb-4 border-t border-linea pt-3">
                       <h3 className="etiqueta-seccion">Próximas salidas</h3>
                       {futuras.length === 0 ? (
                         <p className="mt-2 flex items-start gap-2 rounded-campo bg-prueba-bg px-3 py-2 font-semibold text-prueba-ink">
-                          <Icono trazo={ICONOS.alerta} clase="mt-[3px] size-4" />
+                          <Icon path={ICONS.warning} className="mt-[3px] size-4" />
                           Sin fechas con cupos — agrega fechas para vender
                         </p>
                       ) : (
@@ -161,7 +161,7 @@ export default function PlanesPage() {
               })}
             </ul>
           )}
-        </Pagina>
+        </Page>
       )}
 
       {fechasDe && (

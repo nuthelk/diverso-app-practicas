@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import Chips from '@/shared/ui/Chips';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { fechaBogota } from '@/features/planes/model/plan';
 import { elegirDia, estadoCalendario, mesParaCalendario, moverFoco, type ActividadPorDia, type Nivel } from '../model/calendario';
@@ -105,21 +105,21 @@ export default function CalendarioActividad({
   return (
     <>
       <Chips
-        etiqueta="Períodos rápidos"
-        opciones={PREDEFINIDOS.map((p) => ({ valor: p.clave, etiqueta: p.texto }))}
-        valor={periodo.clave}
-        onchange={(clave) => onelegir(periodoPredefinido(clave as Predefinido, hoy))}
+        label="Períodos rápidos"
+        options={PREDEFINIDOS.map((p) => ({ value: p.clave, label: p.texto }))}
+        value={periodo.clave}
+        onChange={(clave) => onelegir(periodoPredefinido(clave as Predefinido, hoy))}
       />
 
       <div className="mt-4 mb-2 flex items-center justify-between gap-2">
         <button type="button" className="boton-icono" aria-label="Mes anterior" onClick={() => cambiarMes(-1)}>
-          <Icono trazo={ICONOS.chevron} clase="size-5 rotate-90" />
+          <Icon path={ICONS.chevron} className="size-5 rotate-90" />
         </button>
         <h3 id={`${uid}-mes`} className="text-center text-destacado" aria-live="polite">
           {mes.titulo}
         </h3>
         <button type="button" className="boton-icono" aria-label="Mes siguiente" onClick={() => cambiarMes(1)}>
-          <Icono trazo={ICONOS.chevron} clase="size-5 -rotate-90" />
+          <Icon path={ICONS.chevron} className="size-5 -rotate-90" />
         </button>
       </div>
 
@@ -243,7 +243,7 @@ export default function CalendarioActividad({
             setAncla(null);
           }}
         >
-          <Icono trazo={ICONOS.calendario} clase="size-4" />
+          <Icon path={ICONS.calendar} className="size-4" />
           Elegir un rango de días
         </button>
         <button

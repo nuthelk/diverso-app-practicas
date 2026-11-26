@@ -1,8 +1,8 @@
-import AlertaError from '@/shared/ui/AlertaError';
-import Campo from '@/shared/ui/Campo';
-import Dialogo from '@/shared/ui/Dialogo';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
+import Field from '@/shared/ui/Field';
+import Dialog from '@/shared/ui/Dialog';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import { shortDate, proseDate, todayISO } from '@/shared/lib/format';
 import { yaSalio, type Plan } from '../model/plan';
 import { useFechasPlan } from '../hooks/useFechasPlan';
@@ -15,21 +15,21 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
   const fechas = [...plan.plan_dates].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
   return (
-    <Dialogo
-      abierto
-      titulo="Fechas y cupos"
-      descripcion={plan.titulo}
-      oncerrar={oncerrar}
-      pie={
+    <Dialog
+      open
+      title="Fechas y cupos"
+      description={plan.titulo}
+      onClose={oncerrar}
+      footer={
         <button type="button" className="btn btn-secundario" onClick={oncerrar}>
           Listo
         </button>
       }
     >
       <form className="flex flex-wrap items-end gap-3" onSubmit={agregar}>
-        <Campo
-          etiqueta="Fecha"
-          clase="min-w-40 flex-1"
+        <Field
+          label="Fecha"
+          className="min-w-40 flex-1"
           control={(atributos) => (
             <input
               {...atributos}
@@ -42,9 +42,9 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
             />
           )}
         />
-        <Campo
-          etiqueta="Cupo"
-          clase="w-24"
+        <Field
+          label="Cupo"
+          className="w-24"
           control={(atributos) => (
             <input
               {...atributos}
@@ -62,7 +62,7 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
           Agregar
         </button>
       </form>
-      {error && <AlertaError clase="mt-3">{error}</AlertaError>}
+      {error && <ErrorAlert className="mt-3">{error}</ErrorAlert>}
 
       <ul className="mt-4">
         {fechas.length > 0 ? (
@@ -87,7 +87,7 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
                 aria-label={`Eliminar la fecha del ${proseDate(f.fecha)}`}
                 onClick={() => quitar(f)}
               >
-                <Icono trazo={ICONOS.papelera} clase="size-4" />
+                <Icon path={ICONS.trash} className="size-4" />
               </button>
             </li>
           ))
@@ -95,6 +95,6 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
           <li className="py-6 text-center text-tinta-2">Sin fechas todavía — agrega la primera.</li>
         )}
       </ul>
-    </Dialogo>
+    </Dialog>
   );
 }

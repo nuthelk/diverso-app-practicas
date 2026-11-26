@@ -1,42 +1,42 @@
 import type { ReactNode } from 'react';
-import Icono from './Icono';
-import { ICONOS } from './iconos';
+import Icon from './Icon';
+import { ICONS } from './icons';
 
 /** Cabecera de pantalla: título (28 px), una línea de contexto y, a la derecha, la acción principal. */
 export default function PageHeader({
-  titulo,
-  atras,
-  junto,
-  contexto,
-  accion,
+  title,
+  back,
+  beside,
+  context,
+  action,
 }: {
-  titulo: string;
+  title: string;
   /** Enlace pequeño sobre el título para volver a la lista. */
-  atras?: { href: string; texto: string };
+  back?: { href: string; text: string };
   /** Algo que va pegado al título (una píldora de estado). */
-  junto?: ReactNode;
-  contexto?: ReactNode;
-  accion?: ReactNode;
+  beside?: ReactNode;
+  context?: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <div className="min-w-0 flex-1 basis-[260px]">
-        {atras && (
-          <a href={atras.href} className="enlace mb-1 inline-flex min-h-11 items-center gap-1.5 text-cuerpo">
-            <Icono trazo={ICONOS.atras} clase="size-4" />
-            {atras.texto}
+        {back && (
+          <a href={back.href} className="enlace mb-1 inline-flex min-h-11 items-center gap-1.5 text-cuerpo">
+            <Icon path={ICONS.back} className="size-4" />
+            {back.text}
           </a>
         )}{' '}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-pagina text-balance">{titulo}</h1>{' '}
-          {junto}
+          <h1 className="text-pagina text-balance">{title}</h1>{' '}
+          {beside}
         </div>{' '}
-        {contexto != null && contexto !== false && (
-          <p className="mt-1 max-w-[68ch] text-cuerpo text-tinta-2">{contexto}</p>
+        {context != null && context !== false && (
+          <p className="mt-1 max-w-[68ch] text-cuerpo text-tinta-2">{context}</p>
         )}
       </div>{' '}
-      {accion != null && accion !== false && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">{accion}</div>
+      {action != null && action !== false && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
       )}
     </header>
   );

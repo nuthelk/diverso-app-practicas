@@ -12,7 +12,7 @@ export interface Store<T extends object> {
   get(): T;
   /** Cambia el valor: un objeto parcial se mezcla con el actual; una función recibe el anterior y devuelve el nuevo. */
   set(change: Partial<T> | ((previous: T) => T)): void;
-  /** Avisa a `oyente` en cada cambio; devuelve cómo dejar de escuchar. */
+  /** Avisa a `listener` en cada cambio; devuelve cómo dejar de escuchar. */
   subscribe(listener: () => void): () => void;
 }
 

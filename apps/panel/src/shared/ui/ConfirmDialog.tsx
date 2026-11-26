@@ -1,27 +1,27 @@
-import Dialogo from './Dialogo';
+import Dialog from './Dialog';
 import { answer, usePending, type Question } from '@/shared/lib/confirm';
 
 /** Un número por pregunta: la `key` que rehace el diálogo cuando una pregunta nueva reemplaza a otra. */
 const ids = new WeakMap<Question, number>();
-let siguiente = 0;
-const idDe = (p: Question) => {
-  if (!ids.has(p)) ids.set(p, ++siguiente);
+let lastId = 0;
+const idOf = (p: Question) => {
+  if (!ids.has(p)) ids.set(p, ++lastId);
   return ids.get(p)!;
 };
 
-/** Se monta una vez en el layout raíz y dibuja la pregunta de `confirmar()` mientras haya una pendiente. */
-export default function DialogoConfirmar() {
+/** Se monta una vez en el layout raíz y dibuja la pregunta de `confirm()` mientras haya una pendiente. */
+export default function ConfirmDialog() {
   const { question: p } = usePending();
   if (!p) return null;
   return (
-    <Dialogo
-      key={idDe(p)}
-      abierto
-      rol="alertdialog"
-      titulo={p.title}
-      descripcion={p.message}
-      oncerrar={() => answer(false)}
-      pie={
+    <Dialog
+      key={idOf(p)}
+      open
+      role="alertdialog"
+      title={p.title}
+      description={p.message}
+      onClose={() => answer(false)}
+      footer={
         <>
           <button
             type="button"

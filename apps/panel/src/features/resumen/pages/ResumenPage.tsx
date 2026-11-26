@@ -1,9 +1,9 @@
 import Skeleton from '@/shared/ui/Skeleton';
-import Pagina from '@/shared/ui/Pagina';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
-import Icono from '@/shared/ui/Icono';
-import AlertaError from '@/shared/ui/AlertaError';
-import { ICONOS } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
+import { ICONS } from '@/shared/ui/icons';
 import Empty from '@/shared/ui/Empty';
 import { fechaBogota } from '@/features/planes/model/plan';
 import { actividadPorDia } from '../model/calendario';
@@ -46,17 +46,17 @@ export default function ResumenPage() {
 
   if (cargando)
     return (
-      <Pagina>
+      <Page>
         <div className="space-y-4" role="status" aria-label="Cargando">
-          <Skeleton clase="h-14 w-80 max-w-full rounded-hoja-chica" />
-          <Skeleton clase="h-24 rounded-hoja-chica" />
-          <Skeleton clase="h-24 rounded-hoja-chica" />
-          <Skeleton clase="h-[360px] rounded-hoja-chica" />
+          <Skeleton className="h-14 w-80 max-w-full rounded-hoja-chica" />
+          <Skeleton className="h-24 rounded-hoja-chica" />
+          <Skeleton className="h-24 rounded-hoja-chica" />
+          <Skeleton className="h-[360px] rounded-hoja-chica" />
         </div>
-      </Pagina>
+      </Page>
     );
-  if (error) return <Empty icono="sinConexion" titulo="Sin conexión" mensaje={error} />;
-  if (!agencia) return <Empty icono="edificio" titulo="Aún no tienes agencia" mensaje="Registra tu agencia para empezar." />;
+  if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
+  if (!agencia) return <Empty icon="building" title="Aún no tienes agencia" message="Registra tu agencia para empezar." />;
 
   const hoyISO = fechaBogota(hoy);
   const todas = salidasDeAgencia(planes, hoy);
@@ -70,19 +70,19 @@ export default function ResumenPage() {
   const atenuado = cargandoPeriodo ? 'opacity-60 transition-opacity' : 'transition-opacity';
 
   return (
-    <Pagina>
+    <Page>
       <PageHeader
-        titulo="Resumen"
-        contexto={
+        title="Resumen"
+        context={
           <time dateTime={hoyISO}>
             {diaLargo(hoyISO)} de {hoyISO.slice(0, 4)}
           </time>
         }
-        accion={
+        action={
           <>
             <PeriodoSelector periodo={periodo} actividad={actividad} hoy={hoy} cargando={cargandoPeriodo} onelegir={elegirPeriodo} />
             <a className="btn btn-primario" href="#/planes/nuevo">
-              <Icono trazo={ICONOS.mas} clase="size-4" />
+              <Icon path={ICONS.plus} className="size-4" />
               Nuevo plan
             </a>
           </>
@@ -97,9 +97,9 @@ export default function ResumenPage() {
 
       {errorPeriodo && (
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2" data-error-periodo="">
-          <AlertaError>
+          <ErrorAlert>
             No pudimos cargar las cifras de {textoChip(periodo, hoy)}: {errorPeriodo} Seguimos mostrando {textoChip(periodoMostrado, hoy)}.
-          </AlertaError>
+          </ErrorAlert>
           <button type="button" className="btn btn-secundario btn-chico" onClick={reintentarPeriodo}>
             Reintentar
           </button>
@@ -129,6 +129,6 @@ export default function ResumenPage() {
           <ResenasRecientes resenas={resenas === null ? null : resenasParaMostrar(resenas, hoy)} />
         </div>
       </div>
-    </Pagina>
+    </Page>
   );
 }

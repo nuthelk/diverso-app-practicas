@@ -1,12 +1,12 @@
-import Icono from '@/shared/ui/Icono';
-import { ICONOS, type NombreIcono } from '@/shared/ui/iconos';
+import Icon from '@/shared/ui/Icon';
+import { ICONS, type IconName } from '@/shared/ui/icons';
 import type { AvisoResumen } from '../model/resumen';
 
-const ICONO: Record<AvisoResumen['clave'], NombreIcono> = {
-  verificacion: 'escudo',
-  rnt: 'documento',
-  salidas: 'calendario',
-  cuenta: 'banco',
+const ICONO: Record<AvisoResumen['clave'], IconName> = {
+  verificacion: 'shield',
+  rnt: 'document',
+  salidas: 'calendar',
+  cuenta: 'bank',
 };
 
 /** «Por resolver»: lo que pide una acción de la agencia, lo urgente primero; sin nada pendiente, una línea tranquila. */
@@ -34,7 +34,7 @@ export default function PorResolver({ avisos }: { avisos: AvisoResumen[] }) {
 
       {avisos.length === 0 ? (
         <p className="flex items-center gap-2 px-4 py-3 text-tinta-2" data-al-dia="">
-          <Icono trazo={ICONOS.check} clase="size-5 text-helecho" />
+          <Icon path={ICONS.check} className="size-5 text-helecho" />
           Todo al día
         </p>
       ) : (
@@ -48,7 +48,7 @@ export default function PorResolver({ avisos }: { avisos: AvisoResumen[] }) {
               }`}
             >
               <span className={`grid size-9 place-items-center rounded-campo ${a.urgente ? 'bg-heliconia text-sobre-heliconia' : 'bg-niebla-2 text-helecho'}`}>
-                <Icono trazo={ICONOS[ICONO[a.clave]]} clase="size-5" />
+                <Icon path={ICONS[ICONO[a.clave]]} className="size-5" />
               </span>
               <p className="font-semibold">
                 <span className={`etiqueta-seccion mr-1.5 ${a.urgente ? 'text-heliconia' : ''}`}>{a.etiqueta}</span>

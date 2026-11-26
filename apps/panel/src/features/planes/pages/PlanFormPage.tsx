@@ -1,9 +1,9 @@
 import { useId } from 'react';
-import EsqueletoPagina from '@/shared/ui/EsqueletoPagina';
+import PageSkeleton from '@/shared/ui/PageSkeleton';
 import Empty from '@/shared/ui/Empty';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
-import Pagina from '@/shared/ui/Pagina';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
+import Page from '@/shared/ui/Page';
 import { usePlanForm } from '../hooks/usePlanForm';
 import EncabezadoPlan from '../components/plan-form/EncabezadoPlan';
 import SeccionEsencial from '../components/plan-form/SeccionEsencial';
@@ -37,24 +37,24 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
     guardar,
   } = usePlanForm(planId);
 
-  if (cargando) return <EsqueletoPagina ancho={820} filas={4} clase="h-40" />;
+  if (cargando) return <PageSkeleton width={820} rows={4} className="h-40" />;
 
   if (errorCarga) {
     return (
-      <Pagina ancho={820}>
+      <Page width={820}>
         <div className="tarjeta">
-          <Empty icono="alerta" titulo="No pudimos abrir el plan" mensaje={errorCarga}>
+          <Empty icon="warning" title="No pudimos abrir el plan" message={errorCarga}>
             <a href="#/planes" className="btn btn-secundario">
               Volver a planes
             </a>
           </Empty>
         </div>
-      </Pagina>
+      </Page>
     );
   }
 
   return (
-    <Pagina ancho={820}>
+    <Page width={820}>
       <EncabezadoPlan planId={planId} guardando={guardando} />
 
       {(pendientes.length > 0 || errorServidor) && (
@@ -66,7 +66,7 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
           className="mt-5 rounded-hoja-chica border border-heliconia bg-heliconia-bg p-4 text-tinta"
         >
           <h2 id={`${uid}-resumen`} className="flex items-center gap-2 text-destacado text-heliconia">
-            <Icono trazo={ICONOS.alerta} clase="size-5" />
+            <Icon path={ICONS.warning} className="size-5" />
             {errorServidor && pendientes.length === 0 ? 'No pudimos guardar el plan' : 'Revisa estos puntos para poder guardar'}
           </h2>
           {errorServidor && (
@@ -108,6 +108,6 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
         <SeccionItinerario d={d} setD={setD} />
         <SeccionEncuentro d={d} setD={setD} errores={erroresPolitica} intentado={intentado} textoVistaPrevia={textoVistaPrevia} />
       </form>
-    </Pagina>
+    </Page>
   );
 }

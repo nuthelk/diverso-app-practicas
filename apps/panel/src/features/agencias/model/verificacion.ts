@@ -52,7 +52,7 @@ export function filtrarAgencias(
     );
 }
 
-export type TonoAviso = 'alerta' | 'error' | 'info';
+export type TonoAviso = 'warning' | 'error' | 'info';
 
 /**
  * Qué pasa con la verificación o el RNT de la agencia y qué tiene que hacer; null si está al día.
@@ -87,7 +87,7 @@ export function avisoVerificacion(a: Agency, hoy = new Date()): { tono: TonoAvis
   if (est === 'por_vencer') {
     const dias = diasParaVencer(a, hoy)!;
     return {
-      tono: 'alerta',
+      tono: 'warning',
       texto:
         dias === 0
           ? 'Tu RNT vence hoy. Renuévalo hoy mismo para no dejar de vender.'

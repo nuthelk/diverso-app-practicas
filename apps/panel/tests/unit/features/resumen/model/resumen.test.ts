@@ -96,7 +96,7 @@ describe('avisosResumen', () => {
     // Mismo texto que el banner de las demás secciones: dice qué hacer, no solo qué pasa.
     expect(a).toMatchObject({
       clave: 'rnt',
-      tono: 'alerta',
+      tono: 'warning',
       urgente: true,
       etiqueta: 'Urgente · en 20 días',
       texto: 'Tu RNT vence el 14 de noviembre de 2026 (en 20 días). Renuévalo a tiempo para no dejar de vender.',
@@ -293,7 +293,7 @@ describe('kpisDelPeriodo', () => {
       'Pagos pendientes',
       '2 personas',
       `${cop(330000)} por cobrar`,
-      'alerta',
+      'warning',
     ]);
     expect([k.corresponde.etiqueta, k.corresponde.valor, k.corresponde.sub, k.corresponde.principal]).toEqual([
       'Te corresponde',
@@ -317,7 +317,7 @@ describe('kpisDelPeriodo', () => {
     const k = kpis(vacias);
     expect(k.salidas).toMatchObject({ valor: '0', sub: 'Sin salidas en el período' });
     expect(k.viajeros).toMatchObject({ valor: '0', sub: 'Sin cupos en el período' });
-    expect(k.pendientes).toMatchObject({ valor: '0 personas', sub: 'Todo pagado', tono: 'neutro' });
+    expect(k.pendientes).toMatchObject({ valor: '0 personas', sub: 'Todo pagado', tono: 'neutral' });
     expect(k.corresponde).toMatchObject({ valor: cop(0), sub: 'Aún sin reservas pagadas' });
   });
 });

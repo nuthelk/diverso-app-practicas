@@ -1,9 +1,9 @@
-import Pagina from '@/shared/ui/Pagina';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
-import EsqueletoPagina from '@/shared/ui/EsqueletoPagina';
-import Tarjeta from '@/shared/ui/Tarjeta';
+import PageSkeleton from '@/shared/ui/PageSkeleton';
+import Card from '@/shared/ui/Card';
 import Empty from '@/shared/ui/Empty';
-import AlertaError from '@/shared/ui/AlertaError';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import ResenaItem from '@/features/resumen/components/ResenaItem';
 import { resenasParaMostrar } from '@/features/resumen/model/resenas';
 import { useResenas } from '../hooks/useResenas';
@@ -12,44 +12,44 @@ import { useResenas } from '../hooks/useResenas';
 export default function ResenasPage() {
   const { cargando, error, resenas, hayMas, cargandoMas, errorMas, lista, recargar, cargarMas } = useResenas();
 
-  if (cargando) return <EsqueletoPagina ancho={820} filas={4} clase="h-24" />;
+  if (cargando) return <PageSkeleton width={820} rows={4} className="h-24" />;
 
   const mostradas = resenasParaMostrar(resenas);
 
   return (
-    <Pagina ancho={820}>
+    <Page width={820}>
       <PageHeader
-        titulo="Reseñas"
-        atras={{ href: '#/dashboard', texto: 'Resumen' }}
-        contexto="Lo que escriben tus viajeros sobre tus planes, de la más nueva a la más antigua."
+        title="Reseñas"
+        back={{ href: '#/dashboard', text: 'Resumen' }}
+        context="Lo que escriben tus viajeros sobre tus planes, de la más nueva a la más antigua."
       />
 
       {error ? (
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <AlertaError>{error}</AlertaError>
+          <ErrorAlert>{error}</ErrorAlert>
           <button type="button" className="btn btn-secundario btn-chico" onClick={recargar}>
             Reintentar
           </button>
         </div>
       ) : resenas.length === 0 ? (
         <div className="mt-6 tarjeta">
-          <Empty icono="info" titulo="Aún no tienes reseñas" mensaje="Aparecerán aquí cuando tus viajeros las escriban." />
+          <Empty icon="info" title="Aún no tienes reseñas" message="Aparecerán aquí cuando tus viajeros las escriban." />
         </div>
       ) : (
         <>
           <div className="mt-6">
-            <Tarjeta etiqueta="Todas las reseñas">
+            <Card label="Todas las reseñas">
               <ul className="grid gap-3" aria-busy={cargandoMas} ref={lista}>
                 {mostradas.map((r) => (
                   <ResenaItem key={r.id} resena={r} />
                 ))}
               </ul>
-            </Tarjeta>
+            </Card>
           </div>
 
           {errorMas ? (
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <AlertaError>{errorMas}</AlertaError>
+              <ErrorAlert>{errorMas}</ErrorAlert>
               <button type="button" className="btn btn-secundario btn-chico" onClick={cargarMas}>
                 Reintentar
               </button>
@@ -65,6 +65,6 @@ export default function ResenasPage() {
           )}
         </>
       )}
-    </Pagina>
+    </Page>
   );
 }

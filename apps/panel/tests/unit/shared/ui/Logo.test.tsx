@@ -3,42 +3,42 @@ import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import Logo from '@/shared/ui/Logo';
 
-function logo(props: { size?: number; clase?: string } = {}): HTMLElement {
+function renderLogo(props: { size?: number; className?: string } = {}): HTMLElement {
   const { container } = render(<Logo {...props} />);
   return container.firstElementChild as HTMLElement;
 }
 
 describe('Logo', () => {
   it('mide 22 px por defecto y es decorativo', () => {
-    const el = logo();
-    const estilo = el.getAttribute('style') ?? '';
-    expect(estilo).toContain('width: 22px');
-    expect(estilo).toContain('height: 22px');
+    const el = renderLogo();
+    const style = el.getAttribute('style') ?? '';
+    expect(style).toContain('width: 22px');
+    expect(style).toContain('height: 22px');
     expect(el.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('respeta el tamaño y la clase del llamador', () => {
-    const el = logo({ size: 28, clase: 'text-white' });
-    const estilo = el.getAttribute('style') ?? '';
-    expect(estilo).toContain('width: 28px');
-    expect(estilo).toContain('height: 28px');
+    const el = renderLogo({ size: 28, className: 'text-white' });
+    const style = el.getAttribute('style') ?? '';
+    expect(style).toContain('width: 28px');
+    expect(style).toContain('height: 28px');
     expect(el.className).toContain('text-white');
   });
 
   it('pinta la máscara del colibrí con el color del texto', () => {
-    const estilo = logo().getAttribute('style') ?? '';
-    expect(estilo.toLowerCase()).toContain('background-color: currentcolor');
-    expect(estilo).toContain('mask: url(/logo_diverso.png)');
+    const style = renderLogo().getAttribute('style') ?? '';
+    expect(style.toLowerCase()).toContain('background-color: currentcolor');
+    expect(style).toContain('mask: url(/logo_diverso.png)');
   });
 
   it('la máscara servida es la misma que la de la app del viajero', () => {
     // `public/` de Vite es el `static/` de SvelteKit.
     const panel = readFileSync('public/logo_diverso.png');
-    const maestra = readFileSync('../viajero/assets/logo_diverso.png');
-    expect(panel.equals(maestra)).toBe(true);
+    const reference = readFileSync('../viajero/assets/logo_diverso.png');
+    expect(panel.equals(reference)).toBe(true);
   });
 
   it('ya no dibuja la golondrina en SVG', () => {
-    expect(logo().querySelector('svg, path')).toBeNull();
+    expect(renderLogo().querySelector('svg, path')).toBeNull();
   });
 });

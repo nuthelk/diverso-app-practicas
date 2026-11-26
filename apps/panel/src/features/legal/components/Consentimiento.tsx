@@ -1,5 +1,5 @@
 import { useId, type Dispatch, type SetStateAction } from 'react';
-import AlertaError from '@/shared/ui/AlertaError';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 
 /**
  * Casillas de autorización (Ley 1581 de 2012). Deben marcarse de forma
@@ -50,9 +50,9 @@ export default function Consentimiento({
           </span>
         </label>
         {errorDatos && (
-          <AlertaError id={`${uid}-datos`} clase="mt-1 ml-8 text-detalle">
+          <ErrorAlert id={`${uid}-datos`} className="mt-1 ml-8 text-detalle">
             {errorDatos}
-          </AlertaError>
+          </ErrorAlert>
         )}
       </div>
       <div>
@@ -75,9 +75,9 @@ export default function Consentimiento({
           </span>
         </label>
         {errorTerminos && (
-          <AlertaError id={`${uid}-terminos`} clase="mt-1 ml-8 text-detalle">
+          <ErrorAlert id={`${uid}-terminos`} className="mt-1 ml-8 text-detalle">
             {errorTerminos}
-          </AlertaError>
+          </ErrorAlert>
         )}
       </div>
     </fieldset>

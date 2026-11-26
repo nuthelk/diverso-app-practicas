@@ -1,7 +1,7 @@
-import Pagina from '@/shared/ui/Pagina';
+import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
-import Campo from '@/shared/ui/Campo';
-import AlertaError from '@/shared/ui/AlertaError';
+import Field from '@/shared/ui/Field';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Consentimiento from '@/features/legal/components/Consentimiento';
 import { useRegistroAgencia } from '../hooks/useRegistroAgencia';
 
@@ -29,10 +29,10 @@ export default function OnboardingPage() {
   } = useRegistroAgencia();
 
   return (
-    <Pagina ancho={760}>
+    <Page width={760}>
       <PageHeader
-        titulo="Registra tu agencia"
-        contexto={
+        title="Registra tu agencia"
+        context={
           <>
             Solo publicamos agencias formales: verificamos tu Registro Nacional de Turismo (RNT) y tu matrícula mercantil antes
             de que tus planes aparezcan en el catálogo. Hasta que registres tu agencia no podrás usar Planes, Ventas ni
@@ -58,17 +58,17 @@ export default function OnboardingPage() {
       <form ref={formulario} className="tarjeta mt-5 grid gap-4 p-5 sm:grid-cols-2 sm:p-6" onSubmit={guardar} noValidate>
         <p className="text-detalle text-tinta-2 sm:col-span-2">Todos los campos son obligatorios, salvo WhatsApp y la descripción.</p>
 
-        <Campo
-          clase="sm:col-span-2"
-          etiqueta="Nombre de la agencia"
+        <Field
+          className="sm:col-span-2"
+          label="Nombre de la agencia"
           error={errorDe('nombre')}
           control={(a) => (
             <input {...a} value={campos.nombre} onChange={(e) => cambiar('nombre', e.target.value)} className="campo" autoComplete="organization" />
           )}
         />
-        <Campo
-          etiqueta="Número de RNT"
-          ayuda="Registro Nacional de Turismo: el número de tu certificado, de 4 a 8 dígitos."
+        <Field
+          label="Número de RNT"
+          help="Registro Nacional de Turismo: el número de tu certificado, de 4 a 8 dígitos."
           error={errorDe('rnt')}
           control={(a) => (
             <input
@@ -81,9 +81,9 @@ export default function OnboardingPage() {
             />
           )}
         />
-        <Campo
-          etiqueta="Matrícula mercantil"
-          ayuda="La de la Cámara de Comercio, solo números; puedes usar guiones."
+        <Field
+          label="Matrícula mercantil"
+          help="La de la Cámara de Comercio, solo números; puedes usar guiones."
           error={errorDe('matricula')}
           control={(a) => (
             <input
@@ -96,15 +96,15 @@ export default function OnboardingPage() {
             />
           )}
         />
-        <Campo
-          etiqueta="Ciudad"
+        <Field
+          label="Ciudad"
           error={errorDe('ciudad')}
           control={(a) => (
             <input {...a} value={campos.ciudad} onChange={(e) => cambiar('ciudad', e.target.value)} className="campo" autoComplete="address-level2" />
           )}
         />
-        <Campo
-          etiqueta="Teléfono"
+        <Field
+          label="Teléfono"
           error={errorDe('telefono')}
           control={(a) => (
             <input
@@ -117,8 +117,8 @@ export default function OnboardingPage() {
             />
           )}
         />
-        <Campo
-          etiqueta="Correo de contacto"
+        <Field
+          label="Correo de contacto"
           error={errorDe('email')}
           control={(a) => (
             <input
@@ -131,8 +131,8 @@ export default function OnboardingPage() {
             />
           )}
         />
-        <Campo
-          etiqueta="WhatsApp (opcional)"
+        <Field
+          label="WhatsApp (opcional)"
           control={(a) => (
             <input
               {...a}
@@ -144,9 +144,9 @@ export default function OnboardingPage() {
             />
           )}
         />
-        <Campo
-          clase="sm:col-span-2"
-          etiqueta="Descripción (opcional)"
+        <Field
+          className="sm:col-span-2"
+          label="Descripción (opcional)"
           control={(a) => (
             <textarea
               {...a}
@@ -170,8 +170,8 @@ export default function OnboardingPage() {
           />
         </div>
 
-        {fallas.length > 0 && <AlertaError clase="sm:col-span-2">Para enviar falta completar {faltan}.</AlertaError>}
-        {error && <AlertaError clase="sm:col-span-2">{error}</AlertaError>}
+        {fallas.length > 0 && <ErrorAlert className="sm:col-span-2">Para enviar falta completar {faltan}.</ErrorAlert>}
+        {error && <ErrorAlert className="sm:col-span-2">{error}</ErrorAlert>}
 
         <div className="flex justify-end sm:col-span-2">
           <button type="submit" className="btn btn-primario" disabled={guardando}>
@@ -179,6 +179,6 @@ export default function OnboardingPage() {
           </button>
         </div>
       </form>
-    </Pagina>
+    </Page>
   );
 }
