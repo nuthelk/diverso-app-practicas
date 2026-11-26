@@ -5,7 +5,8 @@ import { confirm } from '@/shared/lib/confirm';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { updateAgencyDetails } from '../api/agencies.api';
 import { notifyAgencyChange } from '../model/agency-changes';
-import { detailsFromAgency, normalizeAgencyDetails, validateAgencyDetails, type AgencyDetails } from '../model/agency-details';
+import { normalizeAgencyDetails, validateAgencyDetails, type AgencyDetails } from '../model/agency-details';
+import { detailsFromAgency, detailsToRow } from '../api/agency-row';
 import type { Agency } from '../model/agency';
 
 /**
@@ -15,12 +16,12 @@ import type { Agency } from '../model/agency';
 export function useAgencyDetailsEditor(agency: Agency | null, setAgency: Dispatch<SetStateAction<Agency | null>>) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<AgencyDetails>({
-    nombre: '',
-    ciudad: '',
-    telefono: '',
+    name: '',
+    city: '',
+    phone: '',
     email: '',
     whatsapp: '',
-    descripcion: '',
+    description: '',
   });
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -87,7 +88,7 @@ export function useAgencyDetailsEditor(agency: Agency | null, setAgency: Dispatc
     try {
       const details = normalizeAgencyDetails(draft);
       await updateAgencyDetails(agency.id, details);
-      setAgency({ ...agency, ...details });
+      setAgency({ ...agency, ...detailsToRow(details) });
       notify('Datos guardados');
       notifyAgencyChange();
       stopEditing();

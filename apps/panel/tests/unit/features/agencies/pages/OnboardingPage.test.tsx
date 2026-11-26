@@ -119,14 +119,14 @@ describe('Onboarding', () => {
     expect(recordConsent).toHaveBeenNthCalledWith(1, 'tratamiento_datos');
     expect(recordConsent).toHaveBeenNthCalledWith(2, 'terminos_agencia');
     expect(registerAgency).toHaveBeenCalledWith({
-      nombre: 'Aventuras Antioquia',
-      numero_rnt: '85421',
-      matricula_camara_comercio: '02345678-9',
-      ciudad: 'Medellín',
-      telefono: '3001234567',
+      name: 'Aventuras Antioquia',
+      rntNumber: '85421',
+      registration: '02345678-9',
+      city: 'Medellín',
+      phone: '3001234567',
       email: 'hola@aventuras.co',
       whatsapp: '',
-      descripcion: '',
+      description: '',
     });
   });
 

@@ -218,12 +218,12 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Editar datos' })).toBeTruthy());
     expect(updateAgencyDetails).toHaveBeenCalledTimes(1);
     expect(updateAgencyDetails).toHaveBeenCalledWith('ag-1', {
-      nombre: 'Aventuras del Norte',
-      ciudad: 'Bogotá',
-      telefono: '3110000000',
+      name: 'Aventuras del Norte',
+      city: 'Bogotá',
+      phone: '3110000000',
       email: 'nuevo@norte.co',
       whatsapp: null,
-      descripcion: 'Rutas por el norte.',
+      description: 'Rutas por el norte.',
     });
     expect(form()).toBeNull();
     expect(detail('Nombre')).toBe('Aventuras del Norte');
@@ -282,7 +282,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     await type(/^Descripción/, '');
     await save();
     await vi.waitFor(() => expect(updateAgencyDetails).toHaveBeenCalledTimes(1));
-    expect(updateAgencyDetails).toHaveBeenCalledWith('ag-1', expect.objectContaining({ whatsapp: null, descripcion: '' }));
+    expect(updateAgencyDetails).toHaveBeenCalledWith('ag-1', expect.objectContaining({ whatsapp: null, description: '' }));
   });
 
   it('una agencia sin teléfono ni correo (null en la base) abre con campos vacíos y los exige para guardar', async () => {

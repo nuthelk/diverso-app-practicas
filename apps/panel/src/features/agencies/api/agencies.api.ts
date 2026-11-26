@@ -1,6 +1,7 @@
 import { supabase } from '@/shared/api/supabase';
 import type { Agency } from '../model/agency';
-import type { SavableAgencyDetails } from '../model/agency-details';
+import type { RegistrationDetails, SavableAgencyDetails } from '../model/agency-details';
+import { detailsToRow, registrationToRow } from './agency-row';
 import { LOGO_BUCKET, logoPath, newLogoPath, validateLogo } from '../model/logo';
 
 /** Datos de la agencia de la sesión: perfil, registro y logo. */
@@ -17,20 +18,11 @@ export async function myAgency(): Promise<Agency | null> {
   return (data as Agency | null) ?? null;
 }
 
-export async function registerAgency(details: {
-  nombre: string;
-  numero_rnt: string;
-  matricula_camara_comercio: string;
-  ciudad: string;
-  telefono: string;
-  email: string;
-  whatsapp: string;
-  descripcion: string;
-}): Promise<void> {
+export async function registerAgency(details: RegistrationDetails): Promise<void> {
   const uid = (await supabase.auth.getUser()).data.user?.id;
   const { error } = await supabase.from('agencies').insert({
     owner_user_id: uid,
-    ...details,
+    ...registrationToRow(details),
     // estado_verificacion queda 'pendiente' por la política RLS
   });
   if (error) throw error;
@@ -41,10 +33,9 @@ export async function registerAgency(details: {
  * editan aquí (cambiarlos obliga a re-verificar) y la base ignora estado, comisión y vigencia si los manda la dueña.
  */
 export async function updateAgencyDetails(agencyId: string, details: SavableAgencyDetails): Promise<void> {
-  const { nombre, descripcion, ciudad, telefono, email, whatsapp } = details;
   const { error } = await supabase
     .from('agencies')
-    .update({ nombre, descripcion, ciudad, telefono, email, whatsapp })
+    .update(detailsToRow(details))
     .eq('id', agencyId);
   if (error) throw error;
 }

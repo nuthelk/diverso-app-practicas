@@ -50,6 +50,7 @@ vi.mock('@/shared/api/supabase', () => ({
 
 import { errorMessage } from '@/shared/api/errors';
 import { updateAgencyDetails, removeLogo, uploadLogo } from '@/features/agencies/api/agencies.api';
+import type { SavableAgencyDetails } from '@/features/agencies/model/agency-details';
 
 const URL = (path: string) => `http://127.0.0.1:54331/storage/v1/object/public/agency-logos/${path}`;
 const file = (type = 'image/png', size = 1000) =>
@@ -154,7 +155,15 @@ describe('quitarLogo', () => {
 });
 
 describe('actualizarDatosAgencia', () => {
-  const details = {
+  const details: SavableAgencyDetails = {
+    name: 'Aventuras Antioquia',
+    description: 'Tours de grafiti y café.',
+    city: 'Medellín',
+    phone: '3001234567',
+    email: 'hola@aventuras.co',
+    whatsapp: null,
+  };
+  const row = {
     nombre: 'Aventuras Antioquia',
     descripcion: 'Tours de grafiti y café.',
     ciudad: 'Medellín',
@@ -166,7 +175,7 @@ describe('actualizarDatosAgencia', () => {
   it('actualiza solo nombre, descripción, ciudad, teléfono, correo y WhatsApp de esa agencia', async () => {
     await updateAgencyDetails('ag-1', details);
     expect(rec.table).toBe('agencies');
-    expect(rec.update).toEqual(details);
+    expect(rec.update).toEqual(row);
     expect(Object.keys(rec.update as object).sort()).toEqual(
       ['ciudad', 'descripcion', 'email', 'nombre', 'telefono', 'whatsapp'],
     );

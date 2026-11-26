@@ -50,14 +50,14 @@ export function useAgencyRegistration() {
   /** Lo que falta para enviar: los datos con las reglas compartidas, y las dos autorizaciones (solo de este formulario). */
   const rules: { field: string; summary: string; message: string }[] = [
     ...validateAgencyDetails({
-      nombre: name,
-      ciudad: city,
-      telefono: phone,
+      name,
+      city,
+      phone,
       email,
       whatsapp,
-      descripcion: description,
-      numero_rnt: rntNumber,
-      matricula_camara_comercio: registration,
+      description,
+      rntNumber,
+      registration,
     }),
     ...(acceptsPrivacy
       ? []
@@ -100,11 +100,11 @@ export function useAgencyRegistration() {
       // Primero la autorización: es requisito previo al tratamiento.
       await recordConsent('tratamiento_datos');
       await recordConsent('terminos_agencia');
-      const details = normalizeAgencyDetails({ nombre: name, ciudad: city, telefono: phone, email, whatsapp, descripcion: description });
+      const details = normalizeAgencyDetails({ name, city, phone, email, whatsapp, description });
       await registerAgency({
         ...details,
-        numero_rnt: rntNumber.trim(),
-        matricula_camara_comercio: registration.trim(),
+        rntNumber: rntNumber.trim(),
+        registration: registration.trim(),
         whatsapp: details.whatsapp ?? '', // el registro guarda vacío (no null), como siempre
       });
       notify('Agencia registrada. Te avisaremos cuando quede verificada.');

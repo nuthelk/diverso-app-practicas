@@ -4,16 +4,14 @@
  * la base y `validateAgencyDetails` dice qué falta, con el mensaje de cada campo.
  */
 
-import type { Agency } from './agency';
-
 /** Lo que se escribe en el formulario (texto, tal cual). */
 export interface AgencyDetails {
-  nombre: string;
-  ciudad: string;
-  telefono: string;
+  name: string;
+  city: string;
+  phone: string;
   email: string;
   whatsapp: string;
-  descripcion: string;
+  description: string;
 }
 
 /** Lo que se guarda: recortado, y sin WhatsApp (null) cuando no se escribió. */
@@ -23,20 +21,8 @@ export interface SavableAgencyDetails extends Omit<AgencyDetails, 'whatsapp'> {
 
 /** El registro suma los datos que respaldan el sello de verificación; el perfil no los edita. */
 export interface RegistrationDetails extends AgencyDetails {
-  numero_rnt: string;
-  matricula_camara_comercio: string;
-}
-
-/** Los datos editables de una agencia como texto de formulario (los contactos que la base deja en null, vacíos). */
-export function detailsFromAgency(a: Pick<Agency, keyof AgencyDetails>): AgencyDetails {
-  return {
-    nombre: a.nombre,
-    ciudad: a.ciudad,
-    telefono: a.telefono ?? '',
-    email: a.email ?? '',
-    whatsapp: a.whatsapp ?? '',
-    descripcion: a.descripcion,
-  };
+  rntNumber: string;
+  registration: string;
 }
 
 /** Un campo que no cumple: `summary` completa «falta completar…» y `message` sale junto al campo. */
@@ -48,12 +34,12 @@ export interface FieldIssue {
 
 export function normalizeAgencyDetails(d: AgencyDetails): SavableAgencyDetails {
   return {
-    nombre: d.nombre.trim(),
-    ciudad: d.ciudad.trim(),
-    telefono: d.telefono.trim(),
+    name: d.name.trim(),
+    city: d.city.trim(),
+    phone: d.phone.trim(),
     email: d.email.trim(),
     whatsapp: d.whatsapp.trim() || null,
-    descripcion: d.descripcion.trim(),
+    description: d.description.trim(),
   };
 }
 
@@ -68,29 +54,29 @@ const EMAIL = /^\S+@\S+\.\S+$/;
  */
 export function validateAgencyDetails(d: AgencyDetails & Partial<RegistrationDetails>): FieldIssue[] {
   const rules: (FieldIssue & { ok: boolean })[] = [
-    { field: 'name', ok: d.nombre.trim() !== '', summary: 'el nombre de la agencia', message: 'Escribe el nombre de la agencia.' },
-    ...(d.numero_rnt === undefined
+    { field: 'name', ok: d.name.trim() !== '', summary: 'el nombre de la agencia', message: 'Escribe el nombre de la agencia.' },
+    ...(d.rntNumber === undefined
       ? []
       : [
           {
             field: 'rnt' as const,
-            ok: RNT.test(d.numero_rnt.trim()),
+            ok: RNT.test(d.rntNumber.trim()),
             summary: 'el número de RNT',
             message: 'El número de RNT debe tener entre 4 y 8 dígitos, sin letras.',
           },
         ]),
-    ...(d.matricula_camara_comercio === undefined
+    ...(d.registration === undefined
       ? []
       : [
           {
             field: 'registration' as const,
-            ok: REGISTRATION.test(d.matricula_camara_comercio.trim()),
+            ok: REGISTRATION.test(d.registration.trim()),
             summary: 'la matrícula mercantil',
             message: 'La matrícula mercantil debe ser numérica (se admiten guiones).',
           },
         ]),
-    { field: 'city', ok: d.ciudad.trim() !== '', summary: 'la ciudad', message: 'Escribe la ciudad.' },
-    { field: 'phone', ok: d.telefono.trim() !== '', summary: 'el teléfono', message: 'Escribe un teléfono de contacto.' },
+    { field: 'city', ok: d.city.trim() !== '', summary: 'la ciudad', message: 'Escribe la ciudad.' },
+    { field: 'phone', ok: d.phone.trim() !== '', summary: 'el teléfono', message: 'Escribe un teléfono de contacto.' },
     {
       field: 'email',
       ok: EMAIL.test(d.email.trim()),

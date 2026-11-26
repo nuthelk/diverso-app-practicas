@@ -99,14 +99,14 @@ export default function AgencyProfilePage() {
                   label="Nombre de la agencia"
                   error={errorFor('name')}
                   control={(a) => (
-                    <input {...a} value={draft.nombre} onChange={(e) => change('nombre', e.target.value)} className="campo" autoComplete="organization" />
+                    <input {...a} value={draft.name} onChange={(e) => change('name', e.target.value)} className="campo" autoComplete="organization" />
                   )}
                 />
                 <Field
                   label="Ciudad"
                   error={errorFor('city')}
                   control={(a) => (
-                    <input {...a} value={draft.ciudad} onChange={(e) => change('ciudad', e.target.value)} className="campo" autoComplete="address-level2" />
+                    <input {...a} value={draft.city} onChange={(e) => change('city', e.target.value)} className="campo" autoComplete="address-level2" />
                   )}
                 />
                 <Field
@@ -115,8 +115,8 @@ export default function AgencyProfilePage() {
                   control={(a) => (
                     <input
                       {...a}
-                      value={draft.telefono}
-                      onChange={(e) => change('telefono', e.target.value)}
+                      value={draft.phone}
+                      onChange={(e) => change('phone', e.target.value)}
                       className="campo"
                       type="tel"
                       autoComplete="tel"
@@ -157,8 +157,8 @@ export default function AgencyProfilePage() {
                     <textarea
                       {...a}
                       rows={3}
-                      value={draft.descripcion}
-                      onChange={(e) => change('descripcion', e.target.value)}
+                      value={draft.description}
+                      onChange={(e) => change('description', e.target.value)}
                       className="campo resize-none"
                       placeholder="Qué tipo de experiencias ofreces y desde cuándo operas."
                     ></textarea>

@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { agency } from '@tests/fixtures';
 import {
-  detailsFromAgency,
   normalizeAgencyDetails,
   validateAgencyDetails,
   type AgencyDetails,
+  type RegistrationDetails,
 } from '@/features/agencies/model/agency-details';
 
 const details = (partial: Partial<AgencyDetails> = {}): AgencyDetails => ({
-  nombre: 'Aventuras Antioquia',
-  ciudad: 'Medellín',
-  telefono: '3001234567',
+  name: 'Aventuras Antioquia',
+  city: 'Medellín',
+  phone: '3001234567',
   email: 'hola@aventuras.co',
   whatsapp: '',
-  descripcion: '',
+  description: '',
   ...partial,
 });
 
@@ -23,9 +22,9 @@ describe('normalizarDatosAgencia', () => {
   it('recorta cada campo de texto', () => {
     expect(
       normalizeAgencyDetails(
-        details({ nombre: '  Aventuras ', ciudad: ' Bogotá ', telefono: ' 300 ', email: ' a@b.co ', descripcion: '  Tours.  ' }),
+        details({ name: '  Aventuras ', city: ' Bogotá ', phone: ' 300 ', email: ' a@b.co ', description: '  Tours.  ' }),
       ),
-    ).toEqual({ nombre: 'Aventuras', ciudad: 'Bogotá', telefono: '300', email: 'a@b.co', whatsapp: null, descripcion: 'Tours.' });
+    ).toEqual({ name: 'Aventuras', city: 'Bogotá', phone: '300', email: 'a@b.co', whatsapp: null, description: 'Tours.' });
   });
 
   it('un WhatsApp vacío o de solo espacios es null (la columna lo admite); uno escrito se conserva recortado', () => {
@@ -35,7 +34,7 @@ describe('normalizarDatosAgencia', () => {
   });
 
   it('una descripción vacía queda como texto vacío (la columna es not null)', () => {
-    expect(normalizeAgencyDetails(details({ descripcion: '  ' })).descripcion).toBe('');
+    expect(normalizeAgencyDetails(details({ description: '  ' })).description).toBe('');
   });
 });
 
@@ -45,7 +44,7 @@ describe('validarDatosAgencia', () => {
   });
 
   it('cada campo obligatorio vacío falla con su mensaje y su frase para el resumen, en el orden del formulario', () => {
-    const f = validateAgencyDetails(details({ nombre: ' ', ciudad: '', telefono: '  ', email: '' }));
+    const f = validateAgencyDetails(details({ name: ' ', city: '', phone: '  ', email: '' }));
     expect(f).toEqual([
       { field: 'name', summary: 'el nombre de la agencia', message: 'Escribe el nombre de la agencia.' },
       { field: 'city', summary: 'la ciudad', message: 'Escribe la ciudad.' },
@@ -63,7 +62,7 @@ describe('validarDatosAgencia', () => {
   });
 
   it('WhatsApp y descripción son opcionales: vacíos no fallan', () => {
-    expect(validateAgencyDetails(details({ whatsapp: '', descripcion: '' }))).toEqual([]);
+    expect(validateAgencyDetails(details({ whatsapp: '', description: '' }))).toEqual([]);
   });
 
   it('sin RNT ni matrícula (edición) no se validan', () => {
@@ -71,10 +70,10 @@ describe('validarDatosAgencia', () => {
   });
 
   describe('con RNT y matrícula (registro)', () => {
-    const registration = (partial: Record<string, string> = {}) => ({
+    const registration = (partial: Partial<RegistrationDetails> = {}): RegistrationDetails => ({
       ...details(),
-      numero_rnt: '85421',
-      matricula_camara_comercio: '02345678-9',
+      rntNumber: '85421',
+      registration: '02345678-9',
       ...partial,
     });
 
@@ -83,7 +82,7 @@ describe('validarDatosAgencia', () => {
     });
 
     it.each(['abc', '123', '123456789', '12 34', ''])('el RNT «%s» falla con el mensaje del registro', (rnt) => {
-      expect(validateAgencyDetails(registration({ numero_rnt: rnt }))).toEqual([
+      expect(validateAgencyDetails(registration({ rntNumber: rnt }))).toEqual([
         {
           field: 'rnt',
           summary: 'el número de RNT',
@@ -93,7 +92,7 @@ describe('validarDatosAgencia', () => {
     });
 
     it.each(['AB-123', '-1234', '12', ''])('la matrícula «%s» falla con el mensaje del registro', (m) => {
-      expect(validateAgencyDetails(registration({ matricula_camara_comercio: m }))).toEqual([
+      expect(validateAgencyDetails(registration({ registration: m }))).toEqual([
         {
           field: 'registration',
           summary: 'la matrícula mercantil',
@@ -103,34 +102,13 @@ describe('validarDatosAgencia', () => {
     });
 
     it('RNT y matrícula se evalúan recortados y quedan entre el nombre y la ciudad', () => {
-      expect(validateAgencyDetails(registration({ numero_rnt: ' 85421 ', matricula_camara_comercio: ' 1234 ' }))).toEqual([]);
-      expect(fields(validateAgencyDetails(registration({ nombre: '', numero_rnt: 'x', matricula_camara_comercio: 'x', ciudad: '' })))).toEqual([
+      expect(validateAgencyDetails(registration({ rntNumber: ' 85421 ', registration: ' 1234 ' }))).toEqual([]);
+      expect(fields(validateAgencyDetails(registration({ name: '', rntNumber: 'x', registration: 'x', city: '' })))).toEqual([
         'name',
         'rnt',
         'registration',
         'city',
       ]);
-    });
-  });
-});
-
-describe('datosDeAgencia', () => {
-  it('copia los seis datos editables de la agencia', () => {
-    expect(detailsFromAgency(agency({ descripcion: 'Tours.', whatsapp: '300' }))).toEqual({
-      nombre: 'Aventuras Antioquia',
-      ciudad: 'Medellín',
-      telefono: '3001234567',
-      email: 'hola@aventuras.co',
-      whatsapp: '300',
-      descripcion: 'Tours.',
-    });
-  });
-
-  it('los contactos null de la base pasan a texto vacío para el formulario', () => {
-    expect(detailsFromAgency(agency({ telefono: null, email: null, whatsapp: null }))).toMatchObject({
-      telefono: '',
-      email: '',
-      whatsapp: '',
     });
   });
 });
