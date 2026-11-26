@@ -9,12 +9,12 @@
  * Antes de la migración cada test armaba a mano un objeto `auth` falso; aquí es un store de verdad.
  */
 import { vi } from 'vitest';
-import { crearStore, useStore } from '@/shared/lib/store';
+import { createStore, useStore } from '@/shared/lib/store';
 
 type EstadoAuth = { ready: boolean; userId: string | null; email: string | null };
 
 export function authFalso(inicial: Partial<EstadoAuth> = {}) {
-  const auth = crearStore<EstadoAuth>({ ready: true, userId: null, email: null, ...inicial });
+  const auth = createStore<EstadoAuth>({ ready: true, userId: null, email: null, ...inicial });
   return {
     auth,
     useAuth: () => useStore(auth),

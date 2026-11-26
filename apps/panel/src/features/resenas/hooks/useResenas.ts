@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { mensajeError } from '@/shared/api/errores';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { errorMessage } from '@/shared/api/errors';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { resenasAgencia } from '../api/resenas.api';
 import { TAMANO_PAGINA, type ResenaAgencia } from '../model/resenas';
 
@@ -36,7 +36,7 @@ export function useResenas() {
         setHayMas(pagina.length === TAMANO_PAGINA);
       })
       .catch((e) => {
-        if (vigente) setError(mensajeError(e));
+        if (vigente) setError(errorMessage(e));
       })
       .finally(() => {
         if (vigente) setCargando(false);
@@ -46,7 +46,7 @@ export function useResenas() {
     };
   }, [intento]);
 
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   /** El foco va a la primera reseña nueva: quien usa teclado sigue leyendo ahí, aunque el botón desaparezca. */
   function enfocarDesde(indice: number) {
@@ -74,7 +74,7 @@ export function useResenas() {
       setHayMas(pagina.length === TAMANO_PAGINA);
       trasDibujar(() => enfocarDesde(antes));
     } catch (e) {
-      setErrorMas(mensajeError(e));
+      setErrorMas(errorMessage(e));
     } finally {
       ocupado.current = false;
       setCargandoMas(false);

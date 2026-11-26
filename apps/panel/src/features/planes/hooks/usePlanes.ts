@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { misVentas } from '@/features/ventas/api/ventas.api';
-import { mensajeError } from '@/shared/api/errores';
-import { confirmar } from '@/shared/lib/confirmar';
-import { avisar } from '@/shared/lib/toast';
+import { errorMessage } from '@/shared/api/errors';
+import { confirm } from '@/shared/lib/confirm';
+import { notify } from '@/shared/lib/toast';
 import { publicarPlan } from '../api/planes.api';
 import { fechasFuturas, type Plan } from '../model/plan';
 
@@ -31,7 +31,7 @@ export function usePlanes(): {
       const r = await misVentas();
       if (esta === ultima.current) setPlanes(r.planes);
     } catch (e) {
-      if (esta === ultima.current) setError(mensajeError(e));
+      if (esta === ultima.current) setError(errorMessage(e));
     } finally {
       if (esta === ultima.current) setCargando(false);
     }
@@ -52,28 +52,28 @@ export function usePlanes(): {
   async function alternarPublicacion(p: Plan) {
     const publicado = p.estado === 'publicado';
     const sinFechas = fechasFuturas(p).length === 0;
-    const seguir = await confirmar(
+    const seguir = await confirm(
       publicado
         ? {
-            titulo: `¿Despublicar «${p.titulo}»?`,
-            mensaje: 'Los viajeros dejarán de verlo en la app y no podrán hacer reservas nuevas. Podrás publicarlo de nuevo cuando quieras.',
-            confirmar: 'Despublicar',
+            title: `¿Despublicar «${p.titulo}»?`,
+            message: 'Los viajeros dejarán de verlo en la app y no podrán hacer reservas nuevas. Podrás publicarlo de nuevo cuando quieras.',
+            confirmLabel: 'Despublicar',
           }
         : {
-            titulo: `¿Publicar «${p.titulo}»?`,
-            mensaje:
+            title: `¿Publicar «${p.titulo}»?`,
+            message:
               'Los viajeros lo verán en la app y podrán reservar.' +
               (sinFechas ? ' Todavía no tiene fechas con cupos, así que nadie podrá reservar hasta que agregues alguna.' : ''),
-            confirmar: 'Publicar',
+            confirmLabel: 'Publicar',
           },
     );
     if (!seguir) return;
     try {
       await publicarPlan(p.id, !publicado);
-      avisar(publicado ? 'Plan pasado a borrador.' : 'Plan publicado: ya lo ven los viajeros.');
+      notify(publicado ? 'Plan pasado a borrador.' : 'Plan publicado: ya lo ven los viajeros.');
       await recargar();
     } catch (e) {
-      avisar(mensajeError(e));
+      notify(errorMessage(e));
     }
   }
 

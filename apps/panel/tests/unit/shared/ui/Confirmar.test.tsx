@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import DialogoConfirmar from '@/shared/ui/DialogoConfirmar';
-import { confirmar, type Pregunta } from '@/shared/lib/confirmar';
+import { confirm, type Question } from '@/shared/lib/confirm';
 
 let disparador: HTMLButtonElement;
 beforeEach(() => {
@@ -17,11 +17,11 @@ afterEach(() => {
 });
 
 /** Hace la pregunta y espera a que el diálogo esté en pantalla; `respuesta` se resuelve cuando la persona contesta. */
-const preguntar = async (extra: Partial<Pregunta> = {}) => {
+const preguntar = async (extra: Partial<Question> = {}) => {
   let respuesta!: Promise<boolean>;
   // `act` reemplaza al `await tick()` de Svelte: deja que React dibuje la pregunta antes de seguir.
   await act(async () => {
-    respuesta = confirmar({ titulo: '¿Publicar el plan?', mensaje: 'Los viajeros lo verán en la app.', confirmar: 'Publicar', ...extra });
+    respuesta = confirm({ title: '¿Publicar el plan?', message: 'Los viajeros lo verán en la app.', confirmLabel: 'Publicar', ...extra });
   });
   return { respuesta };
 };
@@ -68,7 +68,7 @@ describe('confirmar', () => {
   });
 
   it('en una acción que destruye, el foco inicial está en Cancelar y confirmar es el botón urgente', async () => {
-    await preguntar({ titulo: '¿Eliminar la fecha?', confirmar: 'Eliminar', peligro: true });
+    await preguntar({ title: '¿Eliminar la fecha?', confirmLabel: 'Eliminar', danger: true });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('button', { name: 'Eliminar' }).classList.contains('btn-urgente')).toBe(true);
   });
@@ -79,14 +79,14 @@ describe('confirmar', () => {
   });
 
   it('el texto de los botones se puede cambiar; sin él son «Confirmar» y «Cancelar»', async () => {
-    await preguntar({ confirmar: undefined, cancelar: 'Volver' });
+    await preguntar({ confirmLabel: undefined, cancelLabel: 'Volver' });
     expect(screen.getByRole('button', { name: 'Confirmar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Volver' })).toBeTruthy();
   });
 
   it('una pregunta nueva sobre otra pendiente cancela la primera (false) y muestra la segunda', async () => {
-    const { respuesta: primera } = await preguntar({ titulo: 'Primera' });
-    const { respuesta: segunda } = await preguntar({ titulo: 'Segunda' });
+    const { respuesta: primera } = await preguntar({ title: 'Primera' });
+    const { respuesta: segunda } = await preguntar({ title: 'Segunda' });
     expect(await primera).toBe(false);
     expect(screen.getByRole('alertdialog', { name: 'Segunda' })).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));

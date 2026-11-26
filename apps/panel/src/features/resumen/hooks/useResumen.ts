@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { misVentas, ventas } from '@/features/ventas/api/ventas.api';
 import { misLiquidaciones, cuentasResumen } from '@/features/liquidaciones/api/liquidaciones.api';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import type { Agency } from '@/features/agencias/model/agencia';
 import type { Plan } from '@/features/planes/model/plan';
 import type { VentaRow } from '@/features/ventas/model/ventas';
@@ -87,7 +87,7 @@ export function useResumen(): EstadoResumen {
           setResenas(ultimas);
         }
       } catch (e) {
-        if (vigente) setError(mensajeError(e));
+        if (vigente) setError(errorMessage(e));
       } finally {
         if (vigente) setCargando(false);
       }
@@ -116,7 +116,7 @@ export function useResumen(): EstadoResumen {
       setVentasLista(filas);
       mostrar(p);
     } catch (e) {
-      if (mia === peticion.current) setErrorPeriodo(mensajeError(e));
+      if (mia === peticion.current) setErrorPeriodo(errorMessage(e));
     } finally {
       if (mia === peticion.current) setCargandoPeriodo(false);
     }

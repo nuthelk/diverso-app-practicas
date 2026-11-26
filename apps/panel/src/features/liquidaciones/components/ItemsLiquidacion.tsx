@@ -1,5 +1,5 @@
 import TablaDatos, { type Columna } from '@/shared/ui/TablaDatos';
-import { cop, fechaCorta } from '@/shared/lib/format';
+import { cop, shortDate } from '@/shared/lib/format';
 import { etiquetaTipoItem, type LiquidacionItem } from '../model/liquidaciones';
 
 const COLUMNAS: Columna[] = [
@@ -23,7 +23,7 @@ function celda(it: LiquidacionItem, c: Columna) {
       return <span className="block max-w-sm truncate text-tinta-2">{it.bookings?.plan_dates?.plans?.titulo ?? '—'}</span>;
     case 'fecha':
       return (
-        <span className="whitespace-nowrap">{it.bookings?.plan_dates?.fecha ? fechaCorta(it.bookings.plan_dates.fecha) : '—'}</span>
+        <span className="whitespace-nowrap">{it.bookings?.plan_dates?.fecha ? shortDate(it.bookings.plan_dates.fecha) : '—'}</span>
       );
     case 'concepto':
       return <span className={esAjuste(it) ? 'font-semibold text-heliconia' : ''}>{etiquetaTipoItem(it.tipo)}</span>;

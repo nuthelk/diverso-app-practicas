@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rutaActual } from '@/shared/lib/ruta';
+import { currentRoute } from '@/shared/lib/route';
 
 describe('rutaActual', () => {
   it.each([
@@ -10,7 +10,7 @@ describe('rutaActual', () => {
     ['http://localhost/#/', '/'],
     ['http://localhost/', '/'],
     ['http://localhost/#', '/'],
-  ])('%s → %s', (url, ruta) => {
-    expect(rutaActual(new URL(url))).toBe(ruta);
+  ])('%s → %s', (url, route) => {
+    expect(currentRoute(new URL(url))).toBe(route);
   });
 });

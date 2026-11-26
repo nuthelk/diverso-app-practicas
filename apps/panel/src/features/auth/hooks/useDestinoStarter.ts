@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
 import { consentimientosPendientes } from '@/features/legal/api/legal.api';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import { perfilActual, useAuth } from '../model/auth';
 
 /**
@@ -34,7 +34,7 @@ export function useDestinoStarter(): { fallo: string; reintentar: () => void } {
         navegar(pendientes.length > 0 ? '/consentimiento' : '/dashboard');
       } catch (e) {
         // Mandar a /login con sesión abierta rebota otra vez aquí: se avisa y se deja elegir.
-        if (vigente) setFallo(mensajeError(e));
+        if (vigente) setFallo(errorMessage(e));
       }
     })();
     return () => {

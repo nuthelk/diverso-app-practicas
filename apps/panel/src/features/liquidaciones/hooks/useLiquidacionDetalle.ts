@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import { liquidacionDetalle } from '../api/liquidaciones.api';
 import type { LiquidacionDetalle } from '../model/liquidaciones';
 
@@ -15,7 +15,7 @@ export function useLiquidacionDetalle(id: string) {
     setError('');
     liquidacionDetalle(id)
       .then((l) => vigente && setLiq(l))
-      .catch((e) => vigente && setError(mensajeError(e)))
+      .catch((e) => vigente && setError(errorMessage(e)))
       .finally(() => vigente && setCargando(false));
     return () => {
       vigente = false;

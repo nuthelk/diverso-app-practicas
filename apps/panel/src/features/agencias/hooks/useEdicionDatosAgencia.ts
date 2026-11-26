@@ -1,8 +1,8 @@
 import { useRef, useState, type Dispatch, type FormEvent, type KeyboardEvent, type SetStateAction } from 'react';
-import { mensajeError } from '@/shared/api/errores';
-import { avisar } from '@/shared/lib/toast';
-import { confirmar } from '@/shared/lib/confirmar';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { errorMessage } from '@/shared/api/errors';
+import { notify } from '@/shared/lib/toast';
+import { confirm } from '@/shared/lib/confirm';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { actualizarDatosAgencia } from '../api/agencias.api';
 import { avisarCambioAgencia } from '../model/cambios-agencia';
 import { datosDeAgencia, normalizarDatosAgencia, validarDatosAgencia, type DatosAgencia } from '../model/datos-agencia';
@@ -29,7 +29,7 @@ export function useEdicionDatosAgencia(agencia: Agency | null, setAgencia: Dispa
   const botonEditar = useRef<HTMLButtonElement>(null);
 
   /** El foco va a donde corresponde cuando el formulario (o el botón «Editar») ya está dibujado. */
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   /** Sin intento de guardado no se marca nada; después se actualiza al corregir cada campo. */
   const fallas = intentado ? validarDatosAgencia(borrador) : [];
@@ -63,12 +63,12 @@ export function useEdicionDatosAgencia(agencia: Agency | null, setAgencia: Dispa
     if (e.key !== 'Escape' || guardando) return;
     const descartar =
       !hayCambios ||
-      (await confirmar({
-        titulo: '¿Descartar los cambios?',
-        mensaje: 'Lo que escribiste no se guardará.',
-        confirmar: 'Descartar',
-        cancelar: 'Seguir editando',
-        peligro: true,
+      (await confirm({
+        title: '¿Descartar los cambios?',
+        message: 'Lo que escribiste no se guardará.',
+        confirmLabel: 'Descartar',
+        cancelLabel: 'Seguir editando',
+        danger: true,
       }));
     if (descartar) cerrarEdicion();
   }
@@ -88,11 +88,11 @@ export function useEdicionDatosAgencia(agencia: Agency | null, setAgencia: Dispa
       const datos = normalizarDatosAgencia(borrador);
       await actualizarDatosAgencia(agencia.id, datos);
       setAgencia({ ...agencia, ...datos });
-      avisar('Datos guardados');
+      notify('Datos guardados');
       avisarCambioAgencia();
       cerrarEdicion();
     } catch (e) {
-      setErrorGuardado(mensajeError(e));
+      setErrorGuardado(errorMessage(e));
     } finally {
       setGuardando(false);
     }

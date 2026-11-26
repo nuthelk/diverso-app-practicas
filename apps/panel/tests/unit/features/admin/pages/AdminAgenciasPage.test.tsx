@@ -59,7 +59,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  toast.set({ mensaje: '' });
+  toast.set({ message: '' });
   vi.useRealTimers();
   vi.resetAllMocks();
 });
@@ -227,7 +227,7 @@ describe('Admin · acciones sobre una agencia', () => {
     expect(enviar.disabled).toBe(false);
     await fireEvent.click(enviar);
     await vi.waitFor(() => expect(verificarMock).toHaveBeenCalledWith('p', '2027-03-31'));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('Pendiente Plan verificada hasta el 31 de marzo de 2027.'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Pendiente Plan verificada hasta el 31 de marzo de 2027.'));
     expect(todasMock).toHaveBeenCalledTimes(2); // recarga la cola
   });
 
@@ -246,7 +246,7 @@ describe('Admin · acciones sobre una agencia', () => {
     expect(enviar.disabled).toBe(false);
     await fireEvent.click(enviar);
     await vi.waitFor(() => expect(rechazarMock).toHaveBeenCalledWith('v', 'RNT cancelado en el registro.'));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('Verde Vigente quedó rechazada. Verá el motivo en su panel.'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Verde Vigente quedó rechazada. Verá el motivo en su panel.'));
   });
 
   it('cancelar cierra el formulario sin llamar al backend', async () => {
@@ -283,7 +283,7 @@ describe('Admin · acciones sobre una agencia', () => {
     await fireEvent.click(within(t).getByRole('checkbox'));
     await fireEvent.click(within(t).getByRole('button', { name: 'Guardar vigencia' }));
     await vi.waitFor(() => expect(vigenciaMock).toHaveBeenCalledWith('v', '2028-03-31'));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('Vigencia del RNT de Verde Vigente actualizada.'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Vigencia del RNT de Verde Vigente actualizada.'));
   });
 
   it('si el servidor rechaza la acción, el error sale como alerta dentro del formulario y este sigue abierto', async () => {

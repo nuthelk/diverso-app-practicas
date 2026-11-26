@@ -1,7 +1,7 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import StatusPill from '@/shared/ui/StatusPill';
 import Avatar from '@/shared/ui/Avatar';
-import { fechaTexto } from '@/shared/lib/format';
+import { proseDate } from '@/shared/lib/format';
 import type { Agency, VerificationLog } from '@/features/agencias/model/agencia';
 import { textoVigencia } from '@/features/agencias/model/verificacion';
 import type { TipoAccion } from '../model/admin';
@@ -55,7 +55,7 @@ export default function TarjetaAgencia({
           <h2 className="truncate text-destacado max-sm:break-words max-sm:whitespace-normal">{a.nombre}</h2>
           <div className="text-detalle text-tinta-2">
             {a.ciudad}
-            {a.created_at ? ` · registrada el ${fechaTexto(a.created_at)}` : ''}
+            {a.created_at ? ` · registrada el ${proseDate(a.created_at)}` : ''}
           </div>
         </div>
         <StatusPill estado={a.estado_verificacion} />

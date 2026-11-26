@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
-import { mensajeError } from '@/shared/api/errores';
-import { avisar } from '@/shared/lib/toast';
+import { errorMessage } from '@/shared/api/errors';
+import { notify } from '@/shared/lib/toast';
 import type { Agency } from '@/features/agencias/model/agencia';
 import { miCuentaDispersion, guardarCuentaDispersion } from '../api/liquidaciones.api';
 import { validarCuenta, type CuentaDispersion, type ErroresCuenta } from '../model/liquidaciones';
@@ -47,7 +47,7 @@ export function useCuentaDispersion() {
           setExiste(true);
         }
       } catch (e) {
-        if (vigente) setError(mensajeError(e));
+        if (vigente) setError(errorMessage(e));
       } finally {
         if (vigente) setCargando(false);
       }
@@ -70,10 +70,10 @@ export function useCuentaDispersion() {
     setGuardando(true);
     try {
       await guardarCuentaDispersion(agencia.id, c);
-      avisar('Cuenta para dispersiones guardada.');
+      notify('Cuenta para dispersiones guardada.');
       navegar('/liquidaciones');
     } catch (err) {
-      if (montado.current) setError(mensajeError(err));
+      if (montado.current) setError(errorMessage(err));
     } finally {
       if (montado.current) setGuardando(false);
     }

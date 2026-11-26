@@ -3,7 +3,7 @@ import Campo from '@/shared/ui/Campo';
 import Dialogo from '@/shared/ui/Dialogo';
 import Icono from '@/shared/ui/Icono';
 import { ICONOS } from '@/shared/ui/iconos';
-import { fechaCorta, fechaTexto, hoyISO } from '@/shared/lib/format';
+import { shortDate, proseDate, todayISO } from '@/shared/lib/format';
 import { yaSalio, type Plan } from '../model/plan';
 import { useFechasPlan } from '../hooks/useFechasPlan';
 import { numeroDe } from './numero';
@@ -35,7 +35,7 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
               {...atributos}
               type="date"
               required
-              min={hoyISO()}
+              min={todayISO()}
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
               className="campo cifra"
@@ -70,7 +70,7 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
             <li key={f.id} className="flex items-center gap-3 border-t border-linea py-2 first:border-t-0">
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-2">
-                  <span className="cifra text-destacado">{fechaCorta(f.fecha)}</span>
+                  <span className="cifra text-destacado">{shortDate(f.fecha)}</span>
                   {yaSalio(plan, f) && <span className="pildora pildora-neutra">Ya salió</span>}
                 </p>
                 <p className="text-detalle text-tinta-2">
@@ -84,7 +84,7 @@ export default function FechasModal({ plan, oncerrar }: { plan: Plan; oncerrar: 
                 type="button"
                 className="grid size-11 shrink-0 place-items-center rounded-pildora text-tinta-2 transition-colors hover:bg-heliconia-bg hover:text-heliconia"
                 title="Eliminar fecha"
-                aria-label={`Eliminar la fecha del ${fechaTexto(f.fecha)}`}
+                aria-label={`Eliminar la fecha del ${proseDate(f.fecha)}`}
                 onClick={() => quitar(f)}
               >
                 <Icono trazo={ICONOS.papelera} clase="size-4" />

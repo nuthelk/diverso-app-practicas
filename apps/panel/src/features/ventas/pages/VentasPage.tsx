@@ -9,7 +9,7 @@ import Chips from '@/shared/ui/Chips';
 import TablaDatos, { type Columna } from '@/shared/ui/TablaDatos';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
-import { cop, fechaCorta, plural } from '@/shared/lib/format';
+import { cop, shortDate, plural } from '@/shared/lib/format';
 import type { VentaRow } from '../model/ventas';
 import { ventasPagadas, totalesVentas, filtrarVentas, type FiltroVentas } from '../model/ventas';
 import { useVentas } from '../hooks/useVentas';
@@ -38,7 +38,7 @@ function celda(v: VentaRow, c: Columna) {
     case 'plan_titulo':
       return <span className="block max-w-sm truncate text-tinta-2">{v.plan_titulo}</span>;
     case 'fecha':
-      return <span className="whitespace-nowrap">{fechaCorta(v.fecha)}</span>;
+      return <span className="whitespace-nowrap">{shortDate(v.fecha)}</span>;
     case 'pax':
       return v.pax;
     case 'monto_total':

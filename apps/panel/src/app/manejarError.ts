@@ -1,4 +1,4 @@
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 
 /**
  * Error no previsto al navegar o dibujar: se registra y la página de error muestra el texto legible.
@@ -8,5 +8,5 @@ import { mensajeError } from '@/shared/api/errores';
  */
 export function manejarError({ error, status }: { error: unknown; status: number }): { message: string } {
   if (status !== 404) console.error(error);
-  return { message: mensajeError(error) };
+  return { message: errorMessage(error) };
 }

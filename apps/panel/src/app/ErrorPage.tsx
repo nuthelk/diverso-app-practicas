@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { useAuth } from '@/features/auth/model/auth';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import Logo from '@/shared/ui/Logo';
 import { manejarError } from './manejarError';
 
@@ -33,7 +33,7 @@ export function PantallaError({ status, error }: { status: number; error: { mess
     if (noExiste) return 'La dirección no existe o cambió de lugar. Revisa que esté bien escrita o vuelve al inicio.';
     const crudo = error?.message;
     if (!crudo || crudo === 'Internal Error') return 'Ocurrió un error inesperado. Intenta de nuevo; si sigue pasando, vuelve al inicio.';
-    return mensajeError(error);
+    return errorMessage(error);
   })();
 
   return (

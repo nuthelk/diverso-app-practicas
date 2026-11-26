@@ -4,7 +4,7 @@
  * generado SIEMPRE desde esos números para que nunca se contradigan.
  */
 
-import { MENSAJE_NOTAS_CON_POLITICA } from '@/shared/api/errores';
+import { NOTES_WITH_POLICY_MESSAGE } from '@/shared/api/errors';
 import type { PlanDraft } from './plan';
 
 export type PoliticaNumeros = Pick<
@@ -112,7 +112,7 @@ export function validarPolitica(
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.horaSalida)) {
     errores.horaSalida = 'Indica la hora de salida en formato HH:MM (hora de Colombia).';
   }
-  if (notasConPolitica(p.politicaNotas)) errores.notas = MENSAJE_NOTAS_CON_POLITICA;
+  if (notasConPolitica(p.politicaNotas)) errores.notas = NOTES_WITH_POLICY_MESSAGE;
   return errores;
 }
 

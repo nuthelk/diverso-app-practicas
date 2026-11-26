@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 
 describe('mensajeError', () => {
   it.each([
@@ -10,11 +10,11 @@ describe('mensajeError', () => {
     ['MONTO_NO_POSITIVO', /cero o negativo/],
     ['FECHA_CON_RESERVAS', /reservas activas/],
     ['NOTAS_CON_POLITICA', /^Las notas no pueden contener reglas de reembolso; usa los campos de horas y porcentaje\.$/],
-  ])('traduce %s', (codigo, esperado) => {
-    expect(mensajeError(new Error(`${codigo}`))).toMatch(esperado);
+  ])('traduce %s', (code, expected) => {
+    expect(errorMessage(new Error(`${code}`))).toMatch(expected);
   });
 
   it('un error desconocido se muestra tal cual', () => {
-    expect(mensajeError(new Error('algo raro'))).toBe('algo raro');
+    expect(errorMessage(new Error('algo raro'))).toBe('algo raro');
   });
 });

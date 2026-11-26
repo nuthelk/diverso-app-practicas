@@ -48,7 +48,7 @@ vi.mock('@/shared/api/supabase', () => ({
   },
 }));
 
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import { actualizarDatosAgencia, quitarLogo, subirLogo } from '@/features/agencias/api/agencias.api';
 
 const URL = (ruta: string) => `http://127.0.0.1:54331/storage/v1/object/public/agency-logos/${ruta}`;
@@ -206,6 +206,6 @@ describe('mensajeError con el logo', () => {
     ['The object exceeded the maximum allowed size', 'La imagen supera el máximo de 2 MB.'],
     ['mime type image/gif is not supported', 'Solo se admiten imágenes PNG, JPG o WebP.'],
   ])('%s', (crudo, esperado) => {
-    expect(mensajeError(new Error(crudo))).toBe(esperado);
+    expect(errorMessage(new Error(crudo))).toBe(esperado);
   });
 });

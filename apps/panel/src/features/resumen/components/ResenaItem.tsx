@@ -1,4 +1,4 @@
-import { fechaTexto } from '@/shared/lib/format';
+import { proseDate } from '@/shared/lib/format';
 import type { ResenaMostrada } from '../model/resenas';
 
 const ESTRELLAS = [1, 2, 3, 4, 5];
@@ -18,7 +18,7 @@ export default function ResenaItem({ resena: r }: { resena: ResenaMostrada }) {
         {r.texto ? <blockquote className="mt-1 leading-snug">{r.texto}</blockquote> : null}
         <figcaption className="mt-1 text-detalle text-tinta-2">
           <b className="text-tinta">{r.nombre}</b> · {r.plan} ·{' '}
-          <time dateTime={r.fecha} title={fechaTexto(r.fecha)}>
+          <time dateTime={r.fecha} title={proseDate(r.fecha)}>
             {r.cuando}
           </time>
         </figcaption>

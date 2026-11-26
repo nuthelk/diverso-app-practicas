@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { mensajeError } from '@/shared/api/errores';
-import { avisar } from '@/shared/lib/toast';
-import { fechaTexto } from '@/shared/lib/format';
+import { errorMessage } from '@/shared/api/errors';
+import { notify } from '@/shared/lib/toast';
+import { proseDate } from '@/shared/lib/format';
 import { vigenciaSugerida, type Agency, type VerificationLog } from '@/features/agencias/model/agencia';
 import { conteosAgencias, filtrarAgencias, type FiltroAgencias } from '@/features/agencias/model/verificacion';
 import {
@@ -60,7 +60,7 @@ export function useAdminAgencias() {
         setFiltro(conteos.pendientes > 0 ? 'pendientes' : conteos.atencion > 0 ? 'atencion' : 'todas');
       }
     } catch (e) {
-      if (vigente()) setError(mensajeError(e));
+      if (vigente()) setError(errorMessage(e));
     } finally {
       if (vigente()) setCargando(false);
     }
@@ -99,13 +99,13 @@ export function useAdminAgencias() {
     try {
       if (tipo === 'verificar') {
         await verificarAgencia(agencia.id, fechaVigencia);
-        avisar(`${agencia.nombre} verificada hasta el ${fechaTexto(fechaVigencia)}.`);
+        notify(`${agencia.nombre} verificada hasta el ${proseDate(fechaVigencia)}.`);
       } else if (tipo === 'vigencia') {
         await actualizarVigencia(agencia.id, fechaVigencia);
-        avisar(`Vigencia del RNT de ${agencia.nombre} actualizada.`);
+        notify(`Vigencia del RNT de ${agencia.nombre} actualizada.`);
       } else {
         await rechazarAgencia(agencia.id, motivo.trim());
-        avisar(`${agencia.nombre} quedó rechazada. Verá el motivo en su panel.`);
+        notify(`${agencia.nombre} quedó rechazada. Verá el motivo en su panel.`);
       }
       setAccion(null);
       await cargar();
@@ -114,7 +114,7 @@ export function useAdminAgencias() {
         if (montado.current) setHistorial(nuevo);
       }
     } catch (err) {
-      if (montado.current) setErrorAccion(mensajeError(err));
+      if (montado.current) setErrorAccion(errorMessage(err));
     } finally {
       if (montado.current) setProcesando(false);
     }
@@ -134,7 +134,7 @@ export function useAdminAgencias() {
       // Si mientras tanto se abrió otro historial (o se cerró), esta respuesta ya no corresponde.
       if (montado.current && historialAbiertoRef.current === a.id) setHistorial(nuevo);
     } catch (e) {
-      avisar(mensajeError(e));
+      notify(errorMessage(e));
     }
   }
 

@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { mensajeError } from '@/shared/api/errores';
-import { avisar } from '@/shared/lib/toast';
+import { errorMessage } from '@/shared/api/errors';
+import { notify } from '@/shared/lib/toast';
 import { quitarLogo, subirLogo } from '../api/agencias.api';
 import { validarLogo } from '../model/logo';
 import type { Agency } from '../model/agencia';
@@ -25,9 +25,9 @@ export function useLogoAgencia(agencia: Agency, onactualizado: (logoUrl: string 
     setOcupado('subiendo');
     try {
       onactualizado(await subirLogo(agencia, archivo));
-      avisar('Logo actualizado.');
+      notify('Logo actualizado.');
     } catch (err) {
-      setError(mensajeError(err));
+      setError(errorMessage(err));
     } finally {
       setOcupado('');
     }
@@ -39,9 +39,9 @@ export function useLogoAgencia(agencia: Agency, onactualizado: (logoUrl: string 
     try {
       await quitarLogo(agencia);
       onactualizado(null);
-      avisar('Logo eliminado.');
+      notify('Logo eliminado.');
     } catch (err) {
-      setError(mensajeError(err));
+      setError(errorMessage(err));
     } finally {
       setOcupado('');
     }

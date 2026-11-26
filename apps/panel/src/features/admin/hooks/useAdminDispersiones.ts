@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cuentasResumen, liquidacionDetalle } from '@/features/liquidaciones/api/liquidaciones.api';
-import { mensajeError } from '@/shared/api/errores';
-import { avisar } from '@/shared/lib/toast';
+import { errorMessage } from '@/shared/api/errors';
+import { notify } from '@/shared/lib/toast';
 import {
   filtrarLiquidaciones,
   semanaAnterior,
@@ -62,7 +62,7 @@ export function useAdminDispersiones() {
       setAgencias(ags);
       setCuentas(cts);
     } catch (e) {
-      if (vigente()) setError(mensajeError(e));
+      if (vigente()) setError(errorMessage(e));
     } finally {
       if (vigente()) setCargando(false);
     }
@@ -89,10 +89,10 @@ export function useAdminDispersiones() {
   async function generarSemana() {
     setGenerando(true);
     try {
-      avisar(avisoSemanaGenerada(await generarLiquidaciones(semana)));
+      notify(avisoSemanaGenerada(await generarLiquidaciones(semana)));
       await cargar();
     } catch (e) {
-      avisar(mensajeError(e));
+      notify(errorMessage(e));
     } finally {
       if (montado.current) setGenerando(false);
     }
@@ -101,10 +101,10 @@ export function useAdminDispersiones() {
   async function anticiposAhora() {
     setGenerando(true);
     try {
-      avisar(avisoAnticiposGenerados(await generarAnticipos()));
+      notify(avisoAnticiposGenerados(await generarAnticipos()));
       await cargar();
     } catch (e) {
-      avisar(mensajeError(e));
+      notify(errorMessage(e));
     } finally {
       if (montado.current) setGenerando(false);
     }
@@ -115,11 +115,11 @@ export function useAdminDispersiones() {
     setErrorAccion('');
     try {
       const r = await ejecutarLiquidacion(l.id);
-      avisar(`Dispersión de prueba registrada: ${r.referencia_prueba}`);
+      notify(`Dispersión de prueba registrada: ${r.referencia_prueba}`);
       setConfirmando(null);
       await cargar();
     } catch (e) {
-      if (montado.current) setErrorAccion(mensajeError(e));
+      if (montado.current) setErrorAccion(errorMessage(e));
     } finally {
       if (montado.current) setEjecutando(false);
     }
@@ -144,7 +144,7 @@ export function useAdminDispersiones() {
       // Si mientras tanto se desplegó otra (o se cerró), esta respuesta ya no corresponde.
       if (montado.current && abiertaRef.current === l.id) setItems(nuevos);
     } catch (e) {
-      avisar(mensajeError(e));
+      notify(errorMessage(e));
     }
   }
 
@@ -152,10 +152,10 @@ export function useAdminDispersiones() {
     const bloquear = !a.anticipo_bloqueado;
     try {
       await bloquearAnticipo(a.id, bloquear);
-      avisar(bloquear ? `Anticipos de ${a.nombre} bloqueados.` : `Anticipos de ${a.nombre} habilitados.`);
+      notify(bloquear ? `Anticipos de ${a.nombre} bloqueados.` : `Anticipos de ${a.nombre} habilitados.`);
       setAgencias((previas) => previas.map((x) => (x.id === a.id ? { ...x, anticipo_bloqueado: bloquear } : x)));
     } catch (e) {
-      avisar(mensajeError(e));
+      notify(errorMessage(e));
     }
   }
 

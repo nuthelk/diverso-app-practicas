@@ -1,8 +1,8 @@
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
-import { mensajeError } from '@/shared/api/errores';
-import { confirmar } from '@/shared/lib/confirmar';
-import { fechaTexto } from '@/shared/lib/format';
-import { avisar } from '@/shared/lib/toast';
+import { errorMessage } from '@/shared/api/errors';
+import { confirm } from '@/shared/lib/confirm';
+import { proseDate } from '@/shared/lib/format';
+import { notify } from '@/shared/lib/toast';
 import { agregarFecha, eliminarFecha } from '../api/planes.api';
 import type { Plan, PlanDate } from '../model/plan';
 
@@ -35,32 +35,32 @@ export function useFechasPlan(
     setError('');
     try {
       await agregarFecha(plan.id, fecha, Number(cupo));
-      avisar('Fecha agregada.');
+      notify('Fecha agregada.');
       setFecha('');
       oncerrar();
     } catch (e) {
-      setError(mensajeError(e));
+      setError(errorMessage(e));
     } finally {
       setGuardando(false);
     }
   }
 
   async function quitar(f: PlanDate) {
-    const seguir = await confirmar({
-      titulo: `¿Eliminar la fecha del ${fechaTexto(f.fecha)}?`,
-      mensaje:
+    const seguir = await confirm({
+      title: `¿Eliminar la fecha del ${proseDate(f.fecha)}?`,
+      message:
         'Se eliminará la fecha con sus cupos y dejará de estar disponible para reservar. Si ya tiene reservas activas, no se podrá eliminar.',
-      confirmar: 'Eliminar fecha',
-      peligro: true,
+      confirmLabel: 'Eliminar fecha',
+      danger: true,
     });
     if (!seguir) return;
     setError('');
     try {
       await eliminarFecha(f.id);
-      avisar('Fecha eliminada y cupos liberados.');
+      notify('Fecha eliminada y cupos liberados.');
       oncerrar();
     } catch (e) {
-      setError(mensajeError(e));
+      setError(errorMessage(e));
     }
   }
 

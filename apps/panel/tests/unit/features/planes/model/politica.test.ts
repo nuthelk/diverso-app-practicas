@@ -10,7 +10,7 @@ import {
   textoPoliticaCompleto,
   validarPolitica,
 } from '@/features/planes/model/politica';
-import { MENSAJE_NOTAS_CON_POLITICA } from '@/shared/api/errores';
+import { NOTES_WITH_POLICY_MESSAGE } from '@/shared/api/errors';
 import { draftToRow, draftVacio } from '@/features/planes/model/plan';
 
 const base = { horasCancelacionGratuita: 48, horasReembolsoParcial: null, porcentajeReembolsoParcial: null };
@@ -292,13 +292,13 @@ describe('validarPolitica', () => {
   });
 
   it('las notas que son una regla de reembolso son un error de «notas»', () => {
-    expect(MENSAJE_NOTAS_CON_POLITICA).toBe(
+    expect(NOTES_WITH_POLICY_MESSAGE).toBe(
       'Las notas no pueden contener reglas de reembolso; usa los campos de horas y porcentaje.',
     );
     expect(validarPolitica({ ...ok, politicaNotas: 'Cancelación gratuita hasta 1 hora antes.' })).toEqual({
-      notas: MENSAJE_NOTAS_CON_POLITICA,
+      notas: NOTES_WITH_POLICY_MESSAGE,
     });
-    expect(validarPolitica({ ...ok, politicaNotas: 'Sin reembolso a menos de 12 horas.' }).notas).toBe(MENSAJE_NOTAS_CON_POLITICA);
+    expect(validarPolitica({ ...ok, politicaNotas: 'Sin reembolso a menos de 12 horas.' }).notas).toBe(NOTES_WITH_POLICY_MESSAGE);
   });
 
   it('PRESERVE: notas que no son política, vacías o ausentes no producen error', () => {

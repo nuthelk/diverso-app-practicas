@@ -1,5 +1,5 @@
 import { estadoVigencia, vigenciaSugerida, type Agency } from '@/features/agencias/model/agencia';
-import { fechaTexto } from '@/shared/lib/format';
+import { proseDate } from '@/shared/lib/format';
 import { periodoTexto } from '@/features/liquidaciones/model/liquidaciones';
 
 export type TipoAccion = 'verificar' | 'rechazar' | 'vigencia';
@@ -38,7 +38,7 @@ export function etiquetaEnviar(a: Agency, tipo: TipoAccion): string {
 
 /** Qué cambia para la agencia al enviar el formulario, a la vista antes de confirmar. */
 export function consecuenciaAccion(a: Agency, tipo: TipoAccion, fechaVigencia: string): string {
-  const hasta = fechaVigencia ? `hasta el ${fechaTexto(fechaVigencia)}` : 'mientras el RNT esté vigente';
+  const hasta = fechaVigencia ? `hasta el ${proseDate(fechaVigencia)}` : 'mientras el RNT esté vigente';
   if (tipo === 'vigencia') return `La agencia seguirá vendiendo ${hasta}.`;
   if (tipo === 'verificar') {
     const rechazada = a.estado_verificacion === 'rechazado' ? 'Se quita el rechazo: la' : 'La';

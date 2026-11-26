@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import type { Agency } from '@/features/agencias/model/agencia';
 import { misLiquidaciones, cuentasResumen, serviciosPrestados } from '../api/liquidaciones.api';
 import type { CuentaResumen, Liquidacion } from '../model/liquidaciones';
@@ -50,7 +50,7 @@ export function useLiquidaciones() {
         setDatos((previos) => ({ ...previos, agencia: null }));
       }
     } catch (e) {
-      if (vigente()) setError(mensajeError(e));
+      if (vigente()) setError(errorMessage(e));
     } finally {
       if (vigente()) setCargando(false);
     }

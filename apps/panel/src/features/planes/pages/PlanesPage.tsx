@@ -6,7 +6,7 @@ import Icono from '@/shared/ui/Icono';
 import { ICONOS } from '@/shared/ui/iconos';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
-import { cop, decimal1, fechaCorta, plural } from '@/shared/lib/format';
+import { cop, decimal1, shortDate, plural } from '@/shared/lib/format';
 import { etiquetaCategoria, fechasFuturas, resumenPlanes, type Plan } from '../model/plan';
 import { usePlanes } from '../hooks/usePlanes';
 import FechasModal from '../components/FechasModal';
@@ -108,7 +108,7 @@ export default function PlanesPage() {
                                 d.cupo_total > 0 ? Math.round(((d.cupo_total - d.cupo_disponible) / d.cupo_total) * 100) : 0;
                               return (
                                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                  <span className="cifra w-28 shrink-0">{fechaCorta(d.fecha)}</span>
+                                  <span className="cifra w-28 shrink-0">{shortDate(d.fecha)}</span>
                                   <span
                                     className="h-2 w-24 shrink-0 overflow-hidden rounded-pildora border border-contorno bg-niebla-2"
                                     aria-hidden="true"

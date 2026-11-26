@@ -3,7 +3,7 @@ import Dialogo from '@/shared/ui/Dialogo';
 import Icono from '@/shared/ui/Icono';
 import Spinner from '@/shared/ui/Spinner';
 import { ICONOS } from '@/shared/ui/iconos';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import type { ActividadPorDia } from '../model/calendario';
 import { esPeriodoInicial, periodoInicial, textoChip, type Periodo } from '../model/periodo';
 import CalendarioActividad from './CalendarioActividad';
@@ -29,7 +29,7 @@ export default function PeriodoSelector({
 }) {
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   const texto = textoChip(periodo, hoy);
   const conFiltro = !esPeriodoInicial(periodo);

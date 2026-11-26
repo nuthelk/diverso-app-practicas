@@ -72,7 +72,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  toast.set({ mensaje: '' });
+  toast.set({ message: '' });
   vi.useRealTimers();
   vi.resetAllMocks();
 });
@@ -128,7 +128,7 @@ describe('AdminDispersiones', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Generar liquidaciones de la semana' }));
     await vi.waitFor(() => expect(semanaMock).toHaveBeenCalledWith('2026-10-12'));
-    await vi.waitFor(() => expect(toast.get().mensaje).toMatch(/2 liquidaciones con 5 items/));
+    await vi.waitFor(() => expect(toast.get().message).toMatch(/2 liquidaciones con 5 items/));
     expect(liqsMock).toHaveBeenCalledTimes(2); // recarga la lista
   });
 
@@ -149,14 +149,14 @@ describe('AdminDispersiones', () => {
     semanaMock.mockRejectedValue(new Error('Esa semana aún no termina'));
     await abrir();
     await fireEvent.click(screen.getByRole('button', { name: 'Generar liquidaciones de la semana' }));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('Esa semana aún no termina'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Esa semana aún no termina'));
   });
 
   it('genera los anticipos ahora', async () => {
     anticiposMock.mockResolvedValue({ liquidaciones: 1, items: 3 });
     await abrir();
     await fireEvent.click(screen.getByRole('button', { name: 'Generar anticipos ahora' }));
-    await vi.waitFor(() => expect(toast.get().mensaje).toMatch(/Anticipos generados: 1 liquidaciones con 3 reservas/));
+    await vi.waitFor(() => expect(toast.get().message).toMatch(/Anticipos generados: 1 liquidaciones con 3 reservas/));
     // React redibuja después de que el aviso ya salió (Svelte lo hacía en la misma vuelta): se espera a que el botón
     // vuelva a habilitarse antes del segundo clic.
     await vi.waitFor(() =>
@@ -164,7 +164,7 @@ describe('AdminDispersiones', () => {
     );
     anticiposMock.mockResolvedValue({ liquidaciones: 0, items: 0 });
     await fireEvent.click(screen.getByRole('button', { name: 'Generar anticipos ahora' }));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('No había anticipos nuevos por generar.'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('No había anticipos nuevos por generar.'));
   });
 
   it('ejecutar abre una confirmación con el foco dentro y solo al confirmar llama al backend', async () => {
@@ -187,7 +187,7 @@ describe('AdminDispersiones', () => {
     await fireEvent.click(screen.getAllByRole('button', { name: 'Ejecutar dispersión de prueba' })[0]);
     await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar dispersión de prueba' }));
     await vi.waitFor(() => expect(ejecutarMock).toHaveBeenCalledWith('l1'));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('Dispersión de prueba registrada: PRUEBA-20260209-NEW'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Dispersión de prueba registrada: PRUEBA-20260209-NEW'));
     // React redibuja después de que el aviso ya salió: se espera el cierre (en Svelte ocurría en la misma vuelta).
     await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(texto(container)).not.toContain('Confirmar dispersión de prueba');
@@ -216,7 +216,7 @@ describe('AdminDispersiones', () => {
     const alerta = await within(dialogo).findByRole('alert');
     expect(texto(alerta)).toBe('La agencia aún no registró su cuenta para dispersiones.');
     expect(screen.getByRole('alertdialog')).toBeTruthy();
-    expect(toast.get().mensaje).toBe(''); // el error se queda en el diálogo, no se repite en el aviso
+    expect(toast.get().message).toBe(''); // el error se queda en el diálogo, no se repite en el aviso
   });
 
   it('una pendiente con saldo negativo no se puede ejecutar: se compensa sola', async () => {
@@ -270,7 +270,7 @@ describe('AdminDispersiones', () => {
 
     await fireEvent.click(within(fila('EcoAndes')).getByRole('button', { name: 'Bloquear anticipo' }));
     await vi.waitFor(() => expect(bloquearMock).toHaveBeenCalledWith('ag-eco', true));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('Anticipos de EcoAndes bloqueados.'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Anticipos de EcoAndes bloqueados.'));
     // React redibuja después de que el aviso ya salió: se espera la fila nueva (en Svelte ocurría en la misma vuelta).
     await vi.waitFor(() => expect(texto(fila('EcoAndes'))).toContain('Bloqueados'));
 
@@ -283,7 +283,7 @@ describe('AdminDispersiones', () => {
     await abrir();
     const fila = within(tablaAnticipos()).getByRole('row', { name: /^EcoAndes/ });
     await fireEvent.click(within(fila).getByRole('button', { name: 'Bloquear anticipo' }));
-    await vi.waitFor(() => expect(toast.get().mensaje).toBe('sin permisos'));
+    await vi.waitFor(() => expect(toast.get().message).toBe('sin permisos'));
     expect(texto(fila)).toContain('Habilitados');
   });
 

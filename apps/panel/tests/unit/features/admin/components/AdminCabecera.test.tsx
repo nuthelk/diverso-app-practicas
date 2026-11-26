@@ -7,13 +7,13 @@ vi.mock('@/features/auth/model/auth', async () =>
 );
 
 import { signOut } from '@/features/auth/model/auth';
-import { tema } from '@/shared/lib/tema';
+import { theme } from '@/shared/lib/theme';
 import AdminCabecera from '@/features/admin/components/AdminCabecera';
 
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
-  tema.set({ preferencia: 'sistema' });
+  theme.set({ preference: 'system' });
   document.documentElement.classList.remove('dark');
   localStorage.clear();
 });
@@ -62,7 +62,7 @@ describe('AdminCabecera', () => {
     expect(within(grupo).getAllByRole('radio').map((r) => r.textContent?.trim())).toEqual(['Sistema', 'Claro', 'Oscuro']);
 
     await fireEvent.click(within(grupo).getByRole('radio', { name: 'Oscuro' }));
-    expect(tema.get().preferencia).toBe('oscuro');
+    expect(theme.get().preference).toBe('dark');
   });
 
   it('no deja «Cerrar sesión» suelto en la barra: vive en el menú de cuenta y sale desde ahí', async () => {

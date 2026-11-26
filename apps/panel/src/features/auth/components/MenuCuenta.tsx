@@ -4,13 +4,13 @@ import Avatar from '@/shared/ui/Avatar';
 import Icono from '@/shared/ui/Icono';
 import Segmentado from '@/shared/ui/Segmentado';
 import { ICONOS } from '@/shared/ui/iconos';
-import { elegirTema, useTema, type Preferencia } from '@/shared/lib/tema';
+import { chooseTheme, useTheme, type ThemePreference } from '@/shared/lib/theme';
 import { useCerrarSesion } from '../hooks/useCerrarSesion';
 
 const TEMAS = [
-  { valor: 'sistema', etiqueta: 'Sistema', icono: ICONOS.monitor },
-  { valor: 'claro', etiqueta: 'Claro', icono: ICONOS.sol },
-  { valor: 'oscuro', etiqueta: 'Oscuro', icono: ICONOS.luna },
+  { valor: 'system', etiqueta: 'Sistema', icono: ICONOS.monitor },
+  { valor: 'light', etiqueta: 'Claro', icono: ICONOS.sol },
+  { valor: 'dark', etiqueta: 'Oscuro', icono: ICONOS.luna },
 ];
 
 const ITEM =
@@ -49,7 +49,7 @@ export default function MenuCuenta({
   const abiertoRef = useRef(abierto);
   abiertoRef.current = abierto;
 
-  const { preferencia } = useTema();
+  const { preference } = useTheme();
   const cerrarSesion = useCerrarSesion();
   const ruta = useLocation().pathname;
 
@@ -154,7 +154,7 @@ export default function MenuCuenta({
           <span id={idTema} className="mb-1.5 block text-detalle font-bold text-tinta-2">
             Tema
           </span>
-          <Segmentado opciones={TEMAS} valor={preferencia} etiquetadoPor={idTema} onchange={(v) => elegirTema(v as Preferencia)} />
+          <Segmentado opciones={TEMAS} valor={preference} etiquetadoPor={idTema} onchange={(v) => chooseTheme(v as ThemePreference)} />
         </div>
 
         <div className="mt-1 border-t border-linea pt-1.5">

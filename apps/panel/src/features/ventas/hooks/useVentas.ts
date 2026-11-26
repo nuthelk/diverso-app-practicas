@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import { misVentas } from '../api/ventas.api';
 import type { VentaRow } from '../model/ventas';
 
@@ -26,7 +26,7 @@ export function useVentas(): { cargando: boolean; error: string; datos: DatosVen
         if (vigente) setDatos({ ventas: r.ventas, comisionPct: r.agencia?.comision_pct ?? 12 });
       })
       .catch((e) => {
-        if (vigente) setError(mensajeError(e));
+        if (vigente) setError(errorMessage(e));
       })
       .finally(() => {
         if (vigente) setCargando(false);

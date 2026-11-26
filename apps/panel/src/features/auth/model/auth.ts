@@ -1,8 +1,8 @@
 import { supabase } from '@/shared/api/supabase';
-import { crearStore, useStore } from '@/shared/lib/store';
+import { createStore, useStore } from '@/shared/lib/store';
 
 /** Estado de sesión global + helpers de auth. */
-export const auth = crearStore({
+export const auth = createStore({
   ready: false,
   userId: null as string | null,
   email: null as string | null,

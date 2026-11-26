@@ -12,7 +12,7 @@ vi.mock('@/features/planes/api/planes.api', () => ({
 import { misVentas } from '@/features/ventas/api/ventas.api';
 import { publicarPlan } from '@/features/planes/api/planes.api';
 import DialogoConfirmar from '@/shared/ui/DialogoConfirmar';
-import { responder } from '@/shared/lib/confirmar';
+import { answer } from '@/shared/lib/confirm';
 import PlanesPage from '@/features/planes/pages/PlanesPage';
 import type { Plan } from '@/features/planes/model/plan';
 
@@ -43,7 +43,7 @@ beforeEach(() => {
   render(<DialogoConfirmar />);
 });
 afterEach(() => {
-  act(() => responder(false)); // una pregunta sin responder no pasa a la prueba siguiente
+  act(() => answer(false)); // una pregunta sin responder no pasa a la prueba siguiente
   cleanup();
   vi.resetAllMocks();
 });

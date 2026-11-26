@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { mensajeError } from '@/shared/api/errores';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { errorMessage } from '@/shared/api/errors';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { consentimientosPendientes, registrarConsentimiento } from '../api/legal.api';
 
 /**
@@ -17,7 +17,7 @@ export function useAceptarDocumentos() {
   const [intentado, setIntentado] = useState(false);
   const formulario = useRef<HTMLFormElement>(null);
 
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   async function aceptar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -34,7 +34,7 @@ export function useAceptarDocumentos() {
       for (const tipo of pendientes) await registrarConsentimiento(tipo);
       navegar('/starter');
     } catch (e) {
-      setError(mensajeError(e));
+      setError(errorMessage(e));
     } finally {
       setGuardando(false);
     }

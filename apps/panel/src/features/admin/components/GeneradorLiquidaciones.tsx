@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import Tarjeta from '@/shared/ui/Tarjeta';
 import Campo from '@/shared/ui/Campo';
-import { fechaTexto } from '@/shared/lib/format';
+import { proseDate } from '@/shared/lib/format';
 import { rangoSemana, semanaTerminada } from '@/features/liquidaciones/model/liquidaciones';
 
 export default function GeneradorLiquidaciones({
@@ -44,7 +44,7 @@ export default function GeneradorLiquidaciones({
       </div>
       {rango && (
         <p className="mt-3 text-detalle text-tinta-2">
-          Semana del lunes {fechaTexto(rango.inicio)} al domingo {fechaTexto(rango.fin)}.{' '}
+          Semana del lunes {proseDate(rango.inicio)} al domingo {proseDate(rango.fin)}.{' '}
           {!semanaLista && <span className="font-bold text-prueba-ink">Aún no termina: solo se liquidan semanas completas.</span>}
         </p>
       )}

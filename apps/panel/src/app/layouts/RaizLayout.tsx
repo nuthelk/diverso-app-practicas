@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/model/auth';
 import { redireccionSesion } from '@/features/auth/model/sesion';
-import { iniciarTema } from '@/shared/lib/tema';
+import { initTheme } from '@/shared/lib/theme';
 import Toast from '@/shared/ui/Toast';
 import DialogoConfirmar from '@/shared/ui/DialogoConfirmar';
 import Spinner from '@/shared/ui/Spinner';
@@ -20,7 +20,7 @@ export default function RaizLayout() {
   const navegar = useNavigate();
 
   // El tema (Sistema / Claro / Oscuro) vale para todo el panel, también login y admin. Se inicia una sola vez.
-  useEffect(() => iniciarTema(), []);
+  useEffect(() => initTheme(), []);
 
   // Guard de sesión: la decisión vive en sesion.ts (sin sesión → /login; con sesión en /login → /starter).
   useEffect(() => {

@@ -10,7 +10,7 @@ vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-fal
 
 import { signOut } from '@/features/auth/model/auth';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
-import { tema } from '@/shared/lib/tema';
+import { theme } from '@/shared/lib/theme';
 import Shell from '@/features/agencias/components/Shell';
 import { avisarCambioAgencia } from '@/features/agencias/model/cambios-agencia';
 
@@ -28,7 +28,7 @@ const dibujar = (ruta = '/') => {
 afterEach(() => {
   cleanup(); // desmonta antes de reiniciar los mocks: el efecto de Shell vuelve a llamar a miAgencia
   vi.resetAllMocks();
-  tema.set({ preferencia: 'sistema' });
+  theme.set({ preference: 'system' });
   document.documentElement.classList.remove('dark');
   localStorage.clear();
 });
@@ -234,7 +234,7 @@ describe('Shell · tema', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' }));
     await fireEvent.click(screen.getByRole('radio', { name: 'Oscuro' }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('diverso-panel-theme')).toBe('oscuro');
+    expect(localStorage.getItem('diverso-panel-theme')).toBe('dark');
   });
 });
 

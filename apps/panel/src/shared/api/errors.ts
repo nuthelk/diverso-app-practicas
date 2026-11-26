@@ -1,11 +1,11 @@
 /** Traduce los errores de Supabase (códigos de funciones, triggers y checks SQL) a texto para la agencia. */
 
 /** Mensaje del error `notas` de la política y de NOTAS_CON_POLITICA cuando unas notas dicen una regla de reembolso. */
-export const MENSAJE_NOTAS_CON_POLITICA =
+export const NOTES_WITH_POLICY_MESSAGE =
   'Las notas no pueden contener reglas de reembolso; usa los campos de horas y porcentaje.';
 
 /** Mensajes legibles para los códigos que lanzan las funciones y triggers SQL. */
-const ERRORES: Record<string, string> = {
+const ERROR_MESSAGES: Record<string, string> = {
   AGENCIA_NO_VERIFICADA: 'Tu agencia aún no está verificada; el plan queda como borrador.',
   RNT_VENCIDO: 'El RNT de tu agencia está vencido. Renuévalo para volver a publicar.',
   VIGENCIA_RNT_REQUERIDA: 'Indica hasta cuándo está vigente el RNT para verificar la agencia.',
@@ -30,16 +30,16 @@ const ERRORES: Record<string, string> = {
   agency_payout_accounts_numero_documento_check: 'El documento debe tener de 4 a 20 caracteres, sin puntos ni espacios.',
   agency_payout_accounts_titular_check: 'Escribe el nombre del titular (mínimo 3 caracteres).',
   agency_payout_accounts_banco_check: 'Indica el banco (entre 2 y 80 caracteres).',
-  NOTAS_CON_POLITICA: MENSAJE_NOTAS_CON_POLITICA,
+  NOTAS_CON_POLITICA: NOTES_WITH_POLICY_MESSAGE,
   plans_politica_parcial_coherente:
     'La ventana parcial debe ser menor que la de cancelación gratuita y llevar su porcentaje.',
   'Failed to fetch': 'No hay conexión con el servidor. Verifica que el backend esté encendido.',
 };
 
-export function mensajeError(e: unknown): string {
+export function errorMessage(e: unknown): string {
   const m = (e as { message?: string })?.message ?? String(e);
-  for (const [clave, texto] of Object.entries(ERRORES)) {
-    if (m.includes(clave)) return texto;
+  for (const [code, text] of Object.entries(ERROR_MESSAGES)) {
+    if (m.includes(code)) return text;
   }
   return m;
 }

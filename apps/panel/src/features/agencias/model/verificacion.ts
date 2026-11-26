@@ -1,6 +1,6 @@
 /** Lógica pura de la cola de verificación de agencias (Admin) y de su estado (Resumen). */
 
-import { fechaTexto } from '@/shared/lib/format';
+import { proseDate } from '@/shared/lib/format';
 import { diasParaVencer, estadoVigencia, type Agency } from './agencia';
 
 export type FiltroAgencias = 'pendientes' | 'atencion' | 'verificadas' | 'rechazadas' | 'todas';
@@ -91,7 +91,7 @@ export function avisoVerificacion(a: Agency, hoy = new Date()): { tono: TonoAvis
       texto:
         dias === 0
           ? 'Tu RNT vence hoy. Renuévalo hoy mismo para no dejar de vender.'
-          : `Tu RNT vence el ${fechaTexto(a.rnt_vigente_hasta!)} (en ${dias} ${dias === 1 ? 'día' : 'días'}). Renuévalo a tiempo para no dejar de vender.`,
+          : `Tu RNT vence el ${proseDate(a.rnt_vigente_hasta!)} (en ${dias} ${dias === 1 ? 'día' : 'días'}). Renuévalo a tiempo para no dejar de vender.`,
     };
   }
   return null;
@@ -112,7 +112,7 @@ export function textoVigencia(a: Agency, hoy = new Date()): { texto: string; cla
       return { texto: 'Sin vigencia registrada', clase: 'text-tinta-2' };
     default:
       return {
-        texto: `RNT vigente hasta el ${fechaTexto(a.rnt_vigente_hasta!)}`,
+        texto: `RNT vigente hasta el ${proseDate(a.rnt_vigente_hasta!)}`,
         clase: 'text-helecho',
       };
   }

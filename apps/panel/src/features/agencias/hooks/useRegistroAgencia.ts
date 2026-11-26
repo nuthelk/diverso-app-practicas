@@ -1,8 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { mensajeError } from '@/shared/api/errores';
-import { avisar } from '@/shared/lib/toast';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { errorMessage } from '@/shared/api/errors';
+import { notify } from '@/shared/lib/toast';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { registrarConsentimiento } from '@/features/legal/api/legal.api';
 import { registrarAgencia } from '../api/agencias.api';
 import { normalizarDatosAgencia, validarDatosAgencia } from '../model/datos-agencia';
@@ -83,7 +83,7 @@ export function useRegistroAgencia() {
   const errorDe = (clave: string) => fallas.find((f) => f.clave === clave)?.mensaje;
   const faltan = new Intl.ListFormat('es', { type: 'conjunction' }).format(fallas.map((f) => f.resumen));
 
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -107,10 +107,10 @@ export function useRegistroAgencia() {
         matricula_camara_comercio: matricula.trim(),
         whatsapp: datos.whatsapp ?? '', // el registro guarda vacío (no null), como siempre
       });
-      avisar('Agencia registrada. Te avisaremos cuando quede verificada.');
+      notify('Agencia registrada. Te avisaremos cuando quede verificada.');
       navegar('/dashboard');
     } catch (e) {
-      setError(mensajeError(e));
+      setError(errorMessage(e));
     } finally {
       setGuardando(false);
     }

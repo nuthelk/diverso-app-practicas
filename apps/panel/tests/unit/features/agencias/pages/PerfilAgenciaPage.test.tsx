@@ -8,10 +8,10 @@ vi.mock('@/features/agencias/api/agencias.api', () => ({
   quitarLogo: vi.fn(),
   actualizarDatosAgencia: vi.fn(),
 }));
-vi.mock('@/shared/lib/confirmar', () => ({ confirmar: vi.fn() }));
+vi.mock('@/shared/lib/confirm', () => ({ confirm: vi.fn() }));
 
 import { actualizarDatosAgencia, miAgencia, quitarLogo, subirLogo } from '@/features/agencias/api/agencias.api';
-import { confirmar } from '@/shared/lib/confirmar';
+import { confirm } from '@/shared/lib/confirm';
 import { toast } from '@/shared/lib/toast';
 import { cambiosAgencia } from '@/features/agencias/model/cambios-agencia';
 import PerfilAgenciaPage from '@/features/agencias/pages/PerfilAgenciaPage';
@@ -21,7 +21,7 @@ const URL_LOGO = 'http://127.0.0.1:54331/storage/v1/object/public/agency-logos/a
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
-  toast.set({ mensaje: '' });
+  toast.set({ message: '' });
 });
 
 async function pintar(parcial = {}) {
@@ -233,7 +233,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     expect(dato('WhatsApp')).toBe('No registrado');
     expect(dato('Descripción')).toBe('Rutas por el norte.');
     expect(dato('Número de RNT')).toBe('123456');
-    expect(toast.get().mensaje).toBe('Datos guardados');
+    expect(toast.get().message).toBe('Datos guardados');
     expect(cambiosAgencia.get().version).toBe(antes + 1);
     expect(miAgencia).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Editar datos' })));
@@ -267,7 +267,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     expect(screen.getByText('Escribe el nombre de la agencia.')).toBeTruthy();
     expect(screen.getByText('Escribe un correo válido, por ejemplo hola@tuagencia.co.')).toBeTruthy();
     await vi.waitFor(() => expect(document.activeElement).toBe(campo('Nombre de la agencia')));
-    expect(toast.get().mensaje).toBe('');
+    expect(toast.get().message).toBe('');
 
     await escribir('Nombre de la agencia', 'Aventuras');
     expect(campo('Nombre de la agencia').getAttribute('aria-invalid')).toBeNull();
@@ -302,11 +302,11 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     await escribir('Ciudad', '');
     await cancelar();
     expect(actualizarDatosAgencia).not.toHaveBeenCalled();
-    expect(confirmar).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
     expect(formulario()).toBeNull();
     expect(dato('Nombre')).toBe('Aventuras Antioquia');
     expect(dato('Ciudad')).toBe('Medellín');
-    expect(toast.get().mensaje).toBe('');
+    expect(toast.get().message).toBe('');
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Editar datos' })));
     await editar();
     expect(campo('Nombre de la agencia').value).toBe('Aventuras Antioquia');
@@ -325,7 +325,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     expect(texto(alerta)).toContain('No hay conexión con el servidor');
     expect(campo('Nombre de la agencia').value).toBe('Nombre nuevo');
     expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(toast.get().mensaje).toBe('');
+    expect(toast.get().message).toBe('');
     expect(cambiosAgencia.get().version).toBe(antes);
     await cancelar();
     expect(dato('Nombre')).toBe('Aventuras Antioquia');
@@ -336,23 +336,23 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     await editar();
     await fireEvent.keyDown(campo('Nombre de la agencia'), { key: 'Escape' });
     await vi.waitFor(() => expect(formulario()).toBeNull());
-    expect(confirmar).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it('Escape con cambios pregunta antes de descartar: «Seguir editando» conserva lo escrito', async () => {
-    vi.mocked(confirmar).mockResolvedValue(false);
+    vi.mocked(confirm).mockResolvedValue(false);
     await pintar();
     await editar();
     await escribir('Nombre de la agencia', 'Otro nombre');
     await fireEvent.keyDown(campo('Nombre de la agencia'), { key: 'Escape' });
-    expect(confirmar).toHaveBeenCalledWith(expect.objectContaining({ titulo: expect.stringContaining('cambios') }));
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringContaining('cambios') }));
     await Promise.resolve();
     expect(formulario()).toBeTruthy();
     expect(campo('Nombre de la agencia').value).toBe('Otro nombre');
   });
 
   it('Escape con cambios y confirmando el descarte cierra sin llamar a la API', async () => {
-    vi.mocked(confirmar).mockResolvedValue(true);
+    vi.mocked(confirm).mockResolvedValue(true);
     await pintar();
     await editar();
     await escribir('Nombre de la agencia', 'Otro nombre');

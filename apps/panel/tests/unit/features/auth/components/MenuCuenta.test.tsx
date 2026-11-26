@@ -6,13 +6,13 @@ vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-fal
 
 import { renderConRuta } from '@tests/render';
 import { signOut } from '@/features/auth/model/auth';
-import { CLAVE_TEMA, tema } from '@/shared/lib/tema';
+import { THEME_STORAGE_KEY, theme } from '@/shared/lib/theme';
 import MenuCuenta from '@/features/auth/components/MenuCuenta';
 
 const estado = <span>Medellín · Verificada</span>;
 
 beforeEach(() => {
-  tema.set({ preferencia: 'sistema' });
+  theme.set({ preference: 'system' });
   document.documentElement.classList.remove('dark');
   localStorage.clear();
 });
@@ -168,7 +168,7 @@ describe('MenuCuenta · tema', () => {
   const radio = (nombre: string) => within(panel()).getByRole('radio', { name: nombre });
 
   it('ofrece Sistema / Claro / Oscuro como radios y marca la preferencia actual', async () => {
-    tema.set({ preferencia: 'oscuro' });
+    theme.set({ preference: 'dark' });
     pintar();
     await fireEvent.click(boton());
     expect(within(panel()).getAllByRole('radio').map((r) => r.textContent?.trim())).toEqual(['Sistema', 'Claro', 'Oscuro']);
@@ -181,19 +181,19 @@ describe('MenuCuenta · tema', () => {
     await fireEvent.click(boton());
     await fireEvent.click(radio('Oscuro'));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem(CLAVE_TEMA)).toBe('oscuro');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
     expect(radio('Oscuro').getAttribute('aria-checked')).toBe('true');
     expect(boton().getAttribute('aria-expanded')).toBe('true');
     await fireEvent.click(radio('Claro'));
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem(CLAVE_TEMA)).toBe('claro');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 
   it('las flechas sobre el grupo cambian de tema', async () => {
     pintar();
     await fireEvent.click(boton());
     await fireEvent.keyDown(radio('Sistema'), { key: 'ArrowRight' });
-    expect(tema.get().preferencia).toBe('claro');
+    expect(theme.get().preference).toBe('light');
     expect(radio('Claro').getAttribute('aria-checked')).toBe('true');
   });
 });

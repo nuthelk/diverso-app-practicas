@@ -3,7 +3,7 @@ import Chips from '@/shared/ui/Chips';
 import Icono from '@/shared/ui/Icono';
 import { ICONOS } from '@/shared/ui/iconos';
 import { cop, plural } from '@/shared/lib/format';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { diaCorto, diaLargo } from '../model/fechas';
 import { esPeriodoInicial, tituloPeriodo, viajesDe, type Periodo } from '../model/periodo';
 import {
@@ -47,7 +47,7 @@ export default function SalidasDelPeriodo({
   const [limite, setLimite] = useState(SALIDAS_POR_VEZ);
   const [abierta, setAbierta] = useState<string | null>(null);
   const raiz = useRef<HTMLElement>(null);
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   const conteos = conteoPorFiltro(salidas);
   const lista = filtrarSalidas(salidas, filtro);

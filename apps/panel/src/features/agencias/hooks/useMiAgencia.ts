@@ -1,5 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import { miAgencia } from '../api/agencias.api';
 import type { Agency } from '../model/agencia';
 
@@ -29,7 +29,7 @@ export function useMiAgencia(): {
         if (vigente) setDatos(a);
       })
       .catch((e) => {
-        if (vigente) setError(mensajeError(e));
+        if (vigente) setError(errorMessage(e));
       })
       .finally(() => {
         if (vigente) setCargando(false);

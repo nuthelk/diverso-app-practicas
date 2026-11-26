@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
-import { mensajeError } from '@/shared/api/errores';
-import { avisar } from '@/shared/lib/toast';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { errorMessage } from '@/shared/api/errors';
+import { notify } from '@/shared/lib/toast';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { misPlanes, crearPlan, actualizarPlan } from '../api/planes.api';
 import { draftDesdePlan, draftVacio, errorPrecio, type PlanDraft } from '../model/plan';
 import { parsearDuracion, type Unidad } from '../model/duracion';
@@ -50,7 +50,7 @@ export function usePlanForm(planId?: string): {
   const [intentado, setIntentado] = useState(false);
   const resumenRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   // Duración estructurada: cantidad + unidad → compone duracionTexto (lo hace SeccionEsencial).
   const [duracionCantidad, setDuracionCantidad] = useState<number | null>(1);
@@ -74,7 +74,7 @@ export function usePlanForm(planId?: string): {
           setErrorCarga('No encontramos este plan. Puede que se haya eliminado.');
         }
       } catch (e) {
-        if (vigente) setErrorCarga(mensajeError(e));
+        if (vigente) setErrorCarga(errorMessage(e));
       } finally {
         if (vigente) setCargando(false);
       }
@@ -123,14 +123,14 @@ export function usePlanForm(planId?: string): {
       if (!agencia) throw new Error('No se encontró tu agencia.');
       if (d.id == null) {
         await crearPlan(agencia.id, d);
-        avisar('Plan creado como borrador.');
+        notify('Plan creado como borrador.');
       } else {
         await actualizarPlan(d);
-        avisar('Plan guardado.');
+        notify('Plan guardado.');
       }
       navegar('/planes');
     } catch (e) {
-      setErrorServidor(mensajeError(e));
+      setErrorServidor(errorMessage(e));
       mostrarResumen();
     } finally {
       setGuardando(false);

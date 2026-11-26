@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rec, reiniciar } from '@tests/supabase-falso';
-import { mensajeError } from '@/shared/api/errores';
+import { errorMessage } from '@/shared/api/errors';
 import type { CuentaDispersion } from '@/features/liquidaciones/model/liquidaciones';
 import { guardarCuentaDispersion, liquidacionDetalle } from '@/features/liquidaciones/api/liquidaciones.api';
 
@@ -39,7 +39,7 @@ describe('cuenta para dispersiones', () => {
         'new row for relation "agency_payout_accounts" violates check constraint "agency_payout_accounts_numero_cuenta_check"',
       details: 'Failing row contains (…, 12345678904321, …).',
     };
-    const texto = mensajeError(e);
+    const texto = errorMessage(e);
     expect(texto).toBe('El número de cuenta debe tener de 6 a 20 dígitos.');
     expect(texto).not.toContain('12345678904321');
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rutaActual } from '@/shared/lib/ruta';
+import { currentRoute } from '@/shared/lib/route';
 import { redireccionSesion } from '@/features/auth/model/sesion';
 
 describe('guard desde la URL del router por hash', () => {
@@ -12,6 +12,6 @@ describe('guard desde la URL del router por hash', () => {
     ['http://localhost/#/login?x=1', 'u1', '/starter'],
     ['http://localhost/#/planes/editar/p-1', 'u1', null],
   ])('%s con usuario %s → %s', (url, uid, destino) => {
-    expect(redireccionSesion(rutaActual(new URL(url)), uid)).toBe(destino);
+    expect(redireccionSesion(currentRoute(new URL(url)), uid)).toBe(destino);
   });
 });

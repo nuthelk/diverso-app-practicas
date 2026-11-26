@@ -7,7 +7,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso({ ready: false }));
 
 import { auth } from '@/features/auth/model/auth';
-import { avisar } from '@/shared/lib/toast';
+import { notify } from '@/shared/lib/toast';
 import RaizLayout from '@/app/layouts/RaizLayout';
 
 beforeEach(() => auth.set({ ready: false, userId: null }));
@@ -59,7 +59,7 @@ describe('RaizLayout', () => {
   it('monta el toast global', async () => {
     auth.set({ ready: true, userId: 'u-1' });
     await abrir('/ventas');
-    await act(async () => avisar('Plan guardado.'));
+    await act(async () => notify('Plan guardado.'));
     expect(screen.getByRole('status').textContent).toContain('Plan guardado.');
   });
 

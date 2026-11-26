@@ -2,7 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import Chips from '@/shared/ui/Chips';
 import Icono from '@/shared/ui/Icono';
 import { ICONOS } from '@/shared/ui/iconos';
-import { useTrasDibujar } from '@/shared/lib/useTrasDibujar';
+import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { fechaBogota } from '@/features/planes/model/plan';
 import { elegirDia, estadoCalendario, mesParaCalendario, moverFoco, type ActividadPorDia, type Nivel } from '../model/calendario';
 import { inicioDeMes, sumarMeses } from '../model/fechas';
@@ -65,7 +65,7 @@ export default function CalendarioActividad({
   const [modoRango, setModoRango] = useState(false);
   const [ancla, setAncla] = useState<string | null>(null);
   const cuadricula = useRef<HTMLDivElement>(null);
-  const trasDibujar = useTrasDibujar();
+  const trasDibujar = useAfterRender();
 
   const mes = mesParaCalendario(actividad, vista, hoy, ancla ? { desde: ancla, hasta: ancla } : periodo);
   const estado = estadoCalendario({ modoRango, ancla, periodo, actividad, hoy });
