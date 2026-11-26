@@ -17,7 +17,7 @@ vi.mock('@/features/resenas/pages/ResenasPage', async () => (await import('@test
 vi.mock('@/features/resumen/pages/ResumenPage', async () => (await import('@tests/page-spy')).pageSpy('resumen/pages/ResumenPage'));
 vi.mock('@/features/planes/pages/PlanesPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanesPage'));
 vi.mock('@/features/planes/pages/PlanFormPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanFormPage'));
-vi.mock('@/features/ventas/pages/VentasPage', async () => (await import('@tests/page-spy')).pageSpy('ventas/pages/VentasPage'));
+vi.mock('@/features/sales/pages/SalesPage', async () => (await import('@tests/page-spy')).pageSpy('sales/pages/SalesPage'));
 vi.mock('@/features/liquidaciones/pages/LiquidacionesPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionesPage'));
 vi.mock('@/features/liquidaciones/pages/LiquidacionDetallePage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionDetallePage'));
 vi.mock('@/features/liquidaciones/pages/CuentaDispersionPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/CuentaDispersionPage'));
@@ -68,7 +68,7 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/planes': { page: 'planes/pages/PlanesPage', panel: true },
   '/planes/nuevo': { page: 'planes/pages/PlanFormPage', panel: true },
   '/planes/editar/:id?': { page: 'planes/pages/PlanFormPage', panel: true },
-  '/ventas': { page: 'ventas/pages/VentasPage', panel: true },
+  '/ventas': { page: 'sales/pages/SalesPage', panel: true },
   '/liquidaciones': { page: 'liquidaciones/pages/LiquidacionesPage', panel: true },
   '/liquidaciones/:id': { page: 'liquidaciones/pages/LiquidacionDetallePage', panel: true },
   '/cuenta-dispersiones': { page: 'liquidaciones/pages/CuentaDispersionPage', panel: true },

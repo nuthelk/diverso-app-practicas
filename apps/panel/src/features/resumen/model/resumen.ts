@@ -4,7 +4,7 @@ import { avisoVerificacion, type TonoAviso } from '@/features/agencias/model/ver
 import { lunesDeSemana, puedeEjecutarse, type Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
 import { diasParaVencer, estadoVigencia, type Agency } from '@/features/agencias/model/agencia';
 import { fechaBogota, yaSalio, type Plan } from '@/features/planes/model/plan';
-import { totalesVentas, ventasPagadas, type VentaRow } from '@/features/ventas/model/ventas';
+import { salesTotals, paidSales, type SaleRow } from '@/features/sales/model/sales';
 import { cop, plural } from '@/shared/lib/format';
 import { diaCorto, sumarDias } from './fechas';
 import type { Periodo } from './periodo';
@@ -141,9 +141,9 @@ export interface CifrasPeriodo {
  * Las cifras de un período: salidas, viajeros y ocupación salen de las `salidas` (las del período); la plata, de las
  * ventas de los viajes del período (la vista trae la fecha del viaje, no la de la compra).
  */
-export function cifrasDelPeriodo(salidas: Salida[], ventas: VentaRow[], periodo: Pick<Periodo, 'desde' | 'hasta'>): CifrasPeriodo {
+export function cifrasDelPeriodo(salidas: Salida[], ventas: SaleRow[], periodo: Pick<Periodo, 'desde' | 'hasta'>): CifrasPeriodo {
   const delPeriodo = ventas.filter((v) => v.fecha >= periodo.desde && v.fecha <= periodo.hasta);
-  const pagado = totalesVentas(ventasPagadas(delPeriodo));
+  const pagado = salesTotals(paidSales(delPeriodo));
   const sinPagar = delPeriodo.filter((v) => v.booking_estado === 'pendiente_pago');
   const viajeros = salidas.reduce((s, x) => s + x.reservados, 0);
   const cupos = salidas.reduce((s, x) => s + x.total, 0);
@@ -158,8 +158,8 @@ export function cifrasDelPeriodo(salidas: Salida[], ventas: VentaRow[], periodo:
     pendientes: sinPagar.reduce((s, v) => s + v.pax, 0),
     porCobrar: sinPagar.reduce((s, v) => s + v.monto_total, 0),
     vendido: pagado.total,
-    comision: pagado.comision,
-    aRecibir: pagado.saldo,
+    comision: pagado.commission,
+    aRecibir: pagado.balance,
   };
 }
 

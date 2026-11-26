@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { misVentas } from '@/features/ventas/api/ventas.api';
+import { mySales } from '@/features/sales/api/sales.api';
 import { errorMessage } from '@/shared/api/errors';
 import { confirm } from '@/shared/lib/confirm';
 import { notify } from '@/shared/lib/toast';
@@ -28,8 +28,8 @@ export function usePlanes(): {
     const esta = ++ultima.current;
     setError('');
     try {
-      const r = await misVentas();
-      if (esta === ultima.current) setPlanes(r.planes);
+      const r = await mySales();
+      if (esta === ultima.current) setPlanes(r.plans);
     } catch (e) {
       if (esta === ultima.current) setError(errorMessage(e));
     } finally {

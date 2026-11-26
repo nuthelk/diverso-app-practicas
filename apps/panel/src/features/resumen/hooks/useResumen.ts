@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { misVentas, ventas } from '@/features/ventas/api/ventas.api';
+import { mySales, agencySales } from '@/features/sales/api/sales.api';
 import { misLiquidaciones, cuentasResumen } from '@/features/liquidaciones/api/liquidaciones.api';
 import { errorMessage } from '@/shared/api/errors';
 import type { Agency } from '@/features/agencias/model/agencia';
 import type { Plan } from '@/features/planes/model/plan';
-import type { VentaRow } from '@/features/ventas/model/ventas';
+import type { SaleRow } from '@/features/sales/model/sales';
 import type { Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
 import { resenasRecientes } from '../api/resumen.api';
 import type { ResenaReciente } from '../model/quienes-van';
@@ -17,7 +17,7 @@ export interface EstadoResumen {
   error: string;
   agencia: Agency | null;
   planes: Plan[];
-  ventasLista: VentaRow[];
+  ventasLista: SaleRow[];
   /** null: no se pudieron consultar (el resto del Resumen no depende de ellos). */
   liquidaciones: Liquidacion[] | null;
   hayCuenta: boolean | null;
@@ -47,7 +47,7 @@ export function useResumen(): EstadoResumen {
   const [error, setError] = useState('');
   const [agencia, setAgencia] = useState<Agency | null>(null);
   const [planes, setPlanes] = useState<Plan[]>([]);
-  const [ventasLista, setVentasLista] = useState<VentaRow[]>([]);
+  const [ventasLista, setVentasLista] = useState<SaleRow[]>([]);
   const [liquidaciones, setLiquidaciones] = useState<Liquidacion[] | null>(null);
   const [hayCuenta, setHayCuenta] = useState<boolean | null>(null);
   const [resenas, setResenas] = useState<ResenaReciente[] | null>(null);
@@ -69,13 +69,13 @@ export function useResumen(): EstadoResumen {
       setError('');
       try {
         // Viajes del período inicial: lo que se vendió y lo que corresponde. Las salidas salen de los planes.
-        const r = await misVentas({ desde: mostrado.periodo.desde, hasta: mostrado.periodo.hasta });
+        const r = await mySales({ from: mostrado.periodo.desde, to: mostrado.periodo.hasta });
         if (!vigente) return;
-        setAgencia(r.agencia);
-        setPlanes(r.planes);
-        setVentasLista(r.ventas);
-        if (r.agencia) {
-          const id = r.agencia.id;
+        setAgencia(r.agency);
+        setPlanes(r.plans);
+        setVentasLista(r.sales);
+        if (r.agency) {
+          const id = r.agency.id;
           const [liqs, cuentas, ultimas] = await Promise.all([
             misLiquidaciones(id).catch(() => null),
             cuentasResumen().catch(() => null),
@@ -111,7 +111,7 @@ export function useResumen(): EstadoResumen {
     }
     setCargandoPeriodo(true);
     try {
-      const filas = await ventas(agencia.id, p.desde, p.hasta);
+      const filas = await agencySales(agencia.id, p.desde, p.hasta);
       if (mia !== peticion.current) return;
       setVentasLista(filas);
       mostrar(p);

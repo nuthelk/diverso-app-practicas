@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { agency, payoutAccountSummary, planDate, settlement, plan, text, sale } from '@tests/fixtures';
 
-vi.mock('@/features/ventas/api/ventas.api', () => ({
-  misVentas: vi.fn(),
-  ventas: vi.fn(),
+vi.mock('@/features/sales/api/sales.api', () => ({
+  mySales: vi.fn(),
+  agencySales: vi.fn(),
 }));
 vi.mock('@/features/liquidaciones/api/liquidaciones.api', () => ({
   misLiquidaciones: vi.fn(),
@@ -16,16 +16,16 @@ vi.mock('@/features/resumen/api/resumen.api', () => ({
 }));
 
 import { cuentasResumen, misLiquidaciones } from '@/features/liquidaciones/api/liquidaciones.api';
-import { misVentas, ventas } from '@/features/ventas/api/ventas.api';
+import { mySales, agencySales } from '@/features/sales/api/sales.api';
 import { quienesVan, resenasRecientes } from '@/features/resumen/api/resumen.api';
 import ResumenPage from '@/features/resumen/pages/ResumenPage';
 import { URL_RENOVAR_RNT } from '@/features/resumen/model/resumen';
 import type { QuienViaja, ResenaReciente } from '@/features/resumen/model/quienes-van';
-import type { VentaRow } from '@/features/ventas/model/ventas';
+import type { SaleRow } from '@/features/sales/model/sales';
 import { cop } from '@/shared/lib/format';
 
-const misVentasMock = vi.mocked(misVentas);
-const ventasMock = vi.mocked(ventas);
+const misVentasMock = vi.mocked(mySales);
+const ventasMock = vi.mocked(agencySales);
 const misLiquidacionesMock = vi.mocked(misLiquidaciones);
 const cuentasMock = vi.mocked(cuentasResumen);
 const quienesMock = vi.mocked(quienesVan);
@@ -33,7 +33,7 @@ const resenasMock = vi.mocked(resenasRecientes);
 
 // El tsconfig de React ya trae los tipos de Node (`process.env.TZ`): no hace falta declarar `process` como en Svelte.
 
-type Datos = Awaited<ReturnType<typeof misVentas>>;
+type Datos = Awaited<ReturnType<typeof mySales>>;
 
 /** Martes 3-nov-2026, 12:00 en Bogotá: el período por defecto es noviembre (1–30) y la semana, del 2 al 8. */
 const MARTES = new Date(Date.UTC(2026, 10, 3, 17, 0, 0));
@@ -77,14 +77,14 @@ const resena = (parcial: Partial<ResenaReciente> = {}): ResenaReciente => ({
 });
 
 /** Una venta de «Río Claro 2 días con hospedaje» (el título que cruza con la salida). */
-const ventaRio = (parcial: Partial<VentaRow> & Pick<VentaRow, 'booking_id'>) => sale({ plan_titulo: 'Río Claro 2 días con hospedaje', fecha: '2026-11-05', ...parcial });
+const ventaRio = (parcial: Partial<SaleRow> & Pick<SaleRow, 'booking_id'>) => sale({ plan_titulo: 'Río Claro 2 días con hospedaje', fecha: '2026-11-05', ...parcial });
 
 /** Agencia al día (RNT vigente, cuenta registrada) salvo lo que se indique. */
 function cargar(
   parcial: Partial<Datos> = {},
-  extras: { liquidaciones?: ReturnType<typeof settlement>[]; cuentas?: ReturnType<typeof payoutAccountSummary>[]; resenas?: ResenaReciente[]; reservas?: QuienViaja[]; porPeriodo?: VentaRow[] } = {},
+  extras: { liquidaciones?: ReturnType<typeof settlement>[]; cuentas?: ReturnType<typeof payoutAccountSummary>[]; resenas?: ResenaReciente[]; reservas?: QuienViaja[]; porPeriodo?: SaleRow[] } = {},
 ) {
-  misVentasMock.mockResolvedValue({ agencia: agency(), planes: [rio, san], ventas: [], ...parcial });
+  misVentasMock.mockResolvedValue({ agency: agency(), plans: [rio, san], sales: [], ...parcial });
   ventasMock.mockResolvedValue(extras.porPeriodo ?? []);
   misLiquidacionesMock.mockResolvedValue(extras.liquidaciones ?? [settlement()]);
   cuentasMock.mockResolvedValue(extras.cuentas ?? [payoutAccountSummary()]);
@@ -156,7 +156,7 @@ describe('ResumenPage · encabezado', () => {
   });
 
   it('«Cambiar logo» ya no está aquí: el logo se cambia en el perfil de la agencia', async () => {
-    cargar({ agencia: agency({ id: 'ag-1' }) });
+    cargar({ agency: agency({ id: 'ag-1' }) });
     const { container } = await pintar();
     expect(screen.queryByRole('button', { name: 'Cambiar logo' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Logo' })).toBeNull();
@@ -169,14 +169,14 @@ describe('ResumenPage · encabezado', () => {
   it('pide las ventas de los viajes del mes en curso (Bogotá), de su primer a su último día', async () => {
     cargar();
     await pintar();
-    expect(misVentasMock).toHaveBeenCalledWith({ desde: '2026-11-01', hasta: '2026-11-30' });
+    expect(misVentasMock).toHaveBeenCalledWith({ from: '2026-11-01', to: '2026-11-30' });
     expect(ventasMock).not.toHaveBeenCalled();
   });
 });
 
 describe('ResumenPage · estructura', () => {
   it('el orden: por resolver, cifras del período, salidas del período, tus planes y reseñas', async () => {
-    cargar({ agencia: agency({ rnt_vigente_hasta: '2026-11-14' }) }, { cuentas: [] });
+    cargar({ agency: agency({ rnt_vigente_hasta: '2026-11-14' }) }, { cuentas: [] });
     const { container } = await pintar();
     const titulos = [...container.querySelectorAll('h2')].map((h) => text(h));
     expect(titulos).toEqual([
@@ -189,7 +189,7 @@ describe('ResumenPage · estructura', () => {
   });
 
   it('ya no hay tarjetas de indicadores, líneas de tendencia, agenda semanal, panel lateral ni «Este mes te corresponde»', async () => {
-    cargar({ ventas: [sale({ booking_id: 'a', fecha: '2026-11-05' })] });
+    cargar({ sales: [sale({ booking_id: 'a', fecha: '2026-11-05' })] });
     const { container } = await pintar();
     expect(container.querySelectorAll('[data-kpi], svg[data-spark], [data-mes], [data-semana], [data-quienes], [data-dinero]')).toHaveLength(0);
     const t = text(container);
@@ -203,7 +203,7 @@ describe('ResumenPage · estructura', () => {
   });
 
   it('en una sola fuente: nada de la serif de títulos, tamaños sueltos ni radios sueltos (con el calendario abierto también)', async () => {
-    cargar({ ventas: [sale({ booking_id: 'a', fecha: '2026-11-05' })] });
+    cargar({ sales: [sale({ booking_id: 'a', fecha: '2026-11-05' })] });
     const { container } = await pintar();
     await abrirCalendario();
     for (const html of [container.innerHTML, document.body.innerHTML]) {
@@ -218,7 +218,7 @@ describe('ResumenPage · estructura', () => {
 
 describe('ResumenPage · por resolver', () => {
   it('lo urgente primero: renovar el RNT y luego registrar la cuenta, con el número de pendientes', async () => {
-    cargar({ agencia: agency({ rnt_vigente_hasta: '2026-11-03' }) }, { cuentas: [] });
+    cargar({ agency: agency({ rnt_vigente_hasta: '2026-11-03' }) }, { cuentas: [] });
     await pintar();
     const region = screen.getByRole('region', { name: /Por resolver/ });
     const items = within(region).getAllByRole('listitem');
@@ -233,7 +233,7 @@ describe('ResumenPage · por resolver', () => {
   });
 
   it('el aviso de RNT urgente se pinta distinto del pendiente', async () => {
-    cargar({ agencia: agency({ rnt_vigente_hasta: '2026-11-03' }) }, { cuentas: [] });
+    cargar({ agency: agency({ rnt_vigente_hasta: '2026-11-03' }) }, { cuentas: [] });
     const { container } = await pintar();
     expect(container.querySelector('[data-aviso="rnt"]')!.className).toContain('bg-heliconia-bg');
     expect(container.querySelector('[data-aviso="cuenta"]')!.className).not.toContain('bg-heliconia-bg');
@@ -249,14 +249,14 @@ describe('ResumenPage · por resolver', () => {
   });
 
   it('agregar fechas cuando no queda ninguna salida próxima', async () => {
-    cargar({ planes: [plan('Guatapé', [planDate({ id: 'x', fecha: '2025-01-01' })])] });
+    cargar({ plans: [plan('Guatapé', [planDate({ id: 'x', fecha: '2025-01-01' })])] });
     await pintar();
     const region = screen.getByRole('region', { name: /Por resolver/ });
     expect(within(region).getByRole('link', { name: 'Agregar fechas' }).getAttribute('href')).toBe('#/planes');
   });
 
   it('agencia en verificación: avisa y ofrece crear un plan', async () => {
-    cargar({ agencia: agency({ estado_verificacion: 'pendiente', rnt_vigente_hasta: null }) });
+    cargar({ agency: agency({ estado_verificacion: 'pendiente', rnt_vigente_hasta: null }) });
     await pintar();
     const region = screen.getByRole('region', { name: /Por resolver/ });
     expect(text(region)).toContain('Tu agencia está en verificación');
@@ -271,7 +271,7 @@ describe('ResumenPage · cifras del período', () => {
   ];
 
   it('cinco cifras: salidas, viajeros, pagos pendientes, lo que te corresponde y el próximo pago', async () => {
-    cargar({ ventas: pagadas }, { liquidaciones: [settlement({ monto_a_pagar: 2151600 })] });
+    cargar({ sales: pagadas }, { liquidaciones: [settlement({ monto_a_pagar: 2151600 })] });
     const { container } = await pintar();
     expect([...container.querySelectorAll('[data-cifras] dt')].map((x) => text(x))).toEqual([
       'Salidas',
@@ -296,7 +296,7 @@ describe('ResumenPage · cifras del período', () => {
   });
 
   it('la comisión sale de la agencia', async () => {
-    cargar({ agencia: agency({ comision_pct: 15 }), ventas: pagadas });
+    cargar({ agency: agency({ comision_pct: 15 }), sales: pagadas });
     const { container } = await pintar();
     expect(cifra(container, 'Te corresponde').sub).toContain('comisión 15 %');
   });
@@ -311,7 +311,7 @@ describe('ResumenPage · cifras del período', () => {
   });
 
   it('si fallan los pagos, el resto sigue y lo avisa sin inventar nada', async () => {
-    misVentasMock.mockResolvedValue({ agencia: agency(), planes: [rio, san], ventas: pagadas });
+    misVentasMock.mockResolvedValue({ agency: agency(), plans: [rio, san], sales: pagadas });
     misLiquidacionesMock.mockRejectedValue(new Error('sin red'));
     cuentasMock.mockRejectedValue(new Error('sin red'));
     resenasMock.mockResolvedValue([]);
@@ -325,7 +325,7 @@ describe('ResumenPage · cifras del período', () => {
 
 describe('ResumenPage · salidas del período', () => {
   it('por fecha y hora, con ocupación, viajeros, pendientes y vendido de cada una', async () => {
-    cargar({ ventas: [ventaRio({ booking_id: 'a', monto_total: 200000 }), ventaRio({ booking_id: 'b', pax: 3, monto_total: 300000, booking_estado: 'pendiente_pago' })] });
+    cargar({ sales: [ventaRio({ booking_id: 'a', monto_total: 200000 }), ventaRio({ booking_id: 'b', pax: 3, monto_total: 300000, booking_estado: 'pendiente_pago' })] });
     const { container } = await pintar();
     expect(ids(container)).toEqual(['rc5', 'sr8', 'rc8', 'sr11', 'rc11']); // el 8 y el 11: San Rafael (06:00) antes que Río Claro (06:30)
     const celdas = (id: string) => [...fila$(container, id).querySelectorAll('td')];
@@ -359,7 +359,7 @@ describe('ResumenPage · salidas del período', () => {
   });
 
   it('el pie suma las salidas, los viajeros, los pendientes y lo vendido de lo que se ve', async () => {
-    cargar({ ventas: [ventaRio({ booking_id: 'a', monto_total: 200000 }), ventaRio({ booking_id: 'b', pax: 3, booking_estado: 'pendiente_pago' })] });
+    cargar({ sales: [ventaRio({ booking_id: 'a', monto_total: 200000 }), ventaRio({ booking_id: 'b', pax: 3, booking_estado: 'pendiente_pago' })] });
     const { container } = await pintar();
     const pie = [...container.querySelectorAll('tfoot td, tfoot th')].map((x) => text(x));
     // En el celular cada total lleva su nombre delante (la cabecera de la tabla no se ve).
@@ -368,7 +368,7 @@ describe('ResumenPage · salidas del período', () => {
 
   it('«Qué salidas ver»: próximas, ya salieron y todas, cada una con su cuenta; arranca en las próximas', async () => {
     const hoyTemprano = plan('Hoy temprano', [planDate({ id: 'h', fecha: '2026-11-03', cupo_total: 10, cupo_disponible: 6 })]); // 06:00: ya salió
-    cargar({ planes: [hoyTemprano, rio, san] });
+    cargar({ plans: [hoyTemprano, rio, san] });
     const { container } = await pintar();
     const grupo = screen.getByRole('group', { name: 'Qué salidas ver' });
     expect(within(grupo).getAllByRole('button').map((b) => [text(b), b.getAttribute('aria-pressed')])).toEqual([
@@ -387,14 +387,14 @@ describe('ResumenPage · salidas del período', () => {
   });
 
   it('si en el período ya salió todo, arranca en «Ya salieron»', async () => {
-    cargar({ planes: [plan('Pasado', [planDate({ id: 'p', fecha: '2026-11-02', cupo_total: 10, cupo_disponible: 5 })])] });
+    cargar({ plans: [plan('Pasado', [planDate({ id: 'p', fecha: '2026-11-02', cupo_total: 10, cupo_disponible: 5 })])] });
     const { container } = await pintar();
     expect(ids(container)).toEqual(['p']);
     expect(within(screen.getByRole('group', { name: 'Qué salidas ver' })).getByRole('button', { name: /Ya salieron/ }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('una salida llena lo dice', async () => {
-    cargar({ planes: [plan('Lleno', [planDate({ id: 'l', fecha: '2026-11-10', cupo_total: 10, cupo_disponible: 0 })])] });
+    cargar({ plans: [plan('Lleno', [planDate({ id: 'l', fecha: '2026-11-10', cupo_total: 10, cupo_disponible: 0 })])] });
     const { container } = await pintar();
     expect(text(fila$(container, 'l').querySelector('.pildora-ok'))).toBe('Lleno');
     expect(text(fila$(container, 'l').querySelectorAll('td')[2])).toContain('10/10');
@@ -405,7 +405,7 @@ describe('ResumenPage · salidas del período', () => {
       'Muchas',
       Array.from({ length: 15 }, (_, i) => planDate({ id: `m${i}`, fecha: `2026-11-${String(10 + i).padStart(2, '0')}`, cupo_total: 10, cupo_disponible: 5 })),
     );
-    cargar({ planes: [muchas] });
+    cargar({ plans: [muchas] });
     const { container } = await pintar();
     expect(filas(container)).toHaveLength(12);
     expect(text(container.querySelector('[data-mostrando]'))).toBe('Mostrando 12 de 15 salidas');
@@ -419,7 +419,7 @@ describe('ResumenPage · salidas del período', () => {
   });
 
   it('sin salidas en el período lo dice, con el motivo, y ofrece agregar fechas', async () => {
-    cargar({ planes: [] });
+    cargar({ plans: [] });
     const { container } = await pintar();
     expect(container.querySelector('table')).toBeNull();
     expect(text(container.querySelector('[data-vacio]'))).toContain('No hay salidas de noviembre de 2026.');
@@ -427,7 +427,7 @@ describe('ResumenPage · salidas del período', () => {
   });
 
   it('con salidas, pero ninguna del filtro: lo dice y «Ver todas» las muestra, con el foco en el filtro', async () => {
-    cargar({ planes: [plan('Pasado', [planDate({ id: 'p', fecha: '2026-11-02', cupo_total: 10, cupo_disponible: 5 })])] });
+    cargar({ plans: [plan('Pasado', [planDate({ id: 'p', fecha: '2026-11-02', cupo_total: 10, cupo_disponible: 5 })])] });
     const { container } = await pintar();
     await fireEvent.click(screen.getByRole('button', { name: /Próximas/ }));
     expect(text(container.querySelector('[data-vacio]'))).toContain('No hay salidas próximas en este período.');
@@ -724,7 +724,7 @@ describe('ResumenPage · filtro de fecha', () => {
 
   it('mientras llegan las ventas se siguen viendo las anteriores, se marca que se actualiza y el chip ya dice lo nuevo', async () => {
     cargar();
-    let llegan!: (v: VentaRow[]) => void;
+    let llegan!: (v: SaleRow[]) => void;
     ventasMock.mockReturnValue(new Promise((r) => (llegan = r)));
     const { container } = await pintar();
     await elegirAtajo('Esta semana');
@@ -760,7 +760,7 @@ describe('ResumenPage · filtro de fecha', () => {
 
   it('una respuesta tardía de un período anterior no pisa la del que se eligió después', async () => {
     cargar();
-    let tarde!: (v: VentaRow[]) => void;
+    let tarde!: (v: SaleRow[]) => void;
     ventasMock.mockReturnValueOnce(new Promise((r) => (tarde = r)));
     ventasMock.mockResolvedValueOnce([ventaRio({ booking_id: 'b', fecha: '2026-11-03', plan_titulo: 'Otro', monto_total: 1, comision: 0, saldo_agencia: 777000 })]);
     const { container } = await pintar();
@@ -800,7 +800,7 @@ describe('ResumenPage · filtro de fecha', () => {
 
   it('el filtro «Qué salidas ver» y la fila abierta arrancan de nuevo con cada período', async () => {
     const hoyTemprano = plan('Hoy temprano', [planDate({ id: 'h', fecha: '2026-11-03', cupo_total: 10, cupo_disponible: 6 })]);
-    cargar({ planes: [hoyTemprano, rio, san] });
+    cargar({ plans: [hoyTemprano, rio, san] });
     const { container } = await pintar();
     await fireEvent.click(planBtn(container, 'rc5'));
     expect(detalle(container)).not.toBeNull();
@@ -849,7 +849,7 @@ describe('ResumenPage · tus planes', () => {
   });
 
   it('sin salidas en el período lo dice simple', async () => {
-    cargar({ planes: [] });
+    cargar({ plans: [] });
     const { container } = await pintar();
     expect(text(container.querySelector('[data-frase]'))).toBe('Sin salidas en este período.');
   });
@@ -940,7 +940,7 @@ describe('ResumenPage · el día es el de Bogotá', () => {
     try {
       cargar();
       const { container } = await pintar();
-      expect(misVentasMock).toHaveBeenCalledWith({ desde: '2026-11-01', hasta: '2026-11-30' });
+      expect(misVentasMock).toHaveBeenCalledWith({ from: '2026-11-01', to: '2026-11-30' });
       expect(text(container.querySelector('time'))).toBe('Lunes 30 de noviembre de 2026');
       expect(disparador().getAttribute('aria-label')).toContain('Este mes · 1–30 nov');
     } finally {
@@ -951,7 +951,7 @@ describe('ResumenPage · el día es el de Bogotá', () => {
 
 describe('ResumenPage · estados de carga', () => {
   it('sin agencia invita a registrarla', async () => {
-    misVentasMock.mockResolvedValue({ agencia: null, planes: [], ventas: [] });
+    misVentasMock.mockResolvedValue({ agency: null, plans: [], sales: [] });
     render(<ResumenPage />);
     expect(await screen.findByText('Aún no tienes agencia')).toBeTruthy();
     expect(misLiquidacionesMock).not.toHaveBeenCalled();

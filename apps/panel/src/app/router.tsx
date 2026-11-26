@@ -16,7 +16,7 @@ import ResenasPage from '@/features/resenas/pages/ResenasPage';
 import ResumenPage from '@/features/resumen/pages/ResumenPage';
 import PlanesPage from '@/features/planes/pages/PlanesPage';
 import PlanFormPage from '@/features/planes/pages/PlanFormPage';
-import VentasPage from '@/features/ventas/pages/VentasPage';
+import SalesPage from '@/features/sales/pages/SalesPage';
 import LiquidacionesPage from '@/features/liquidaciones/pages/LiquidacionesPage';
 import LiquidacionDetallePage from '@/features/liquidaciones/pages/LiquidacionDetallePage';
 import CuentaDispersionPage from '@/features/liquidaciones/pages/CuentaDispersionPage';
@@ -83,7 +83,7 @@ export const routes: RouteObject[] = [
               { path: 'planes', element: <PlanesPage /> },
               { path: 'planes/nuevo', element: <PlanFormPage /> },
               { path: 'planes/editar/:id?', element: <EditPlanRoute /> },
-              { path: 'ventas', element: <VentasPage /> },
+              { path: 'ventas', element: <SalesPage /> },
               { path: 'liquidaciones', element: <LiquidacionesPage /> },
               { path: 'liquidaciones/:id', element: <SettlementDetailRoute /> },
               { path: 'cuenta-dispersiones', element: <CuentaDispersionPage /> },

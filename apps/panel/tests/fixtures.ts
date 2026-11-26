@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import type { Agency } from '@/features/agencias/model/agencia';
 import type { Plan, PlanDate } from '@/features/planes/model/plan';
-import type { VentaRow } from '@/features/ventas/model/ventas';
+import type { SaleRow } from '@/features/sales/model/sales';
 import type { CuentaResumen, Liquidacion, LiquidacionItem } from '@/features/liquidaciones/model/liquidaciones';
 
 /** Texto visible normalizado (espacios, saltos de línea y NBSP → un espacio). */
@@ -65,7 +65,7 @@ export function plan(title: string, dates: PlanDate[]): Plan {
   };
 }
 
-export function sale(partial: Partial<VentaRow> & Pick<VentaRow, 'booking_id'>): VentaRow {
+export function sale(partial: Partial<SaleRow> & Pick<SaleRow, 'booking_id'>): SaleRow {
   return {
     codigo: `DV-${partial.booking_id}`,
     plan_titulo: 'Guatapé',

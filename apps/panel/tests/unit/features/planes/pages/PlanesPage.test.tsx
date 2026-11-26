@@ -2,27 +2,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { planDate, plan, text } from '@tests/fixtures';
 
-vi.mock('@/features/ventas/api/ventas.api', () => ({ misVentas: vi.fn() }));
+vi.mock('@/features/sales/api/sales.api', () => ({ mySales: vi.fn() }));
 vi.mock('@/features/planes/api/planes.api', () => ({
   publicarPlan: vi.fn(),
   agregarFecha: vi.fn(),
   eliminarFecha: vi.fn(),
 }));
 
-import { misVentas } from '@/features/ventas/api/ventas.api';
+import { mySales } from '@/features/sales/api/sales.api';
 import { publicarPlan } from '@/features/planes/api/planes.api';
 import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import { answer } from '@/shared/lib/confirm';
 import PlanesPage from '@/features/planes/pages/PlanesPage';
 import type { Plan } from '@/features/planes/model/plan';
 
-const misVentasMock = vi.mocked(misVentas);
+const misVentasMock = vi.mocked(mySales);
 const publicarMock = vi.mocked(publicarPlan);
 
 /** Reemplaza al `await tick()` de Svelte: deja que React termine de dibujar lo que quedó pendiente. */
 const tick = () => act(async () => {});
 
-const respuesta = (planes: Plan[]) => ({ agencia: null, planes, ventas: [] });
+const respuesta = (planes: Plan[]) => ({ agency: null, plans: planes, sales: [] });
 const conPlanes = (...planes: Plan[]) => misVentasMock.mockResolvedValue(respuesta(planes));
 
 /** Un plan con salidas lejos en el futuro (nunca vencen en la prueba). */

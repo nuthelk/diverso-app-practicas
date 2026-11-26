@@ -3,8 +3,8 @@
  * `<p data-pagina="name">` con sus props en JSON, y si recibe `children` los dibuja dentro de `<div data-envoltorio>`.
  *
  * Uso (el factory de `vi.mock` importa el helper adentro porque no puede usar variables del archivo):
- *   vi.mock('@/features/ventas/pages/VentasPage', async () => (await import('@tests/page-spy')).pageSpy('ventas/pages/VentasPage'));
- *   expect(document.querySelector('[data-pagina="ventas/pages/VentasPage"]')).toBeTruthy();
+ *   vi.mock('@/features/sales/pages/SalesPage', async () => (await import('@tests/page-spy')).pageSpy('sales/pages/SalesPage'));
+ *   expect(document.querySelector('[data-pagina="sales/pages/SalesPage"]')).toBeTruthy();
  */
 import type { ReactNode } from 'react';
 
