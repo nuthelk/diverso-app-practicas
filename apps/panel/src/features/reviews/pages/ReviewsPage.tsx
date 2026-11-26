@@ -6,15 +6,15 @@ import Empty from '@/shared/ui/Empty';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import ResenaItem from '@/features/resumen/components/ResenaItem';
 import { resenasParaMostrar } from '@/features/resumen/model/resenas';
-import { useResenas } from '../hooks/useResenas';
+import { useReviews } from '../hooks/useReviews';
 
 /** Todas las reseñas de los planes de la agencia, la más nueva primero, de a 20 con «Cargar más». */
-export default function ResenasPage() {
-  const { cargando, error, resenas, hayMas, cargandoMas, errorMas, lista, recargar, cargarMas } = useResenas();
+export default function ReviewsPage() {
+  const { loading, error, reviews, hasMore, loadingMore, loadMoreError, list, reload, loadMore } = useReviews();
 
-  if (cargando) return <PageSkeleton width={820} rows={4} className="h-24" />;
+  if (loading) return <PageSkeleton width={820} rows={4} className="h-24" />;
 
-  const mostradas = resenasParaMostrar(resenas);
+  const shown = resenasParaMostrar(reviews);
 
   return (
     <Page width={820}>
@@ -27,11 +27,11 @@ export default function ResenasPage() {
       {error ? (
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
           <ErrorAlert>{error}</ErrorAlert>
-          <button type="button" className="btn btn-secundario btn-chico" onClick={recargar}>
+          <button type="button" className="btn btn-secundario btn-chico" onClick={reload}>
             Reintentar
           </button>
         </div>
-      ) : resenas.length === 0 ? (
+      ) : reviews.length === 0 ? (
         <div className="mt-6 tarjeta">
           <Empty icon="info" title="Aún no tienes reseñas" message="Aparecerán aquí cuando tus viajeros las escriban." />
         </div>
@@ -39,26 +39,26 @@ export default function ResenasPage() {
         <>
           <div className="mt-6">
             <Card label="Todas las reseñas">
-              <ul className="grid gap-3" aria-busy={cargandoMas} ref={lista}>
-                {mostradas.map((r) => (
+              <ul className="grid gap-3" aria-busy={loadingMore} ref={list}>
+                {shown.map((r) => (
                   <ResenaItem key={r.id} resena={r} />
                 ))}
               </ul>
             </Card>
           </div>
 
-          {errorMas ? (
+          {loadMoreError ? (
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <ErrorAlert>{errorMas}</ErrorAlert>
-              <button type="button" className="btn btn-secundario btn-chico" onClick={cargarMas}>
+              <ErrorAlert>{loadMoreError}</ErrorAlert>
+              <button type="button" className="btn btn-secundario btn-chico" onClick={loadMore}>
                 Reintentar
               </button>
             </div>
           ) : (
-            hayMas && (
+            hasMore && (
               <div className="mt-4 flex justify-center">
-                <button type="button" className="btn btn-secundario" onClick={cargarMas} disabled={cargandoMas}>
-                  {cargandoMas ? 'Cargando…' : 'Cargar más'}
+                <button type="button" className="btn btn-secundario" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? 'Cargando…' : 'Cargar más'}
                 </button>
               </div>
             )

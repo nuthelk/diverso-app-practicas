@@ -3,7 +3,7 @@
 import type { ResenaReciente } from '@/features/resumen/model/quienes-van';
 
 /** Lo mismo que las reseñas del Resumen, más el id de la reseña para usarlo de llave en la lista. */
-export type ResenaAgencia = ResenaReciente & { id: string };
+export type AgencyReview = ResenaReciente & { id: string };
 
 /** Cuántas reseñas trae cada página: una página más corta es la última. */
-export const TAMANO_PAGINA = 20;
+export const PAGE_SIZE = 20;
