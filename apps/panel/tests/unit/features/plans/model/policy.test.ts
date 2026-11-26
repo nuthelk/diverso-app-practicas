@@ -217,9 +217,9 @@ describe('vectores de notas con política compartidos con la BD (notas_con_polit
     ['Entrada sin costo para menores de 5 años.', false],
   ];
 
-  it.each(VECTORS)('notasConPolitica(%j) = %s', (notas, expected) => {
-    expect(notesHavePolicy(notas)).toBe(expected);
-    expect(sql, 'la prueba SQL debe afirmar el mismo vector').toContain(`pg_temp.vector('${notas}', ${expected});`);
+  it.each(VECTORS)('notasConPolitica(%j) = %s', (notes, expected) => {
+    expect(notesHavePolicy(notes)).toBe(expected);
+    expect(sql, 'la prueba SQL debe afirmar el mismo vector').toContain(`pg_temp.vector('${notes}', ${expected});`);
   });
 
   it('ignora saltos de línea y descompone/compone las tildes igual que SQL', () => {

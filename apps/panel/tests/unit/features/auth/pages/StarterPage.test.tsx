@@ -34,8 +34,8 @@ describe('Starter', () => {
     ['una agencia sin registro va a /onboarding', 'agencia', null, [], '/onboarding'],
     ['con consentimientos pendientes va a /consentimiento', 'agencia', agency(), ['tratamiento_datos'], '/consentimiento'],
     ['una agencia al día va al resumen', 'agencia', agency(), [], '/dashboard'],
-  ])('%s', async (_name, rol, agency, pending, destination) => {
-    vi.mocked(currentProfile).mockResolvedValue({ rol } as never);
+  ])('%s', async (_name, role, agency, pending, destination) => {
+    vi.mocked(currentProfile).mockResolvedValue({ rol: role } as never);
     vi.mocked(myAgency).mockResolvedValue(agency);
     vi.mocked(pendingConsents).mockResolvedValue(pending as never);
     const { route } = renderPage();

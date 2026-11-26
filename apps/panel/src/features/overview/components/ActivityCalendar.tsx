@@ -115,7 +115,7 @@ export default function ActivityCalendar({
         <button type="button" className="boton-icono" aria-label="Mes anterior" onClick={() => changeMonth(-1)}>
           <Icon path={ICONS.chevron} className="size-5 rotate-90" />
         </button>
-        <h3 id={`${uid}-mes`} className="text-center text-destacado" aria-live="polite">
+        <h3 id={`${uid}-month`} className="text-center text-destacado" aria-live="polite">
           {month.title}
         </h3>
         <button type="button" className="boton-icono" aria-label="Mes siguiente" onClick={() => changeMonth(1)}>
@@ -123,7 +123,7 @@ export default function ActivityCalendar({
         </button>
       </div>
 
-      <div role="grid" aria-labelledby={`${uid}-mes`} className="grid gap-0.5" ref={grid}>
+      <div role="grid" aria-labelledby={`${uid}-month`} className="grid gap-0.5" ref={grid}>
         <div role="row" className={ROW}>
           <span role="columnheader" className="px-0.5 py-0.5 text-center text-nota font-bold text-tinta-2">
             Semana

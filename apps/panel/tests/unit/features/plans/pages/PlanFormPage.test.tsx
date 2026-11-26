@@ -184,13 +184,13 @@ describe('PlanForm · política de cancelación', () => {
 
   it('las notas de la política se escriben aparte y aparecen en la vista previa del viajero', async () => {
     renderForm();
-    const notas = screen.getByLabelText(/^Notas de la política \(opcional\)/) as HTMLTextAreaElement;
-    expect(notas.value).toBe('');
-    await fireEvent.input(notas, { target: { value: 'Avisar restricciones alimentarias.' } });
+    const notesInput = screen.getByLabelText(/^Notas de la política \(opcional\)/) as HTMLTextAreaElement;
+    expect(notesInput.value).toBe('');
+    await fireEvent.input(notesInput, { target: { value: 'Avisar restricciones alimentarias.' } });
     expect(travelerText()).toBe(
       'Lo que verá el viajero: Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso. Avisar restricciones alimentarias.',
     );
-    await fireEvent.input(notas, { target: { value: '' } });
+    await fireEvent.input(notesInput, { target: { value: '' } });
     expect(travelerText()).toBe(
       'Lo que verá el viajero: Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.',
     );

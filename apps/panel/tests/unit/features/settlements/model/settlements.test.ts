@@ -240,8 +240,8 @@ describe('estados y conceptos de las retenciones y saldos', () => {
     expect(canExecute(settlement({ estado: 'pendiente', monto_a_pagar: 1000 }))).toBe(true);
     expect(canExecute(settlement({ estado: 'pendiente', monto_a_pagar: 0 }))).toBe(false);
     expect(canExecute(settlement({ estado: 'pendiente', monto_a_pagar: -8800 }))).toBe(false);
-    for (const estado of ['pagada_prueba', 'anulada', 'compensada', 'sin_saldo'] as const) {
-      expect(canExecute(settlement({ estado, monto_a_pagar: 1000 }))).toBe(false);
+    for (const status of ['pagada_prueba', 'anulada', 'compensada', 'sin_saldo'] as const) {
+      expect(canExecute(settlement({ estado: status, monto_a_pagar: 1000 }))).toBe(false);
     }
   });
 
@@ -260,15 +260,15 @@ describe('estados y conceptos de las retenciones y saldos', () => {
   });
 
   it('el resumen y los filtros no cuentan lo compensado ni lo que no tiene saldo', () => {
-    const ls = [
+    const list = [
       settlement({ id: 'a', estado: 'pendiente', monto_a_pagar: 100000 }),
       settlement({ id: 'b', estado: 'compensada', monto_a_pagar: -8800, compensada_en: 'a' }),
       settlement({ id: 'c', estado: 'sin_saldo', monto_a_pagar: 0 }),
       settlement({ id: 'd', estado: 'pagada_prueba', monto_a_pagar: 50000 }),
     ];
-    expect(settlementTotals(ls)).toEqual({ pending: 100000, paidTest: 50000 });
-    expect(filterSettlements(ls, 'pending').map((l) => l.id)).toEqual(['a']);
-    expect(filterSettlements(ls, 'paid').map((l) => l.id)).toEqual(['d']);
-    expect(filterSettlements(ls, 'all').map((l) => l.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(settlementTotals(list)).toEqual({ pending: 100000, paidTest: 50000 });
+    expect(filterSettlements(list, 'pending').map((l) => l.id)).toEqual(['a']);
+    expect(filterSettlements(list, 'paid').map((l) => l.id)).toEqual(['d']);
+    expect(filterSettlements(list, 'all').map((l) => l.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

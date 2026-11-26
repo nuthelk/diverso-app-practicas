@@ -38,7 +38,7 @@ const guatape = (extra: Partial<Plan> = {}): Plan => ({
   ...extra,
 });
 
-let disparador: HTMLElement;
+let trigger: HTMLElement;
 beforeEach(() => {
   render(<ConfirmDialog />);
 });
@@ -48,8 +48,8 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-async function mount(...planes: Plan[]) {
-  withPlans(...planes);
+async function mount(...plans: Plan[]) {
+  withPlans(...plans);
   const r = render(<PlansPage />);
   await screen.findByRole('heading', { level: 1, name: 'Planes' });
   return r;
@@ -205,9 +205,9 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
 describe('Planes · fechas y cupos', () => {
   it('el botón abre el diálogo con el foco dentro; Escape lo cierra y el foco vuelve al botón', async () => {
     await mount(guatape());
-    disparador = within(card('Guatapé')).getByRole('button', { name: 'Fechas y cupos' });
-    disparador.focus();
-    await fireEvent.click(disparador);
+    trigger = within(card('Guatapé')).getByRole('button', { name: 'Fechas y cupos' });
+    trigger.focus();
+    await fireEvent.click(trigger);
 
     const dialog = await screen.findByRole('dialog', { name: 'Fechas y cupos' });
     expect(dialog.contains(document.activeElement)).toBe(true);
@@ -215,7 +215,7 @@ describe('Planes · fechas y cupos', () => {
     await fireEvent.keyDown(document.body, { key: 'Escape' });
     await tick();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(disparador);
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('al cerrar el diálogo recarga la lista sin volver a los marcadores de carga', async () => {
