@@ -68,7 +68,7 @@ Carpetas de features: `agencias`→`agencies`, `liquidaciones`→`settlements`, 
 - T3 [x] `features/{agencies,legal,sales,reviews,overview}` y sus tests — worker — commit: c4d70b2, 6030915, 8fbc9de, 0395d6f, 83bc657, 83936db, fa61747
 - T4 [x] `features/{plans,admin,settlements}` y sus tests + valores internos de estado + barrido final de identificadores — worker — commit: de85a78, 1faef37, 260651f, 2d02a22, 020c68e, 9de7370 (+ este registro)
 - T5 [x] Clases y tokens de CSS (`app.css`, `className`) y atributos `data-*` en inglés, con verificación visual — worker — commit: 17581c4, c619ec8 (+ este registro)
-- T6 [ ] Verificación: tsc, suite completa, navegador; `ARQUITECTURA.md` y `README.md` al día — inline — commit: —
+- T6 [x] Verificación: tsc, suite completa, navegador; `ARQUITECTURA.md` y `README.md` al día — inline — commit: (este)
 
 ## Log
 
@@ -327,3 +327,4 @@ Carpetas de features: `agencias`→`agencies`, `liquidaciones`→`settlements`, 
   acotó a `ink-\d{2,3}`. (7) Con autocrlf, `sed -i` de Git Bash pasa el archivo a LF; Git lo normaliza, pero conviene escribir
   con Node conservando el fin de línea. (8) Quedan títulos de `it` que nombran la clase vieja («su envoltura lleva
   .tabla-datos…»): son descripciones y quedan en español, como en T4.
+- L9 (T6, verificación): tsc limpio; vitest 80 archivos / 1111 casos. En el navegador, contra Supabase local y la cuenta demo verificada, se tomó antes de T5 una línea base de 10 rutas (texto + 34 propiedades computadas de cada elemento) y después de T5 la comparación dio 0 diferencias en 1886 elementos. El formulario de edición de plan y el editor de datos de la agencia cargan con el mapeo fila ↔ modelo nuevo.
