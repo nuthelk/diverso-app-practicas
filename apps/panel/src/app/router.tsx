@@ -13,7 +13,7 @@ import AdminDispersionesPage from '@/features/admin/pages/AdminDispersionesPage'
 import OnboardingPage from '@/features/agencies/pages/OnboardingPage';
 import AgencyProfilePage from '@/features/agencies/pages/AgencyProfilePage';
 import ReviewsPage from '@/features/reviews/pages/ReviewsPage';
-import ResumenPage from '@/features/resumen/pages/ResumenPage';
+import OverviewPage from '@/features/overview/pages/OverviewPage';
 import PlanesPage from '@/features/planes/pages/PlanesPage';
 import PlanFormPage from '@/features/planes/pages/PlanFormPage';
 import SalesPage from '@/features/sales/pages/SalesPage';
@@ -79,7 +79,7 @@ export const routes: RouteObject[] = [
               { path: 'onboarding', element: <OnboardingPage /> },
               { path: 'perfil', element: <AgencyProfilePage /> },
               { path: 'resenas', element: <ReviewsPage /> },
-              { path: 'dashboard', element: <ResumenPage /> },
+              { path: 'dashboard', element: <OverviewPage /> },
               { path: 'planes', element: <PlanesPage /> },
               { path: 'planes/nuevo', element: <PlanFormPage /> },
               { path: 'planes/editar/:id?', element: <EditPlanRoute /> },

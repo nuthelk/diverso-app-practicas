@@ -4,8 +4,8 @@ import PageSkeleton from '@/shared/ui/PageSkeleton';
 import Card from '@/shared/ui/Card';
 import Empty from '@/shared/ui/Empty';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
-import ResenaItem from '@/features/resumen/components/ResenaItem';
-import { resenasParaMostrar } from '@/features/resumen/model/resenas';
+import ReviewItem from '@/features/overview/components/ReviewItem';
+import { reviewsForDisplay } from '@/features/overview/model/reviews';
 import { useReviews } from '../hooks/useReviews';
 
 /** Todas las reseñas de los planes de la agencia, la más nueva primero, de a 20 con «Cargar más». */
@@ -14,7 +14,7 @@ export default function ReviewsPage() {
 
   if (loading) return <PageSkeleton width={820} rows={4} className="h-24" />;
 
-  const shown = resenasParaMostrar(reviews);
+  const shown = reviewsForDisplay(reviews);
 
   return (
     <Page width={820}>
@@ -41,7 +41,7 @@ export default function ReviewsPage() {
             <Card label="Todas las reseñas">
               <ul className="grid gap-3" aria-busy={loadingMore} ref={list}>
                 {shown.map((r) => (
-                  <ResenaItem key={r.id} resena={r} />
+                  <ReviewItem key={r.id} review={r} />
                 ))}
               </ul>
             </Card>
