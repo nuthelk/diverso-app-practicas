@@ -45,11 +45,11 @@ Al abrir `src/features/` lo primero que se ve es **de qué trata el negocio**, n
 ```
 src/features/
   auth/           entrar, salir, decidir a dónde va cada quien
-  agencias/       registro (onboarding), perfil, marco del panel (Shell)
+  agencies/       registro (onboarding), perfil, marco del panel (Shell)
   planes/         crear, editar y publicar planes con sus fechas y cupos
-  resumen/        tablero operativo: por resolver, cifras, salidas del período
-  ventas/         reservas vendidas y conciliación de comisión
-  resenas/        reseñas de los viajeros
+  overview/       tablero operativo: por resolver, cifras, salidas del período
+  sales/          reservas vendidas y conciliación de comisión
+  reviews/        reseñas de los viajeros
   liquidaciones/  pagos semanales a la agencia y su cuenta bancaria
   legal/          términos, privacidad y consentimientos
   admin/          verificación de agencias y dispersiones (rol administrador)
@@ -129,7 +129,7 @@ Cada feature se divide en capas con una responsabilidad clara. Ejemplo con `auth
 
 | Capa | Qué contiene | ¿Conoce React? | Ejemplo |
 | --- | --- | --- | --- |
-| `api/` | Llamadas a Supabase. Reciben y devuelven datos, lanzan errores. | No | `agencias.api.ts → miAgencia()` |
+| `api/` | Llamadas a Supabase. Reciben y devuelven datos, lanzan errores. | No | `agencies.api.ts → myAgency()` |
 | `model/` | Reglas de negocio puras (cálculos, validaciones, textos) y el estado global de la feature. | No (salvo el hook del store) | `session.ts → sessionRedirect()` |
 | `hooks/` | Lógica con estado de React: cargar datos, reaccionar a cambios, navegar. | Sí | `useStarterDestination()` |
 | `components/` | Piezas visuales de la feature. Reciben props y avisan con callbacks. | Sí | `AccountMenu` |
@@ -169,13 +169,13 @@ export default function StarterPage() {
 }
 ```
 
-Para cargar datos, los hooks siguen una forma común: `{ cargando, error, datos, recargar }`.
+Para cargar datos, los hooks siguen una forma común: `{ loading, error, data, reload }`.
 
 ```tsx
-const { cargando, error, datos, recargar } = useVentas();
-if (cargando) return <PageSkeleton />;
+const { loading, error, data, reload } = useSales();
+if (loading) return <PageSkeleton />;
 if (error) return <ErrorAlert>{error}</ErrorAlert>;
-return <TablaVentas filas={datos} />;
+return <SalesTable rows={data} />;
 ```
 
 Beneficios: los componentes de presentación se prueban solo con props; la lógica se prueba en el hook o en la página; y
@@ -208,7 +208,7 @@ Cada módulo de estado expone sus funciones (las de Svelte, hoy con nombres en i
 | `shared/lib/theme.ts` | `theme` `{ preference, dark }` | `initTheme`, `chooseTheme`, `readPreference`, `THEME_STORAGE_KEY` | `useTheme()` |
 | `shared/lib/toast.ts` | `toast` `{ message }` | `notify` | `useToast()` |
 | `shared/lib/confirm.ts` | `pending` `{ question }` | `confirm` (promesa true/false), `answer` | `usePending()` |
-| `features/agencias/model/cambios-agencia.ts` | `cambiosAgencia` `{ version }` | `avisarCambioAgencia` | `useCambiosAgencia()` |
+| `features/agencies/model/agency-changes.ts` | `agencyChanges` `{ version }` | `notifyAgencyChange` | `useAgencyChanges()` |
 
 Ejemplo de uso de la confirmación global desde cualquier pantalla:
 
@@ -228,22 +228,22 @@ RootLayout                         (tema, guard, spinner inicial, Toast, Confirm
     ├── /                          HomePage → con sesión va a /starter
     ├── /login                     LoginPage
     ├── /starter                   StarterPage (reparte por rol)
-    ├── /consentimiento            AceptarDocumentosPage
+    ├── /consentimiento            AcceptDocumentsPage
     ├── /legal/:doc?               LegalPage (doc debe existir; si no, 404)
     ├── /admin                     AdminAgenciasPage
     ├── /admin/dispersiones        AdminDispersionesPage
     ├── PanelLayout (Shell)        secciones de la agencia, con el marco y la navegación
-    │   ├── /dashboard             ResumenPage
+    │   ├── /dashboard             OverviewPage
     │   ├── /planes                PlanesPage
     │   ├── /planes/nuevo          PlanFormPage
     │   ├── /planes/editar/:id?    PlanFormPage planId={id}
-    │   ├── /ventas                VentasPage
-    │   ├── /resenas               ResenasPage
+    │   ├── /ventas                SalesPage
+    │   ├── /resenas               ReviewsPage
     │   ├── /liquidaciones         LiquidacionesPage
     │   ├── /liquidaciones/:id     LiquidacionDetallePage id={id}
     │   ├── /cuenta-dispersiones   CuentaDispersionPage
     │   ├── /onboarding            OnboardingPage
-    │   └── /perfil                PerfilAgenciaPage
+    │   └── /perfil                AgencyProfilePage
     └── *                          404
 ```
 
@@ -340,8 +340,8 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
 | `style="width:{n}px"` / `style:--var={v}` | `style={{ width: n }}` / `style={{ '--var': v }}` | `Avatar`, `MetricsStrip` |
 | `onclick`, `oninput`, `onfocusout` | `onClick`, `onChange`, `onBlur` | todos |
 | `await tick()` antes de enfocar, al abrir algo | `useEffect` que enfoca cuando cambia el estado | `Select`, `AccountMenu` |
-| `await tick()` antes de enfocar, tras una acción | `afterRender(() => el.focus())` con `useAfterRender` (ver §11) | `CalendarioActividad`, `usePlanForm`, `useResenas` |
-| Salto de línea entre etiquetas (queda un espacio) | `{' '}` explícito (ver §11) | `Metric`, `Field`, `TusPlanes` |
+| `await tick()` antes de enfocar, tras una acción | `afterRender(() => el.focus())` con `useAfterRender` (ver §11) | `ActivityCalendar`, `usePlanForm`, `useReviews` |
+| Salto de línea entre etiquetas (queda un espacio) | `{' '}` explícito (ver §11) | `Metric`, `Field`, `YourPlans` |
 | `src/routes/**/+page.svelte` | Entradas de `routes` en `app/router.tsx` | `router.tsx` |
 | `routes/+layout.svelte` | `RootLayout` con `<Outlet />` | `app/layouts/` |
 | Grupo `(panel)/+layout.svelte` | Ruta sin `path` con `PanelLayout` | `router.tsx` |
@@ -380,7 +380,7 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
 6. **Clases y diseño**: `class` → `className`; `class:x={cond}` → clase condicional en el string. **Se conservan TODAS
    las clases** (Tailwind y propias) en el mismo orden. Una prop que recibe clases se llama `className` (antes `clase`).
 7. **Derivados y efectos**: `$derived` → cálculo directo (o `useMemo` si es costoso). Un `$effect` que carga datos →
-   hook propio en `hooks/` que devuelve `{ cargando, error, datos, recargar }`, usado por la página (contenedor). Los
+   hook propio en `hooks/` que devuelve `{ loading, error, data, reload }`, usado por la página (contenedor). Los
    efectos asíncronos ignoran la respuesta si el efecto se repitió o se desmontó (bandera `vigente`).
 8. **Acciones y portales**: `use:x` → `useEffect`/`useLayoutEffect` con refs; contenido que va a `<body>` →
    `createPortal`. `$props.id()` → `useId()`.
@@ -417,7 +417,7 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
 
     No hace falta junto a un ícono (no tiene texto). Está aplicado en `shared/ui` (`Metric`, `Notice`, `Field`,
     `Dialog`, `ConfirmDialog`, `Empty`, `PageHeader`, `Select`, `Card`, `Chips`) y en las features donde el
-    texto lo necesita (`TusPlanes`, `LiquidacionesPage`, `Shell`…).
+    texto lo necesita (`YourPlans`, `LiquidacionesPage`, `Shell`…).
 14. **Enfocar después de dibujar: `useAfterRender`**. En React, `setX(…)` no dibuja en el momento: el cambio se
     ve cuando termina el evento. Si justo después se hace `ref.current.focus()`, el elemento todavía no existe (o es el
     viejo). Svelte lo resolvía con `await tick()`. En React hay dos casos:
@@ -436,8 +436,8 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
     ```
 
     Por dentro guarda la función en un estado (eso provoca un dibujo) y un `useEffect` la ejecuta cuando React ya
-    dibujó. La usan `CalendarioActividad`, `PeriodoSelector`, `SalidasDelPeriodo`, `usePlanForm`,
-    `useRegistroAgencia`, `useEdicionDatosAgencia`, `useAceptarDocumentos` y `useResenas`. La función debe leer el DOM
+    dibujó. La usan `ActivityCalendar`, `PeriodSelector`, `PeriodDepartures`, `usePlanForm`,
+    `useAgencyRegistration`, `useAgencyDetailsEditor`, `useAcceptDocuments` y `useReviews`. La función debe leer el DOM
     por refs (no estado del componente), porque corre una sola vez con lo que vio al pedirse.
 
 ---
@@ -448,10 +448,10 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
 2. `main.tsx` crea el router por hash y dibuja `RootLayout`. Supabase aún no responde: se ve el spinner.
 3. Supabase avisa que no hay sesión (`auth.set({ ready: true, userId: null })`). El guard ve `/` sin sesión → `/login`.
 4. `LoginPage` envía correo y contraseña con `signIn()` (`model/auth.ts`). Al entrar navega a `/starter`.
-5. `StarterPage` usa `useStarterDestination()`: lee el perfil (`currentProfile`), la agencia (`agencias.api`) y los
+5. `StarterPage` usa `useStarterDestination()`: lee el perfil (`currentProfile`), la agencia (`agencies.api`) y los
    consentimientos (`legal.api`), y navega a `/dashboard`.
 6. `/dashboard` está dentro de `PanelLayout`: se dibuja el `Shell` (marco con navegación y `AccountMenu`) y, dentro,
-   `ResumenPage`.
+   `OverviewPage`.
 7. Desde `AccountMenu` la persona elige «Oscuro» (`chooseTheme('dark')`: guarda la preferencia y pone la clase `dark`) o
    «Cerrar sesión» (`useSignOut`: `signOut()` y vuelta a `/login`).
 
@@ -465,11 +465,11 @@ código ni las pruebas importan nada de Svelte. `npm run check` y `npm test` pas
 | Parte | Componentes y páginas (`.tsx`) | Lógica sin JSX (`.ts`) | Archivos de prueba | Pruebas (`it`) |
 | --- | ---: | ---: | ---: | ---: |
 | auth | 4 | 4 | 5 | 34 |
-| agencias | 5 | 12 | 10 | 141 |
+| agencies | 5 | 12 | 10 | 141 |
 | planes | 12 | 8 | 8 | 123 |
-| resumen | 10 | 11 | 11 | 199 |
-| ventas | 1 | 3 | 3 | 22 |
-| resenas | 1 | 3 | 2 | 14 |
+| overview | 10 | 11 | 11 | 199 |
+| sales | 1 | 3 | 3 | 22 |
+| reviews | 1 | 3 | 2 | 14 |
 | liquidaciones | 4 | 5 | 4 | 68 |
 | legal | 3 | 5 | 4 | 21 |
 | admin | 12 | 4 | 5 | 57 |
