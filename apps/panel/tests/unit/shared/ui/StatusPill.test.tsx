@@ -25,10 +25,10 @@ describe('StatusPill', () => {
     ['anulada', 'Anulada', 'pildora-neutra'],
     ['compensada', 'Compensada', 'pildora-neutra'],
     ['sin_saldo', 'Sin saldo', 'pildora-neutra'],
-    ['vigente', 'RNT vigente', 'pildora-ok'],
-    ['por_vencer', 'RNT por vencer', 'pildora-alerta'],
-    ['vencido', 'RNT vencido', 'pildora-error'],
-    ['sin_vigencia', 'Sin vigencia', 'pildora-error'],
+    ['valid', 'RNT vigente', 'pildora-ok'],
+    ['expiring', 'RNT por vencer', 'pildora-alerta'],
+    ['expired', 'RNT vencido', 'pildora-error'],
+    ['missing', 'Sin vigencia', 'pildora-error'],
   ])('«%s» se muestra como «%s» con su color', (status, text, color) => {
     const el = renderPill(status);
     expect(el.textContent?.trim()).toBe(text);

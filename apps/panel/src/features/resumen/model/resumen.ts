@@ -1,8 +1,8 @@
 /** Lógica pura del Resumen de la agencia: avisos por resolver y las cifras del período (salidas, viajeros y plata). */
 
-import { avisoVerificacion, type TonoAviso } from '@/features/agencias/model/verificacion';
+import { verificationNotice, type NoticeTone } from '@/features/agencies/model/verification';
 import { lunesDeSemana, puedeEjecutarse, type Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
-import { diasParaVencer, estadoVigencia, type Agency } from '@/features/agencias/model/agencia';
+import { daysUntilExpiry, rntValidity, type Agency } from '@/features/agencies/model/agency';
 import { fechaBogota, yaSalio, type Plan } from '@/features/planes/model/plan';
 import { salesTotals, paidSales, type SaleRow } from '@/features/sales/model/sales';
 import { cop, plural } from '@/shared/lib/format';
@@ -20,19 +20,19 @@ export const URL_RENOVAR_RNT = 'https://rnt.rue.com.co/';
 
 export interface AvisoResumen {
   clave: 'verificacion' | 'rnt' | 'salidas' | 'cuenta';
-  tono: TonoAviso;
+  tone: NoticeTone;
   /** Lo que se resuelve hoy: va primero y en el color de urgencia. */
   urgente: boolean;
   /** «Urgente · hoy» o «Pendiente»: sobre el texto. */
   etiqueta: string;
-  texto: string;
+  text: string;
   /** Una ruta del panel o, para lo que se hace fuera de él (renovar el RNT), una dirección externa. */
   accion?: { texto: string; ruta: string } | { texto: string; url: string };
 }
 
 /** «Urgente · hoy», «Urgente · mañana» o «Urgente · en 12 días»; sin plazo (vencido o sin vigencia) solo «Urgente». */
 function etiquetaRnt(a: Agency, hoy: Date): string {
-  const dias = estadoVigencia(a, hoy) === 'por_vencer' ? diasParaVencer(a, hoy) : null;
+  const dias = rntValidity(a, hoy) === 'expiring' ? daysUntilExpiry(a, hoy) : null;
   if (dias === null) return 'Urgente';
   return dias <= 0 ? 'Urgente · hoy' : dias === 1 ? 'Urgente · mañana' : `Urgente · en ${dias} días`;
 }
@@ -51,7 +51,7 @@ export function avisosResumen(datos: {
   const { agencia, planes, hayCuenta, hoy = new Date() } = datos;
 
   // Verificación y RNT: el mismo texto del banner de las demás secciones (qué pasa y qué hacer).
-  const verificacion = avisoVerificacion(agencia, hoy);
+  const verificacion = verificationNotice(agencia, hoy);
   if (agencia.estado_verificacion === 'rechazado') {
     return [{ clave: 'verificacion', ...verificacion!, urgente: true, etiqueta: 'Urgente' }];
   }
@@ -68,8 +68,8 @@ export function avisosResumen(datos: {
   }
 
   const avisos: AvisoResumen[] = [];
-  const vigencia = estadoVigencia(agencia, hoy);
-  const sinRnt = vigencia === 'vencido' || vigencia === 'sin_vigencia';
+  const vigencia = rntValidity(agencia, hoy);
+  const sinRnt = vigencia === 'expired' || vigencia === 'missing';
   if (verificacion) {
     avisos.push({
       clave: 'rnt',
@@ -84,10 +84,10 @@ export function avisosResumen(datos: {
   if (!sinRnt && !haySalidas) {
     avisos.push({
       clave: 'salidas',
-      tono: 'warning',
+      tone: 'warning',
       urgente: false,
       etiqueta: 'Pendiente',
-      texto: 'No tienes salidas próximas: nadie puede reservar con tu agencia.',
+      text: 'No tienes salidas próximas: nadie puede reservar con tu agencia.',
       accion:
         planes.length === 0
           ? { texto: 'Crear tu primer plan', ruta: '/planes/nuevo' }
@@ -97,10 +97,10 @@ export function avisosResumen(datos: {
   if (hayCuenta === false) {
     avisos.push({
       clave: 'cuenta',
-      tono: 'warning',
+      tone: 'warning',
       urgente: false,
       etiqueta: 'Pendiente',
-      texto: 'Aún no registras la cuenta donde recibirás tus pagos.',
+      text: 'Aún no registras la cuenta donde recibirás tus pagos.',
       accion: { texto: 'Registrar cuenta', ruta: '/cuenta-dispersiones' },
     });
   }

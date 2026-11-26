@@ -10,7 +10,7 @@ import {
   type Liquidacion,
   type LiquidacionItem,
 } from '@/features/liquidaciones/model/liquidaciones';
-import type { Agency } from '@/features/agencias/model/agencia';
+import type { Agency } from '@/features/agencies/model/agency';
 import {
   todasLasAgencias,
   todasLiquidaciones,

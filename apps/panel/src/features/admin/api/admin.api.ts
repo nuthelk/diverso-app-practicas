@@ -1,5 +1,5 @@
 import { supabase } from '@/shared/api/supabase';
-import type { Agency, VerificationLog } from '@/features/agencias/model/agencia';
+import type { Agency, VerificationLog } from '@/features/agencies/model/agency';
 import type { Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
 
 /* Dispersión de prueba -------------------------------------------- */

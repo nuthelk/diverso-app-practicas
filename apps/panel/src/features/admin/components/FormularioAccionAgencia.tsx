@@ -1,7 +1,7 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import Field from '@/shared/ui/Field';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
-import type { Agency } from '@/features/agencias/model/agencia';
+import type { Agency } from '@/features/agencies/model/agency';
 import { consecuenciaAccion, etiquetaEnviar, type TipoAccion } from '../model/admin';
 
 export default function FormularioAccionAgencia({

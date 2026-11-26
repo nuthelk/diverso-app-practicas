@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
 import { proseDate } from '@/shared/lib/format';
-import { vigenciaSugerida, type Agency, type VerificationLog } from '@/features/agencias/model/agencia';
-import { conteosAgencias, filtrarAgencias, type FiltroAgencias } from '@/features/agencias/model/verificacion';
+import { suggestedValidity, type Agency, type VerificationLog } from '@/features/agencies/model/agency';
+import { agencyCounts, filterAgencies, type AgencyFilter } from '@/features/agencies/model/verification';
 import {
   todasLasAgencias,
   verificarAgencia,
@@ -23,13 +23,13 @@ export function useAdminAgencias() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [agencias, setAgencias] = useState<Agency[]>([]);
-  const [filtro, setFiltro] = useState<FiltroAgencias>('pendientes');
+  const [filtro, setFiltro] = useState<AgencyFilter>('pending');
   const [busqueda, setBusqueda] = useState('');
   // Si la persona eligió un filtro, recargar no se lo cambia (no se dibuja: basta una ref).
   const filtroElegido = useRef(false);
 
   const [accion, setAccion] = useState<Accion | null>(null);
-  const [fechaVigencia, setFechaVigencia] = useState(vigenciaSugerida);
+  const [fechaVigencia, setFechaVigencia] = useState(suggestedValidity);
   const [motivo, setMotivo] = useState('');
   const [confirmado, setConfirmado] = useState(false);
   const [procesando, setProcesando] = useState(false);
@@ -56,8 +56,8 @@ export function useAdminAgencias() {
       setAgencias(nuevas);
       if (!filtroElegido.current) {
         // Abre en la cola más útil: pendientes, luego RNT por renovar.
-        const conteos = conteosAgencias(nuevas);
-        setFiltro(conteos.pendientes > 0 ? 'pendientes' : conteos.atencion > 0 ? 'atencion' : 'todas');
+        const conteos = agencyCounts(nuevas);
+        setFiltro(conteos.pending > 0 ? 'pending' : conteos.attention > 0 ? 'attention' : 'all');
       }
     } catch (e) {
       if (vigente()) setError(errorMessage(e));
@@ -74,10 +74,10 @@ export function useAdminAgencias() {
     };
   }, [cargar]);
 
-  const conteos = conteosAgencias(agencias);
-  const visibles = filtrarAgencias(agencias, filtro, busqueda);
+  const conteos = agencyCounts(agencias);
+  const visibles = filterAgencies(agencias, filtro, busqueda);
 
-  function elegirFiltro(valor: FiltroAgencias) {
+  function elegirFiltro(valor: AgencyFilter) {
     setFiltro(valor);
     filtroElegido.current = true;
   }

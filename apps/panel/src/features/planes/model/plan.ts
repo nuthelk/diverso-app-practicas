@@ -1,6 +1,6 @@
 /** El plan (tablas `plans` y `plan_dates`), su borrador de formulario y el paso a fila. */
 
-import type { Agency } from '@/features/agencias/model/agencia';
+import type { Agency } from '@/features/agencies/model/agency';
 import { plural } from '@/shared/lib/format';
 import { horaCorta } from './politica';
 

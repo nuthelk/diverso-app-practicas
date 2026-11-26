@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { mySales, agencySales } from '@/features/sales/api/sales.api';
 import { misLiquidaciones, cuentasResumen } from '@/features/liquidaciones/api/liquidaciones.api';
 import { errorMessage } from '@/shared/api/errors';
-import type { Agency } from '@/features/agencias/model/agencia';
+import type { Agency } from '@/features/agencies/model/agency';
 import type { Plan } from '@/features/planes/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { Liquidacion } from '@/features/liquidaciones/model/liquidaciones';

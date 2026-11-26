@@ -10,8 +10,8 @@ import AcceptDocumentsPage from '@/features/legal/pages/AcceptDocumentsPage';
 import LegalPage from '@/features/legal/pages/LegalPage';
 import AdminAgenciasPage from '@/features/admin/pages/AdminAgenciasPage';
 import AdminDispersionesPage from '@/features/admin/pages/AdminDispersionesPage';
-import OnboardingPage from '@/features/agencias/pages/OnboardingPage';
-import PerfilAgenciaPage from '@/features/agencias/pages/PerfilAgenciaPage';
+import OnboardingPage from '@/features/agencies/pages/OnboardingPage';
+import AgencyProfilePage from '@/features/agencies/pages/AgencyProfilePage';
 import ReviewsPage from '@/features/reviews/pages/ReviewsPage';
 import ResumenPage from '@/features/resumen/pages/ResumenPage';
 import PlanesPage from '@/features/planes/pages/PlanesPage';
@@ -77,7 +77,7 @@ export const routes: RouteObject[] = [
             element: <PanelLayout />,
             children: [
               { path: 'onboarding', element: <OnboardingPage /> },
-              { path: 'perfil', element: <PerfilAgenciaPage /> },
+              { path: 'perfil', element: <AgencyProfilePage /> },
               { path: 'resenas', element: <ReviewsPage /> },
               { path: 'dashboard', element: <ResumenPage /> },
               { path: 'planes', element: <PlanesPage /> },

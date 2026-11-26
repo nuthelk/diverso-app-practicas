@@ -1,14 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react';
 import Chips from '@/shared/ui/Chips';
 import Field from '@/shared/ui/Field';
-import type { FiltroAgencias } from '@/features/agencias/model/verificacion';
+import type { AgencyFilter } from '@/features/agencies/model/verification';
 
-const FILTROS: { valor: FiltroAgencias; etiqueta: string }[] = [
-  { valor: 'pendientes', etiqueta: 'Por verificar' },
-  { valor: 'atencion', etiqueta: 'RNT por renovar' },
-  { valor: 'verificadas', etiqueta: 'Verificadas' },
-  { valor: 'rechazadas', etiqueta: 'Rechazadas' },
-  { valor: 'todas', etiqueta: 'Todas' },
+const FILTROS: { valor: AgencyFilter; etiqueta: string }[] = [
+  { valor: 'pending', etiqueta: 'Por verificar' },
+  { valor: 'attention', etiqueta: 'RNT por renovar' },
+  { valor: 'verified', etiqueta: 'Verificadas' },
+  { valor: 'rejected', etiqueta: 'Rechazadas' },
+  { valor: 'all', etiqueta: 'Todas' },
 ];
 
 export default function FiltrosAgencias({
@@ -18,18 +18,18 @@ export default function FiltrosAgencias({
   setBusqueda,
   onelegir,
 }: {
-  filtro: FiltroAgencias;
-  conteos: Record<FiltroAgencias, number>;
+  filtro: AgencyFilter;
+  conteos: Record<AgencyFilter, number>;
   /** La búsqueda la guarda el padre: el valor y su setter. */
   busqueda: string;
   setBusqueda: Dispatch<SetStateAction<string>>;
-  onelegir: (filtro: FiltroAgencias) => void;
+  onelegir: (filtro: AgencyFilter) => void;
 }) {
   const opciones = FILTROS.map((f) => ({ value: f.valor, label: f.etiqueta, count: conteos[f.valor] }));
 
   return (
     <div className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-3">
-      <Chips label="Qué agencias ver" options={opciones} value={filtro} onChange={(v) => onelegir(v as FiltroAgencias)} />
+      <Chips label="Qué agencias ver" options={opciones} value={filtro} onChange={(v) => onelegir(v as AgencyFilter)} />
       <Field
         label="Buscar agencias"
         className="w-full sm:ml-auto sm:w-72"

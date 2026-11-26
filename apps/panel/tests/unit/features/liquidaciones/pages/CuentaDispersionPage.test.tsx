@@ -3,8 +3,8 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { agency, text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
-vi.mock('@/features/agencias/api/agencias.api', () => ({
-  miAgencia: vi.fn(),
+vi.mock('@/features/agencies/api/agencies.api', () => ({
+  myAgency: vi.fn(),
 }));
 vi.mock('@/features/liquidaciones/api/liquidaciones.api', () => ({
   miCuentaDispersion: vi.fn(),
@@ -12,7 +12,7 @@ vi.mock('@/features/liquidaciones/api/liquidaciones.api', () => ({
 }));
 
 import { guardarCuentaDispersion, miCuentaDispersion } from '@/features/liquidaciones/api/liquidaciones.api';
-import { miAgencia } from '@/features/agencias/api/agencias.api';
+import { myAgency } from '@/features/agencies/api/agencies.api';
 import CuentaDispersionPage from '@/features/liquidaciones/pages/CuentaDispersionPage';
 
 // La página vive en /cuenta-dispersiones; `ruta()` dice a dónde navegó (reemplaza a `expect(goto)…`).
@@ -23,7 +23,7 @@ const pintar = () => {
   return r;
 };
 
-const miAgenciaMock = vi.mocked(miAgencia);
+const miAgenciaMock = vi.mocked(myAgency);
 const cuentaMock = vi.mocked(miCuentaDispersion);
 const guardarMock = vi.mocked(guardarCuentaDispersion);
 

@@ -1,7 +1,7 @@
 import Card from '@/shared/ui/Card';
 import DataTable, { type Column } from '@/shared/ui/DataTable';
 import { textoCuenta, type CuentaResumen } from '@/features/liquidaciones/model/liquidaciones';
-import type { Agency } from '@/features/agencias/model/agencia';
+import type { Agency } from '@/features/agencies/model/agency';
 
 const COLUMNAS: Column[] = [
   { key: 'agencia', title: 'Agencia', primary: true },

@@ -11,8 +11,8 @@ vi.mock('@/features/legal/pages/AcceptDocumentsPage', async () => (await import(
 vi.mock('@/features/legal/pages/LegalPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/LegalPage'));
 vi.mock('@/features/admin/pages/AdminAgenciasPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminAgenciasPage'));
 vi.mock('@/features/admin/pages/AdminDispersionesPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminDispersionesPage'));
-vi.mock('@/features/agencias/pages/OnboardingPage', async () => (await import('@tests/page-spy')).pageSpy('agencias/pages/OnboardingPage'));
-vi.mock('@/features/agencias/pages/PerfilAgenciaPage', async () => (await import('@tests/page-spy')).pageSpy('agencias/pages/PerfilAgenciaPage'));
+vi.mock('@/features/agencies/pages/OnboardingPage', async () => (await import('@tests/page-spy')).pageSpy('agencies/pages/OnboardingPage'));
+vi.mock('@/features/agencies/pages/AgencyProfilePage', async () => (await import('@tests/page-spy')).pageSpy('agencies/pages/AgencyProfilePage'));
 vi.mock('@/features/reviews/pages/ReviewsPage', async () => (await import('@tests/page-spy')).pageSpy('reviews/pages/ReviewsPage'));
 vi.mock('@/features/resumen/pages/ResumenPage', async () => (await import('@tests/page-spy')).pageSpy('resumen/pages/ResumenPage'));
 vi.mock('@/features/planes/pages/PlanesPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanesPage'));
@@ -21,7 +21,7 @@ vi.mock('@/features/sales/pages/SalesPage', async () => (await import('@tests/pa
 vi.mock('@/features/liquidaciones/pages/LiquidacionesPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionesPage'));
 vi.mock('@/features/liquidaciones/pages/LiquidacionDetallePage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionDetallePage'));
 vi.mock('@/features/liquidaciones/pages/CuentaDispersionPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/CuentaDispersionPage'));
-vi.mock('@/features/agencias/components/Shell', async () => (await import('@tests/page-spy')).pageSpy('agencias/components/Shell'));
+vi.mock('@/features/agencies/components/Shell', async () => (await import('@tests/page-spy')).pageSpy('agencies/components/Shell'));
 // Con sesión lista y sin usuario; el guard se apaga aquí (se prueba en RootLayout.test): solo interesa qué dibuja cada URL.
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth());
 vi.mock('@/features/auth/model/session', () => ({ sessionRedirect: () => null }));
@@ -41,7 +41,7 @@ function flatten(list: RouteObject[], base = '', inPanel = false): { path: strin
   });
 }
 
-const SHELL_SPY = 'agencias/components/Shell';
+const SHELL_SPY = 'agencies/components/Shell';
 
 /** Dibuja el árbol real de rutas en `url` (sin `#`) y espera a que el router termine de cargar. */
 async function openAt(url: string) {
@@ -61,8 +61,8 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/legal/:doc?': { page: 'legal/pages/LegalPage', panel: false },
   '/admin': { page: 'admin/pages/AdminAgenciasPage', panel: false },
   '/admin/dispersiones': { page: 'admin/pages/AdminDispersionesPage', panel: false },
-  '/onboarding': { page: 'agencias/pages/OnboardingPage', panel: true },
-  '/perfil': { page: 'agencias/pages/PerfilAgenciaPage', panel: true },
+  '/onboarding': { page: 'agencies/pages/OnboardingPage', panel: true },
+  '/perfil': { page: 'agencies/pages/AgencyProfilePage', panel: true },
   '/resenas': { page: 'reviews/pages/ReviewsPage', panel: true },
   '/dashboard': { page: 'resumen/pages/ResumenPage', panel: true },
   '/planes': { page: 'planes/pages/PlanesPage', panel: true },

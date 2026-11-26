@@ -3,8 +3,8 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { agency, plan, text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
-vi.mock('@/features/agencias/api/agencias.api', () => ({
-  miAgencia: vi.fn(),
+vi.mock('@/features/agencies/api/agencies.api', () => ({
+  myAgency: vi.fn(),
 }));
 vi.mock('@/features/planes/api/planes.api', () => ({
   misPlanes: vi.fn(),
@@ -13,10 +13,10 @@ vi.mock('@/features/planes/api/planes.api', () => ({
 }));
 
 import { actualizarPlan, crearPlan, misPlanes } from '@/features/planes/api/planes.api';
-import { miAgencia } from '@/features/agencias/api/agencias.api';
+import { myAgency } from '@/features/agencies/api/agencies.api';
 import PlanFormPage from '@/features/planes/pages/PlanFormPage';
 
-const miAgenciaMock = vi.mocked(miAgencia);
+const miAgenciaMock = vi.mocked(myAgency);
 const misPlanesMock = vi.mocked(misPlanes);
 const crearMock = vi.mocked(crearPlan);
 const actualizarMock = vi.mocked(actualizarPlan);

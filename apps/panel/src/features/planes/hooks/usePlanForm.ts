@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
-import { miAgencia } from '@/features/agencias/api/agencias.api';
+import { myAgency } from '@/features/agencies/api/agencies.api';
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
@@ -61,7 +61,7 @@ export function usePlanForm(planId?: string): {
     let vigente = true;
     (async () => {
       try {
-        const agencia = await miAgencia();
+        const agencia = await myAgency();
         const planes = agencia ? await misPlanes(agencia.id) : [];
         if (!vigente) return;
         const p = planes.find((x) => x.id === planId);
@@ -119,7 +119,7 @@ export function usePlanForm(planId?: string): {
     }
     setGuardando(true);
     try {
-      const agencia = await miAgencia();
+      const agencia = await myAgency();
       if (!agencia) throw new Error('No se encontró tu agencia.');
       if (d.id == null) {
         await crearPlan(agencia.id, d);

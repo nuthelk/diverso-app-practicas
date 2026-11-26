@@ -1,4 +1,4 @@
-import { estadoVigencia, vigenciaSugerida, type Agency } from '@/features/agencias/model/agencia';
+import { rntValidity, suggestedValidity, type Agency } from '@/features/agencies/model/agency';
 import { proseDate } from '@/shared/lib/format';
 import { periodoTexto } from '@/features/liquidaciones/model/liquidaciones';
 
@@ -6,9 +6,9 @@ export type TipoAccion = 'verificar' | 'rechazar' | 'vigencia';
 
 /** Fecha con la que abre el formulario: renovar una vigencia aún vigente suma un año a la actual. */
 export function vigenciaInicial(a: Agency, tipo: TipoAccion, hoy = new Date()): string {
-  return a.rnt_vigente_hasta && estadoVigencia(a, hoy) === 'vigente' && tipo === 'vigencia'
-    ? vigenciaSugerida(new Date(a.rnt_vigente_hasta + 'T00:00:00'))
-    : vigenciaSugerida(hoy);
+  return a.rnt_vigente_hasta && rntValidity(a, hoy) === 'valid' && tipo === 'vigencia'
+    ? suggestedValidity(new Date(a.rnt_vigente_hasta + 'T00:00:00'))
+    : suggestedValidity(hoy);
 }
 
 export function avisoSemanaGenerada(r: {

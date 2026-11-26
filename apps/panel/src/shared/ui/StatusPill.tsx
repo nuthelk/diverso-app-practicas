@@ -17,10 +17,10 @@ const STATUS_MAP: Record<string, { text: string; tone: Tone }> = {
   anulada: { text: 'Anulada', tone: 'neutra' },
   compensada: { text: 'Compensada', tone: 'neutra' },
   sin_saldo: { text: 'Sin saldo', tone: 'neutra' },
-  vigente: { text: 'RNT vigente', tone: 'ok' },
-  por_vencer: { text: 'RNT por vencer', tone: 'alerta' },
-  vencido: { text: 'RNT vencido', tone: 'error' },
-  sin_vigencia: { text: 'Sin vigencia', tone: 'error' },
+  valid: { text: 'RNT vigente', tone: 'ok' },
+  expiring: { text: 'RNT por vencer', tone: 'alerta' },
+  expired: { text: 'RNT vencido', tone: 'error' },
+  missing: { text: 'Sin vigencia', tone: 'error' },
 };
 
 export default function StatusPill({ status }: { status: string }) {

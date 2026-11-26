@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { miAgencia } from '@/features/agencias/api/agencias.api';
+import { myAgency } from '@/features/agencies/api/agencies.api';
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
-import type { Agency } from '@/features/agencias/model/agencia';
+import type { Agency } from '@/features/agencies/model/agency';
 import { miCuentaDispersion, guardarCuentaDispersion } from '../api/liquidaciones.api';
 import { validarCuenta, type CuentaDispersion, type ErroresCuenta } from '../model/liquidaciones';
 
@@ -37,7 +37,7 @@ export function useCuentaDispersion() {
     let vigente = true;
     (async () => {
       try {
-        const ag = await miAgencia();
+        const ag = await myAgency();
         if (!vigente) return;
         setAgencia(ag);
         const actual = ag ? await miCuentaDispersion(ag.id) : null;

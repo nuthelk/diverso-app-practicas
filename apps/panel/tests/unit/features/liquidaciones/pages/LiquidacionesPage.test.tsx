@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { agency, payoutAccountSummary, settlementItem, settlement, text } from '@tests/fixtures';
 
-vi.mock('@/features/agencias/api/agencias.api', () => ({
-  miAgencia: vi.fn(),
+vi.mock('@/features/agencies/api/agencies.api', () => ({
+  myAgency: vi.fn(),
 }));
 vi.mock('@/features/liquidaciones/api/liquidaciones.api', () => ({
   misLiquidaciones: vi.fn(),
@@ -18,11 +18,11 @@ import {
   misLiquidaciones,
   serviciosPrestados,
 } from '@/features/liquidaciones/api/liquidaciones.api';
-import { miAgencia } from '@/features/agencias/api/agencias.api';
+import { myAgency } from '@/features/agencies/api/agencies.api';
 import LiquidacionesPage from '@/features/liquidaciones/pages/LiquidacionesPage';
 import LiquidacionDetallePage from '@/features/liquidaciones/pages/LiquidacionDetallePage';
 
-const miAgenciaMock = vi.mocked(miAgencia);
+const miAgenciaMock = vi.mocked(myAgency);
 const misLiquidacionesMock = vi.mocked(misLiquidaciones);
 const cuentasMock = vi.mocked(cuentasResumen);
 const serviciosMock = vi.mocked(serviciosPrestados);

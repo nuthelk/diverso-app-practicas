@@ -1,6 +1,6 @@
 import { supabase } from '@/shared/api/supabase';
-import { miAgencia } from '@/features/agencias/api/agencias.api';
-import type { Agency } from '@/features/agencias/model/agencia';
+import { myAgency } from '@/features/agencies/api/agencies.api';
+import type { Agency } from '@/features/agencies/model/agency';
 import { misPlanes } from '@/features/planes/api/planes.api';
 import type { Plan } from '@/features/planes/model/plan';
 import type { SaleRow } from '../model/sales';
@@ -25,7 +25,7 @@ export async function mySales(options: { from?: string; to?: string } = {}): Pro
   plans: Plan[];
   sales: SaleRow[];
 }> {
-  const agency = await miAgencia();
+  const agency = await myAgency();
   if (!agency) return { agency: null, plans: [], sales: [] };
   const [plans, sales] = await Promise.all([
     misPlanes(agency.id),

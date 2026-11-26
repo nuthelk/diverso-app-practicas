@@ -2,8 +2,8 @@ import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import StatusPill from '@/shared/ui/StatusPill';
 import Avatar from '@/shared/ui/Avatar';
 import { proseDate } from '@/shared/lib/format';
-import type { Agency, VerificationLog } from '@/features/agencias/model/agencia';
-import { textoVigencia } from '@/features/agencias/model/verificacion';
+import type { Agency, VerificationLog } from '@/features/agencies/model/agency';
+import { validityText } from '@/features/agencies/model/verification';
 import type { TipoAccion } from '../model/admin';
 import FormularioAccionAgencia from './FormularioAccionAgencia';
 import HistorialAgencia from './HistorialAgencia';
@@ -45,7 +45,7 @@ export default function TarjetaAgencia({
   onejecutar: (e: FormEvent<HTMLFormElement>) => void;
   onhistorial: () => void;
 }) {
-  const vig = textoVigencia(a);
+  const vig = validityText(a);
 
   return (
     <li className="tarjeta overflow-hidden">
@@ -72,7 +72,7 @@ export default function TarjetaAgencia({
         </div>
         <div>
           <dt className="text-detalle text-tinta-2">Vigencia</dt>
-          <dd className={`font-bold ${vig.clase}`}>{vig.texto}</dd>
+          <dd className={`font-bold ${vig.className}`}>{vig.text}</dd>
         </div>
         {(a.email || a.telefono) && (
           <div className="sm:col-span-3">

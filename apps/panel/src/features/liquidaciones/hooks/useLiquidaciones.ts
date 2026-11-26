@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { miAgencia } from '@/features/agencias/api/agencias.api';
+import { myAgency } from '@/features/agencies/api/agencies.api';
 import { errorMessage } from '@/shared/api/errors';
-import type { Agency } from '@/features/agencias/model/agencia';
+import type { Agency } from '@/features/agencies/model/agency';
 import { misLiquidaciones, cuentasResumen, serviciosPrestados } from '../api/liquidaciones.api';
 import type { CuentaResumen, Liquidacion } from '../model/liquidaciones';
 
@@ -31,7 +31,7 @@ export function useLiquidaciones() {
     setCargando(true);
     setError('');
     try {
-      const agencia = await miAgencia();
+      const agencia = await myAgency();
       if (!vigente()) return;
       if (agencia) {
         const [liqs, cuentas, prestados] = await Promise.all([

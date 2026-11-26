@@ -1,4 +1,4 @@
-import type { VerificationLog } from '@/features/agencias/model/agencia';
+import type { VerificationLog } from '@/features/agencies/model/agency';
 
 const ETIQUETA_ACCION: Record<VerificationLog['accion'], string> = {
   registrada: 'Registro enviado',

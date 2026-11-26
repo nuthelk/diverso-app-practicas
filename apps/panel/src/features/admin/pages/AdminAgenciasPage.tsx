@@ -56,7 +56,7 @@ export default function AdminAgenciasPage() {
             <Empty
               icon="check"
               title="Nada pendiente aquí"
-              message={v.filtro === 'pendientes' ? 'No hay agencias esperando verificación.' : 'No hay agencias en esta categoría.'}
+              message={v.filtro === 'pending' ? 'No hay agencias esperando verificación.' : 'No hay agencias en esta categoría.'}
             />
           ) : (
             <ul className="mt-6 grid items-start gap-5 ancho:grid-cols-2">

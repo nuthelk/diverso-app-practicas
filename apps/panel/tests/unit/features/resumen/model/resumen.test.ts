@@ -96,10 +96,10 @@ describe('avisosResumen', () => {
     // Mismo texto que el banner de las demás secciones: dice qué hacer, no solo qué pasa.
     expect(a).toMatchObject({
       clave: 'rnt',
-      tono: 'warning',
+      tone: 'warning',
       urgente: true,
       etiqueta: 'Urgente · en 20 días',
-      texto: 'Tu RNT vence el 14 de noviembre de 2026 (en 20 días). Renuévalo a tiempo para no dejar de vender.',
+      text: 'Tu RNT vence el 14 de noviembre de 2026 (en 20 días). Renuévalo a tiempo para no dejar de vender.',
       accion: { texto: 'Renovar RNT', url: URL_RENOVAR_RNT },
     });
   });
@@ -114,12 +114,12 @@ describe('avisosResumen', () => {
 
   it('RNT vencido o sin vigencia: urgente, error que explica que no se muestran los planes', () => {
     const v = avisosResumen({ agencia: agency({ rnt_vigente_hasta: '2026-10-20' }), planes, hayCuenta: true, hoy: TODAY });
-    expect(v[0]).toMatchObject({ clave: 'rnt', tono: 'error', urgente: true, etiqueta: 'Urgente' });
-    expect(v[0].texto).toContain('tus planes no se muestran');
-    expect(v[0].texto).toContain('Renueva el registro y envíanos el soporte');
+    expect(v[0]).toMatchObject({ clave: 'rnt', tone: 'error', urgente: true, etiqueta: 'Urgente' });
+    expect(v[0].text).toContain('tus planes no se muestran');
+    expect(v[0].text).toContain('Renueva el registro y envíanos el soporte');
     expect(v[0].accion).toEqual({ texto: 'Renovar RNT', url: URL_RENOVAR_RNT });
     const s = avisosResumen({ agencia: agency({ rnt_vigente_hasta: null }), planes, hayCuenta: true, hoy: TODAY });
-    expect(s[0]).toMatchObject({ clave: 'rnt', tono: 'error', urgente: true });
+    expect(s[0]).toMatchObject({ clave: 'rnt', tone: 'error', urgente: true });
   });
 
   it('verificación pendiente: invita a preparar planes; rechazada: dice el motivo y es urgente', () => {
@@ -134,9 +134,9 @@ describe('avisosResumen', () => {
       hoy: TODAY,
     });
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ clave: 'verificacion', tono: 'error', urgente: true, etiqueta: 'Urgente' });
-    expect(r[0].texto).toContain('RNT ilegible');
-    expect(r[0].texto).toContain('Corrige tus datos y escríbenos');
+    expect(r[0]).toMatchObject({ clave: 'verificacion', tone: 'error', urgente: true, etiqueta: 'Urgente' });
+    expect(r[0].text).toContain('RNT ilegible');
+    expect(r[0].text).toContain('Corrige tus datos y escríbenos');
   });
 
   it('si las salidas de hoy ya partieron y no hay otras, avisa que no hay salidas próximas', () => {

@@ -52,7 +52,7 @@ export default function PorResolver({ avisos }: { avisos: AvisoResumen[] }) {
               </span>
               <p className="font-semibold">
                 <span className={`etiqueta-seccion mr-1.5 ${a.urgente ? 'text-heliconia' : ''}`}>{a.etiqueta}</span>
-                {a.texto}
+                {a.text}
               </p>
               {a.accion && (
                 <a
