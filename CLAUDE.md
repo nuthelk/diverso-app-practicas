@@ -2,7 +2,7 @@
 
 ## Idioma del código: inglés
 
-Todo el código se escribe en **inglés**: componentes, funciones, hooks, variables, estados, props, tipos,
+**Nunca se escribe código en español.** Todo el código se escribe en **inglés**: componentes, funciones, hooks, variables, estados, props, tipos,
 interfaces, clases, enums (sus claves), constantes, parámetros, nombres de archivos y carpetas, clases y
 tokens de CSS, atributos `data-*`, `testID`s y valores internos de estado (`'loading'`, no `'cargando'`).
 
@@ -21,6 +21,10 @@ no repartida por la interfaz.
 Si encuentras un identificador en español, renómbralo con el servicio de lenguaje de TypeScript («Rename Symbol»),
 nunca con buscar y reemplazar a ciegas: un reemplazo de texto cambia strings que son contrato con Supabase.
 
+Si un nombre en español parece «más claro», se traduce igual: no hay excepciones por comodidad ni por
+portar código 1:1 desde otro lado.
+
 ## Commits
 
-Conventional commits en español, sin líneas de atribución de IA (`Co-Authored-By` u otras).
+Conventional commits en **inglés** (`refactor(panel): rename plans feature to English`), sin líneas de
+atribución de IA (`Co-Authored-By` u otras). Los commits anteriores en español quedan como están.
