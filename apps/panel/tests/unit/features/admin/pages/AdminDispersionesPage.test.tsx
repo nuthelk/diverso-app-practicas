@@ -11,9 +11,9 @@ vi.mock('@/features/admin/api/admin.api', () => ({
   ejecutarLiquidacion: vi.fn(),
   bloquearAnticipo: vi.fn(),
 }));
-vi.mock('@/features/liquidaciones/api/liquidaciones.api', () => ({
-  cuentasResumen: vi.fn(),
-  liquidacionDetalle: vi.fn(),
+vi.mock('@/features/settlements/api/settlements.api', () => ({
+  payoutAccountSummaries: vi.fn(),
+  settlementDetail: vi.fn(),
 }));
 vi.mock('@/features/auth/model/auth', async () =>
   (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-admin', email: 'admin@diverso.app' }),
@@ -27,7 +27,7 @@ import {
   todasLasAgencias,
   todasLiquidaciones,
 } from '@/features/admin/api/admin.api';
-import { cuentasResumen, liquidacionDetalle } from '@/features/liquidaciones/api/liquidaciones.api';
+import { payoutAccountSummaries, settlementDetail } from '@/features/settlements/api/settlements.api';
 import { toast } from '@/shared/lib/toast';
 import AdminDispersionesPage from '@/features/admin/pages/AdminDispersionesPage';
 
@@ -36,8 +36,8 @@ const pintar = () => renderWithRoute(<AdminDispersionesPage />, { route: '/admin
 
 const liqsMock = vi.mocked(todasLiquidaciones);
 const agenciasMock = vi.mocked(todasLasAgencias);
-const cuentasMock = vi.mocked(cuentasResumen);
-const detalleMock = vi.mocked(liquidacionDetalle);
+const cuentasMock = vi.mocked(payoutAccountSummaries);
+const detalleMock = vi.mocked(settlementDetail);
 const semanaMock = vi.mocked(generarLiquidaciones);
 const anticiposMock = vi.mocked(generarAnticipos);
 const ejecutarMock = vi.mocked(ejecutarLiquidacion);

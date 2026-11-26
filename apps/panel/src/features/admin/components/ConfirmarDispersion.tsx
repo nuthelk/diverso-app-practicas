@@ -1,7 +1,7 @@
 import Dialog from '@/shared/ui/Dialog';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import { cop } from '@/shared/lib/format';
-import { AVISO_PRUEBA, textoCuenta, type CuentaResumen, type Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
+import { TEST_MODE_NOTICE, accountText, type PayoutAccountSummary, type Settlement } from '@/features/settlements/model/settlements';
 
 /**
  * La pregunta antes de registrar una dispersión de prueba. Es un diálogo (foco dentro, Escape y «Cancelar» desisten);
@@ -15,8 +15,8 @@ export default function ConfirmarDispersion({
   oncancelar,
   onconfirmar,
 }: {
-  liquidacion: Liquidacion;
-  cuenta: CuentaResumen | undefined;
+  liquidacion: Settlement;
+  cuenta: PayoutAccountSummary | undefined;
   ejecutando: boolean;
   error: string;
   oncancelar: () => void;
@@ -27,7 +27,7 @@ export default function ConfirmarDispersion({
       open
       role="alertdialog"
       title="Registrar dispersión de prueba"
-      description={`${AVISO_PRUEBA}.`}
+      description={`${TEST_MODE_NOTICE}.`}
       onClose={oncancelar}
       footer={
         <>
@@ -42,7 +42,7 @@ export default function ConfirmarDispersion({
     >
       <p>
         Vas a registrar una <strong>dispersión de prueba</strong> de <strong>{cop(l.monto_a_pagar)}</strong> a{' '}
-        <strong>{l.agencies?.nombre ?? 'la agencia'}</strong> ({textoCuenta(cuenta)}).
+        <strong>{l.agencies?.nombre ?? 'la agencia'}</strong> ({accountText(cuenta)}).
       </p>
       {error && <ErrorAlert className="mt-3">{error}</ErrorAlert>}
     </Dialog>

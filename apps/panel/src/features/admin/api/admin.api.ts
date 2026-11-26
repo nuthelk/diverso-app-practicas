@@ -1,17 +1,17 @@
 import { supabase } from '@/shared/api/supabase';
 import type { Agency, VerificationLog } from '@/features/agencies/model/agency';
-import type { Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
+import type { Settlement } from '@/features/settlements/model/settlements';
 
 /* Dispersión de prueba -------------------------------------------- */
 
-export async function todasLiquidaciones(): Promise<Liquidacion[]> {
+export async function todasLiquidaciones(): Promise<Settlement[]> {
   const { data, error } = await supabase
     .from('liquidaciones')
     .select('*, agencies(nombre)')
     .order('created_at', { ascending: false })
     .limit(300);
   if (error) throw error;
-  return (data ?? []) as Liquidacion[];
+  return (data ?? []) as Settlement[];
 }
 
 export async function generarLiquidaciones(

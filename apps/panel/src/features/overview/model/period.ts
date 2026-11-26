@@ -3,7 +3,7 @@
  * dinero. Sale de un atajo, de un día, de una semana (lunes a domingo) o de un rango elegidos en el calendario.
  */
 
-import { lunesDeSemana } from '@/features/liquidaciones/model/liquidaciones';
+import { weekMonday } from '@/features/settlements/model/settlements';
 import { fechaBogota } from '@/features/planes/model/plan';
 import { monthEnd, monthStart, MONTHS, shortRange, longRange, addDays } from './dates';
 
@@ -33,7 +33,7 @@ export function presetPeriod(kind: Preset, today = new Date()): Period {
     case 'today':
       return { kind, from: day, to: day };
     case 'thisWeek': {
-      const monday = lunesDeSemana(day);
+      const monday = weekMonday(day);
       return { kind, from: monday, to: addDays(monday, 6) };
     }
     case 'thisMonth':
@@ -52,7 +52,7 @@ export const dayPeriod = (day: string): Period => ({ kind: 'day', from: day, to:
 
 /** La semana de lunes a domingo que contiene ese día. */
 export function weekPeriod(day: string): Period {
-  const monday = lunesDeSemana(day);
+  const monday = weekMonday(day);
   return { kind: 'week', from: monday, to: addDays(monday, 6) };
 }
 

@@ -17,9 +17,9 @@ import OverviewPage from '@/features/overview/pages/OverviewPage';
 import PlanesPage from '@/features/planes/pages/PlanesPage';
 import PlanFormPage from '@/features/planes/pages/PlanFormPage';
 import SalesPage from '@/features/sales/pages/SalesPage';
-import LiquidacionesPage from '@/features/liquidaciones/pages/LiquidacionesPage';
-import LiquidacionDetallePage from '@/features/liquidaciones/pages/LiquidacionDetallePage';
-import CuentaDispersionPage from '@/features/liquidaciones/pages/CuentaDispersionPage';
+import SettlementsPage from '@/features/settlements/pages/SettlementsPage';
+import SettlementDetailPage from '@/features/settlements/pages/SettlementDetailPage';
+import PayoutAccountPage from '@/features/settlements/pages/PayoutAccountPage';
 
 /** Respuesta 404 del router: la dibuja `ErrorPage` como «No encontramos esta página». */
 const notFound = () => data(null, { status: 404, statusText: 'Not Found' });
@@ -41,7 +41,7 @@ export function EditPlanRoute() {
 
 export function SettlementDetailRoute() {
   const { id } = useParams();
-  return <LiquidacionDetallePage key={id} id={id!} />;
+  return <SettlementDetailPage key={id} id={id!} />;
 }
 
 /**
@@ -84,9 +84,9 @@ export const routes: RouteObject[] = [
               { path: 'planes/nuevo', element: <PlanFormPage /> },
               { path: 'planes/editar/:id?', element: <EditPlanRoute /> },
               { path: 'ventas', element: <SalesPage /> },
-              { path: 'liquidaciones', element: <LiquidacionesPage /> },
+              { path: 'liquidaciones', element: <SettlementsPage /> },
               { path: 'liquidaciones/:id', element: <SettlementDetailRoute /> },
-              { path: 'cuenta-dispersiones', element: <CuentaDispersionPage /> },
+              { path: 'cuenta-dispersiones', element: <PayoutAccountPage /> },
             ],
           },
           // Cualquier otra dirección: 404 dentro del layout raíz.

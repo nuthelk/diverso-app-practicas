@@ -6,15 +6,15 @@ import Select from '@/shared/ui/Select';
 import Card from '@/shared/ui/Card';
 import Field from '@/shared/ui/Field';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
-import { BANCOS, TIPOS_CUENTA, TIPOS_DOCUMENTO, type TipoCuenta, type TipoDocumento } from '../model/liquidaciones';
-import { useCuentaDispersion } from '../hooks/useCuentaDispersion';
+import { BANKS, ACCOUNT_TYPES, DOCUMENT_TYPES, type AccountType, type DocumentType } from '../model/settlements';
+import { usePayoutAccount } from '../hooks/usePayoutAccount';
 
 /** La cuenta a la que se dispersan las liquidaciones. Contenedor: el estado vive en `useCuentaDispersion`. */
-export default function CuentaDispersionPage() {
-  const { cargando, guardando, error, agencia, existe, c, setC, errores, mostrar, guardar } = useCuentaDispersion();
+export default function PayoutAccountPage() {
+  const { loading, saving, error, agency, exists, account, setAccount, errors, show, save } = usePayoutAccount();
 
-  if (cargando) return <PageSkeleton rows={4} className="h-14" width={640} />;
-  if (!agencia) {
+  if (loading) return <PageSkeleton rows={4} className="h-14" width={640} />;
+  if (!agency) {
     return (
       <Empty
         icon={error ? 'offline' : 'building'}
@@ -39,23 +39,23 @@ export default function CuentaDispersionPage() {
       <p className="mt-4 text-detalle text-tinta-2">Todos los campos son obligatorios.</p>
 
       <Card label="Datos de la cuenta" className="mt-3">
-        <form className="space-y-4" onSubmit={guardar} noValidate>
+        <form className="space-y-4" onSubmit={save} noValidate>
           <Field
             label="Banco"
-            error={mostrar(errores.banco)}
-            control={(atributos) => (
+            error={show(errors.bank)}
+            control={(attrs) => (
               <>
                 <input
                   className="campo"
-                  list="bancos-sugeridos"
-                  value={c.banco}
-                  onChange={(e) => setC((c) => ({ ...c, banco: e.target.value }))}
+                  list="suggested-banks"
+                  value={account.bank}
+                  onChange={(e) => setAccount((c) => ({ ...c, bank: e.target.value }))}
                   aria-required="true"
                   autoComplete="off"
-                  {...atributos}
+                  {...attrs}
                 />
-                <datalist id="bancos-sugeridos">
-                  {BANCOS.map((b) => (
+                <datalist id="suggested-banks">
+                  {BANKS.map((b) => (
                     <option key={b} value={b}></option>
                   ))}
                 </datalist>
@@ -65,28 +65,28 @@ export default function CuentaDispersionPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <span id="etiqueta-tipo-cuenta" className="etiqueta-campo">
+              <span id="account-type-label" className="etiqueta-campo">
                 Tipo de cuenta
               </span>
               <Select
-                labelledBy="etiqueta-tipo-cuenta"
-                options={TIPOS_CUENTA.map((t) => ({ value: t.valor, label: t.etiqueta }))}
-                value={c.tipo_cuenta}
-                onChange={(v) => setC((c) => ({ ...c, tipo_cuenta: v as TipoCuenta }))}
+                labelledBy="account-type-label"
+                options={ACCOUNT_TYPES}
+                value={account.accountType}
+                onChange={(v) => setAccount((c) => ({ ...c, accountType: v as AccountType }))}
               />
             </div>
             <Field
               label="Número de cuenta"
-              error={mostrar(errores.numero_cuenta)}
-              control={(atributos) => (
+              error={show(errors.accountNumber)}
+              control={(attrs) => (
                 <input
                   className="campo tabular-nums"
                   inputMode="numeric"
                   autoComplete="off"
                   aria-required="true"
-                  value={c.numero_cuenta}
-                  onChange={(e) => setC((c) => ({ ...c, numero_cuenta: e.target.value }))}
-                  {...atributos}
+                  value={account.accountNumber}
+                  onChange={(e) => setAccount((c) => ({ ...c, accountNumber: e.target.value }))}
+                  {...attrs}
                 />
               )}
             />
@@ -94,42 +94,42 @@ export default function CuentaDispersionPage() {
 
           <Field
             label="Titular"
-            error={mostrar(errores.titular)}
-            control={(atributos) => (
+            error={show(errors.holder)}
+            control={(attrs) => (
               <input
                 className="campo"
-                value={c.titular}
-                onChange={(e) => setC((c) => ({ ...c, titular: e.target.value }))}
+                value={account.holder}
+                onChange={(e) => setAccount((c) => ({ ...c, holder: e.target.value }))}
                 aria-required="true"
                 autoComplete="off"
-                {...atributos}
+                {...attrs}
               />
             )}
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <span id="etiqueta-tipo-documento" className="etiqueta-campo">
+              <span id="document-type-label" className="etiqueta-campo">
                 Tipo de documento
               </span>
               <Select
-                labelledBy="etiqueta-tipo-documento"
-                options={TIPOS_DOCUMENTO.map((t) => ({ value: t.valor, label: t.etiqueta }))}
-                value={c.tipo_documento}
-                onChange={(v) => setC((c) => ({ ...c, tipo_documento: v as TipoDocumento }))}
+                labelledBy="document-type-label"
+                options={DOCUMENT_TYPES}
+                value={account.documentType}
+                onChange={(v) => setAccount((c) => ({ ...c, documentType: v as DocumentType }))}
               />
             </div>
             <Field
               label="Número de documento"
-              error={mostrar(errores.numero_documento)}
-              control={(atributos) => (
+              error={show(errors.documentNumber)}
+              control={(attrs) => (
                 <input
                   className="campo tabular-nums"
                   autoComplete="off"
                   aria-required="true"
-                  value={c.numero_documento}
-                  onChange={(e) => setC((c) => ({ ...c, numero_documento: e.target.value }))}
-                  {...atributos}
+                  value={account.documentNumber}
+                  onChange={(e) => setAccount((c) => ({ ...c, documentNumber: e.target.value }))}
+                  {...attrs}
                 />
               )}
             />
@@ -141,8 +141,8 @@ export default function CuentaDispersionPage() {
             <a className="btn btn-secundario" href="#/liquidaciones">
               Cancelar
             </a>
-            <button type="submit" className="btn btn-primario" disabled={guardando}>
-              {guardando ? 'Guardando…' : existe ? 'Actualizar cuenta' : 'Guardar cuenta'}
+            <button type="submit" className="btn btn-primario" disabled={saving}>
+              {saving ? 'Guardando…' : exists ? 'Actualizar cuenta' : 'Guardar cuenta'}
             </button>
           </div>
         </form>

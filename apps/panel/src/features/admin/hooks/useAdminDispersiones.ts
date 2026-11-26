@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cuentasResumen, liquidacionDetalle } from '@/features/liquidaciones/api/liquidaciones.api';
+import { payoutAccountSummaries, settlementDetail } from '@/features/settlements/api/settlements.api';
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
 import {
-  filtrarLiquidaciones,
-  semanaAnterior,
-  type CuentaResumen,
-  type FiltroLiquidaciones,
-  type Liquidacion,
-  type LiquidacionItem,
-} from '@/features/liquidaciones/model/liquidaciones';
+  filterSettlements,
+  previousWeek,
+  type PayoutAccountSummary,
+  type SettlementsFilter,
+  type Settlement,
+  type SettlementItem,
+} from '@/features/settlements/model/settlements';
 import type { Agency } from '@/features/agencies/model/agency';
 import {
   todasLasAgencias,
@@ -28,12 +28,12 @@ import { avisoAnticiposGenerados, avisoSemanaGenerada } from '../model/admin';
 export function useAdminDispersiones() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-  const [liquidaciones, setLiquidaciones] = useState<Liquidacion[]>([]);
+  const [liquidaciones, setLiquidaciones] = useState<Settlement[]>([]);
   const [agencias, setAgencias] = useState<Agency[]>([]);
-  const [cuentas, setCuentas] = useState<CuentaResumen[]>([]);
-  const [filtro, setFiltro] = useState<FiltroLiquidaciones>('pendientes');
+  const [cuentas, setCuentas] = useState<PayoutAccountSummary[]>([]);
+  const [filtro, setFiltro] = useState<SettlementsFilter>('pending');
 
-  const [semana, setSemana] = useState(semanaAnterior);
+  const [semana, setSemana] = useState(previousWeek);
   const [generando, setGenerando] = useState(false);
 
   const [confirmando, setConfirmando] = useState<string | null>(null);
@@ -41,7 +41,7 @@ export function useAdminDispersiones() {
   const [errorAccion, setErrorAccion] = useState('');
 
   const [abierta, setAbierta] = useState<string | null>(null);
-  const [items, setItems] = useState<LiquidacionItem[]>([]);
+  const [items, setItems] = useState<SettlementItem[]>([]);
   // Después de un `await` se lee la liquidación desplegada en ese momento, no la del render viejo.
   const abiertaRef = useRef(abierta);
   abiertaRef.current = abierta;
@@ -56,7 +56,7 @@ export function useAdminDispersiones() {
     setCargando(true);
     setError('');
     try {
-      const [liqs, ags, cts] = await Promise.all([todasLiquidaciones(), todasLasAgencias(), cuentasResumen()]);
+      const [liqs, ags, cts] = await Promise.all([todasLiquidaciones(), todasLasAgencias(), payoutAccountSummaries()]);
       if (!vigente()) return;
       setLiquidaciones(liqs);
       setAgencias(ags);
@@ -76,11 +76,11 @@ export function useAdminDispersiones() {
     };
   }, [cargar]);
 
-  const visibles = filtrarLiquidaciones(liquidaciones, filtro);
-  const conteos: Record<FiltroLiquidaciones, number> = {
-    pendientes: filtrarLiquidaciones(liquidaciones, 'pendientes').length,
-    pagadas: filtrarLiquidaciones(liquidaciones, 'pagadas').length,
-    todas: liquidaciones.length,
+  const visibles = filterSettlements(liquidaciones, filtro);
+  const conteos: Record<SettlementsFilter, number> = {
+    pending: filterSettlements(liquidaciones, 'pending').length,
+    paid: filterSettlements(liquidaciones, 'paid').length,
+    all: liquidaciones.length,
   };
   const porConfirmar = liquidaciones.find((l) => l.id === confirmando);
   const cuentaDe = (agencyId: string) => cuentas.find((c) => c.agency_id === agencyId);
@@ -110,7 +110,7 @@ export function useAdminDispersiones() {
     }
   }
 
-  async function ejecutar(l: Liquidacion) {
+  async function ejecutar(l: Settlement) {
     setEjecutando(true);
     setErrorAccion('');
     try {
@@ -125,12 +125,12 @@ export function useAdminDispersiones() {
     }
   }
 
-  function confirmar(l: Liquidacion) {
+  function confirmar(l: Settlement) {
     setConfirmando(l.id);
     setErrorAccion('');
   }
 
-  async function alternarItems(l: Liquidacion) {
+  async function alternarItems(l: Settlement) {
     if (abiertaRef.current === l.id) {
       setAbierta(null);
       abiertaRef.current = null;
@@ -140,7 +140,7 @@ export function useAdminDispersiones() {
     abiertaRef.current = l.id;
     setItems([]);
     try {
-      const nuevos = (await liquidacionDetalle(l.id))?.liquidacion_items ?? [];
+      const nuevos = (await settlementDetail(l.id))?.liquidacion_items ?? [];
       // Si mientras tanto se desplegó otra (o se cerró), esta respuesta ya no corresponde.
       if (montado.current && abiertaRef.current === l.id) setItems(nuevos);
     } catch (e) {

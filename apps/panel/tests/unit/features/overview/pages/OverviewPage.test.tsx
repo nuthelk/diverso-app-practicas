@@ -6,16 +6,16 @@ vi.mock('@/features/sales/api/sales.api', () => ({
   mySales: vi.fn(),
   agencySales: vi.fn(),
 }));
-vi.mock('@/features/liquidaciones/api/liquidaciones.api', () => ({
-  misLiquidaciones: vi.fn(),
-  cuentasResumen: vi.fn(),
+vi.mock('@/features/settlements/api/settlements.api', () => ({
+  mySettlements: vi.fn(),
+  payoutAccountSummaries: vi.fn(),
 }));
 vi.mock('@/features/overview/api/overview.api', () => ({
   listAttendees: vi.fn(),
   recentReviews: vi.fn(),
 }));
 
-import { cuentasResumen, misLiquidaciones } from '@/features/liquidaciones/api/liquidaciones.api';
+import { payoutAccountSummaries, mySettlements } from '@/features/settlements/api/settlements.api';
 import { mySales, agencySales } from '@/features/sales/api/sales.api';
 import { listAttendees, recentReviews } from '@/features/overview/api/overview.api';
 import OverviewPage from '@/features/overview/pages/OverviewPage';
@@ -26,8 +26,8 @@ import { cop } from '@/shared/lib/format';
 
 const mySalesMock = vi.mocked(mySales);
 const agencySalesMock = vi.mocked(agencySales);
-const settlementsMock = vi.mocked(misLiquidaciones);
-const accountsMock = vi.mocked(cuentasResumen);
+const settlementsMock = vi.mocked(mySettlements);
+const accountsMock = vi.mocked(payoutAccountSummaries);
 const attendeesMock = vi.mocked(listAttendees);
 const reviewsMock = vi.mocked(recentReviews);
 

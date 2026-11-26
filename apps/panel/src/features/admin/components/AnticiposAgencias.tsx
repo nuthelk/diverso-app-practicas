@@ -1,6 +1,6 @@
 import Card from '@/shared/ui/Card';
 import DataTable, { type Column } from '@/shared/ui/DataTable';
-import { textoCuenta, type CuentaResumen } from '@/features/liquidaciones/model/liquidaciones';
+import { accountText, type PayoutAccountSummary } from '@/features/settlements/model/settlements';
 import type { Agency } from '@/features/agencies/model/agency';
 
 const COLUMNAS: Column[] = [
@@ -15,7 +15,7 @@ export default function AnticiposAgencias({
   onalternar,
 }: {
   agencias: Agency[];
-  cuentaDe: (agencyId: string) => CuentaResumen | undefined;
+  cuentaDe: (agencyId: string) => PayoutAccountSummary | undefined;
   onalternar: (agencia: Agency) => void;
 }) {
   return (
@@ -34,7 +34,7 @@ export default function AnticiposAgencias({
           c.key === 'agencia' ? (
             a.nombre
           ) : c.key === 'cuenta' ? (
-            textoCuenta(cuentaDe(a.id))
+            accountText(cuentaDe(a.id))
           ) : (
             <span className="inline-flex flex-wrap items-center gap-2">
               <span className={`pildora ${a.anticipo_bloqueado ? 'pildora-alerta' : 'pildora-ok'}`}>

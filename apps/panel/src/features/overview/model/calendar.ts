@@ -1,6 +1,6 @@
 /** El calendario de actividad del Resumen: viajeros por día y por semana, la cuadrícula del mes, el teclado y la selección. */
 
-import { lunesDeSemana } from '@/features/liquidaciones/model/liquidaciones';
+import { weekMonday } from '@/features/settlements/model/settlements';
 import { fechaBogota } from '@/features/planes/model/plan';
 import { plural } from '@/shared/lib/format';
 import { shortDay, longDay, monthEnd, monthStart, MONTHS, rangeText, addDays, addMonths } from './dates';
@@ -80,7 +80,7 @@ export function calendarMonth(
   const start = monthStart(view);
   const end = monthEnd(view);
   const weeks: MonthWeek[] = [];
-  for (let monday = lunesDeSemana(start); monday <= end; monday = addDays(monday, 7)) {
+  for (let monday = weekMonday(start); monday <= end; monday = addDays(monday, 7)) {
     const sunday = addDays(monday, 6);
     const days = Array.from({ length: 7 }, (_, i): MonthDay => {
       const date = addDays(monday, i);
@@ -123,9 +123,9 @@ export function moveFocus(focus: string, key: string): string | null {
     case 'ArrowDown':
       return addDays(focus, 7);
     case 'Home':
-      return lunesDeSemana(focus);
+      return weekMonday(focus);
     case 'End':
-      return addDays(lunesDeSemana(focus), 6);
+      return addDays(weekMonday(focus), 6);
     case 'PageUp':
       return addMonths(focus, -1);
     case 'PageDown':

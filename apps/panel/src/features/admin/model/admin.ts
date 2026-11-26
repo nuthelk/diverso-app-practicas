@@ -1,6 +1,6 @@
 import { rntValidity, suggestedValidity, type Agency } from '@/features/agencies/model/agency';
 import { proseDate } from '@/shared/lib/format';
-import { periodoTexto } from '@/features/liquidaciones/model/liquidaciones';
+import { periodText } from '@/features/settlements/model/settlements';
 
 export type TipoAccion = 'verificar' | 'rechazar' | 'vigencia';
 
@@ -17,7 +17,7 @@ export function avisoSemanaGenerada(r: {
   liquidaciones: number;
   items: number;
 }): string {
-  const semana = `Semana del ${periodoTexto(r.periodo_inicio, r.periodo_fin)}`;
+  const semana = `Semana del ${periodText(r.periodo_inicio, r.periodo_fin)}`;
   return r.liquidaciones === 0
     ? `${semana}: no había nada nuevo por liquidar.`
     : `${semana}: ${r.liquidaciones} liquidaciones con ${r.items} items.`;

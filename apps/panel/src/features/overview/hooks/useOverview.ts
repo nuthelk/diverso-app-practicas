@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { mySales, agencySales } from '@/features/sales/api/sales.api';
-import { misLiquidaciones, cuentasResumen } from '@/features/liquidaciones/api/liquidaciones.api';
+import { mySettlements, payoutAccountSummaries } from '@/features/settlements/api/settlements.api';
 import { errorMessage } from '@/shared/api/errors';
 import type { Agency } from '@/features/agencies/model/agency';
 import type { Plan } from '@/features/planes/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
-import type { Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
+import type { Settlement } from '@/features/settlements/model/settlements';
 import { recentReviews } from '../api/overview.api';
 import type { RecentReview } from '../model/attendees';
 import { initialPeriod, type Period } from '../model/period';
@@ -19,7 +19,7 @@ export interface OverviewState {
   plans: Plan[];
   salesList: SaleRow[];
   /** null: no se pudieron consultar (el resto del Resumen no depende de ellos). */
-  settlements: Liquidacion[] | null;
+  settlements: Settlement[] | null;
   hasAccount: boolean | null;
   /** null: no se pudieron consultar. */
   reviews: RecentReview[] | null;
@@ -48,7 +48,7 @@ export function useOverview(): OverviewState {
   const [agency, setAgency] = useState<Agency | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [salesList, setSalesList] = useState<SaleRow[]>([]);
-  const [settlements, setSettlements] = useState<Liquidacion[] | null>(null);
+  const [settlements, setSettlements] = useState<Settlement[] | null>(null);
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
   const [reviews, setReviews] = useState<RecentReview[] | null>(null);
 
@@ -77,8 +77,8 @@ export function useOverview(): OverviewState {
         if (r.agency) {
           const id = r.agency.id;
           const [settlementList, accounts, latest] = await Promise.all([
-            misLiquidaciones(id).catch(() => null),
-            cuentasResumen().catch(() => null),
+            mySettlements(id).catch(() => null),
+            payoutAccountSummaries().catch(() => null),
             recentReviews(3).catch(() => null),
           ]);
           if (!active) return;

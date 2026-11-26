@@ -1,16 +1,16 @@
 import StatusPill from '@/shared/ui/StatusPill';
-import ItemsLiquidacion from '@/features/liquidaciones/components/ItemsLiquidacion';
+import SettlementItems from '@/features/settlements/components/SettlementItems';
 import { cop } from '@/shared/lib/format';
 import {
-  etiquetaTipoLiquidacion,
-  notaEstado,
-  periodoTexto,
-  puedeEjecutarse,
-  textoCuenta,
-  type CuentaResumen,
-  type Liquidacion,
-  type LiquidacionItem,
-} from '@/features/liquidaciones/model/liquidaciones';
+  settlementTypeLabel,
+  statusNote,
+  periodText,
+  canExecute,
+  accountText,
+  type PayoutAccountSummary,
+  type Settlement,
+  type SettlementItem,
+} from '@/features/settlements/model/settlements';
 
 export default function TarjetaLiquidacion({
   liquidacion: l,
@@ -20,15 +20,15 @@ export default function TarjetaLiquidacion({
   onejecutar,
   onitems,
 }: {
-  liquidacion: Liquidacion;
-  cuenta: CuentaResumen | undefined;
+  liquidacion: Settlement;
+  cuenta: PayoutAccountSummary | undefined;
   abierta: boolean;
-  items: LiquidacionItem[];
+  items: SettlementItem[];
   /** Abre la confirmación; el backend solo se llama al confirmarla. */
   onejecutar: () => void;
   onitems: () => void;
 }) {
-  const nota = notaEstado(l);
+  const nota = statusNote(l);
 
   return (
     <li className="tarjeta overflow-hidden">
@@ -36,7 +36,7 @@ export default function TarjetaLiquidacion({
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-destacado max-sm:break-words max-sm:whitespace-normal">{l.agencies?.nombre ?? 'Agencia'}</h2>
           <div className="text-detalle text-tinta-2">
-            {etiquetaTipoLiquidacion(l.tipo)} · {periodoTexto(l.periodo_inicio, l.periodo_fin)}
+            {settlementTypeLabel(l.tipo)} · {periodText(l.periodo_inicio, l.periodo_fin)}
           </div>
         </div>
         <div className="text-right">
@@ -61,7 +61,7 @@ export default function TarjetaLiquidacion({
         </div>
         <div>
           <dt className="text-detalle text-tinta-2">Cuenta</dt>
-          <dd className={`font-bold ${cuenta ? '' : 'text-prueba-ink'}`}>{textoCuenta(cuenta)}</dd>
+          <dd className={`font-bold ${cuenta ? '' : 'text-prueba-ink'}`}>{accountText(cuenta)}</dd>
         </div>
       </dl>
       {(l.referencia_prueba || nota) && (
@@ -80,7 +80,7 @@ export default function TarjetaLiquidacion({
           {abierta ? 'Ocultar reservas' : 'Ver reservas'}
         </button>
         <div className="flex-1"></div>
-        {puedeEjecutarse(l) && (
+        {canExecute(l) && (
           <button className="btn btn-primario" onClick={onejecutar}>
             Ejecutar dispersión de prueba
           </button>
@@ -92,7 +92,7 @@ export default function TarjetaLiquidacion({
           {items.length === 0 ? (
             <p className="px-5 py-3 text-detalle text-tinta-2">Cargando reservas…</p>
           ) : (
-            <ItemsLiquidacion items={items} />
+            <SettlementItems items={items} />
           )}
         </div>
       )}

@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import Card from '@/shared/ui/Card';
 import Field from '@/shared/ui/Field';
 import { proseDate } from '@/shared/lib/format';
-import { rangoSemana, semanaTerminada } from '@/features/liquidaciones/model/liquidaciones';
+import { weekRange, weekEnded } from '@/features/settlements/model/settlements';
 
 export default function GeneradorLiquidaciones({
   semana,
@@ -18,8 +18,8 @@ export default function GeneradorLiquidaciones({
   ongenerarsemana: () => void;
   onanticipos: () => void;
 }) {
-  const rango = semana ? rangoSemana(semana) : null;
-  const semanaLista = !!semana && semanaTerminada(semana);
+  const rango = semana ? weekRange(semana) : null;
+  const semanaLista = !!semana && weekEnded(semana);
 
   return (
     <Card
@@ -44,7 +44,7 @@ export default function GeneradorLiquidaciones({
       </div>
       {rango && (
         <p className="mt-3 text-detalle text-tinta-2">
-          Semana del lunes {proseDate(rango.inicio)} al domingo {proseDate(rango.fin)}.{' '}
+          Semana del lunes {proseDate(rango.start)} al domingo {proseDate(rango.end)}.{' '}
           {!semanaLista && <span className="font-bold text-prueba-ink">Aún no termina: solo se liquidan semanas completas.</span>}
         </p>
       )}

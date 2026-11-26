@@ -1,7 +1,7 @@
 /** Lógica pura del Resumen de la agencia: avisos por resolver y las cifras del período (salidas, viajeros y plata). */
 
 import { verificationNotice, type NoticeTone } from '@/features/agencies/model/verification';
-import { lunesDeSemana, puedeEjecutarse, type Liquidacion } from '@/features/liquidaciones/model/liquidaciones';
+import { weekMonday, canExecute, type Settlement } from '@/features/settlements/model/settlements';
 import { daysUntilExpiry, rntValidity, type Agency } from '@/features/agencies/model/agency';
 import { fechaBogota, yaSalio, type Plan } from '@/features/planes/model/plan';
 import { salesTotals, paidSales, type SaleRow } from '@/features/sales/model/sales';
@@ -111,11 +111,11 @@ export function overviewNotices(data: {
 /* Cifras del período -------------------------------------------------- */
 
 /** Lo que se dispersará: suma de las liquidaciones pendientes con saldo a favor, el próximo lunes (o hoy si es lunes). */
-export function nextPayout(settlements: Liquidacion[], today = new Date()): { date: string; amount: number } | null {
-  const amount = settlements.filter(puedeEjecutarse).reduce((s, l) => s + l.monto_a_pagar, 0);
+export function nextPayout(settlements: Settlement[], today = new Date()): { date: string; amount: number } | null {
+  const amount = settlements.filter(canExecute).reduce((s, l) => s + l.monto_a_pagar, 0);
   if (amount <= 0) return null;
   const todayISO = fechaBogota(today);
-  const monday = lunesDeSemana(todayISO);
+  const monday = weekMonday(todayISO);
   return { date: monday === todayISO ? todayISO : addDays(monday, 7), amount };
 }
 

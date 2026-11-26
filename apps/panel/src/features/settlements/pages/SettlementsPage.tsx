@@ -9,55 +9,55 @@ import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
 import { cop, plural } from '@/shared/lib/format';
 import {
-  etiquetaTipoLiquidacion,
-  periodoTexto,
-  puedeEjecutarse,
-  resumenLiquidaciones,
-  textoCuenta,
-  type Liquidacion,
-} from '../model/liquidaciones';
-import { useLiquidaciones } from '../hooks/useLiquidaciones';
+  settlementTypeLabel,
+  periodText,
+  canExecute,
+  settlementTotals,
+  accountText,
+  type Settlement,
+} from '../model/settlements';
+import { useSettlements } from '../hooks/useSettlements';
 
 /** Servicios prestados desde los que la agencia recibe anticipo (Anexo 8 §3.2). */
-const MIN_SERVICIOS_ANTICIPO = 10;
+const MIN_SERVICES_FOR_ADVANCE = 10;
 
-const COLUMNAS: Column[] = [
-  { key: 'periodo', title: 'Periodo', primary: true },
-  { key: 'tipo', title: 'Tipo' },
-  { key: 'bruto', title: 'Bruto', num: true },
-  { key: 'comision', title: 'Comisión', num: true },
-  { key: 'neto', title: 'Neto', num: true },
-  { key: 'anticipos', title: 'Anticipos ya entregados', num: true },
-  { key: 'a_pagar', title: 'A pagar', num: true },
-  { key: 'estado', title: 'Estado' },
+const COLUMNS: Column[] = [
+  { key: 'period', title: 'Periodo', primary: true },
+  { key: 'type', title: 'Tipo' },
+  { key: 'gross', title: 'Bruto', num: true },
+  { key: 'commission', title: 'Comisión', num: true },
+  { key: 'net', title: 'Neto', num: true },
+  { key: 'advances', title: 'Anticipos ya entregados', num: true },
+  { key: 'toPay', title: 'A pagar', num: true },
+  { key: 'status', title: 'Estado' },
 ];
 
-function celda(l: Liquidacion, c: Column) {
+function cell(l: Settlement, c: Column) {
   switch (c.key) {
-    case 'periodo':
+    case 'period':
       return (
         <a className="enlace font-semibold whitespace-nowrap" href={'#/liquidaciones/' + l.id}>
-          {periodoTexto(l.periodo_inicio, l.periodo_fin)}
+          {periodText(l.periodo_inicio, l.periodo_fin)}
         </a>
       );
-    case 'tipo':
-      return etiquetaTipoLiquidacion(l.tipo);
-    case 'bruto':
+    case 'type':
+      return settlementTypeLabel(l.tipo);
+    case 'gross':
       return cop(l.monto_bruto);
-    case 'comision':
+    case 'commission':
       return <span className="text-prueba-ink">- {cop(l.comision)}</span>;
-    case 'neto':
+    case 'net':
       return cop(l.monto_neto);
-    case 'anticipos':
+    case 'advances':
       return cop(l.anticipos_descontados);
-    case 'a_pagar':
+    case 'toPay':
       return <span className="font-bold">{cop(l.monto_a_pagar)}</span>;
     default:
       // Los `{' '}` separan la píldora de cada nota en el texto (no se ven: las notas son bloques).
       return (
         <div>
           <StatusPill status={l.estado} />{' '}
-          {l.estado === 'pendiente' && !puedeEjecutarse(l) && (
+          {l.estado === 'pendiente' && !canExecute(l) && (
             <div className="mt-0.5 text-detalle text-tinta-2">Se descontará de la próxima semanal</div>
           )}{' '}
           {l.referencia_prueba && <div className="mt-0.5 text-detalle text-tinta-2 break-all">{l.referencia_prueba}</div>}
@@ -67,26 +67,26 @@ function celda(l: Liquidacion, c: Column) {
 }
 
 /** Liquidaciones de la agencia. Contenedor: los datos llegan de `useLiquidaciones`. */
-export default function LiquidacionesPage() {
-  const { cargando, error, datos } = useLiquidaciones();
-  const { agencia, liquidaciones, cuenta, servicios } = datos;
+export default function SettlementsPage() {
+  const { loading, error, data } = useSettlements();
+  const { agency, settlements, account, services } = data;
 
-  if (cargando) return <PageSkeleton rows={5} className="h-14" />;
+  if (loading) return <PageSkeleton rows={5} className="h-14" />;
   if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
-  if (!agencia) {
+  if (!agency) {
     return <Empty icon="building" title="Aún no tienes agencia" message="Registra tu agencia para ver tus liquidaciones." />;
   }
 
-  const resumen = resumenLiquidaciones(liquidaciones);
-  const nPendientes = liquidaciones.filter((l) => l.estado === 'pendiente').length;
-  const nPagadas = liquidaciones.filter((l) => l.estado === 'pagada_prueba').length;
-  const anticipo = agencia.anticipo_bloqueado
+  const totals = settlementTotals(settlements);
+  const pendingCount = settlements.filter((l) => l.estado === 'pendiente').length;
+  const paidCount = settlements.filter((l) => l.estado === 'pagada_prueba').length;
+  const advanceText = agency.anticipo_bloqueado
     ? 'Tus anticipos están bloqueados por el equipo Diverso. Escríbenos si necesitas revisarlo.'
-    : servicios === null
+    : services === null
       ? ''
-      : servicios >= MIN_SERVICIOS_ANTICIPO
-        ? `Recibes un anticipo del 30 % del neto 48 horas antes de cada salida (${servicios} servicios prestados).`
-        : `El anticipo del 30 % se habilita con ${MIN_SERVICIOS_ANTICIPO} servicios prestados; llevas ${servicios}.`;
+      : services >= MIN_SERVICES_FOR_ADVANCE
+        ? `Recibes un anticipo del 30 % del neto 48 horas antes de cada salida (${services} servicios prestados).`
+        : `El anticipo del 30 % se habilita con ${MIN_SERVICES_FOR_ADVANCE} servicios prestados; llevas ${services}.`;
 
   return (
     <Page>
@@ -95,7 +95,7 @@ export default function LiquidacionesPage() {
         context={
           <>
             Cada lunes se liquida lo que prestaste la semana anterior: lo vendido, menos la comisión de Diverso (
-            {agencia.comision_pct}%) y los anticipos que ya recibiste. Compáralo con tus{' '}
+            {agency.comision_pct}%) y los anticipos que ya recibiste. Compáralo con tus{' '}
             <a className="enlace" href="#/ventas">
               Ventas
             </a>
@@ -108,14 +108,14 @@ export default function LiquidacionesPage() {
         <MetricsStrip columns={2}>
           <Metric
             label="Pendiente de dispersar"
-            value={cop(resumen.pendiente)}
-            sub={`${nPendientes} ${plural(nPendientes, 'liquidación', 'liquidaciones')}`}
+            value={cop(totals.pending)}
+            sub={`${pendingCount} ${plural(pendingCount, 'liquidación', 'liquidaciones')}`}
             tone="warning"
           />
           <Metric
             label="Dispersado (prueba)"
-            value={cop(resumen.pagadoPrueba)}
-            sub={`${nPagadas} ${plural(nPagadas, 'liquidación', 'liquidaciones')}`}
+            value={cop(totals.paidTest)}
+            sub={`${paidCount} ${plural(paidCount, 'liquidación', 'liquidaciones')}`}
             tone="ok"
           />
         </MetricsStrip>
@@ -123,9 +123,9 @@ export default function LiquidacionesPage() {
 
       <div className="mt-5 space-y-1.5 text-cuerpo text-tinta-2">
         <p>
-          {cuenta ? (
+          {account ? (
             <>
-              Cuenta para dispersiones: <strong className="text-tinta">{textoCuenta(cuenta)}</strong> ·{' '}
+              Cuenta para dispersiones: <strong className="text-tinta">{accountText(account)}</strong> ·{' '}
               <a className="enlace" href="#/cuenta-dispersiones">
                 Cambiar
               </a>
@@ -140,11 +140,11 @@ export default function LiquidacionesPage() {
             </>
           )}
         </p>
-        {anticipo && <p>{anticipo}</p>}
+        {advanceText && <p>{advanceText}</p>}
       </div>
 
       <Card label="Liquidaciones de la agencia" flush className="mt-6 overflow-hidden">
-        {liquidaciones.length === 0 ? (
+        {settlements.length === 0 ? (
           <Empty
             icon="receipt"
             title="Aún no hay liquidaciones"
@@ -153,10 +153,10 @@ export default function LiquidacionesPage() {
         ) : (
           <DataTable
             caption="Liquidaciones de la agencia, de la más reciente a la más antigua"
-            columns={COLUMNAS}
-            rows={liquidaciones}
+            columns={COLUMNS}
+            rows={settlements}
             rowKey={(l) => l.id}
-            cell={celda}
+            cell={cell}
           />
         )}
       </Card>

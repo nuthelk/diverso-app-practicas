@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { Agency } from '@/features/agencies/model/agency';
 import type { Plan, PlanDate } from '@/features/planes/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
-import type { CuentaResumen, Liquidacion, LiquidacionItem } from '@/features/liquidaciones/model/liquidaciones';
+import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 
 /** Texto visible normalizado (espacios, saltos de línea y NBSP → un espacio). */
 export function text(el: Element | null): string {
@@ -81,7 +81,7 @@ export function sale(partial: Partial<SaleRow> & Pick<SaleRow, 'booking_id'>): S
   };
 }
 
-export function settlement(partial: Partial<Liquidacion> = {}): Liquidacion {
+export function settlement(partial: Partial<Settlement> = {}): Settlement {
   return {
     id: 'liq-1',
     agency_id: 'ag-1',
@@ -102,7 +102,7 @@ export function settlement(partial: Partial<Liquidacion> = {}): Liquidacion {
   };
 }
 
-export function settlementItem(partial: Partial<LiquidacionItem> = {}): LiquidacionItem {
+export function settlementItem(partial: Partial<SettlementItem> = {}): SettlementItem {
   return {
     id: 'it-1',
     liquidacion_id: 'liq-1',
@@ -116,7 +116,7 @@ export function settlementItem(partial: Partial<LiquidacionItem> = {}): Liquidac
   };
 }
 
-export function payoutAccountSummary(partial: Partial<CuentaResumen> = {}): CuentaResumen {
+export function payoutAccountSummary(partial: Partial<PayoutAccountSummary> = {}): PayoutAccountSummary {
   return {
     agency_id: 'ag-1',
     banco: 'Bancolombia',

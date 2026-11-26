@@ -18,9 +18,9 @@ vi.mock('@/features/overview/pages/OverviewPage', async () => (await import('@te
 vi.mock('@/features/planes/pages/PlanesPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanesPage'));
 vi.mock('@/features/planes/pages/PlanFormPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanFormPage'));
 vi.mock('@/features/sales/pages/SalesPage', async () => (await import('@tests/page-spy')).pageSpy('sales/pages/SalesPage'));
-vi.mock('@/features/liquidaciones/pages/LiquidacionesPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionesPage'));
-vi.mock('@/features/liquidaciones/pages/LiquidacionDetallePage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionDetallePage'));
-vi.mock('@/features/liquidaciones/pages/CuentaDispersionPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/CuentaDispersionPage'));
+vi.mock('@/features/settlements/pages/SettlementsPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/SettlementsPage'));
+vi.mock('@/features/settlements/pages/SettlementDetailPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/SettlementDetailPage'));
+vi.mock('@/features/settlements/pages/PayoutAccountPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/PayoutAccountPage'));
 vi.mock('@/features/agencies/components/Shell', async () => (await import('@tests/page-spy')).pageSpy('agencies/components/Shell'));
 // Con sesión lista y sin usuario; el guard se apaga aquí (se prueba en RootLayout.test): solo interesa qué dibuja cada URL.
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth());
@@ -69,9 +69,9 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/planes/nuevo': { page: 'planes/pages/PlanFormPage', panel: true },
   '/planes/editar/:id?': { page: 'planes/pages/PlanFormPage', panel: true },
   '/ventas': { page: 'sales/pages/SalesPage', panel: true },
-  '/liquidaciones': { page: 'liquidaciones/pages/LiquidacionesPage', panel: true },
-  '/liquidaciones/:id': { page: 'liquidaciones/pages/LiquidacionDetallePage', panel: true },
-  '/cuenta-dispersiones': { page: 'liquidaciones/pages/CuentaDispersionPage', panel: true },
+  '/liquidaciones': { page: 'settlements/pages/SettlementsPage', panel: true },
+  '/liquidaciones/:id': { page: 'settlements/pages/SettlementDetailPage', panel: true },
+  '/cuenta-dispersiones': { page: 'settlements/pages/PayoutAccountPage', panel: true },
 };
 
 /** Una URL concreta para cada patrón (los parámetros con un valor de ejemplo). */
@@ -107,7 +107,7 @@ describe('árbol de rutas', () => {
     expect(propsOf('planes/pages/PlanFormPage')).toEqual({});
     cleanup();
     await openAt('/liquidaciones/liq-1');
-    expect(propsOf('liquidaciones/pages/LiquidacionDetallePage')).toEqual({ id: 'liq-1' });
+    expect(propsOf('settlements/pages/SettlementDetailPage')).toEqual({ id: 'liq-1' });
   });
 
   it('legal pasa el documento como doc; sin documento, doc vacío', async () => {
