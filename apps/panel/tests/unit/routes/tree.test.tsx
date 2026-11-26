@@ -9,8 +9,8 @@ vi.mock('@/features/auth/pages/LoginPage', async () => (await import('@tests/pag
 vi.mock('@/features/auth/pages/StarterPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/StarterPage'));
 vi.mock('@/features/legal/pages/AcceptDocumentsPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/AcceptDocumentsPage'));
 vi.mock('@/features/legal/pages/LegalPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/LegalPage'));
-vi.mock('@/features/admin/pages/AdminAgenciasPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminAgenciasPage'));
-vi.mock('@/features/admin/pages/AdminDispersionesPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminDispersionesPage'));
+vi.mock('@/features/admin/pages/AdminAgenciesPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminAgenciesPage'));
+vi.mock('@/features/admin/pages/AdminPayoutsPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminPayoutsPage'));
 vi.mock('@/features/agencies/pages/OnboardingPage', async () => (await import('@tests/page-spy')).pageSpy('agencies/pages/OnboardingPage'));
 vi.mock('@/features/agencies/pages/AgencyProfilePage', async () => (await import('@tests/page-spy')).pageSpy('agencies/pages/AgencyProfilePage'));
 vi.mock('@/features/reviews/pages/ReviewsPage', async () => (await import('@tests/page-spy')).pageSpy('reviews/pages/ReviewsPage'));
@@ -59,8 +59,8 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/starter': { page: 'auth/pages/StarterPage', panel: false },
   '/consentimiento': { page: 'legal/pages/AcceptDocumentsPage', panel: false },
   '/legal/:doc?': { page: 'legal/pages/LegalPage', panel: false },
-  '/admin': { page: 'admin/pages/AdminAgenciasPage', panel: false },
-  '/admin/dispersiones': { page: 'admin/pages/AdminDispersionesPage', panel: false },
+  '/admin': { page: 'admin/pages/AdminAgenciesPage', panel: false },
+  '/admin/dispersiones': { page: 'admin/pages/AdminPayoutsPage', panel: false },
   '/onboarding': { page: 'agencies/pages/OnboardingPage', panel: true },
   '/perfil': { page: 'agencies/pages/AgencyProfilePage', panel: true },
   '/resenas': { page: 'reviews/pages/ReviewsPage', panel: true },

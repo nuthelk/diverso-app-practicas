@@ -7,20 +7,20 @@ import { TEST_MODE_NOTICE, accountText, type PayoutAccountSummary, type Settleme
  * La pregunta antes de registrar una dispersión de prueba. Es un diálogo (foco dentro, Escape y «Cancelar» desisten);
  * si el servidor la rechaza, el motivo se queda aquí y la pregunta sigue abierta.
  */
-export default function ConfirmarDispersion({
-  liquidacion: l,
-  cuenta,
-  ejecutando,
+export default function ConfirmPayout({
+  settlement: l,
+  account,
+  executing,
   error,
-  oncancelar,
-  onconfirmar,
+  onCancel,
+  onConfirm,
 }: {
-  liquidacion: Settlement;
-  cuenta: PayoutAccountSummary | undefined;
-  ejecutando: boolean;
+  settlement: Settlement;
+  account: PayoutAccountSummary | undefined;
+  executing: boolean;
   error: string;
-  oncancelar: () => void;
-  onconfirmar: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
 }) {
   return (
     <Dialog
@@ -28,21 +28,21 @@ export default function ConfirmarDispersion({
       role="alertdialog"
       title="Registrar dispersión de prueba"
       description={`${TEST_MODE_NOTICE}.`}
-      onClose={oncancelar}
+      onClose={onCancel}
       footer={
         <>
-          <button type="button" className="btn btn-secundario" onClick={oncancelar}>
+          <button type="button" className="btn btn-secundario" onClick={onCancel}>
             Cancelar
           </button>
-          <button type="button" className="btn btn-primario" disabled={ejecutando} onClick={onconfirmar}>
-            {ejecutando ? 'Registrando…' : 'Confirmar dispersión de prueba'}
+          <button type="button" className="btn btn-primario" disabled={executing} onClick={onConfirm}>
+            {executing ? 'Registrando…' : 'Confirmar dispersión de prueba'}
           </button>
         </>
       }
     >
       <p>
         Vas a registrar una <strong>dispersión de prueba</strong> de <strong>{cop(l.monto_a_pagar)}</strong> a{' '}
-        <strong>{l.agencies?.nombre ?? 'la agencia'}</strong> ({accountText(cuenta)}).
+        <strong>{l.agencies?.nombre ?? 'la agencia'}</strong> ({accountText(account)}).
       </p>
       {error && <ErrorAlert className="mt-3">{error}</ErrorAlert>}
     </Dialog>

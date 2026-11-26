@@ -8,7 +8,7 @@ vi.mock('@/features/auth/model/auth', async () =>
 
 import { signOut } from '@/features/auth/model/auth';
 import { theme } from '@/shared/lib/theme';
-import AdminCabecera from '@/features/admin/components/AdminCabecera';
+import AdminHeader from '@/features/admin/components/AdminHeader';
 
 afterEach(() => {
   cleanup();
@@ -19,56 +19,56 @@ afterEach(() => {
 });
 
 // Se dibuja en un router en memoria (`renderWithRoute`): el menú de cuenta lee la ruta y navega al salir.
-const pintar = (activa: 'agencias' | 'dispersiones') =>
-  renderWithRoute(<AdminCabecera activa={activa} />, { route: activa === 'agencias' ? '/admin' : '/admin/dispersiones' });
+const renderHeader = (active: 'agencies' | 'payouts') =>
+  renderWithRoute(<AdminHeader active={active} />, { route: active === 'agencies' ? '/admin' : '/admin/dispersiones' });
 
-const secciones = () => screen.getByRole('navigation', { name: 'Secciones de administración' });
-const cuenta = () => screen.getByRole('button', { name: 'Cuenta de Administración' });
-const panel = () => document.getElementById(cuenta().getAttribute('aria-controls')!)!;
+const sections = () => screen.getByRole('navigation', { name: 'Secciones de administración' });
+const accountButton = () => screen.getByRole('button', { name: 'Cuenta de Administración' });
+const panel = () => document.getElementById(accountButton().getAttribute('aria-controls')!)!;
 
 describe('AdminCabecera', () => {
   it('ofrece las pestañas Agencias y Dispersiones, sin el enlace cruzado de antes', () => {
-    pintar('agencias');
-    const enlaces = within(secciones()).getAllByRole('link');
-    expect(enlaces.map((a) => a.textContent?.trim())).toEqual(['Agencias', 'Dispersiones']);
-    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['#/admin', '#/admin/dispersiones']);
+    renderHeader('agencies');
+    const links = within(sections()).getAllByRole('link');
+    expect(links.map((a) => a.textContent?.trim())).toEqual(['Agencias', 'Dispersiones']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['#/admin', '#/admin/dispersiones']);
     expect(screen.queryByRole('link', { name: 'Dispersiones de prueba' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Verificación de agencias' })).toBeNull();
   });
 
   it('marca con aria-current solo la pestaña de la pantalla en que estás', () => {
-    const { unmount } = pintar('agencias');
-    expect(within(secciones()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/admin']);
+    const { unmount } = renderHeader('agencies');
+    expect(within(sections()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/admin']);
     unmount();
 
-    pintar('dispersiones');
-    expect(within(secciones()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/admin/dispersiones']);
+    renderHeader('payouts');
+    expect(within(sections()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/admin/dispersiones']);
   });
 
   it('lleva la marca con enlace a Agencias y un solo «Modo de prueba»', () => {
-    pintar('agencias');
+    renderHeader('agencies');
     expect(screen.getByRole('link', { name: /^Diverso/ }).getAttribute('href')).toBe('#/admin');
     expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 
   it('el menú de cuenta trae el correo del admin y el tema (Sistema / Claro / Oscuro) que antes no tenía', async () => {
-    pintar('agencias');
-    expect(cuenta().getAttribute('aria-expanded')).toBe('false');
-    await fireEvent.click(cuenta());
+    renderHeader('agencies');
+    expect(accountButton().getAttribute('aria-expanded')).toBe('false');
+    await fireEvent.click(accountButton());
     expect(within(panel()).getByText('Administración')).toBeTruthy();
     expect(within(panel()).getByText('admin@diverso.app')).toBeTruthy();
-    const grupo = within(panel()).getByRole('radiogroup', { name: 'Tema' });
-    expect(within(grupo).getAllByRole('radio').map((r) => r.textContent?.trim())).toEqual(['Sistema', 'Claro', 'Oscuro']);
+    const group = within(panel()).getByRole('radiogroup', { name: 'Tema' });
+    expect(within(group).getAllByRole('radio').map((r) => r.textContent?.trim())).toEqual(['Sistema', 'Claro', 'Oscuro']);
 
-    await fireEvent.click(within(grupo).getByRole('radio', { name: 'Oscuro' }));
+    await fireEvent.click(within(group).getByRole('radio', { name: 'Oscuro' }));
     expect(theme.get().preference).toBe('dark');
   });
 
   it('no deja «Cerrar sesión» suelto en la barra: vive en el menú de cuenta y sale desde ahí', async () => {
-    pintar('dispersiones');
+    renderHeader('payouts');
     expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
-    await fireEvent.click(cuenta());
+    await fireEvent.click(accountButton());
     await fireEvent.click(within(panel()).getByRole('button', { name: 'Cerrar sesión' }));
     expect(signOut).toHaveBeenCalledTimes(1);
   });

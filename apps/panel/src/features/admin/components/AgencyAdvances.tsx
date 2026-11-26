@@ -3,20 +3,20 @@ import DataTable, { type Column } from '@/shared/ui/DataTable';
 import { accountText, type PayoutAccountSummary } from '@/features/settlements/model/settlements';
 import type { Agency } from '@/features/agencies/model/agency';
 
-const COLUMNAS: Column[] = [
-  { key: 'agencia', title: 'Agencia', primary: true },
-  { key: 'cuenta', title: 'Cuenta para dispersiones' },
-  { key: 'anticipos', title: 'Anticipos' },
+const COLUMNS: Column[] = [
+  { key: 'agency', title: 'Agencia', primary: true },
+  { key: 'account', title: 'Cuenta para dispersiones' },
+  { key: 'advances', title: 'Anticipos' },
 ];
 
-export default function AnticiposAgencias({
-  agencias,
-  cuentaDe,
-  onalternar,
+export default function AgencyAdvances({
+  agencies,
+  accountOf,
+  onToggle,
 }: {
-  agencias: Agency[];
-  cuentaDe: (agencyId: string) => PayoutAccountSummary | undefined;
-  onalternar: (agencia: Agency) => void;
+  agencies: Agency[];
+  accountOf: (agencyId: string) => PayoutAccountSummary | undefined;
+  onToggle: (agency: Agency) => void;
 }) {
   return (
     <Card
@@ -27,20 +27,20 @@ export default function AnticiposAgencias({
     >
       <DataTable
         caption="Anticipos por agencia"
-        columns={COLUMNAS}
-        rows={agencias}
+        columns={COLUMNS}
+        rows={agencies}
         rowKey={(a) => a.id}
         cell={(a, c) =>
-          c.key === 'agencia' ? (
+          c.key === 'agency' ? (
             a.nombre
-          ) : c.key === 'cuenta' ? (
-            accountText(cuentaDe(a.id))
+          ) : c.key === 'account' ? (
+            accountText(accountOf(a.id))
           ) : (
             <span className="inline-flex flex-wrap items-center gap-2">
               <span className={`pildora ${a.anticipo_bloqueado ? 'pildora-alerta' : 'pildora-ok'}`}>
                 {a.anticipo_bloqueado ? 'Bloqueados' : 'Habilitados'}
               </span>
-              <button className={`btn btn-chico ${a.anticipo_bloqueado ? 'btn-secundario' : 'btn-peligro'}`} onClick={() => onalternar(a)}>
+              <button className={`btn btn-chico ${a.anticipo_bloqueado ? 'btn-secundario' : 'btn-peligro'}`} onClick={() => onToggle(a)}>
                 {a.anticipo_bloqueado ? 'Desbloquear anticipo' : 'Bloquear anticipo'}
               </button>
             </span>

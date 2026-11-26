@@ -12,23 +12,23 @@ import {
   type SettlementItem,
 } from '@/features/settlements/model/settlements';
 
-export default function TarjetaLiquidacion({
-  liquidacion: l,
-  cuenta,
-  abierta,
+export default function SettlementCard({
+  settlement: l,
+  account,
+  expanded,
   items,
-  onejecutar,
-  onitems,
+  onExecute,
+  onItems,
 }: {
-  liquidacion: Settlement;
-  cuenta: PayoutAccountSummary | undefined;
-  abierta: boolean;
+  settlement: Settlement;
+  account: PayoutAccountSummary | undefined;
+  expanded: boolean;
   items: SettlementItem[];
   /** Abre la confirmación; el backend solo se llama al confirmarla. */
-  onejecutar: () => void;
-  onitems: () => void;
+  onExecute: () => void;
+  onItems: () => void;
 }) {
-  const nota = statusNote(l);
+  const note = statusNote(l);
 
   return (
     <li className="tarjeta overflow-hidden">
@@ -61,33 +61,33 @@ export default function TarjetaLiquidacion({
         </div>
         <div>
           <dt className="text-detalle text-tinta-2">Cuenta</dt>
-          <dd className={`font-bold ${cuenta ? '' : 'text-prueba-ink'}`}>{accountText(cuenta)}</dd>
+          <dd className={`font-bold ${account ? '' : 'text-prueba-ink'}`}>{accountText(account)}</dd>
         </div>
       </dl>
-      {(l.referencia_prueba || nota) && (
+      {(l.referencia_prueba || note) && (
         <div className="space-y-1 px-5 pb-4 text-detalle text-tinta-2">
           {l.referencia_prueba && (
             <p>
               Referencia: <strong>{l.referencia_prueba}</strong>
             </p>
           )}
-          {nota && <p>{nota}</p>}
+          {note && <p>{note}</p>}
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-linea px-5 py-3">
-        <button className="btn btn-texto -ml-3" aria-expanded={abierta} onClick={onitems}>
-          {abierta ? 'Ocultar reservas' : 'Ver reservas'}
+        <button className="btn btn-texto -ml-3" aria-expanded={expanded} onClick={onItems}>
+          {expanded ? 'Ocultar reservas' : 'Ver reservas'}
         </button>
         <div className="flex-1"></div>
         {canExecute(l) && (
-          <button className="btn btn-primario" onClick={onejecutar}>
+          <button className="btn btn-primario" onClick={onExecute}>
             Ejecutar dispersión de prueba
           </button>
         )}
       </div>
 
-      {abierta && (
+      {expanded && (
         <div className="border-t border-linea">
           {items.length === 0 ? (
             <p className="px-5 py-3 text-detalle text-tinta-2">Cargando reservas…</p>

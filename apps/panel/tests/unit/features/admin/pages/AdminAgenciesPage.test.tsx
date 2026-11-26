@@ -4,34 +4,34 @@ import { agency, TODAY, text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/admin/api/admin.api', () => ({
-  todasLasAgencias: vi.fn(),
-  verificarAgencia: vi.fn(),
-  rechazarAgencia: vi.fn(),
-  actualizarVigencia: vi.fn(),
-  historialVerificacion: vi.fn(),
+  allAgencies: vi.fn(),
+  verifyAgency: vi.fn(),
+  rejectAgency: vi.fn(),
+  updateValidity: vi.fn(),
+  verificationHistory: vi.fn(),
 }));
 vi.mock('@/features/auth/model/auth', async () =>
   (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-admin', email: 'admin@diverso.app' }),
 );
 
 import {
-  actualizarVigencia,
-  rechazarAgencia,
-  todasLasAgencias,
-  verificarAgencia,
+  updateValidity,
+  rejectAgency,
+  allAgencies,
+  verifyAgency,
 } from '@/features/admin/api/admin.api';
 import { toast } from '@/shared/lib/toast';
-import AdminAgenciasPage from '@/features/admin/pages/AdminAgenciasPage';
+import AdminAgenciesPage from '@/features/admin/pages/AdminAgenciesPage';
 
 // La página vive en /admin dentro de un router en memoria (el menú de cuenta de la barra lee la ruta y navega al salir).
-const pintar = () => renderWithRoute(<AdminAgenciasPage />, { route: '/admin' });
+const renderPage = () => renderWithRoute(<AdminAgenciesPage />, { route: '/admin' });
 
-const todasMock = vi.mocked(todasLasAgencias);
-const verificarMock = vi.mocked(verificarAgencia);
-const rechazarMock = vi.mocked(rechazarAgencia);
-const vigenciaMock = vi.mocked(actualizarVigencia);
+const allMock = vi.mocked(allAgencies);
+const verifyMock = vi.mocked(verifyAgency);
+const rejectMock = vi.mocked(rejectAgency);
+const validityMock = vi.mocked(updateValidity);
 
-const agencias = [
+const agencies = [
   agency({ id: 'v', nombre: 'Verde Vigente' }),
   agency({
     id: 'p',
@@ -65,26 +65,26 @@ afterEach(() => {
 });
 
 /** Las tarjetas de agencia: los ítems de la página, no los de la barra de pestañas. */
-const tarjetas = () => within(screen.getByRole('main')).getAllByRole('listitem');
+const cards = () => within(screen.getByRole('main')).getAllByRole('listitem');
 
 /** Nombres de las agencias visibles en la lista. */
-function nombres(): string[] {
-  return tarjetas().map((li) => text(li.querySelector('.truncate')));
+function names(): string[] {
+  return cards().map((li) => text(li.querySelector('.truncate')));
 }
 
 /** La tarjeta de una agencia visible. */
-function tarjeta(nombre: string): HTMLElement {
-  const li = tarjetas().find((x) => text(x.querySelector('.truncate')) === nombre);
-  if (!li) throw new Error(`No hay tarjeta de ${nombre}`);
+function card(name: string): HTMLElement {
+  const li = cards().find((x) => text(x.querySelector('.truncate')) === name);
+  if (!li) throw new Error(`No hay tarjeta de ${name}`);
   return li;
 }
 
-function boton(nombre: string): string {
-  return text(screen.getByRole('button', { name: new RegExp(`^${nombre}`) }));
+function buttonText(name: string): string {
+  return text(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
 }
 
-async function abrirTodas() {
-  const r = pintar();
+async function openAll() {
+  const r = renderPage();
   await screen.findByText('Pendiente Plan');
   await fireEvent.click(screen.getByRole('button', { name: /^Todas/ }));
   return r;
@@ -92,27 +92,27 @@ async function abrirTodas() {
 
 describe('Admin', () => {
   it('cuenta cada cola y abre en «Por verificar» si hay pendientes', async () => {
-    todasMock.mockResolvedValue(agencias);
-    pintar();
+    allMock.mockResolvedValue(agencies);
+    renderPage();
     await screen.findByText('Verificación de agencias');
     await screen.findByText('Pendiente Plan');
 
-    expect(boton('Por verificar')).toBe('Por verificar 1');
-    expect(boton('RNT por renovar')).toBe('RNT por renovar 3'); // por vencer + sin vigencia + vencida
-    expect(boton('Verificadas')).toBe('Verificadas 4');
-    expect(boton('Rechazadas')).toBe('Rechazadas 1');
-    expect(boton('Todas')).toBe('Todas 6');
+    expect(buttonText('Por verificar')).toBe('Por verificar 1');
+    expect(buttonText('RNT por renovar')).toBe('RNT por renovar 3'); // por vencer + sin vigencia + vencida
+    expect(buttonText('Verificadas')).toBe('Verificadas 4');
+    expect(buttonText('Rechazadas')).toBe('Rechazadas 1');
+    expect(buttonText('Todas')).toBe('Todas 6');
     expect(screen.getByRole('button', { name: /^Por verificar/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(nombres()).toEqual(['Pendiente Plan']);
+    expect(names()).toEqual(['Pendiente Plan']);
   });
 
   it('«RNT por renovar» lista las verificadas con vigencia vencida, por vencer o ausente', async () => {
-    todasMock.mockResolvedValue(agencias);
-    const { container } = pintar();
+    allMock.mockResolvedValue(agencies);
+    const { container } = renderPage();
     await screen.findByText('Pendiente Plan');
     await fireEvent.click(screen.getByRole('button', { name: /^RNT por renovar/ }));
 
-    expect(nombres()).toEqual(['Por Vencer', 'Sin Vigencia', 'Ya Vencida']);
+    expect(names()).toEqual(['Por Vencer', 'Sin Vigencia', 'Ya Vencida']);
     const t = text(container);
     expect(t).toContain('RNT vence en 10 días');
     expect(t).toContain('Sin vigencia registrada');
@@ -120,39 +120,39 @@ describe('Admin', () => {
   });
 
   it('abre en «RNT por renovar» si no hay pendientes y en «Todas» si tampoco hay qué renovar', async () => {
-    todasMock.mockResolvedValueOnce([
+    allMock.mockResolvedValueOnce([
       agency({ id: 'v', nombre: 'Verde Vigente' }),
       agency({ id: 's', nombre: 'Sin Vigencia', rnt_vigente_hasta: null }),
     ]);
-    const primera = pintar();
+    const first = renderPage();
     await screen.findByText('Sin Vigencia');
-    expect(nombres()).toEqual(['Sin Vigencia']);
-    primera.unmount();
+    expect(names()).toEqual(['Sin Vigencia']);
+    first.unmount();
 
-    todasMock.mockResolvedValueOnce([agency({ id: 'v', nombre: 'Verde Vigente' })]);
-    pintar();
+    allMock.mockResolvedValueOnce([agency({ id: 'v', nombre: 'Verde Vigente' })]);
+    renderPage();
     await screen.findByText('Verde Vigente');
-    expect(nombres()).toEqual(['Verde Vigente']);
+    expect(names()).toEqual(['Verde Vigente']);
   });
 
   it('busca por nombre, RNT o ciudad dentro de «Todas»', async () => {
-    todasMock.mockResolvedValue(agencias);
-    pintar();
+    allMock.mockResolvedValue(agencies);
+    renderPage();
     await screen.findByText('Pendiente Plan');
     await fireEvent.click(screen.getByRole('button', { name: /^Todas/ }));
-    const buscar = screen.getByLabelText('Buscar agencias');
+    const searchInput = screen.getByLabelText('Buscar agencias');
 
-    await fireEvent.input(buscar, { target: { value: 'jardín' } });
-    expect(nombres()).toEqual(['Por Vencer']);
-    await fireEvent.input(buscar, { target: { value: '555' } });
-    expect(nombres()).toEqual(['Pendiente Plan']);
-    await fireEvent.input(buscar, { target: { value: 'RECHAZADA' } });
-    expect(nombres()).toEqual(['Rechazada Ltda']);
+    await fireEvent.input(searchInput, { target: { value: 'jardín' } });
+    expect(names()).toEqual(['Por Vencer']);
+    await fireEvent.input(searchInput, { target: { value: '555' } });
+    expect(names()).toEqual(['Pendiente Plan']);
+    await fireEvent.input(searchInput, { target: { value: 'RECHAZADA' } });
+    expect(names()).toEqual(['Rechazada Ltda']);
   });
 
   it('muestra el motivo del rechazo y el vacío de cada cola', async () => {
-    todasMock.mockResolvedValue(agencias);
-    const { container } = pintar();
+    allMock.mockResolvedValue(agencies);
+    const { container } = renderPage();
     await screen.findByText('Pendiente Plan');
     await fireEvent.click(screen.getByRole('button', { name: /^Rechazadas/ }));
     expect(text(container)).toContain('Motivo del rechazo: RNT no coincide');
@@ -162,18 +162,18 @@ describe('Admin', () => {
   });
 
   it('la barra marca Agencias como la pestaña activa y enlaza con Dispersiones', async () => {
-    todasMock.mockResolvedValue(agencias);
-    pintar();
+    allMock.mockResolvedValue(agencies);
+    renderPage();
     await screen.findByText('Pendiente Plan');
-    const secciones = screen.getByRole('navigation', { name: 'Secciones de administración' });
-    expect(within(secciones).getByRole('link', { name: 'Dispersiones' }).getAttribute('href')).toBe('#/admin/dispersiones');
-    expect(within(secciones).getAllByRole('link', { current: 'page' }).map((a) => text(a))).toEqual(['Agencias']);
+    const sections = screen.getByRole('navigation', { name: 'Secciones de administración' });
+    expect(within(sections).getByRole('link', { name: 'Dispersiones' }).getAttribute('href')).toBe('#/admin/dispersiones');
+    expect(within(sections).getAllByRole('link', { current: 'page' }).map((a) => text(a))).toEqual(['Agencias']);
     expect(screen.queryByRole('link', { name: 'Dispersiones de prueba' })).toBeNull();
   });
 
   it('un solo «Modo de prueba» y el cierre de sesión en el menú de cuenta', async () => {
-    todasMock.mockResolvedValue(agencias);
-    pintar();
+    allMock.mockResolvedValue(agencies);
+    renderPage();
     await screen.findByText('Pendiente Plan');
     expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
@@ -184,9 +184,9 @@ describe('Admin', () => {
   });
 
   it('si falla la carga muestra el error y deja reintentar', async () => {
-    todasMock.mockRejectedValueOnce(new Error('sin permisos'));
-    todasMock.mockResolvedValueOnce(agencias);
-    pintar();
+    allMock.mockRejectedValueOnce(new Error('sin permisos'));
+    allMock.mockResolvedValueOnce(agencies);
+    renderPage();
     expect(await screen.findByText('No pudimos cargar las agencias')).toBeTruthy();
     expect(screen.getByText('sin permisos')).toBeTruthy();
 
@@ -198,106 +198,106 @@ describe('Admin', () => {
 
 describe('Admin · acciones sobre una agencia', () => {
   it('cada estado ofrece acciones con nombres llanos', async () => {
-    todasMock.mockResolvedValue(agencias);
-    await abrirTodas();
-    const nombresDeBotones = (nombre: string) =>
-      within(tarjeta(nombre))
+    allMock.mockResolvedValue(agencies);
+    await openAll();
+    const buttonNames = (name: string) =>
+      within(card(name))
         .getAllByRole('button')
         .map((b) => text(b));
 
-    expect(nombresDeBotones('Pendiente Plan')).toEqual(['Ver historial', 'Rechazar', 'Verificar']);
-    expect(nombresDeBotones('Verde Vigente')).toEqual(['Ver historial', 'Quitar verificación', 'Renovar vigencia RNT']);
-    expect(nombresDeBotones('Rechazada Ltda')).toEqual(['Ver historial', 'Verificar agencia']);
+    expect(buttonNames('Pendiente Plan')).toEqual(['Ver historial', 'Rechazar', 'Verificar']);
+    expect(buttonNames('Verde Vigente')).toEqual(['Ver historial', 'Quitar verificación', 'Renovar vigencia RNT']);
+    expect(buttonNames('Rechazada Ltda')).toEqual(['Ver historial', 'Verificar agencia']);
   });
 
   it('verificar pide confirmar el contraste del RNT, dice hasta cuándo podrá vender y llama al backend', async () => {
-    todasMock.mockResolvedValue(agencias);
-    verificarMock.mockResolvedValue();
-    pintar();
+    allMock.mockResolvedValue(agencies);
+    verifyMock.mockResolvedValue();
+    renderPage();
     await screen.findByText('Pendiente Plan');
 
-    await fireEvent.click(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Verificar' }));
-    const t = tarjeta('Pendiente Plan');
+    await fireEvent.click(within(card('Pendiente Plan')).getByRole('button', { name: 'Verificar' }));
+    const t = card('Pendiente Plan');
     expect((within(t).getByLabelText('RNT vigente hasta') as HTMLInputElement).value).toBe('2027-03-31');
     expect(text(t)).toContain('La agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.');
-    const enviar = within(t).getByRole('button', { name: 'Verificar agencia' }) as HTMLButtonElement;
-    expect(enviar.disabled).toBe(true); // falta confirmar el contraste con las fuentes oficiales
+    const submitButton = within(t).getByRole('button', { name: 'Verificar agencia' }) as HTMLButtonElement;
+    expect(submitButton.disabled).toBe(true); // falta confirmar el contraste con las fuentes oficiales
 
     await fireEvent.click(within(t).getByRole('checkbox', { name: /Confirmo que contrasté el RNT 555/ }));
-    expect(enviar.disabled).toBe(false);
-    await fireEvent.click(enviar);
-    await vi.waitFor(() => expect(verificarMock).toHaveBeenCalledWith('p', '2027-03-31'));
+    expect(submitButton.disabled).toBe(false);
+    await fireEvent.click(submitButton);
+    await vi.waitFor(() => expect(verifyMock).toHaveBeenCalledWith('p', '2027-03-31'));
     await vi.waitFor(() => expect(toast.get().message).toBe('Pendiente Plan verificada hasta el 31 de marzo de 2027.'));
-    expect(todasMock).toHaveBeenCalledTimes(2); // recarga la cola
+    expect(allMock).toHaveBeenCalledTimes(2); // recarga la cola
   });
 
   it('quitar la verificación pide el motivo, explica la consecuencia y llama al backend con el motivo recortado', async () => {
-    todasMock.mockResolvedValue(agencias);
-    rechazarMock.mockResolvedValue();
-    await abrirTodas();
+    allMock.mockResolvedValue(agencies);
+    rejectMock.mockResolvedValue();
+    await openAll();
 
-    await fireEvent.click(within(tarjeta('Verde Vigente')).getByRole('button', { name: 'Quitar verificación' }));
-    const t = tarjeta('Verde Vigente');
+    await fireEvent.click(within(card('Verde Vigente')).getByRole('button', { name: 'Quitar verificación' }));
+    const t = card('Verde Vigente');
     expect(text(t)).toContain('La agencia dejará de vender: sus planes dejan de mostrarse y de recibir reservas. Verá el motivo en su panel.');
-    const enviar = within(t).getByRole('button', { name: 'Quitar verificación' }) as HTMLButtonElement;
-    expect(enviar.disabled).toBe(true);
+    const submitButton = within(t).getByRole('button', { name: 'Quitar verificación' }) as HTMLButtonElement;
+    expect(submitButton.disabled).toBe(true);
 
     await fireEvent.input(within(t).getByLabelText(/^Motivo del retiro de la verificación/), { target: { value: '  RNT cancelado en el registro.  ' } });
-    expect(enviar.disabled).toBe(false);
-    await fireEvent.click(enviar);
-    await vi.waitFor(() => expect(rechazarMock).toHaveBeenCalledWith('v', 'RNT cancelado en el registro.'));
+    expect(submitButton.disabled).toBe(false);
+    await fireEvent.click(submitButton);
+    await vi.waitFor(() => expect(rejectMock).toHaveBeenCalledWith('v', 'RNT cancelado en el registro.'));
     await vi.waitFor(() => expect(toast.get().message).toBe('Verde Vigente quedó rechazada. Verá el motivo en su panel.'));
   });
 
   it('cancelar cierra el formulario sin llamar al backend', async () => {
-    todasMock.mockResolvedValue(agencias);
-    pintar();
+    allMock.mockResolvedValue(agencies);
+    renderPage();
     await screen.findByText('Pendiente Plan');
-    await fireEvent.click(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Rechazar' }));
-    expect(text(tarjeta('Pendiente Plan'))).toContain('La agencia seguirá sin poder publicar planes. Verá el motivo en su panel.');
-    await fireEvent.click(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Cancelar' }));
-    expect(within(tarjeta('Pendiente Plan')).queryByRole('button', { name: 'Rechazar agencia' })).toBeNull();
-    expect(rechazarMock).not.toHaveBeenCalled();
-    expect(verificarMock).not.toHaveBeenCalled();
+    await fireEvent.click(within(card('Pendiente Plan')).getByRole('button', { name: 'Rechazar' }));
+    expect(text(card('Pendiente Plan'))).toContain('La agencia seguirá sin poder publicar planes. Verá el motivo en su panel.');
+    await fireEvent.click(within(card('Pendiente Plan')).getByRole('button', { name: 'Cancelar' }));
+    expect(within(card('Pendiente Plan')).queryByRole('button', { name: 'Rechazar agencia' })).toBeNull();
+    expect(rejectMock).not.toHaveBeenCalled();
+    expect(verifyMock).not.toHaveBeenCalled();
   });
 
   it('reconsiderar una rechazada dice que se quita el rechazo', async () => {
-    todasMock.mockResolvedValue(agencias);
-    verificarMock.mockResolvedValue();
-    await abrirTodas();
-    await fireEvent.click(within(tarjeta('Rechazada Ltda')).getByRole('button', { name: 'Verificar agencia' }));
-    const t = tarjeta('Rechazada Ltda');
+    allMock.mockResolvedValue(agencies);
+    verifyMock.mockResolvedValue();
+    await openAll();
+    await fireEvent.click(within(card('Rechazada Ltda')).getByRole('button', { name: 'Verificar agencia' }));
+    const t = card('Rechazada Ltda');
     expect(text(t)).toContain('Se quita el rechazo: la agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.');
     await fireEvent.click(within(t).getByRole('checkbox'));
     await fireEvent.click(within(t).getByRole('button', { name: 'Verificar agencia' }));
-    await vi.waitFor(() => expect(verificarMock).toHaveBeenCalledWith('r', '2027-03-31'));
+    await vi.waitFor(() => expect(verifyMock).toHaveBeenCalledWith('r', '2027-03-31'));
   });
 
   it('renovar la vigencia propone un año más y guarda la fecha', async () => {
-    todasMock.mockResolvedValue(agencias);
-    vigenciaMock.mockResolvedValue();
-    await abrirTodas();
-    await fireEvent.click(within(tarjeta('Verde Vigente')).getByRole('button', { name: 'Renovar vigencia RNT' }));
-    const t = tarjeta('Verde Vigente');
+    allMock.mockResolvedValue(agencies);
+    validityMock.mockResolvedValue();
+    await openAll();
+    await fireEvent.click(within(card('Verde Vigente')).getByRole('button', { name: 'Renovar vigencia RNT' }));
+    const t = card('Verde Vigente');
     expect((within(t).getByLabelText('RNT vigente hasta') as HTMLInputElement).value).toBe('2028-03-31');
     await fireEvent.click(within(t).getByRole('checkbox'));
     await fireEvent.click(within(t).getByRole('button', { name: 'Guardar vigencia' }));
-    await vi.waitFor(() => expect(vigenciaMock).toHaveBeenCalledWith('v', '2028-03-31'));
+    await vi.waitFor(() => expect(validityMock).toHaveBeenCalledWith('v', '2028-03-31'));
     await vi.waitFor(() => expect(toast.get().message).toBe('Vigencia del RNT de Verde Vigente actualizada.'));
   });
 
   it('si el servidor rechaza la acción, el error sale como alerta dentro del formulario y este sigue abierto', async () => {
-    todasMock.mockResolvedValue(agencias);
-    verificarMock.mockRejectedValue(new Error('sin permisos'));
-    pintar();
+    allMock.mockResolvedValue(agencies);
+    verifyMock.mockRejectedValue(new Error('sin permisos'));
+    renderPage();
     await screen.findByText('Pendiente Plan');
-    await fireEvent.click(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Verificar' }));
-    const t = tarjeta('Pendiente Plan');
+    await fireEvent.click(within(card('Pendiente Plan')).getByRole('button', { name: 'Verificar' }));
+    const t = card('Pendiente Plan');
     await fireEvent.click(within(t).getByRole('checkbox'));
     await fireEvent.click(within(t).getByRole('button', { name: 'Verificar agencia' }));
 
-    const alerta = await within(tarjeta('Pendiente Plan')).findByRole('alert');
-    expect(text(alerta)).toContain('sin permisos');
-    expect(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Verificar agencia' })).toBeTruthy();
+    const alert = await within(card('Pendiente Plan')).findByRole('alert');
+    expect(text(alert)).toContain('sin permisos');
+    expect(within(card('Pendiente Plan')).getByRole('button', { name: 'Verificar agencia' })).toBeTruthy();
   });
 });

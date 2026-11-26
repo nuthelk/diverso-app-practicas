@@ -4,48 +4,48 @@ import Avatar from '@/shared/ui/Avatar';
 import { proseDate } from '@/shared/lib/format';
 import type { Agency, VerificationLog } from '@/features/agencies/model/agency';
 import { validityText } from '@/features/agencies/model/verification';
-import type { TipoAccion } from '../model/admin';
-import FormularioAccionAgencia from './FormularioAccionAgencia';
-import HistorialAgencia from './HistorialAgencia';
+import type { ActionType } from '../model/admin';
+import AgencyActionForm from './AgencyActionForm';
+import AgencyHistory from './AgencyHistory';
 
-export default function TarjetaAgencia({
-  agencia: a,
-  accion,
-  historialAbierto,
-  historial,
-  fechaVigencia,
-  setFechaVigencia,
-  motivo,
-  setMotivo,
-  confirmado,
-  setConfirmado,
-  procesando,
-  errorAccion,
-  onabrir,
-  oncancelar,
-  onejecutar,
-  onhistorial,
+export default function AgencyCard({
+  agency: a,
+  action,
+  historyOpen,
+  history,
+  validityDate,
+  setValidityDate,
+  reason,
+  setReason,
+  confirmed,
+  setConfirmed,
+  processing,
+  actionError,
+  onOpen,
+  onCancel,
+  onExecute,
+  onHistory,
 }: {
-  agencia: Agency;
+  agency: Agency;
   /** Acción en curso sobre esta agencia (null si no hay formulario abierto). */
-  accion: TipoAccion | null;
-  historialAbierto: boolean;
-  historial: VerificationLog[];
+  action: ActionType | null;
+  historyOpen: boolean;
+  history: VerificationLog[];
   /** Los valores los guarda el padre: cada uno con su setter. */
-  fechaVigencia: string;
-  setFechaVigencia: Dispatch<SetStateAction<string>>;
-  motivo: string;
-  setMotivo: Dispatch<SetStateAction<string>>;
-  confirmado: boolean;
-  setConfirmado: Dispatch<SetStateAction<boolean>>;
-  procesando: boolean;
-  errorAccion: string;
-  onabrir: (tipo: TipoAccion) => void;
-  oncancelar: () => void;
-  onejecutar: (e: FormEvent<HTMLFormElement>) => void;
-  onhistorial: () => void;
+  validityDate: string;
+  setValidityDate: Dispatch<SetStateAction<string>>;
+  reason: string;
+  setReason: Dispatch<SetStateAction<string>>;
+  confirmed: boolean;
+  setConfirmed: Dispatch<SetStateAction<boolean>>;
+  processing: boolean;
+  actionError: string;
+  onOpen: (type: ActionType) => void;
+  onCancel: () => void;
+  onExecute: (e: FormEvent<HTMLFormElement>) => void;
+  onHistory: () => void;
 }) {
-  const vig = validityText(a);
+  const validity = validityText(a);
 
   return (
     <li className="tarjeta overflow-hidden">
@@ -72,7 +72,7 @@ export default function TarjetaAgencia({
         </div>
         <div>
           <dt className="text-detalle text-tinta-2">Vigencia</dt>
-          <dd className={`font-bold ${vig.className}`}>{vig.text}</dd>
+          <dd className={`font-bold ${validity.className}`}>{validity.text}</dd>
         </div>
         {(a.email || a.telefono) && (
           <div className="sm:col-span-3">
@@ -88,55 +88,55 @@ export default function TarjetaAgencia({
         </p>
       )}
 
-      {accion && (
-        <FormularioAccionAgencia
-          agencia={a}
-          tipo={accion}
-          fechaVigencia={fechaVigencia}
-          setFechaVigencia={setFechaVigencia}
-          motivo={motivo}
-          setMotivo={setMotivo}
-          confirmado={confirmado}
-          setConfirmado={setConfirmado}
-          procesando={procesando}
-          error={errorAccion}
-          onsubmit={onejecutar}
-          oncancelar={oncancelar}
+      {action && (
+        <AgencyActionForm
+          agency={a}
+          type={action}
+          validityDate={validityDate}
+          setValidityDate={setValidityDate}
+          reason={reason}
+          setReason={setReason}
+          confirmed={confirmed}
+          setConfirmed={setConfirmed}
+          processing={processing}
+          error={actionError}
+          onSubmit={onExecute}
+          onCancel={onCancel}
         />
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-linea px-5 py-3">
-        <button className="btn btn-texto -ml-3" aria-expanded={historialAbierto} onClick={onhistorial}>
-          {historialAbierto ? 'Ocultar historial' : 'Ver historial'}
+        <button className="btn btn-texto -ml-3" aria-expanded={historyOpen} onClick={onHistory}>
+          {historyOpen ? 'Ocultar historial' : 'Ver historial'}
         </button>
         <div className="flex-1"></div>
-        {!accion &&
+        {!action &&
           (a.estado_verificacion === 'pendiente' ? (
             <>
-              <button className="btn btn-peligro" onClick={() => onabrir('rechazar')}>
+              <button className="btn btn-peligro" onClick={() => onOpen('reject')}>
                 Rechazar
               </button>
-              <button className="btn btn-primario" onClick={() => onabrir('verificar')}>
+              <button className="btn btn-primario" onClick={() => onOpen('verify')}>
                 Verificar
               </button>
             </>
           ) : a.estado_verificacion === 'verificado' ? (
             <>
-              <button className="btn btn-peligro" onClick={() => onabrir('rechazar')}>
+              <button className="btn btn-peligro" onClick={() => onOpen('reject')}>
                 Quitar verificación
               </button>
-              <button className="btn btn-primario" onClick={() => onabrir('vigencia')}>
+              <button className="btn btn-primario" onClick={() => onOpen('renew')}>
                 Renovar vigencia RNT
               </button>
             </>
           ) : (
-            <button className="btn btn-secundario" onClick={() => onabrir('verificar')}>
+            <button className="btn btn-secundario" onClick={() => onOpen('verify')}>
               Verificar agencia
             </button>
           ))}
       </div>
 
-      {historialAbierto && <HistorialAgencia historial={historial} />}
+      {historyOpen && <AgencyHistory history={history} />}
     </li>
   );
 }

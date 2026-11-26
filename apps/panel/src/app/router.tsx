@@ -8,8 +8,8 @@ import LoginPage from '@/features/auth/pages/LoginPage';
 import StarterPage from '@/features/auth/pages/StarterPage';
 import AcceptDocumentsPage from '@/features/legal/pages/AcceptDocumentsPage';
 import LegalPage from '@/features/legal/pages/LegalPage';
-import AdminAgenciasPage from '@/features/admin/pages/AdminAgenciasPage';
-import AdminDispersionesPage from '@/features/admin/pages/AdminDispersionesPage';
+import AdminAgenciesPage from '@/features/admin/pages/AdminAgenciesPage';
+import AdminPayoutsPage from '@/features/admin/pages/AdminPayoutsPage';
 import OnboardingPage from '@/features/agencies/pages/OnboardingPage';
 import AgencyProfilePage from '@/features/agencies/pages/AgencyProfilePage';
 import ReviewsPage from '@/features/reviews/pages/ReviewsPage';
@@ -71,8 +71,8 @@ export const routes: RouteObject[] = [
             },
             element: <LegalRoute />,
           },
-          { path: 'admin', element: <AdminAgenciasPage /> },
-          { path: 'admin/dispersiones', element: <AdminDispersionesPage /> },
+          { path: 'admin', element: <AdminAgenciesPage /> },
+          { path: 'admin/dispersiones', element: <AdminPayoutsPage /> },
           {
             element: <PanelLayout />,
             children: [

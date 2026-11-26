@@ -4,16 +4,16 @@ import { ICONS } from '@/shared/ui/icons';
 import { useAuth } from '@/features/auth/model/auth';
 import AccountMenu from '@/features/auth/components/AccountMenu';
 
-const SECCIONES = [
-  { id: 'agencias', etiqueta: 'Agencias', href: '#/admin' },
-  { id: 'dispersiones', etiqueta: 'Dispersiones', href: '#/admin/dispersiones' },
+const SECTIONS = [
+  { id: 'agencies', label: 'Agencias', href: '#/admin' },
+  { id: 'payouts', label: 'Dispersiones', href: '#/admin/dispersiones' },
 ] as const;
 
 /**
  * La barra superior de administración, la misma del panel de agencias: marca, pestañas, el «Modo de prueba» (único
  * en las dos pantallas) y el menú de cuenta con el tema y la salida.
  */
-export default function AdminCabecera({ activa }: { activa: 'agencias' | 'dispersiones' }) {
+export default function AdminHeader({ active }: { active: 'agencies' | 'payouts' }) {
   const { email } = useAuth();
 
   return (
@@ -33,17 +33,17 @@ export default function AdminCabecera({ activa }: { activa: 'agencias' | 'disper
 
         <nav aria-label="Secciones de administración" className="order-last w-full sm:order-none sm:w-auto">
           <ul className="flex items-center gap-0.5">
-            {SECCIONES.map((s) => {
-              const actual = s.id === activa;
+            {SECTIONS.map((s) => {
+              const current = s.id === active;
               return (
                 <li key={s.id}>
                   <a
                     href={s.href}
-                    aria-current={actual ? 'page' : undefined}
+                    aria-current={current ? 'page' : undefined}
                     className={`relative flex min-h-11 items-center rounded-pildora px-3.5 text-cuerpo text-sobre-bosque no-underline transition-colors hover:bg-bosque-2
-              ${actual ? 'bg-bosque-2 font-bold after:absolute after:inset-x-4 after:bottom-[3px] after:h-[3px] after:rounded-pildora after:bg-sobre-bosque' : 'font-semibold'}`}
+              ${current ? 'bg-bosque-2 font-bold after:absolute after:inset-x-4 after:bottom-[3px] after:h-[3px] after:rounded-pildora after:bg-sobre-bosque' : 'font-semibold'}`}
                   >
-                    {s.etiqueta}
+                    {s.label}
                   </a>
                 </li>
               );
