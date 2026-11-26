@@ -2,7 +2,7 @@ import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
 import Field from '@/shared/ui/Field';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
-import Consentimiento from '@/features/legal/components/Consentimiento';
+import Consent from '@/features/legal/components/Consent';
 import { useRegistroAgencia } from '../hooks/useRegistroAgencia';
 
 const PASOS = [
@@ -160,13 +160,13 @@ export default function OnboardingPage() {
         />
 
         <div className="border-t border-linea pt-4 sm:col-span-2">
-          <Consentimiento
-            datos={aceptaDatos}
-            setDatos={setAceptaDatos}
-            terminos={aceptaTerminos}
-            setTerminos={setAceptaTerminos}
-            errorDatos={errorDe('datos')}
-            errorTerminos={errorDe('terminos')}
+          <Consent
+            privacy={aceptaDatos}
+            setPrivacy={setAceptaDatos}
+            terms={aceptaTerminos}
+            setTerms={setAceptaTerminos}
+            privacyError={errorDe('datos')}
+            termsError={errorDe('terminos')}
           />
         </div>
 

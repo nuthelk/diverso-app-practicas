@@ -7,7 +7,7 @@ import { propsOf } from '@tests/page-spy';
 // Cada página se reemplaza por un espía que muestra sus props; así se ve qué página dibuja cada URL y con qué datos.
 vi.mock('@/features/auth/pages/LoginPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/LoginPage'));
 vi.mock('@/features/auth/pages/StarterPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/StarterPage'));
-vi.mock('@/features/legal/pages/AceptarDocumentosPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/AceptarDocumentosPage'));
+vi.mock('@/features/legal/pages/AcceptDocumentsPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/AcceptDocumentsPage'));
 vi.mock('@/features/legal/pages/LegalPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/LegalPage'));
 vi.mock('@/features/admin/pages/AdminAgenciasPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminAgenciasPage'));
 vi.mock('@/features/admin/pages/AdminDispersionesPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminDispersionesPage'));
@@ -57,7 +57,7 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/': { page: null, panel: false },
   '/login': { page: 'auth/pages/LoginPage', panel: false },
   '/starter': { page: 'auth/pages/StarterPage', panel: false },
-  '/consentimiento': { page: 'legal/pages/AceptarDocumentosPage', panel: false },
+  '/consentimiento': { page: 'legal/pages/AcceptDocumentsPage', panel: false },
   '/legal/:doc?': { page: 'legal/pages/LegalPage', panel: false },
   '/admin': { page: 'admin/pages/AdminAgenciasPage', panel: false },
   '/admin/dispersiones': { page: 'admin/pages/AdminDispersionesPage', panel: false },

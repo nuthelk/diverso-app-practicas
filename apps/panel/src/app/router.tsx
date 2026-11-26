@@ -6,7 +6,7 @@ import HomePage from './HomePage';
 import { match as isLegalDocument } from './params/doc';
 import LoginPage from '@/features/auth/pages/LoginPage';
 import StarterPage from '@/features/auth/pages/StarterPage';
-import AceptarDocumentosPage from '@/features/legal/pages/AceptarDocumentosPage';
+import AcceptDocumentsPage from '@/features/legal/pages/AcceptDocumentsPage';
 import LegalPage from '@/features/legal/pages/LegalPage';
 import AdminAgenciasPage from '@/features/admin/pages/AdminAgenciasPage';
 import AdminDispersionesPage from '@/features/admin/pages/AdminDispersionesPage';
@@ -61,7 +61,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'login', element: <LoginPage /> },
           { path: 'starter', element: <StarterPage /> },
-          { path: 'consentimiento', element: <AceptarDocumentosPage /> },
+          { path: 'consentimiento', element: <AcceptDocumentsPage /> },
           {
             // El documento es opcional y, si viene, tiene que existir (si no, 404).
             path: 'legal/:doc?',

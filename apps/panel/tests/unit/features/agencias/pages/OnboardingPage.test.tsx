@@ -4,10 +4,10 @@ import { text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/agencias/api/agencias.api', () => ({ registrarAgencia: vi.fn() }));
-vi.mock('@/features/legal/api/legal.api', () => ({ registrarConsentimiento: vi.fn() }));
+vi.mock('@/features/legal/api/legal.api', () => ({ recordConsent: vi.fn() }));
 
 import { registrarAgencia } from '@/features/agencias/api/agencias.api';
-import { registrarConsentimiento } from '@/features/legal/api/legal.api';
+import { recordConsent } from '@/features/legal/api/legal.api';
 import OnboardingPage from '@/features/agencias/pages/OnboardingPage';
 
 afterEach(() => {
@@ -67,7 +67,7 @@ describe('Onboarding', () => {
     pintar();
     await enviar();
     expect(registrarAgencia).not.toHaveBeenCalled();
-    expect(registrarConsentimiento).not.toHaveBeenCalled();
+    expect(recordConsent).not.toHaveBeenCalled();
     const resumen = text(screen.getByText(/Para enviar falta completar/));
     for (const falta of [
       'el nombre de la agencia',
@@ -109,15 +109,15 @@ describe('Onboarding', () => {
   });
 
   it('con todo en orden registra primero las autorizaciones, luego la agencia con los datos recortados, y va al resumen', async () => {
-    vi.mocked(registrarConsentimiento).mockResolvedValue(undefined);
+    vi.mocked(recordConsent).mockResolvedValue(undefined);
     vi.mocked(registrarAgencia).mockResolvedValue(undefined);
     const { route } = pintar();
     await llenar();
     await aceptar();
     await enviar();
     await vi.waitFor(() => expect(route()).toBe('/dashboard'));
-    expect(registrarConsentimiento).toHaveBeenNthCalledWith(1, 'tratamiento_datos');
-    expect(registrarConsentimiento).toHaveBeenNthCalledWith(2, 'terminos_agencia');
+    expect(recordConsent).toHaveBeenNthCalledWith(1, 'tratamiento_datos');
+    expect(recordConsent).toHaveBeenNthCalledWith(2, 'terminos_agencia');
     expect(registrarAgencia).toHaveBeenCalledWith({
       nombre: 'Aventuras Antioquia',
       numero_rnt: '85421',
@@ -131,7 +131,7 @@ describe('Onboarding', () => {
   });
 
   it('si el servidor falla muestra el mensaje traducido y no navega', async () => {
-    vi.mocked(registrarConsentimiento).mockResolvedValue(undefined);
+    vi.mocked(recordConsent).mockResolvedValue(undefined);
     vi.mocked(registrarAgencia).mockRejectedValue(new Error('agencies_numero_rnt_key'));
     const { route } = pintar();
     await llenar();

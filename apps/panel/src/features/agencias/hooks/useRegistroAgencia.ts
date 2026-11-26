@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
-import { registrarConsentimiento } from '@/features/legal/api/legal.api';
+import { recordConsent } from '@/features/legal/api/legal.api';
 import { registrarAgencia } from '../api/agencias.api';
 import { normalizarDatosAgencia, validarDatosAgencia } from '../model/datos-agencia';
 
@@ -98,8 +98,8 @@ export function useRegistroAgencia() {
     setError('');
     try {
       // Primero la autorización: es requisito previo al tratamiento.
-      await registrarConsentimiento('tratamiento_datos');
-      await registrarConsentimiento('terminos_agencia');
+      await recordConsent('tratamiento_datos');
+      await recordConsent('terminos_agencia');
       const datos = normalizarDatosAgencia({ nombre, ciudad, telefono, email, whatsapp, descripcion });
       await registrarAgencia({
         ...datos,

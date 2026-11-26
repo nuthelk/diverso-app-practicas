@@ -6,24 +6,24 @@ import ErrorAlert from '@/shared/ui/ErrorAlert';
  * expresa: no vienen preseleccionadas y cada una enlaza su documento.
  * Si falta una, quien usa el componente pasa el texto del error de esa casilla.
  *
- * `datos` y `terminos` los guarda el padre: llegan con su setter (`setDatos`, `setTerminos`).
+ * `privacy` y `terms` los guarda el padre: llegan con su setter (`setPrivacy`, `setTerms`).
  */
-export default function Consentimiento({
-  datos,
-  setDatos,
-  terminos,
-  setTerminos,
-  terminosDoc = 'terminos-agencias',
-  errorDatos,
-  errorTerminos,
+export default function Consent({
+  privacy,
+  setPrivacy,
+  terms,
+  setTerms,
+  termsDoc = 'terminos-agencias',
+  privacyError,
+  termsError,
 }: {
-  datos: boolean;
-  setDatos: Dispatch<SetStateAction<boolean>>;
-  terminos: boolean;
-  setTerminos: Dispatch<SetStateAction<boolean>>;
-  terminosDoc?: string;
-  errorDatos?: string;
-  errorTerminos?: string;
+  privacy: boolean;
+  setPrivacy: Dispatch<SetStateAction<boolean>>;
+  terms: boolean;
+  setTerms: Dispatch<SetStateAction<boolean>>;
+  termsDoc?: string;
+  privacyError?: string;
+  termsError?: string;
 }) {
   const uid = useId();
 
@@ -35,11 +35,11 @@ export default function Consentimiento({
           <input
             type="checkbox"
             required
-            checked={datos}
-            onChange={(e) => setDatos(e.target.checked)}
+            checked={privacy}
+            onChange={(e) => setPrivacy(e.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-helecho"
-            aria-invalid={errorDatos ? 'true' : undefined}
-            aria-describedby={errorDatos ? `${uid}-datos` : undefined}
+            aria-invalid={privacyError ? 'true' : undefined}
+            aria-describedby={privacyError ? `${uid}-privacy` : undefined}
           />
           <span className="text-tinta-2">
             Autorizo de manera previa, expresa e informada el tratamiento de mis datos personales según la{' '}
@@ -49,9 +49,9 @@ export default function Consentimiento({
             (Ley 1581 de 2012).
           </span>
         </label>
-        {errorDatos && (
-          <ErrorAlert id={`${uid}-datos`} className="mt-1 ml-8 text-detalle">
-            {errorDatos}
+        {privacyError && (
+          <ErrorAlert id={`${uid}-privacy`} className="mt-1 ml-8 text-detalle">
+            {privacyError}
           </ErrorAlert>
         )}
       </div>
@@ -60,23 +60,23 @@ export default function Consentimiento({
           <input
             type="checkbox"
             required
-            checked={terminos}
-            onChange={(e) => setTerminos(e.target.checked)}
+            checked={terms}
+            onChange={(e) => setTerms(e.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-helecho"
-            aria-invalid={errorTerminos ? 'true' : undefined}
-            aria-describedby={errorTerminos ? `${uid}-terminos` : undefined}
+            aria-invalid={termsError ? 'true' : undefined}
+            aria-describedby={termsError ? `${uid}-terms` : undefined}
           />
           <span className="text-tinta-2">
             Acepto los{' '}
-            <a href={'#/legal/' + terminosDoc} target="_blank" rel="noopener" className="enlace">
+            <a href={'#/legal/' + termsDoc} target="_blank" rel="noopener" className="enlace">
               términos y condiciones<span className="sr-only"> (se abre en una pestaña nueva)</span>
             </a>
             .
           </span>
         </label>
-        {errorTerminos && (
-          <ErrorAlert id={`${uid}-terminos`} className="mt-1 ml-8 text-detalle">
-            {errorTerminos}
+        {termsError && (
+          <ErrorAlert id={`${uid}-terms`} className="mt-1 ml-8 text-detalle">
+            {termsError}
           </ErrorAlert>
         )}
       </div>

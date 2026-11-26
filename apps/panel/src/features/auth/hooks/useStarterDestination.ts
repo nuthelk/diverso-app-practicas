@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
-import { consentimientosPendientes } from '@/features/legal/api/legal.api';
+import { pendingConsents } from '@/features/legal/api/legal.api';
 import { errorMessage } from '@/shared/api/errors';
 import { currentProfile, useAuth } from '../model/auth';
 
@@ -29,7 +29,7 @@ export function useStarterDestination(): { error: string; retry: () => void } {
         const agency = await miAgencia();
         if (!active) return;
         if (!agency) return navigate('/onboarding');
-        const pending = await consentimientosPendientes();
+        const pending = await pendingConsents();
         if (!active) return;
         navigate(pending.length > 0 ? '/consentimiento' : '/dashboard');
       } catch (e) {

@@ -5,11 +5,11 @@ import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ ready: true, userId: 'u-1', email: 'ana@agencia.co' }));
 vi.mock('@/features/agencias/api/agencias.api', () => ({ miAgencia: vi.fn() }));
-vi.mock('@/features/legal/api/legal.api', () => ({ consentimientosPendientes: vi.fn() }));
+vi.mock('@/features/legal/api/legal.api', () => ({ pendingConsents: vi.fn() }));
 
 import { currentProfile, signOut } from '@/features/auth/model/auth';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
-import { consentimientosPendientes } from '@/features/legal/api/legal.api';
+import { pendingConsents } from '@/features/legal/api/legal.api';
 import StarterPage from '@/features/auth/pages/StarterPage';
 
 afterEach(() => {
@@ -37,7 +37,7 @@ describe('Starter', () => {
   ])('%s', async (_name, rol, agency, pending, destination) => {
     vi.mocked(currentProfile).mockResolvedValue({ rol } as never);
     vi.mocked(miAgencia).mockResolvedValue(agency);
-    vi.mocked(consentimientosPendientes).mockResolvedValue(pending as never);
+    vi.mocked(pendingConsents).mockResolvedValue(pending as never);
     const { route } = renderPage();
     await vi.waitFor(() => expect(route()).toBe(destination));
   });

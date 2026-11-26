@@ -2,12 +2,12 @@ import Logo from '@/shared/ui/Logo';
 import Notice from '@/shared/ui/Notice';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
-import { DOCUMENTOS, VERSION_LEGAL, type DocumentoLegal } from '../model/legal';
-import { useVolverLegal } from '../hooks/useVolverLegal';
+import { DOCUMENTS, LEGAL_VERSION, type LegalDocument } from '../model/legal';
+import { useLegalBack } from '../hooks/useLegalBack';
 
 export default function LegalPage({ doc }: { doc: string }) {
-  const documento: DocumentoLegal | undefined = DOCUMENTOS[doc as DocumentoLegal['id']];
-  const volver = useVolverLegal();
+  const legalDoc: LegalDocument | undefined = DOCUMENTS[doc as LegalDocument['id']];
+  const goBack = useLegalBack();
 
   return (
     <div className="min-h-screen">
@@ -18,7 +18,7 @@ export default function LegalPage({ doc }: { doc: string }) {
             <span className="max-sm:hidden">Diverso&nbsp;·&nbsp;</span>Documentos legales
           </span>
           <div className="flex-1"></div>
-          <button type="button" className="btn btn-secundario whitespace-nowrap" onClick={volver}>
+          <button type="button" className="btn btn-secundario whitespace-nowrap" onClick={goBack}>
             <Icon path={ICONS.back} className="size-4" />
             Volver
           </button>
@@ -26,15 +26,15 @@ export default function LegalPage({ doc }: { doc: string }) {
       </header>
 
       <article className="mx-auto max-w-3xl px-5 py-10 sm:px-6">
-        {!documento ? (
+        {!legalDoc ? (
           <>
             <h1 className="text-pagina">No encontramos ese documento</h1>
             <p className="mt-2 text-cuerpo text-tinta-2">Estos son los documentos legales de Diverso:</p>
             <ul className="mt-4 space-y-2 text-cuerpo">
-              {Object.values(DOCUMENTOS).map((d) => (
+              {Object.values(DOCUMENTS).map((d) => (
                 <li key={d.id}>
                   <a className="enlace" href={'#/legal/' + d.id}>
-                    {d.titulo}
+                    {d.title}
                   </a>
                 </li>
               ))}
@@ -42,9 +42,9 @@ export default function LegalPage({ doc }: { doc: string }) {
           </>
         ) : (
           <>
-            <p className="etiqueta-seccion">VERSIÓN {VERSION_LEGAL.toUpperCase()}</p>
-            <h1 className="mt-2 text-pagina text-balance">{documento.titulo}</h1>
-            <p className="mt-3 text-destacado text-tinta-2">{documento.resumen}</p>
+            <p className="etiqueta-seccion">VERSIÓN {LEGAL_VERSION.toUpperCase()}</p>
+            <h1 className="mt-2 text-pagina text-balance">{legalDoc.title}</h1>
+            <p className="mt-3 text-destacado text-tinta-2">{legalDoc.summary}</p>
 
             {/* Es un pendiente del equipo (revisión de un abogado antes del lanzamiento), no información para quien lee el documento. */}
             {import.meta.env.DEV && (
@@ -56,10 +56,10 @@ export default function LegalPage({ doc }: { doc: string }) {
               </div>
             )}
 
-            {documento.secciones.map((s) => (
-              <section key={s.titulo} className="mt-9 border-t border-linea pt-6">
-                <h2 className="text-seccion">{s.titulo}</h2>
-                {s.parrafos.map((p, i) => (
+            {legalDoc.sections.map((s) => (
+              <section key={s.title} className="mt-9 border-t border-linea pt-6">
+                <h2 className="text-seccion">{s.title}</h2>
+                {s.paragraphs.map((p, i) => (
                   <p key={i} className="mt-3 text-cuerpo leading-relaxed text-tinta">
                     {p}
                   </p>

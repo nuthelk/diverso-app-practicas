@@ -8,15 +8,15 @@ vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-aut
 import { auth } from '@/features/auth/model/auth';
 import LegalPage from '@/features/legal/pages/LegalPage';
 
-const fijarHistorial = (n: number) => Object.defineProperty(window.history, 'length', { configurable: true, value: n });
-let atras: ReturnType<typeof vi.spyOn>;
+const setHistoryLength = (n: number) => Object.defineProperty(window.history, 'length', { configurable: true, value: n });
+let back: ReturnType<typeof vi.spyOn>;
 
-// La página vive en /legal/<doc>; `ruta()` dice a dónde navegó (reemplaza a `expect(goto)…`).
-const pintar = (doc: string) => renderWithRoute(<LegalPage doc={doc} />, { route: `/legal/${doc}` });
+// La página vive en /legal/<doc>; `route()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+const renderPage = (doc: string) => renderWithRoute(<LegalPage doc={doc} />, { route: `/legal/${doc}` });
 
 beforeEach(() => {
   auth.set({ userId: null });
-  atras = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+  back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();
@@ -27,34 +27,34 @@ afterEach(() => {
 
 describe('Legal: Volver', () => {
   it('con historial en la pestaña vuelve atrás', async () => {
-    fijarHistorial(3);
-    const { route } = pintar('privacidad');
+    setHistoryLength(3);
+    const { route } = renderPage('privacidad');
     await fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
-    expect(atras).toHaveBeenCalledOnce();
+    expect(back).toHaveBeenCalledOnce();
     expect(route()).toBe('/legal/privacidad');
   });
 
   it('abierto en una pestaña nueva y sin sesión, lleva a iniciar sesión', async () => {
-    fijarHistorial(1);
-    const { route } = pintar('privacidad');
+    setHistoryLength(1);
+    const { route } = renderPage('privacidad');
     await fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
     expect(route()).toBe('/login');
-    expect(atras).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
   });
 
   it('abierto en una pestaña nueva y con sesión, lleva al resumen', async () => {
-    fijarHistorial(1);
+    setHistoryLength(1);
     auth.set({ userId: 'u-1' });
-    const { route } = pintar('terminos-agencias');
+    const { route } = renderPage('terminos-agencias');
     await fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
     expect(route()).toBe('/dashboard');
-    expect(atras).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
   });
 });
 
 describe('Legal: contenido', () => {
   it('muestra la versión, el título, el resumen y cada sección del documento', () => {
-    const { container } = pintar('privacidad');
+    const { container } = renderPage('privacidad');
     expect(screen.getByRole('heading', { level: 1, name: 'Política de tratamiento de datos personales' })).toBeTruthy();
     expect(text(container)).toContain('VERSIÓN V2-2026-10');
     expect(screen.getByRole('heading', { level: 2, name: '1. Responsable' })).toBeTruthy();
@@ -62,16 +62,16 @@ describe('Legal: contenido', () => {
 
   it('el borrador para el piloto académico solo se muestra en desarrollo', () => {
     vi.stubEnv('DEV', true);
-    const dev = pintar('privacidad');
+    const dev = renderPage('privacidad');
     expect(text(dev.container)).toContain('Borrador para el piloto académico');
     cleanup();
     vi.stubEnv('DEV', false);
-    const publicado = pintar('privacidad');
-    expect(text(publicado.container)).not.toContain('Borrador');
+    const published = renderPage('privacidad');
+    expect(text(published.container)).not.toContain('Borrador');
   });
 
   it('un documento que no existe lo dice y ofrece los tres que sí', () => {
-    pintar('otro');
+    renderPage('otro');
     expect(screen.getByRole('heading', { level: 1, name: 'No encontramos ese documento' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Política de tratamiento de datos personales' }).getAttribute('href')).toBe(
       '#/legal/privacidad',
