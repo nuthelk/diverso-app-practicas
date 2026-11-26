@@ -2,16 +2,17 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { VERSION_LEGAL } from '@/core';
+import { LEGAL_VERSION } from '@/core';
 import { useDependencies } from '@/composition';
-import { AvisoFlotante, mostrarAviso } from '@/features/compartido/aviso-flotante';
-import { BarraSuperior } from '@/features/shell/components/BarraSuperior';
+import { Snackbar, showSnackbar } from '@/features/shared/snackbar';
+import { TopBar } from '@/features/shell/components/TopBar';
+import { ButtonSpinner } from '@/features/shell/components/ButtonSpinner';
 import { AppRoutes } from '@/router';
-import { Divider, Icono, OutlinedButton, SectionLabel, Text, TextButton, TituloPagina, type IconoNombre } from '@/ui/components';
-import { AppRadios, AppText, conAlfa, useTheme } from '@/ui/theme';
+import { Divider, Icon, OutlinedButton, SectionLabel, Text, TextButton, PageTitle, type IconName } from '@/ui/components';
+import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
 
-import { SelectorApariencia } from '../components/SelectorApariencia';
-import { TarjetaInfo } from '../components/TarjetaInfo';
+import { AppearancePicker } from '../components/AppearancePicker';
+import { InfoCard } from '../components/InfoCard';
 import { useProfileViewModel, type ProfileViewModel } from '../view-models/useProfileViewModel';
 
 /**
@@ -20,85 +21,92 @@ import { useProfileViewModel, type ProfileViewModel } from '../view-models/usePr
  * Agencias y Reservas, en Flutter no es keep-alive: carga al montarse.
  */
 export function ProfileView() {
-  const tema = useTheme();
-  const cs = tema.colorScheme;
+  const theme = useTheme();
+  const cs = theme.colorScheme;
   const router = useRouter();
   const { auth } = useDependencies();
   const vm = useProfileViewModel({ auth });
-  const { cargar } = vm;
+  const { load } = vm;
 
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    void load();
+  }, [load]);
 
-  const cerrarSesion = async () => {
-    if (!(await vm.cerrarSesion())) mostrarAviso('No pudimos cerrar la sesión. Intenta de nuevo.');
+  const handleSignOut = async () => {
+    if ((await vm.signOut()) === false) showSnackbar('No pudimos cerrar la sesión. Intenta de nuevo.');
   };
 
   return (
-    <View testID="pantalla-ProfileView" style={[estilos.flex, { backgroundColor: tema.fondoPagina }]}>
-      <BarraSuperior titulo={<TituloPagina texto="Perfil" />} />
-      <ScrollView contentContainerStyle={estilos.lista}>
-        <Identidad vm={vm} />
-        <View style={{ height: 28 }} />
-        <SectionLabel texto="Apariencia" />
-        <SelectorApariencia />
-        <View style={{ height: 24 }} />
-        <SectionLabel texto="Confianza" />
-        <TarjetaInfo
-          icono="verified_user_rounded"
-          titulo="Compra protegida"
-          cuerpo="Solo mostramos agencias con RNT vigente y matrícula mercantil verificadas por el equipo Diverso. Si una agencia cambia sus datos o se le vence el RNT, sus planes se ocultan hasta revalidarla."
-        />
-        <View style={{ height: 12 }} />
-        <TarjetaInfo
-          icono="privacy_tip_rounded"
-          titulo="Tus datos"
-          cuerpo="Tratamos tus datos conforme a la Ley 1581 de 2012 (Habeas Data), únicamente para gestionar tu cuenta y tus reservas. Puedes consultar, actualizar o pedir la supresión de tus datos en cualquier momento."
-        />
-        <View style={{ height: 24 }} />
-        <SectionLabel texto="Documentos legales" />
-        <View style={{ backgroundColor: cs.surfaceContainerLow, borderRadius: AppRadios.card, overflow: 'hidden' }}>
-          <FilaLegal
-            icono="shield_outlined"
-            titulo="Política de tratamiento de datos"
-            onPress={() => router.push(AppRoutes.legal('privacidad') as Href)}
+    <View testID="screen-ProfileView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
+      <TopBar title={<PageTitle text="Perfil" />} />
+      <ScrollView contentContainerStyle={styles.list}>
+        {/* En pantallas anchas (web) una columna centrada: líneas legibles; en celular no cambia. */}
+        <View testID="profile-column" style={styles.column}>
+          <Identity vm={vm} />
+          <View style={{ height: 28 }} />
+          <SectionLabel text="Apariencia" />
+          <AppearancePicker />
+          <View style={{ height: 24 }} />
+          <SectionLabel text="Confianza" />
+          <InfoCard
+            icon="verified_user_rounded"
+            title="Compra protegida"
+            body="Solo mostramos agencias con RNT vigente y matrícula mercantil verificadas por el equipo Diverso. Si una agencia cambia sus datos o se le vence el RNT, sus planes se ocultan hasta revalidarla."
           />
-          <Divider color={conAlfa(cs.outlineVariant, 0.5)} style={{ marginLeft: 56 }} />
-          <FilaLegal
-            icono="description_outlined"
-            titulo="Términos y condiciones"
-            onPress={() => router.push(AppRoutes.legal('terminos-viajeros') as Href)}
+          <View style={{ height: 12 }} />
+          <InfoCard
+            icon="privacy_tip_rounded"
+            title="Tus datos"
+            body="Tratamos tus datos conforme a la Ley 1581 de 2012 (Habeas Data), únicamente para gestionar tu cuenta y tus reservas. Puedes consultar, actualizar o pedir la supresión de tus datos en cualquier momento."
           />
+          <View style={{ height: 24 }} />
+          <SectionLabel text="Documentos legales" />
+          <View style={{ backgroundColor: cs.surfaceContainerLow, borderRadius: AppRadii.card, overflow: 'hidden' }}>
+            <LegalRow
+              icon="shield_outlined"
+              title="Política de tratamiento de datos"
+              onPress={() => router.push(AppRoutes.legal('privacidad') as Href)}
+            />
+            <Divider color={withAlpha(cs.outlineVariant, 0.5)} style={{ marginLeft: 56 }} />
+            <LegalRow
+              icon="description_outlined"
+              title="Términos y condiciones"
+              onPress={() => router.push(AppRoutes.legal('terminos-viajeros') as Href)}
+            />
+          </View>
+          <View style={{ height: 28 }} />
+          <OutlinedButton
+            accessibilityLabel="Cerrar sesión"
+            onPress={vm.signingOut ? null : () => void handleSignOut()}
+            style={{ paddingLeft: 16 }}
+          >
+            {vm.signingOut ? <ButtonSpinner /> : <Icon name="logout_rounded" size={18} color={cs.error} />}
+            <Text style={{ color: vm.signingOut ? undefined : cs.error }}>Cerrar sesión</Text>
+          </OutlinedButton>
         </View>
-        <View style={{ height: 28 }} />
-        <OutlinedButton accessibilityLabel="Cerrar sesión" onPress={() => void cerrarSesion()} style={{ paddingLeft: 16 }}>
-          <Icono nombre="logout_rounded" size={18} color={cs.error} />
-          <Text style={{ color: cs.error }}>Cerrar sesión</Text>
-        </OutlinedButton>
       </ScrollView>
-      <AvisoFlotante sobreBarraInferior />
+      <Snackbar aboveBottomBar />
     </View>
   );
 }
 
 /** Avatar, nombre y correo; si el perfil no cargó, un aviso con «Reintentar». */
-function Identidad({ vm }: { vm: ProfileViewModel }) {
+function Identity({ vm }: { vm: ProfileViewModel }) {
   const cs = useTheme().colorScheme;
   return (
-    <View style={estilos.identidad}>
-      <View style={[estilos.avatar, { backgroundColor: cs.primaryContainer }]}>
-        <Text style={{ fontSize: AppText.encabezado3xl, fontWeight: '800', color: cs.onPrimaryContainer }}>{vm.inicial}</Text>
+    <View style={styles.identity}>
+      <View style={[styles.avatar, { backgroundColor: cs.primaryContainer }]}>
+        <Text style={{ fontSize: AppText.heading3xl, fontWeight: '800', color: cs.onPrimaryContainer }}>{vm.initial}</Text>
       </View>
       <View style={{ height: 12 }} />
-      <Text style={{ fontSize: AppText.encabezadoM, fontWeight: '800', letterSpacing: -0.5, textAlign: 'center' }}>
-        {vm.nombre}
+      <Text style={{ fontSize: AppText.headingM, fontWeight: '800', letterSpacing: -0.5, textAlign: 'center' }}>
+        {vm.name}
       </Text>
-      <Text style={{ fontSize: AppText.detalle, color: cs.onSurfaceVariant, textAlign: 'center' }}>{vm.email}</Text>
+      <Text style={{ fontSize: AppText.detail, color: cs.onSurfaceVariant, textAlign: 'center' }}>{vm.email}</Text>
       {vm.error !== null ? (
-        <View style={estilos.error}>
-          <Text style={{ fontSize: AppText.detalle, color: cs.error, textAlign: 'center' }}>{vm.error}</Text>
-          <TextButton texto="Reintentar" onPress={() => void vm.cargar()} />
+        <View style={styles.error}>
+          <Text style={{ fontSize: AppText.detail, color: cs.error, textAlign: 'center' }}>{vm.error}</Text>
+          <TextButton text="Reintentar" onPress={() => void vm.load()} />
         </View>
       ) : null}
     </View>
@@ -109,40 +117,44 @@ function Identidad({ vm }: { vm: ProfileViewModel }) {
  * `ListTile` de un documento legal: ícono, título (16), «Versión …» (14 onSurfaceVariant) y
  * chevron; dos líneas → alto 72.
  */
-function FilaLegal({ icono, titulo, onPress }: { icono: IconoNombre; titulo: string; onPress: () => void }) {
-  const tema = useTheme();
-  const cs = tema.colorScheme;
+function LegalRow({ icon, title, onPress }: { icon: IconName; title: string; onPress: () => void }) {
+  const theme = useTheme();
+  const cs = theme.colorScheme;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={titulo} onPress={onPress} style={estilos.fila}>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={styles.row}>
       {({ pressed }) => (
         <>
           {pressed ? (
             <View
               pointerEvents="none"
-              style={[StyleSheet.absoluteFill, { backgroundColor: conAlfa(cs.onSurface, tema.componentes.opacidadPresionado) }]}
+              style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(cs.onSurface, theme.components.pressedOpacity) }]}
             />
           ) : null}
-          <Icono nombre={icono} size={24} color={cs.onSurfaceVariant} />
+          <Icon name={icon} size={24} color={cs.onSurfaceVariant} />
           <View style={{ width: 16 }} />
-          <View style={estilos.flex}>
-            <Text altura={1.5} style={{ fontSize: AppText.subtitulo, letterSpacing: 0.5, color: cs.onSurface }}>
-              {titulo}
+          <View style={styles.flex}>
+            <Text height={1.5} style={{ fontSize: AppText.subtitle, letterSpacing: 0.5, color: cs.onSurface }}>
+              {title}
             </Text>
-            <Text style={{ color: cs.onSurfaceVariant }}>{`Versión ${VERSION_LEGAL}`}</Text>
+            <Text style={{ color: cs.onSurfaceVariant }}>{`Versión ${LEGAL_VERSION}`}</Text>
           </View>
           <View style={{ width: 16 }} />
-          <Icono nombre="chevron_right_rounded" size={24} color={cs.onSurfaceVariant} />
+          <Icon name="chevron_right_rounded" size={24} color={cs.onSurfaceVariant} />
         </>
       )}
     </Pressable>
   );
 }
 
-const estilos = StyleSheet.create({
+/** Ancho máximo de la columna del perfil en pantallas anchas. */
+const MAX_WIDTH = 720;
+
+const styles = StyleSheet.create({
   flex: { flex: 1 },
-  lista: { paddingLeft: 20, paddingTop: 12, paddingRight: 20, paddingBottom: 24 },
-  identidad: { alignItems: 'center' },
+  list: { paddingLeft: 20, paddingTop: 12, paddingRight: 20, paddingBottom: 24 },
+  column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  identity: { alignItems: 'center' },
   avatar: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
   error: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' },
-  fila: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingHorizontal: 16, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingHorizontal: 16, paddingVertical: 8 },
 });

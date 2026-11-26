@@ -8,34 +8,34 @@
 
 /**
  * Solo la parte pública de una clase. Las clases con campos `private` son nominales en TS; con
- * `Publico<BookingRepository>` un objeto falso cumple el contrato en los tests de view-models.
+ * `Public<BookingRepository>` un objeto falso cumple el contrato en los tests de view-models.
  */
-export type Publico<T> = { [K in keyof T]: T[K] };
+export type Public<T> = { [K in keyof T]: T[K] };
 
 export * from './config/diverso-config';
 
 export * from './models/enums';
-export * from './models/fila';
+export * from './models/row';
 export * from './models/profile';
-export * from './models/agencia-resumen';
+export * from './models/agency-summary';
 export * from './models/plan';
 export * from './models/booking';
 export * from './models/created-booking';
-export * from './models/reembolso';
-export * from './models/pago';
+export * from './models/refund';
+export * from './models/payment-checkout';
 export * from './models/review';
-export * from './models/filtros-catalogo';
+export * from './models/catalog-filters';
 
 export * from './errors/diverso-error';
-export * from './errors/error-funcion';
-export * from './errors/errores-programacion';
+export * from './errors/function-error';
+export * from './errors/programming-errors';
 
-export * from './utils/fechas';
-export * from './utils/hora-bogota';
+export * from './utils/dates';
+export * from './utils/bogota-time';
 export * from './utils/formatters';
-export * from './utils/busqueda';
+export * from './utils/search';
 
-export * from './legal/documento-legal';
+export * from './legal/legal-document';
 export * from './comparison/comparison-row';
 
 export * from './data/services/catalog-api';
@@ -47,4 +47,4 @@ export * from './data/repositories/booking-repository';
 export * from './data/repositories/catalog-repository';
 export * from './data/repositories/review-repository';
 export * from './data/repositories/payment-gateway';
-export * from './data/repositories/llamar-edge-function';
+export * from './data/repositories/call-edge-function';

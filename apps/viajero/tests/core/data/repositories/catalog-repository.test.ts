@@ -1,177 +1,177 @@
 import { CatalogRepository } from '@/core/data/repositories/catalog-repository';
-import type { CatalogApi, ParametrosPlanes } from '@/core/data/services/catalog-api';
+import type { CatalogApi, PlanQueryParams } from '@/core/data/services/catalog-api';
 import { ExperienceCategory } from '@/core/models/enums';
-import type { Fila } from '@/core/models/fila';
-import { OrdenCatalogo } from '@/core/models/filtros-catalogo';
-import { fechaLocal, fechaToIso } from '@/core/utils/fechas';
-import { hoyBogota } from '@/core/utils/hora-bogota';
+import type { Row } from '@/core/models/row';
+import { CatalogSort } from '@/core/models/catalog-filters';
+import { localDate, dateToIso } from '@/core/utils/dates';
+import { todayInBogota } from '@/core/utils/bogota-time';
 
 /** Api falsa del catálogo: devuelve las filas indicadas y guarda con qué filtros se le pidió. */
-class CatalogApiFalsa implements CatalogApi {
-  planes: Fila[] = [];
-  agencias: Fila[] = [];
-  filaPlan: Fila = {};
-  destinos: Fila[] = [];
+class FakeCatalogApi implements CatalogApi {
+  plans: Row[] = [];
+  agencies: Row[] = [];
+  planRow: Row = {};
+  destinations: Row[] = [];
 
-  ultimaBusqueda: ParametrosPlanes | null = null;
-  readonly agenciasPedidas: (string | null)[] = [];
-  ultimoDetalle: { planId: string; desde: string } | null = null;
+  lastSearch: PlanQueryParams | null = null;
+  readonly agencyRequests: (string | null)[] = [];
+  lastDetail: { planId: string; from: string } | null = null;
 
-  async planesPublicados(p: ParametrosPlanes) {
-    this.ultimaBusqueda = p;
-    return this.planes;
+  async publishedPlans(p: PlanQueryParams) {
+    this.lastSearch = p;
+    return this.plans;
   }
-  async agenciasPublicas({ agencyId = null }: { agencyId?: string | null } = {}) {
-    this.agenciasPedidas.push(agencyId);
-    return this.agencias;
+  async publicAgencies({ agencyId = null }: { agencyId?: string | null } = {}) {
+    this.agencyRequests.push(agencyId);
+    return this.agencies;
   }
-  async plan(planId: string, { desde }: { desde: string }) {
-    this.ultimoDetalle = { planId, desde };
-    return this.filaPlan;
+  async plan(planId: string, { from }: { from: string }) {
+    this.lastDetail = { planId, from };
+    return this.planRow;
   }
-  async destinosPublicados() {
-    return this.destinos;
+  async publishedDestinations() {
+    return this.destinations;
   }
 }
 
-/** Plan con una sola fecha. `hora` es la `hora_salida` (hora de Bogotá) de todas sus fechas. */
-const plan = (id: string, { fecha, cupos = 5, hora = '06:00:00' }: { fecha: Date; cupos?: number; hora?: string }): Fila => ({
+/** Plan con una sola fecha. `time` es la `hora_salida` (hora de Bogotá) de todas sus fechas. */
+const plan = (id: string, { date, spots = 5, time = '06:00:00' }: { date: Date; spots?: number; time?: string }): Row => ({
   id,
   agency_id: 'a-1',
   titulo: `Plan ${id}`,
   destino: 'Jericó',
   precio_cop: 100000,
-  hora_salida: hora,
+  hora_salida: time,
   plan_dates: [
-    { id: `pd-${id}`, plan_id: id, fecha: fechaToIso(fecha), cupo_total: 10, cupo_disponible: cupos },
+    { id: `pd-${id}`, plan_id: id, fecha: dateToIso(date), cupo_total: 10, cupo_disponible: spots },
   ],
 });
 
-const agencia = (id: string): Fila => ({ id, nombre: `Agencia ${id}` });
+const agency = (id: string): Row => ({ id, nombre: `Agencia ${id}` });
 
-const hoy = hoyBogota();
-const enTresDias = fechaLocal(hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate() + 3);
-const enCuatroDias = fechaLocal(hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate() + 4);
+const today = todayInBogota();
+const inThreeDays = localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + 3);
+const inFourDays = localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + 4);
 
 describe('search: lo que se le pide a la Api', () => {
   test('sin filtros: desde hoy (Bogotá), orden por puntaje y nada más', async () => {
-    const api = new CatalogApiFalsa();
+    const api = new FakeCatalogApi();
     await new CatalogRepository({ api }).search({});
-    expect(api.ultimaBusqueda).toStrictEqual({
-      desde: fechaToIso(hoy),
-      orden: OrdenCatalogo.rating,
-      busqueda: null,
-      categoria: null,
-      destino: null,
-      precioMax: null,
-      fecha: null,
+    expect(api.lastSearch).toStrictEqual({
+      from: dateToIso(today),
+      sort: CatalogSort.rating,
+      search: null,
+      category: null,
+      destination: null,
+      maxPrice: null,
+      date: null,
       agencyId: null,
     });
   });
 
   test('búsqueda de texto: minúsculas, sin tildes ni comodines', async () => {
-    const api = new CatalogApiFalsa();
+    const api = new FakeCatalogApi();
     const repo = new CatalogRepository({ api });
-    await repo.search({ texto: '  Guatapé  % PiedraL ' });
-    expect(api.ultimaBusqueda!.busqueda).toBe('guatape piedral');
-    await repo.search({ texto: '   ' });
-    expect(api.ultimaBusqueda!.busqueda).toBeNull();
+    await repo.search({ text: '  Guatapé  % PiedraL ' });
+    expect(api.lastSearch!.search).toBe('guatape piedral');
+    await repo.search({ text: '   ' });
+    expect(api.lastSearch!.search).toBeNull();
   });
 
   test('categoría, destino, precio máximo, agencia y orden pasan tal cual', async () => {
-    const api = new CatalogApiFalsa();
+    const api = new FakeCatalogApi();
     await new CatalogRepository({ api }).search({
-      categoria: ExperienceCategory.gastronomia,
-      destino: 'Jericó',
-      precioMax: 250000,
+      category: ExperienceCategory.gastronomy,
+      destination: 'Jericó',
+      maxPrice: 250000,
       agencyId: 'a-7',
-      orden: OrdenCatalogo.precioDesc,
+      sort: CatalogSort.priceDesc,
     });
-    expect(api.ultimaBusqueda).toMatchObject({
-      categoria: ExperienceCategory.gastronomia,
-      destino: 'Jericó',
-      precioMax: 250000,
+    expect(api.lastSearch).toMatchObject({
+      category: ExperienceCategory.gastronomy,
+      destination: 'Jericó',
+      maxPrice: 250000,
       agencyId: 'a-7',
-      orden: OrdenCatalogo.precioDesc,
+      sort: CatalogSort.priceDesc,
     });
   });
 
   test('un destino vacío no filtra', async () => {
-    const api = new CatalogApiFalsa();
-    await new CatalogRepository({ api }).search({ destino: '' });
-    expect(api.ultimaBusqueda!.destino).toBeNull();
+    const api = new FakeCatalogApi();
+    await new CatalogRepository({ api }).search({ destination: '' });
+    expect(api.lastSearch!.destination).toBeNull();
   });
 
   test('la fecha elegida viaja como YYYY-MM-DD', async () => {
-    const api = new CatalogApiFalsa();
-    await new CatalogRepository({ api }).search({ fecha: enTresDias });
-    expect(api.ultimaBusqueda!.fecha).toBe(fechaToIso(enTresDias));
+    const api = new FakeCatalogApi();
+    await new CatalogRepository({ api }).search({ date: inThreeDays });
+    expect(api.lastSearch!.date).toBe(dateToIso(inThreeDays));
   });
 });
 
 describe('search: filtro de fecha (bug L)', () => {
   test('sin fecha elegida devuelve todos los planes, en el orden que dio la Api', async () => {
-    const api = new CatalogApiFalsa();
-    api.planes = [plan('p1', { fecha: enCuatroDias }), plan('p2', { fecha: enTresDias, cupos: 0 })];
+    const api = new FakeCatalogApi();
+    api.plans = [plan('p1', { date: inFourDays }), plan('p2', { date: inThreeDays, spots: 0 })];
     const r = await new CatalogRepository({ api }).search({});
     expect(r.map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
   test('con fecha: solo planes con una salida por partir ese día, y con cupos', async () => {
-    const api = new CatalogApiFalsa();
-    api.planes = [
-      plan('sale', { fecha: enTresDias }),
-      plan('otro-dia', { fecha: enCuatroDias }),
-      plan('agotado', { fecha: enTresDias, cupos: 0 }),
+    const api = new FakeCatalogApi();
+    api.plans = [
+      plan('sale', { date: inThreeDays }),
+      plan('otro-dia', { date: inFourDays }),
+      plan('agotado', { date: inThreeDays, spots: 0 }),
     ];
-    const r = await new CatalogRepository({ api }).search({ fecha: enTresDias });
+    const r = await new CatalogRepository({ api }).search({ date: inThreeDays });
     expect(r.map((p) => p.id)).toEqual(['sale']);
   });
 
   test('hoy, una salida que ya partió no cuenta (aunque tenga cupos)', async () => {
-    const api = new CatalogApiFalsa();
-    api.planes = [plan('ya-salio', { fecha: hoy, hora: '00:00:00' })];
-    const r = await new CatalogRepository({ api }).search({ fecha: hoy });
+    const api = new FakeCatalogApi();
+    api.plans = [plan('ya-salio', { date: today, time: '00:00:00' })];
+    const r = await new CatalogRepository({ api }).search({ date: today });
     expect(r).toEqual([]);
   });
 });
 
 describe('agencias, detalle y destinos', () => {
-  test('agencias: una AgenciaResumen por fila', async () => {
-    const api = new CatalogApiFalsa();
-    api.agencias = [agencia('a1'), agencia('a2')];
-    const r = await new CatalogRepository({ api }).agencias();
-    expect(r.map((a) => a.nombre)).toEqual(['Agencia a1', 'Agencia a2']);
-    expect(api.agenciasPedidas).toEqual([null]);
+  test('agencies: una AgencySummary por fila', async () => {
+    const api = new FakeCatalogApi();
+    api.agencies = [agency('a1'), agency('a2')];
+    const r = await new CatalogRepository({ api }).agencies();
+    expect(r.map((a) => a.name)).toEqual(['Agencia a1', 'Agencia a2']);
+    expect(api.agencyRequests).toEqual([null]);
   });
 
-  test('agenciaConPlanes: null si la agencia no existe o no está habilitada', async () => {
-    const api = new CatalogApiFalsa();
-    expect(await new CatalogRepository({ api }).agenciaConPlanes('a-1')).toBeNull();
+  test('agencyWithPlans: null si la agencia no existe o no está habilitada', async () => {
+    const api = new FakeCatalogApi();
+    expect(await new CatalogRepository({ api }).agencyWithPlans('a-1')).toBeNull();
   });
 
-  test('agenciaConPlanes: la agencia y sus planes, ambos filtrados por su id', async () => {
-    const api = new CatalogApiFalsa();
-    api.agencias = [agencia('a-1')];
-    api.planes = [plan('p1', { fecha: enTresDias })];
-    const r = await new CatalogRepository({ api }).agenciaConPlanes('a-1');
-    expect(r!.agencia.id).toBe('a-1');
-    expect(r!.planes.map((p) => p.id)).toEqual(['p1']);
-    expect(api.agenciasPedidas).toEqual(['a-1']);
-    expect(api.ultimaBusqueda).toMatchObject({ agencyId: 'a-1' });
+  test('agencyWithPlans: la agencia y sus planes, ambos filtrados por su id', async () => {
+    const api = new FakeCatalogApi();
+    api.agencies = [agency('a-1')];
+    api.plans = [plan('p1', { date: inThreeDays })];
+    const r = await new CatalogRepository({ api }).agencyWithPlans('a-1');
+    expect(r!.agency.id).toBe('a-1');
+    expect(r!.plans.map((p) => p.id)).toEqual(['p1']);
+    expect(api.agencyRequests).toEqual(['a-1']);
+    expect(api.lastSearch).toMatchObject({ agencyId: 'a-1' });
   });
 
-  test('planDetalle: pide el plan con las fechas desde hoy (Bogotá)', async () => {
-    const api = new CatalogApiFalsa();
-    api.filaPlan = plan('p9', { fecha: enTresDias });
-    const p = await new CatalogRepository({ api }).planDetalle('p9');
+  test('planDetail: pide el plan con las fechas desde hoy (Bogotá)', async () => {
+    const api = new FakeCatalogApi();
+    api.planRow = plan('p9', { date: inThreeDays });
+    const p = await new CatalogRepository({ api }).planDetail('p9');
     expect(p.id).toBe('p9');
-    expect(api.ultimoDetalle).toEqual({ planId: 'p9', desde: fechaToIso(hoy) });
+    expect(api.lastDetail).toEqual({ planId: 'p9', from: dateToIso(today) });
   });
 
   test('destinos: sin repetidos y ordenados', async () => {
-    const api = new CatalogApiFalsa();
-    api.destinos = [{ destino: 'Jericó' }, { destino: 'Guatapé' }, { destino: 'Jericó' }];
-    expect(await new CatalogRepository({ api }).destinos()).toEqual(['Guatapé', 'Jericó']);
+    const api = new FakeCatalogApi();
+    api.destinations = [{ destino: 'Jericó' }, { destino: 'Guatapé' }, { destino: 'Jericó' }];
+    expect(await new CatalogRepository({ api }).destinations()).toEqual(['Guatapé', 'Jericó']);
   });
 });

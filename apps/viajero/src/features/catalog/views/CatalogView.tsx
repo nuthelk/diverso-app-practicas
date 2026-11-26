@@ -3,23 +3,23 @@ import { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { formatCOP, formatFechaCorta, valoresDe, ExperienceCategory } from '@/core';
-import { BarraSuperior } from '@/features/shell/components/BarraSuperior';
+import { formatCOP, formatShortDate, valuesOf, ExperienceCategory } from '@/core';
+import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes } from '@/router';
-import { EmptyState, FilledButton, IconButton, InputChip, TextField, TituloPagina } from '@/ui/components';
+import { EmptyState, FilledButton, IconButton, InputChip, TextField, PageTitle } from '@/ui/components';
 import { AppInsets, AppTheme, useTheme } from '@/ui/theme';
 
-import { BandejaAnimada } from '../components/BandejaComparar';
-import { BotonFiltros } from '../components/BotonFiltros';
-import { ChipCategoria } from '../components/ChipCategoria';
-import { Grilla } from '../components/Grilla';
+import { AnimatedCompareTray } from '../components/CompareTray';
+import { FiltersButton } from '../components/FiltersButton';
+import { CategoryChip } from '../components/CategoryChip';
+import { Grid } from '../components/Grid';
 import { PlanCard } from '../components/PlanCard';
-import { ResultadosSkeleton } from '../components/ResultadosSkeleton';
-import { dejarPlanesParaComparar } from '../planes-para-comparar';
-import { MAX_COMPARAR, useCatalogViewModel } from '../view-models/useCatalogViewModel';
+import { ResultsSkeleton } from '../components/ResultsSkeleton';
+import { setPlansToCompare } from '../plans-to-compare';
+import { MAX_COMPARE, useCatalogViewModel } from '../view-models/useCatalogViewModel';
 
 /** Padding horizontal de la lista (20 + 20): el ancho útil de la rejilla sale de la ventana. */
-const LADOS_LISTA = 40;
+const LIST_SIDE_PADDING = 40;
 
 /**
  * Catálogo, pestaña «Explorar» (`catalog_view.dart`): buscador (solo busca al enviar o al
@@ -27,122 +27,122 @@ const LADOS_LISTA = 40;
  * debajo de la lista. El estado vive en `useCatalogViewModel` (MVVM).
  */
 export function CatalogView() {
-  const tema = useTheme();
+  const theme = useTheme();
   const router = useRouter();
-  const { catalogo } = useDependencies();
-  const vm = useCatalogViewModel({ catalogo });
+  const { catalog } = useDependencies();
+  const vm = useCatalogViewModel({ catalog });
   const { width } = useWindowDimensions();
-  const esGrid = width > AppTheme.bpCompact;
-  const [refrescando, setRefrescando] = useState(false);
-  const { cargar } = vm;
+  const isGrid = width > AppTheme.bpCompact;
+  const [refreshing, setRefreshing] = useState(false);
+  const { load } = vm;
 
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    void load();
+  }, [load]);
 
-  const refrescar = async () => {
-    setRefrescando(true);
+  const refresh = async () => {
+    setRefreshing(true);
     try {
-      await vm.cargar();
+      await vm.load();
     } finally {
-      setRefrescando(false);
+      setRefreshing(false);
     }
   };
 
-  const tarjeta = (plan: (typeof vm.planes)[number]) => (
-    <PlanCard plan={plan} comparada={vm.comparando(plan)} onToggleComparar={vm.toggleComparar} />
+  const renderCard = (plan: (typeof vm.plans)[number]) => (
+    <PlanCard plan={plan} isCompared={vm.isComparing(plan)} onToggleCompare={vm.toggleCompare} />
   );
 
   return (
-    <View testID="pantalla-CatalogView" style={[estilos.flex, { backgroundColor: tema.fondoPagina }]}>
+    <View testID="screen-CatalogView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
       {/* El título va en la barra, fuera del scroll: las tarjetas no pasan bajo la barra de estado. */}
-      <BarraSuperior titulo={<TituloPagina texto="Descubre Antioquia" />} />
+      <TopBar title={<PageTitle text="Descubre Antioquia" />} />
       <ScrollView
-        testID="catalogo-scroll"
-        style={estilos.flex}
-        contentContainerStyle={estilos.crecer}
+        testID="catalog-scroll"
+        style={styles.flex}
+        contentContainerStyle={styles.grow}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} colors={[tema.colorScheme.primary]} tintColor={tema.colorScheme.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[theme.colorScheme.primary]} tintColor={theme.colorScheme.primary} />}
       >
-        <View style={estilos.cabecera}>
-          <View style={estilos.fila}>
+        <View style={styles.header}>
+          <View style={styles.row}>
             <TextField
-              style={estilos.flex}
-              valor={vm.texto}
-              onChangeText={vm.setTexto}
-              onSubmitEditing={() => void vm.buscar()}
+              style={styles.flex}
+              value={vm.text}
+              onChangeText={vm.setText}
+              onSubmitEditing={() => void vm.search()}
               returnKeyType="search"
-              pista="Guatapé, café, parapente…"
+              hint="Guatapé, café, parapente…"
               accessibilityLabel="Buscar planes"
-              icono="search_rounded"
-              testID="buscador"
-              sufijo={
-                vm.texto === '' ? undefined : (
+              icon="search_rounded"
+              testID="search-bar"
+              suffix={
+                vm.text === '' ? undefined : (
                   <IconButton
-                    icono="close_rounded"
-                    tamanoIcono={19}
+                    icon="close_rounded"
+                    iconSize={19}
                     tooltip="Borrar búsqueda"
                     onPress={() => {
-                      vm.setTexto('');
-                      void vm.buscar();
+                      vm.setText('');
+                      void vm.search();
                     }}
                   />
                 )
               }
             />
             <View style={{ width: 10 }} />
-            <BotonFiltros vm={vm} />
+            <FiltersButton vm={vm} />
           </View>
           <View style={{ height: 12 }} />
-          {vm.filtrosActivos > 0 ? (
+          {vm.activeFilterCount > 0 ? (
             <>
-              <View style={estilos.chips}>
-                {vm.destino !== null ? (
-                  <InputChip icono="location_on_outlined" tamanoIcono={15} etiqueta={vm.destino} onBorrar={() => void vm.setDestino(null)} />
+              <View style={styles.chips}>
+                {vm.destination !== null ? (
+                  <InputChip icon="location_on_outlined" iconSize={15} label={vm.destination} onDelete={() => void vm.setDestination(null)} />
                 ) : null}
-                {vm.fecha !== null ? (
-                  <InputChip icono="event_outlined" tamanoIcono={15} etiqueta={formatFechaCorta(vm.fecha)} onBorrar={() => void vm.setFecha(null)} />
+                {vm.date !== null ? (
+                  <InputChip icon="event_outlined" iconSize={15} label={formatShortDate(vm.date)} onDelete={() => void vm.setDate(null)} />
                 ) : null}
-                {vm.precioMax !== null ? (
+                {vm.maxPrice !== null ? (
                   <InputChip
-                    icono="payments_outlined"
-                    tamanoIcono={15}
-                    etiqueta={`Hasta ${formatCOP(vm.precioMax)}`}
-                    onBorrar={() => void vm.setPrecioMax(null)}
+                    icon="payments_outlined"
+                    iconSize={15}
+                    label={`Hasta ${formatCOP(vm.maxPrice)}`}
+                    onDelete={() => void vm.setMaxPrice(null)}
                   />
                 ) : null}
               </View>
               <View style={{ height: 12 }} />
             </>
           ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 40 }} contentContainerStyle={estilos.categorias}>
-            {valoresDe(ExperienceCategory).map((c) => (
-              <ChipCategoria key={c} categoria={c} seleccionada={vm.categoria === c} onPress={() => void vm.toggleCategoria(c)} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 40 }} contentContainerStyle={styles.categories}>
+            {valuesOf(ExperienceCategory).map((c) => (
+              <CategoryChip key={c} category={c} selected={vm.category === c} onPress={() => void vm.toggleCategory(c)} />
             ))}
           </ScrollView>
           <View style={{ height: 6 }} />
         </View>
 
-        {vm.cargando ? (
-          <ResultadosSkeleton esGrid={esGrid} anchoUtil={width - LADOS_LISTA} />
+        {vm.loading ? (
+          <ResultsSkeleton isGrid={isGrid} usableWidth={width - LIST_SIDE_PADDING} />
         ) : vm.error !== null ? (
           <EmptyState
-            icono="cloud_off_rounded"
-            titulo="Sin conexión"
-            mensaje={vm.error}
-            detalle={vm.errorDetalle}
-            accion={<FilledButton variante="tonal" icono="refresh_rounded" texto="Reintentar" onPress={() => void vm.cargar()} />}
+            icon="cloud_off_rounded"
+            title="Sin conexión"
+            message={vm.error}
+            details={vm.errorDetails}
+            action={<FilledButton variant="tonal" icon="refresh_rounded" text="Reintentar" onPress={() => void vm.load()} />}
           />
-        ) : vm.planes.length === 0 ? (
-          <EmptyState icono="search_off_rounded" titulo="Sin resultados" mensaje="Prueba con otro destino o quita algunos filtros." />
+        ) : vm.plans.length === 0 ? (
+          <EmptyState icon="search_off_rounded" title="Sin resultados" message="Prueba con otro destino o quita algunos filtros." />
         ) : (
-          <View testID="resultados" style={AppInsets.listaConAire}>
-            {esGrid ? (
-              <Grilla items={vm.planes} anchoUtil={width - LADOS_LISTA} aspecto={0.82} clave={(p) => p.id} render={tarjeta} />
+          <View testID="results" style={AppInsets.roomyList}>
+            {isGrid ? (
+              <Grid items={vm.plans} usableWidth={width - LIST_SIDE_PADDING} keyOf={(p) => p.id} render={renderCard} />
             ) : (
-              vm.planes.map((p) => (
-                <View key={p.id} style={AppInsets.entreTarjetas}>
-                  {tarjeta(p)}
+              vm.plans.map((p) => (
+                <View key={p.id} style={AppInsets.betweenCards}>
+                  {renderCard(p)}
                 </View>
               ))
             )}
@@ -150,25 +150,25 @@ export function CatalogView() {
         )}
       </ScrollView>
       {/* La bandeja va debajo de la lista, no encima: el último plan nunca queda tapado. */}
-      <BandejaAnimada
-        seleccion={vm.seleccion}
-        maximo={MAX_COMPARAR}
-        onQuitar={vm.toggleComparar}
-        onLimpiar={vm.limpiarComparar}
-        onComparar={() => {
-          dejarPlanesParaComparar(vm.seleccion);
-          router.push(AppRoutes.compararPlanes(vm.seleccion.map((p) => p.id)) as Href);
+      <AnimatedCompareTray
+        selection={vm.selection}
+        max={MAX_COMPARE}
+        onRemove={vm.toggleCompare}
+        onClear={vm.clearCompare}
+        onCompare={() => {
+          setPlansToCompare(vm.selection);
+          router.push(AppRoutes.comparePlans(vm.selection.map((p) => p.id)) as Href);
         }}
       />
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   flex: { flex: 1 },
-  crecer: { flexGrow: 1 },
-  cabecera: { paddingLeft: 20, paddingTop: 4, paddingRight: 20 },
-  fila: { flexDirection: 'row', alignItems: 'center' },
+  grow: { flexGrow: 1 },
+  header: { paddingLeft: 20, paddingTop: 4, paddingRight: 20 },
+  row: { flexDirection: 'row', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  categorias: { gap: 8, alignItems: 'center', paddingRight: 8 },
+  categories: { gap: 8, alignItems: 'center', paddingRight: 8 },
 });

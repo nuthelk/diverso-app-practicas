@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { AppInsets, AppText, conAlfa, familiaMonospace, useTheme } from '@/ui/theme';
+import { AppInsets, AppText, withAlpha, monospaceFamily, useTheme } from '@/ui/theme';
 
-import { Icono, type IconoNombre } from '../Icono';
+import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 
 /**
@@ -11,59 +11,59 @@ import { Text } from '../Text';
  * (monospace, para soporte) y acción opcional.
  */
 export function EmptyState({
-  icono,
-  titulo,
-  mensaje,
-  detalle,
-  accion,
+  icon,
+  title,
+  message,
+  details,
+  action,
 }: {
-  icono: IconoNombre;
-  titulo: string;
-  mensaje: string;
+  icon: IconName;
+  title: string;
+  message: string;
   /** Causa técnica (excepción cruda) en pequeño. */
-  detalle?: string | null;
-  accion?: ReactNode;
+  details?: string | null;
+  action?: ReactNode;
 }) {
   const cs = useTheme().colorScheme;
   return (
-    <View style={estilos.centro}>
-      <View style={estilos.columna}>
-        <View testID="empty-state-icono" style={[estilos.circulo, AppInsets.tarjetaGrande, { backgroundColor: cs.surfaceContainerHigh }]}>
-          <Icono nombre={icono} size={30} color={cs.onSurfaceVariant} />
+    <View style={styles.center}>
+      <View style={styles.column}>
+        <View testID="empty-state-icon" style={[styles.circle, AppInsets.largeCard, { backgroundColor: cs.surfaceContainerHigh }]}>
+          <Icon name={icon} size={30} color={cs.onSurfaceVariant} />
         </View>
         <View style={{ height: 16 }} />
         {/* Sin color propio: hereda el del texto por defecto, como en Flutter. */}
-        <Text style={{ fontSize: AppText.subtituloGrande, fontWeight: '700', letterSpacing: -0.3 }}>{titulo}</Text>
+        <Text style={{ fontSize: AppText.largeSubtitle, fontWeight: '700', letterSpacing: -0.3 }}>{title}</Text>
         <View style={{ height: 5 }} />
         <Text
-          altura={1.45}
-          style={[estilos.mensaje, { fontSize: AppText.cuerpoChico, color: cs.onSurfaceVariant }]}
+          height={1.45}
+          style={[styles.message, { fontSize: AppText.smallBody, color: cs.onSurfaceVariant }]}
         >
-          {mensaje}
+          {message}
         </Text>
-        {detalle != null ? (
+        {details != null ? (
           <>
             <View style={{ height: 8 }} />
             <Text
-              testID="empty-state-detalle"
-              altura={1.35}
+              testID="empty-state-details"
+              height={1.35}
               style={[
-                estilos.detalle,
+                styles.details,
                 {
-                  fontSize: AppText.nota,
-                  fontFamily: Platform.OS === 'ios' ? familiaMonospace.ios : familiaMonospace.otras,
-                  color: conAlfa(cs.onSurfaceVariant, 0.75),
+                  fontSize: AppText.note,
+                  fontFamily: Platform.OS === 'ios' ? monospaceFamily.ios : monospaceFamily.others,
+                  color: withAlpha(cs.onSurfaceVariant, 0.75),
                 },
               ]}
             >
-              {detalle}
+              {details}
             </Text>
           </>
         ) : null}
-        {accion ? (
+        {action ? (
           <>
             <View style={{ height: 18 }} />
-            {accion}
+            {action}
           </>
         ) : null}
       </View>
@@ -71,10 +71,10 @@ export function EmptyState({
   );
 }
 
-const estilos = StyleSheet.create({
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  columna: { padding: 36, alignItems: 'center' },
-  circulo: { borderRadius: 999 },
-  mensaje: { maxWidth: 300, textAlign: 'center' },
-  detalle: { maxWidth: 340, textAlign: 'center' },
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  column: { padding: 36, alignItems: 'center' },
+  circle: { borderRadius: 999 },
+  message: { maxWidth: 300, textAlign: 'center' },
+  details: { maxWidth: 340, textAlign: 'center' },
 });

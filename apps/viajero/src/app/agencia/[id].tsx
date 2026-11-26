@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { AgenciaView } from '@/features/agencies/views/AgenciaView';
-import { parametro } from '@/router';
+import { AgencyView } from '@/features/agencies/views/AgencyView';
+import { param } from '@/router';
 
 /** `/agencia/:id`. */
-export default function RutaAgencia() {
+export default function AgencyRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <AgenciaView agencyId={parametro(id)} />;
+  return <AgencyView agencyId={param(id)} />;
 }

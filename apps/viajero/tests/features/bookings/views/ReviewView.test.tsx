@@ -1,12 +1,14 @@
 import { fireEvent, screen } from 'expo-router/testing-library';
+import { act } from '@testing-library/react-native';
+import { Keyboard, Platform, StyleSheet, type KeyboardEvent } from 'react-native';
 
 import { BookingStatus, DiversoError, ExperienceCategory, Plan, PlanStatus } from '@/core';
-import { ocultarAviso } from '@/features/compartido/aviso-flotante';
-import { olvidarReservaAdelantada } from '@/features/bookings/paso-entre-pantallas';
+import { hideSnackbar } from '@/features/shared/snackbar';
+import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
 
-import { arrancarApp, asentar } from '../../../support/app';
-import { dependenciasDePrueba } from '../../../support/dependencias-de-prueba';
-import { PublicadorDeResenasFalso, ReservasFalsas, reservaDePrueba } from '../../../support/reservas-falsas';
+import { startApp, settle } from '../../../support/app';
+import { testDependencies } from '../../../support/test-dependencies';
+import { FakeReviewPublisher, FakeBookingRepository, testBooking } from '../../../support/fake-booking-repository';
 
 /**
  * Reseña (`/resena/:bookingId`): elegir estrellas, publicar y los avisos cuando el servidor la
@@ -16,104 +18,104 @@ import { PublicadorDeResenasFalso, ReservasFalsas, reservaDePrueba } from '../..
  */
 
 afterEach(() => {
-  ocultarAviso();
-  olvidarReservaAdelantada();
+  hideSnackbar();
+  forgetPreloadedBooking();
 });
 
-const DIA = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const planP1 = new Plan({
   id: 'p1',
   agencyId: 'ag',
-  titulo: 'Plan p1',
-  destino: 'Guatapé',
-  categoria: ExperienceCategory.aventura,
-  precioCop: 150000,
-  estado: PlanStatus.publicado,
+  title: 'Plan p1',
+  destination: 'Guatapé',
+  category: ExperienceCategory.adventure,
+  priceCop: 150000,
+  status: PlanStatus.published,
 });
 
-async function abrir({
+async function openReview({
   url = '/resena/res-1',
-  falloAlPublicar = null,
-  yaSalio = true,
-  estado = BookingStatus.confirmada,
-}: { url?: string; falloAlPublicar?: unknown; yaSalio?: boolean; estado?: BookingStatus } = {}) {
-  const reservas = new ReservasFalsas([
-    reservaDePrueba({ salida: new Date(Date.now() + (yaSalio ? -4 : 4) * DIA), plan: planP1, estado }),
+  publishFailure = null,
+  hasDeparted = true,
+  status = BookingStatus.confirmed,
+}: { url?: string; publishFailure?: unknown; hasDeparted?: boolean; status?: BookingStatus } = {}) {
+  const bookings = new FakeBookingRepository([
+    testBooking({ departure: new Date(Date.now() + (hasDeparted ? -4 : 4) * DAY_MS), plan: planP1, status }),
   ]);
-  const resenas = new PublicadorDeResenasFalso();
-  resenas.fallo = falloAlPublicar;
-  const r = await arrancarApp(url, dependenciasDePrueba({ reservas, resenas }));
-  return { r, reservas, resenas };
+  const reviews = new FakeReviewPublisher();
+  reviews.failure = publishFailure;
+  const r = await startApp(url, testDependencies({ bookings, reviews }));
+  return { r, bookings, reviews };
 }
 
-async function tocar(texto: string) {
-  await fireEvent.press(screen.getByText(texto));
-  await asentar();
+async function tap(text: string) {
+  await fireEvent.press(screen.getByText(text));
+  await settle();
 }
 
-const publicar = () => screen.getByRole('button', { name: 'Publicar reseña' });
+const publishButton = () => screen.getByRole('button', { name: 'Publicar reseña' });
 
 describe('formulario', () => {
   test('muestra el formulario con 5 estrellas', async () => {
-    await abrir();
+    await openReview();
 
     expect(screen.getByText('Tu reseña')).toBeOnTheScreen();
     expect(screen.getByText('¡Excelente!')).toBeOnTheScreen();
     expect(screen.getByText('¿Cómo estuvo tu experiencia?')).toBeOnTheScreen();
     expect(screen.getByText('Reseña verificada: solo quien viajó puede opinar')).toBeOnTheScreen();
-    expect(publicar()).toBeOnTheScreen();
+    expect(publishButton()).toBeOnTheScreen();
     for (let i = 1; i <= 5; i++) expect(screen.getByLabelText(`${i} de 5 estrellas`)).toBeOnTheScreen();
   });
 
   test('elegir estrellas cambia la etiqueta y la calificación que se publica', async () => {
-    const { resenas } = await abrir({ falloAlPublicar: new DiversoError('ESTADO_INVALIDO') });
+    const { reviews } = await openReview({ publishFailure: new DiversoError('ESTADO_INVALIDO') });
 
     await fireEvent.press(screen.getByLabelText('3 de 5 estrellas'));
-    await asentar();
+    await settle();
     expect(screen.getByText('Regular')).toBeOnTheScreen();
 
-    for (const [n, etiqueta] of [
+    for (const [n, label] of [
       [1, 'Muy mala'],
       [2, 'Mala'],
       [4, 'Buena'],
       [5, '¡Excelente!'],
     ] as const) {
       await fireEvent.press(screen.getByLabelText(`${n} de 5 estrellas`));
-      await asentar();
-      expect(screen.getByText(etiqueta)).toBeOnTheScreen();
+      await settle();
+      expect(screen.getByText(label)).toBeOnTheScreen();
     }
 
     await fireEvent.changeText(screen.getByLabelText('Cuenta cómo te fue (opcional)'), 'Buen paseo');
-    await tocar('Publicar reseña');
+    await tap('Publicar reseña');
 
-    expect(resenas.creadas).toEqual([]); // el servidor la rechazó
+    expect(reviews.createdReviews).toEqual([]); // el servidor la rechazó
   });
 
   test('si el servidor rechaza la reseña lo explica y deja volver a intentarlo', async () => {
-    const { r } = await abrir({ falloAlPublicar: new DiversoError('ESTADO_INVALIDO') });
+    const { r } = await openReview({ publishFailure: new DiversoError('ESTADO_INVALIDO') });
 
-    await tocar('Publicar reseña');
+    await tap('Publicar reseña');
 
     expect(screen.getByText('La reserva ya no admite esta operación.')).toBeOnTheScreen();
-    expect(publicar()).toBeEnabled();
+    expect(publishButton()).toBeEnabled();
     expect(screen.getByText('Tu reseña')).toBeOnTheScreen(); // no sale de la pantalla
     expect(r.getPathname()).toBe('/resena/res-1');
   });
 
   test('publicada: agradece y se envía con la calificación elegida', async () => {
-    const { resenas } = await abrir();
+    const { reviews } = await openReview();
 
     await fireEvent.press(screen.getByLabelText('4 de 5 estrellas'));
-    await asentar();
+    await settle();
     await fireEvent.changeText(screen.getByLabelText('Cuenta cómo te fue (opcional)'), 'Muy bueno');
-    await tocar('Publicar reseña');
+    await tap('Publicar reseña');
 
-    expect(resenas.creadas).toEqual([{ bookingId: 'res-1', calificacion: 4, comentario: 'Muy bueno' }]);
+    expect(reviews.createdReviews).toEqual([{ bookingId: 'res-1', rating: 4, comment: 'Muy bueno' }]);
     expect(screen.getByText('¡Gracias! Tu reseña ayudará a otros viajeros.')).toBeOnTheScreen();
   });
 
   test('el comentario admite hasta 500 caracteres con contador', async () => {
-    await abrir();
+    await openReview();
 
     expect(screen.getByLabelText('Cuenta cómo te fue (opcional)')).toHaveProp('maxLength', 500);
     expect(screen.getByText('0/500')).toBeOnTheScreen();
@@ -122,42 +124,42 @@ describe('formulario', () => {
 
 describe('/resena/:bookingId', () => {
   test('tras una recarga (solo la URL, sin extra) carga la reserva y muestra el formulario', async () => {
-    const { reservas } = await abrir();
+    const { bookings } = await openReview();
 
-    expect(reservas.consultas).toEqual(['res-1']);
+    expect(bookings.bookingQueries).toEqual(['res-1']);
     expect(screen.getByText('Tu reseña')).toBeOnTheScreen();
     expect(screen.getByText('Plan p1')).toBeOnTheScreen();
-    expect(publicar()).toBeOnTheScreen();
+    expect(publishButton()).toBeOnTheScreen();
   });
 
   test('publicar la reseña desde una URL abierta directo vuelve a «Mis reservas»', async () => {
-    const { r, resenas } = await abrir();
+    const { r, reviews } = await openReview();
 
-    await tocar('Publicar reseña');
+    await tap('Publicar reseña');
 
-    expect(resenas.creadas).toEqual([{ bookingId: 'res-1', calificacion: 5, comentario: '' }]);
+    expect(reviews.createdReviews).toEqual([{ bookingId: 'res-1', rating: 5, comment: '' }]);
     expect(r.getPathname()).toBe('/reservas');
     // El aviso sobrevive a la navegación (el `ScaffoldMessenger` de Flutter es de toda la app).
     expect(screen.getByText('¡Gracias! Tu reseña ayudará a otros viajeros.')).toBeOnTheScreen();
   });
 
   test('una reserva que aún no viajó no se puede reseñar', async () => {
-    await abrir({ yaSalio: false });
+    await openReview({ hasDeparted: false });
     expect(screen.getByText('Esta reserva no se puede reseñar')).toBeOnTheScreen();
     expect(screen.getByText('Solo se reseñan los viajes ya realizados que aún no tienen reseña.')).toBeOnTheScreen();
     expect(screen.queryByText('Publicar reseña')).toBeNull();
   });
 
   test('«Ver mis reservas» desde una reserva no reseñable lleva a la lista', async () => {
-    const { r } = await abrir({ estado: BookingStatus.cancelada });
+    const { r } = await openReview({ status: BookingStatus.cancelled });
 
-    await tocar('Ver mis reservas');
+    await tap('Ver mis reservas');
 
     expect(r.getPathname()).toBe('/reservas');
   });
 
   test('una reserva inexistente muestra el error, no una pantalla vacía', async () => {
-    await abrir({ url: '/resena/nope' });
+    await openReview({ url: '/resena/nope' });
     expect(screen.getByText('No pudimos cargar la reserva')).toBeOnTheScreen();
     expect(screen.getByText('Reintentar')).toBeOnTheScreen();
     expect(screen.getByText('Ver mis reservas')).toBeOnTheScreen();
@@ -165,30 +167,74 @@ describe('/resena/:bookingId', () => {
   });
 
   test('desde «Mis reservas», la reserva adelantada evita volver a pedirla', async () => {
-    const { r, reservas } = await abrir({ url: '/reservas' });
-    await tocar('Historial (1)');
+    const { r, bookings } = await openReview({ url: '/reservas' });
+    await tap('Historial (1)');
 
-    await tocar('Reseñar');
+    await tap('Reseñar');
 
     expect(r.getPathname()).toBe('/resena/res-1');
-    expect(publicar()).toBeOnTheScreen();
-    expect(reservas.consultas).toEqual([]);
+    expect(publishButton()).toBeOnTheScreen();
+    expect(bookings.bookingQueries).toEqual([]);
   });
 
   test('al volver de la reseña «Mis reservas» se recarga', async () => {
-    const { r, reservas } = await abrir({ url: '/reservas' });
-    await tocar('Historial (1)');
-    expect(reservas.consultasLista).toBe(1);
+    const { r, bookings } = await openReview({ url: '/reservas' });
+    await tap('Historial (1)');
+    expect(bookings.listQueries).toBe(1);
 
-    await tocar('Reseñar');
-    await tocar('Publicar reseña');
+    await tap('Reseñar');
+    await tap('Publicar reseña');
 
     expect(r.getPathname()).toBe('/reservas');
-    expect(reservas.consultasLista).toBe(2);
+    expect(bookings.listQueries).toBe(2);
   });
 
   test('la ruta vieja /resena (sin id) lleva a «Mis reservas»', async () => {
-    const { r } = await abrir({ url: '/resena' });
+    const { r } = await openReview({ url: '/resena' });
     expect(r.getPathname()).toBe('/reservas');
   });
+});
+
+describe('teclado', () => {
+  // SDK 58: Android es edge-to-edge y la ventana NO se achica con el teclado. Sin `padding` el
+  // teclado tapaba el comentario y «Publicar reseña». iOS emite `keyboardWill*`; Android, SOLO
+  // `keyboardDid*` (y a esos escucha el KeyboardAvoidingView en cada plataforma).
+  test.each([
+    ['ios', 'keyboardWillShow'],
+    ['android', 'keyboardDidShow'],
+  ] as const)('en %s el formulario deja lugar al teclado (padding abajo)', async (os, event) => {
+    const originalOS = Platform.OS;
+    const listeners = new Map<string, ((e: KeyboardEvent) => void)[]>();
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, listener: (e: KeyboardEvent) => void) => {
+      listeners.set(name, [...(listeners.get(name) ?? []), listener]);
+      return { remove: () => {} };
+    }) as never);
+    Object.defineProperty(Platform, 'OS', { configurable: true, get: () => os });
+    try {
+      await openReview();
+      const container = screen.getByTestId('review-keyboard');
+      // Ocupa toda la ventana (0..800) y el teclado empieza en y = 500: tapa 300 px.
+      await fireEvent(container, 'layout', {
+        persist: () => {},
+        nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+      });
+      await act(async () => {
+        for (const listener of listeners.get(event) ?? []) {
+          listener({ endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 } } as KeyboardEvent);
+        }
+      });
+
+      expect(StyleSheet.flatten(screen.getByTestId('review-keyboard').props.style).paddingBottom).toBe(300);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, get: () => originalOS });
+      jest.restoreAllMocks();
+    }
+  });
+});
+
+test('abierta en frío (sin historial), «Volver» lleva a Mis reservas en vez de dejarla sin salida', async () => {
+  const { r } = await openReview();
+  await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+  await settle();
+  expect(r.getPathname()).toBe('/reservas');
 });

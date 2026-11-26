@@ -5,7 +5,7 @@ import type {
   BookingRepository,
   CatalogRepository,
   PaymentGateway,
-  Publico,
+  Public,
   ReviewRepository,
 } from '@/core';
 
@@ -14,36 +14,36 @@ import type {
  * `composition_root.dart`). Son contratos (`Publico<…>`): en producción, los repositorios reales
  * sobre Supabase; en pruebas, dobles.
  */
-export interface Dependencias {
-  auth: Publico<AuthRepository>;
-  reservas: Publico<BookingRepository>;
-  catalogo: Publico<CatalogRepository>;
-  resenas: Publico<ReviewRepository>;
-  pasarela: PaymentGateway;
+export interface Dependencies {
+  auth: Public<AuthRepository>;
+  bookings: Public<BookingRepository>;
+  catalog: Public<CatalogRepository>;
+  reviews: Public<ReviewRepository>;
+  gateway: PaymentGateway;
 }
 
-const ContextoDependencias = createContext<Dependencias | null>(null);
+const DependenciesContext = createContext<Dependencies | null>(null);
 
-/** Provee los repositorios a todo el árbol. Se crean UNA vez, fuera (ver `crearDependenciasReales`). */
+/** Provee los repositorios a todo el árbol. Se crean UNA vez, fuera (ver `createRealDependencies`). */
 export function DependenciesProvider({
-  dependencias,
+  dependencies,
   children,
 }: {
-  dependencias: Dependencias;
+  dependencies: Dependencies;
   children: ReactNode;
 }) {
-  return <ContextoDependencias.Provider value={dependencias}>{children}</ContextoDependencias.Provider>;
+  return <DependenciesContext.Provider value={dependencies}>{children}</DependenciesContext.Provider>;
 }
 
 /**
  * Los repositorios (`context.read<X>()` de Flutter). Sin `DependenciesProvider` arriba falla al
- * montar, como el `ProviderNotFoundException`: `tests/app/arranque.test.tsx` recorre las rutas
+ * montar, como el `ProviderNotFoundException`: `tests/app/startup.test.tsx` recorre las rutas
  * para atraparlo.
  */
-export function useDependencies(): Dependencias {
-  const dependencias = useContext(ContextoDependencias);
-  if (!dependencias) {
+export function useDependencies(): Dependencies {
+  const dependencies = useContext(DependenciesContext);
+  if (!dependencies) {
     throw new Error('useDependencies() necesita un <DependenciesProvider> arriba (raíz de composición).');
   }
-  return dependencias;
+  return dependencies;
 }

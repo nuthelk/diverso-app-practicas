@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ReservaDetalleView } from '@/features/bookings/views/ReservaDetalleView';
-import { parametro } from '@/router';
+import { BookingDetailView } from '@/features/bookings/views/BookingDetailView';
+import { param } from '@/router';
 
 /** `/reservas/:bookingId` (detalle, fuera del shell). */
-export default function RutaReservaDetalle() {
+export default function BookingDetailRoute() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
-  return <ReservaDetalleView bookingId={parametro(bookingId)} />;
+  return <BookingDetailView bookingId={param(bookingId)} />;
 }

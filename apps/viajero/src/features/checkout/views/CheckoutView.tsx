@@ -1,91 +1,90 @@
-import { useCanGoBack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { BarraSuperior } from '@/features/shell/components/BarraSuperior';
-import { AppRoutes } from '@/router';
+import { TopBar } from '@/features/shell/components/TopBar';
+import { AppRoutes, safeGoBack } from '@/router';
 import { CircularProgressIndicator, EmptyState, FilledButton } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
-import { irA } from '../ir-a';
+import { goTo } from '../go-to';
 import { useCheckoutPlanViewModel } from '../view-models/useCheckoutPlanViewModel';
-import { CheckoutConPlanView } from './CheckoutConPlanView';
+import { CheckoutWithPlanView } from './CheckoutWithPlanView';
 
 export interface CheckoutViewProps {
   planId: string;
-  fechaId: string;
+  dateId: string;
 }
 
 /**
  * `/checkout/:planId/:fechaId` (`CheckoutLoader`): carga el plan y la fecha por id desde el
  * backend, así la pantalla se reconstruye igual tras recargar la página en web (sin `extra`).
- * Con el plan y una fecha reservable pinta `CheckoutConPlanView`.
+ * Con el plan y una fecha reservable pinta `CheckoutWithPlanView`.
  */
-export function CheckoutView({ planId, fechaId }: CheckoutViewProps) {
-  const { catalogo } = useDependencies();
+export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
+  const { catalog } = useDependencies();
   const router = useRouter();
-  const vm = useCheckoutPlanViewModel({ catalogo }, { planId, fechaId });
+  const vm = useCheckoutPlanViewModel({ catalog }, { planId, dateId });
 
   useEffect(() => {
-    void vm.cargar();
+    void vm.load();
     // Solo al montar (`initState`): los ids no cambian en esta pantalla.
   }, []);
 
-  if (vm.cargando) {
+  if (vm.loading) {
     return (
-      <EstadoCheckout>
-        <View style={estilos.centro}>
+      <CheckoutFrame backTo={AppRoutes.plan(planId)}>
+        <View style={styles.center}>
           <CircularProgressIndicator />
         </View>
-      </EstadoCheckout>
+      </CheckoutFrame>
     );
   }
   const plan = vm.plan;
   if (vm.error !== null || plan === null) {
     return (
-      <EstadoCheckout>
+      <CheckoutFrame backTo={AppRoutes.plan(planId)}>
         <EmptyState
-          icono="cloud_off_rounded"
-          titulo="No pudimos cargar el plan"
-          mensaje="Revisa tu conexión e intenta de nuevo."
-          accion={<FilledButton variante="tonal" texto="Reintentar" onPress={() => void vm.cargar()} />}
+          icon="cloud_off_rounded"
+          title="No pudimos cargar el plan"
+          message="Revisa tu conexión e intenta de nuevo."
+          action={<FilledButton variant="tonal" text="Reintentar" onPress={() => void vm.load()} />}
         />
-      </EstadoCheckout>
+      </CheckoutFrame>
     );
   }
-  const fecha = vm.fecha;
-  if (fecha === null) {
+  const planDate = vm.planDate;
+  if (planDate === null) {
     return (
-      <EstadoCheckout>
+      <CheckoutFrame backTo={AppRoutes.plan(planId)}>
         <EmptyState
-          icono="event_busy_rounded"
-          titulo="Fecha no disponible"
-          mensaje="Esa fecha ya no está disponible. Elige otra salida de este plan."
-          accion={
-            <FilledButton variante="tonal" texto="Ver fechas del plan" onPress={() => irA(router, AppRoutes.plan(plan.id))} />
+          icon="event_busy_rounded"
+          title="Fecha no disponible"
+          message="Esa fecha ya no está disponible. Elige otra salida de este plan."
+          action={
+            <FilledButton variant="tonal" text="Ver fechas del plan" onPress={() => goTo(router, AppRoutes.plan(plan.id))} />
           }
         />
-      </EstadoCheckout>
+      </CheckoutFrame>
     );
   }
-  return <CheckoutConPlanView plan={plan} fecha={fecha} />;
+  return <CheckoutWithPlanView plan={plan} planDate={planDate} />;
 }
 
 /** `Scaffold(AppBar('Confirmar y pagar'))` de los estados de carga. */
-function EstadoCheckout({ children }: { children: ReactNode }) {
-  const tema = useTheme();
+function CheckoutFrame({ children, backTo }: { children: ReactNode; backTo: string }) {
+  const theme = useTheme();
   const router = useRouter();
-  const hayHistorial = useCanGoBack();
   return (
-    <View testID="pantalla-CheckoutView" style={[estilos.pantalla, { backgroundColor: tema.fondoPagina }]}>
-      <BarraSuperior titulo="Confirmar y pagar" onVolver={hayHistorial ? () => router.back() : null} />
+    <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
+      <TopBar title="Confirmar y pagar" onBack={() => safeGoBack(router, backTo)} />
       {children}
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
-  pantalla: { flex: 1 },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

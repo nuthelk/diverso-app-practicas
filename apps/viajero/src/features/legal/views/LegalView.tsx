@@ -1,11 +1,12 @@
-import { useCanGoBack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Fragment } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { DocumentoLegal, VERSION_LEGAL } from '@/core';
-import { BarraSuperior } from '@/features/shell/components/BarraSuperior';
+import { LegalDocument, LEGAL_VERSION } from '@/core';
+import { TopBar } from '@/features/shell/components/TopBar';
+import { AppRoutes, safeGoBack } from '@/router';
 import { Text } from '@/ui/components';
-import { AppInsets, AppRadios, AppText, conAlfa, useTheme } from '@/ui/theme';
+import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
 
 /**
  * Lectura de un documento legal (`/legal/[doc]`: política de datos o términos). Accesible siempre,
@@ -14,53 +15,52 @@ import { AppInsets, AppRadios, AppText, conAlfa, useTheme } from '@/ui/theme';
  * atrás solo aparece si hay historial (como el automático del `AppBar`).
  */
 export function LegalView({ docId }: { docId: string }) {
-  const tema = useTheme();
-  const cs = tema.colorScheme;
+  const theme = useTheme();
+  const cs = theme.colorScheme;
   const router = useRouter();
-  const hayHistorial = useCanGoBack();
-  const doc = DocumentoLegal.porId(docId);
+  const doc = LegalDocument.byId(docId);
 
   return (
-    <View style={[estilos.pantalla, { backgroundColor: tema.fondoPagina }]}>
-      <BarraSuperior titulo="Documentos legales" onVolver={hayHistorial ? () => router.back() : null} />
+    <View style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
+      <TopBar title="Documentos legales" onBack={() => safeGoBack(router, AppRoutes.explore)} />
       {doc === null ? (
-        <View style={estilos.centro}>
+        <View style={styles.center}>
           <Text>Documento no encontrado.</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={estilos.lista}>
-          <Text selectable style={{ fontSize: AppText.nota, fontWeight: '700', letterSpacing: 1.2, color: cs.outline }}>
-            {`VERSIÓN ${VERSION_LEGAL.toUpperCase()}`}
+        <ScrollView contentContainerStyle={styles.list}>
+          <Text selectable style={{ fontSize: AppText.note, fontWeight: '700', letterSpacing: 1.2, color: cs.outline }}>
+            {`VERSIÓN ${LEGAL_VERSION.toUpperCase()}`}
           </Text>
           <View style={{ height: 8 }} />
-          <Text selectable altura={1.2} style={{ fontSize: AppText.encabezado2xl, fontWeight: '800', letterSpacing: -0.6 }}>
-            {doc.titulo}
+          <Text selectable height={1.2} style={{ fontSize: AppText.heading2xl, fontWeight: '800', letterSpacing: -0.6 }}>
+            {doc.title}
           </Text>
           <View style={{ height: 8 }} />
-          <Text selectable altura={1.5} style={{ fontSize: AppText.enfasis, color: cs.onSurfaceVariant }}>
-            {doc.resumen}
+          <Text selectable height={1.5} style={{ fontSize: AppText.emphasis, color: cs.onSurfaceVariant }}>
+            {doc.summary}
           </Text>
           <View style={{ height: 18 }} />
           <View
             style={[
-              AppInsets.tarjeta,
-              { backgroundColor: conAlfa(cs.tertiaryContainer, 0.55), borderRadius: AppRadios.field },
+              AppInsets.card,
+              { backgroundColor: withAlpha(cs.tertiaryContainer, 0.55), borderRadius: AppRadii.field },
             ]}
           >
-            <Text selectable altura={1.5} style={{ fontSize: AppText.leyendaGrande, color: cs.onTertiaryContainer }}>
+            <Text selectable height={1.5} style={{ fontSize: AppText.largeCaption, color: cs.onTertiaryContainer }}>
               Borrador para el piloto académico: debe revisarlo un abogado y completarse con los datos del responsable antes del lanzamiento comercial.
             </Text>
           </View>
-          {doc.secciones.map((s) => (
-            <Fragment key={s.titulo}>
+          {doc.sections.map((s) => (
+            <Fragment key={s.title}>
               <View style={{ height: 26 }} />
-              <Text selectable accessibilityRole="header" style={{ fontSize: AppText.subtitulo, fontWeight: '700' }}>
-                {s.titulo}
+              <Text selectable accessibilityRole="header" style={{ fontSize: AppText.subtitle, fontWeight: '700' }}>
+                {s.title}
               </Text>
-              {s.parrafos.map((p) => (
+              {s.paragraphs.map((p) => (
                 <Fragment key={p}>
                   <View style={{ height: 10 }} />
-                  <Text selectable altura={1.65} style={{ fontSize: AppText.cuerpoGrande, color: cs.onSurface }}>
+                  <Text selectable height={1.65} style={{ fontSize: AppText.largeBody, color: cs.onSurface }}>
                     {p}
                   </Text>
                 </Fragment>
@@ -73,8 +73,8 @@ export function LegalView({ docId }: { docId: string }) {
   );
 }
 
-const estilos = StyleSheet.create({
-  pantalla: { flex: 1 },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  lista: { paddingLeft: 22, paddingTop: 8, paddingRight: 22, paddingBottom: 48 },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  list: { paddingLeft: 22, paddingTop: 8, paddingRight: 22, paddingBottom: 48 },
 });

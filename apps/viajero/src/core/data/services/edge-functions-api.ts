@@ -5,8 +5,8 @@ import {
   type SupabaseClient,
 } from '@supabase/supabase-js';
 
-import { ErrorFuncion } from '../../errors/error-funcion';
-import { esFila, type Fila } from '../../models/fila';
+import { FunctionError } from '../../errors/function-error';
+import { isRow, type Row } from '../../models/row';
 
 /**
  * Edge Functions de Supabase. `functions.invoke` envía la sesión del usuario (JWT) en
@@ -14,25 +14,25 @@ import { esFila, type Fila } from '../../models/fila';
  */
 export interface EdgeFunctionsApi {
   /**
-   * Llama a [funcion] con el cuerpo JSON y devuelve el JSON de la respuesta 2xx. Cualquier fallo
-   * se lanza como [ErrorFuncion] (como `FunctionException` en Dart).
+   * Llama a [fn] con el cuerpo JSON y devuelve el JSON de la respuesta 2xx. Cualquier fallo
+   * se lanza como [FunctionError] (como `FunctionException` en Dart).
    */
-  invocar(funcion: string, cuerpo: Fila): Promise<Fila>;
+  invoke(fn: string, body: Row): Promise<Row>;
 }
 
 /** Lee el cuerpo de un no‑2xx: JSON si se puede, si no el texto. */
-async function cuerpoDe(respuesta: Response | undefined): Promise<unknown> {
-  if (respuesta === undefined) return null;
-  let texto: string;
+async function readBody(response: Response | undefined): Promise<unknown> {
+  if (response === undefined) return null;
+  let text: string;
   try {
-    texto = await respuesta.text();
+    text = await response.text();
   } catch {
     return null;
   }
   try {
-    return JSON.parse(texto);
+    return JSON.parse(text);
   } catch {
-    return texto;
+    return text;
   }
 }
 
@@ -40,13 +40,13 @@ async function cuerpoDe(respuesta: Response | undefined): Promise<unknown> {
  * supabase-js NO lanza: devuelve `{data, error}`. Un no‑2xx es `FunctionsHttpError` y el cuerpo
  * `{error, mensaje, …}` está en `error.context` (la `Response`). Red caída o relay → status 0.
  */
-async function aErrorFuncion(error: unknown): Promise<unknown> {
+async function toFunctionError(error: unknown): Promise<unknown> {
   if (error instanceof FunctionsHttpError) {
-    const respuesta = error.context as Response | undefined;
-    return new ErrorFuncion(respuesta?.status ?? 500, await cuerpoDe(respuesta));
+    const response = error.context as Response | undefined;
+    return new FunctionError(response?.status ?? 500, await readBody(response));
   }
   if (error instanceof FunctionsFetchError || error instanceof FunctionsRelayError) {
-    return new ErrorFuncion(0, error.message);
+    return new FunctionError(0, error.message);
   }
   return error;
 }
@@ -58,10 +58,10 @@ export class EdgeFunctionsApiSupabase implements EdgeFunctionsApi {
     this.client = client;
   }
 
-  async invocar(funcion: string, cuerpo: Fila): Promise<Fila> {
-    const { data, error, response } = await this.client.functions.invoke(funcion, { body: cuerpo });
-    if (error) throw await aErrorFuncion(error);
-    if (esFila(data)) return data;
-    throw new ErrorFuncion(response?.status ?? 200, data);
+  async invoke(fn: string, body: Row): Promise<Row> {
+    const { data, error, response } = await this.client.functions.invoke(fn, { body });
+    if (error) throw await toFunctionError(error);
+    if (isRow(data)) return data;
+    throw new FunctionError(response?.status ?? 200, data);
   }
 }

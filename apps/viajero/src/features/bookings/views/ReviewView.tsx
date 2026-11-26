@@ -1,17 +1,17 @@
-import { useCanGoBack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { irA } from '@/features/checkout/ir-a';
-import { AvisoFlotante, mostrarAviso } from '@/features/compartido/aviso-flotante';
-import { BarraSuperior } from '@/features/shell/components/BarraSuperior';
-import { AppRoutes, volverSeguro } from '@/router';
+import { goTo } from '@/features/checkout/go-to';
+import { Snackbar, showSnackbar } from '@/features/shared/snackbar';
+import { TopBar } from '@/features/shell/components/TopBar';
+import { AppRoutes, safeGoBack } from '@/router';
 import { CircularProgressIndicator, EmptyState, FilledButton, TextButton } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
-import { FormularioResena } from '../components/FormularioResena';
-import { devolverResultado, reservaAdelantada } from '../paso-entre-pantallas';
+import { ReviewForm } from '../components/ReviewForm';
+import { returnResult, preloadedBooking } from '../between-screens';
 import { useReviewViewModel } from '../view-models/useReviewViewModel';
 
 export interface ReviewViewProps {
@@ -27,77 +27,76 @@ export interface ReviewViewProps {
  * y vuelve; abierta en frío, va a «Mis reservas».
  */
 export function ReviewView({ bookingId }: ReviewViewProps) {
-  const tema = useTheme();
+  const theme = useTheme();
   const router = useRouter();
-  const puedeVolver = useCanGoBack();
-  const { reservas, resenas } = useDependencies();
-  const adelantada = useRef(reservaAdelantada(bookingId)).current;
-  const vm = useReviewViewModel({ reservas, resenas, bookingId, adelantada });
-  const { cargar, errorEnvio } = vm;
+  const { bookings, reviews } = useDependencies();
+  const preloaded = useRef(preloadedBooking(bookingId)).current;
+  const vm = useReviewViewModel({ bookings, reviews, bookingId, preloaded });
+  const { load, submitError } = vm;
 
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    void load();
+  }, [load]);
 
   // Si el servidor la rechaza, el motivo va en un aviso (se puede reintentar).
   useEffect(() => {
-    if (errorEnvio !== null) mostrarAviso(errorEnvio);
-  }, [errorEnvio]);
+    if (submitError !== null) showSnackbar(submitError);
+  }, [submitError]);
 
-  const enviar = async (comentario: string) => {
-    if (!(await vm.enviar(comentario))) return;
-    mostrarAviso('¡Gracias! Tu reseña ayudará a otros viajeros.');
-    devolverResultado(AppRoutes.resena(bookingId), true);
-    volverSeguro(router, AppRoutes.reservas);
+  const submit = async (comment: string) => {
+    if (!(await vm.submit(comment))) return;
+    showSnackbar('¡Gracias! Tu reseña ayudará a otros viajeros.');
+    returnResult(AppRoutes.review(bookingId), true);
+    safeGoBack(router, AppRoutes.bookings);
   };
 
-  const irAMisReservas = () => irA(router, AppRoutes.reservas);
+  const goToBookings = () => goTo(router, AppRoutes.bookings);
 
-  let cuerpo: ReactNode;
-  if (vm.cargando) {
-    cuerpo = (
-      <View style={estilos.centro}>
+  let body: ReactNode;
+  if (vm.loading) {
+    body = (
+      <View style={styles.center}>
         <CircularProgressIndicator />
       </View>
     );
   } else if (vm.error !== null) {
-    cuerpo = (
+    body = (
       <EmptyState
-        icono="cloud_off_rounded"
-        titulo="No pudimos cargar la reserva"
-        mensaje={vm.error}
-        accion={
-          <View style={estilos.acciones}>
-            <FilledButton variante="tonal" texto="Reintentar" onPress={() => void cargar()} />
-            <TextButton texto="Ver mis reservas" onPress={irAMisReservas} />
+        icon="cloud_off_rounded"
+        title="No pudimos cargar la reserva"
+        message={vm.error}
+        action={
+          <View style={styles.actions}>
+            <FilledButton variant="tonal" text="Reintentar" onPress={() => void load()} />
+            <TextButton text="Ver mis reservas" onPress={goToBookings} />
           </View>
         }
       />
     );
-  } else if (!vm.puedeResenar) {
-    cuerpo = (
+  } else if (!vm.canReview) {
+    body = (
       <EmptyState
-        icono="rate_review_outlined"
-        titulo="Esta reserva no se puede reseñar"
-        mensaje="Solo se reseñan los viajes ya realizados que aún no tienen reseña."
-        accion={<FilledButton variante="tonal" texto="Ver mis reservas" onPress={irAMisReservas} />}
+        icon="rate_review_outlined"
+        title="Esta reserva no se puede reseñar"
+        message="Solo se reseñan los viajes ya realizados que aún no tienen reseña."
+        action={<FilledButton variant="tonal" text="Ver mis reservas" onPress={goToBookings} />}
       />
     );
   } else {
-    cuerpo = <FormularioResena vm={vm} onEnviar={(comentario) => void enviar(comentario)} />;
+    body = <ReviewForm vm={vm} onSubmit={(comment) => void submit(comment)} />;
   }
 
   return (
-    <View testID="pantalla-ReviewView" style={[estilos.flex, { backgroundColor: tema.fondoPagina }]}>
-      <BarraSuperior titulo="Tu reseña" onVolver={puedeVolver ? () => router.back() : null} />
-      <View style={estilos.flex}>{cuerpo}</View>
-      <AvisoFlotante />
+    <View testID="screen-ReviewView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
+      <TopBar title="Tu reseña" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
+      <View style={styles.flex}>{body}</View>
+      <Snackbar />
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   flex: { flex: 1 },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  acciones: { alignItems: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  actions: { alignItems: 'center' },
 });

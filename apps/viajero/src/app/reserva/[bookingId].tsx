@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ReservaView } from '@/features/checkout/views/ReservaView';
-import { parametro } from '@/router';
+import { BookingConfirmationView } from '@/features/checkout/views/BookingConfirmationView';
+import { param } from '@/router';
 
 /** `/reserva/:bookingId` (confirmación, con zoom). */
-export default function RutaReserva() {
+export default function BookingConfirmationRoute() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
-  return <ReservaView bookingId={parametro(bookingId)} />;
+  return <BookingConfirmationView bookingId={param(bookingId)} />;
 }

@@ -3,17 +3,17 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { BarraSuperior } from '@/features/shell/components/BarraSuperior';
-import { AppRoutes, volverSeguro } from '@/router';
+import { TopBar } from '@/features/shell/components/TopBar';
+import { AppRoutes, safeGoBack } from '@/router';
 import { CircularProgressIndicator, EmptyState, FilledButton, TextButton } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
-import { ComparadorPlanes } from '../components/ComparadorPlanes';
-import { planesParaComparar } from '../planes-para-comparar';
+import { PlanComparator } from '../components/PlanComparator';
+import { plansToCompare } from '../plans-to-compare';
 import { useComparatorViewModel } from '../view-models/useComparatorViewModel';
 
 export interface ComparatorViewProps {
-  /** Ids de `?ids=a,b,c` ya limpios (sin vacíos ni repetidos, máx. 3: `idsAComparar`). */
+  /** Ids de `?ids=a,b,c` ya limpios (sin vacíos ni repetidos, máx. 3: `idsToCompare`). */
   ids: string[];
 }
 
@@ -23,37 +23,37 @@ export interface ComparatorViewProps {
  * en memoria (el `extra`) solo evitan la espera si son exactamente los de la URL, en orden.
  */
 export function ComparatorView({ ids }: ComparatorViewProps) {
-  const tema = useTheme();
+  const theme = useTheme();
   const router = useRouter();
-  const { catalogo } = useDependencies();
+  const { catalog } = useDependencies();
   // Los ids y el `extra` se fijan al montar (como el `initState` de Flutter).
-  const [inicio] = useState(() => ({ ids, planes: planesParaComparar() }));
-  const vm = useComparatorViewModel({ catalogo, ids: inicio.ids, planesIniciales: inicio.planes });
-  const { cargar } = vm;
+  const [initial] = useState(() => ({ ids, plans: plansToCompare() }));
+  const vm = useComparatorViewModel({ catalog, ids: initial.ids, initialPlans: initial.plans });
+  const { load } = vm;
 
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    void load();
+  }, [load]);
 
-  let cuerpo;
-  if (vm.planes !== null) {
-    cuerpo = <ComparadorPlanes planes={vm.planes} />;
+  let body;
+  if (vm.plans !== null) {
+    body = <PlanComparator plans={vm.plans} />;
   } else if (vm.error === null) {
-    cuerpo = (
-      <View style={estilos.centro}>
+    body = (
+      <View style={styles.center}>
         <CircularProgressIndicator />
       </View>
     );
   } else {
-    cuerpo = (
+    body = (
       <EmptyState
-        icono="cloud_off_rounded"
-        titulo="No pudimos cargar la comparación"
-        mensaje={vm.error}
-        accion={
-          <View style={estilos.acciones}>
-            <FilledButton variante="tonal" texto="Reintentar" onPress={() => void vm.cargar()} />
-            <TextButton texto="Ir al catálogo" onPress={() => router.replace(AppRoutes.explorar as Href)} />
+        icon="cloud_off_rounded"
+        title="No pudimos cargar la comparación"
+        message={vm.error}
+        action={
+          <View style={styles.actions}>
+            <FilledButton variant="tonal" text="Reintentar" onPress={() => void vm.load()} />
+            <TextButton text="Ir al catálogo" onPress={() => router.replace(AppRoutes.explore as Href)} />
           </View>
         }
       />
@@ -61,15 +61,15 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
   }
 
   return (
-    <View testID="pantalla-ComparatorView" style={[estilos.flex, { backgroundColor: tema.fondoPagina }]}>
-      <BarraSuperior titulo="Comparar planes" onVolver={() => volverSeguro(router, AppRoutes.explorar)} />
-      {cuerpo}
+    <View testID="screen-ComparatorView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
+      <TopBar title="Comparar planes" onBack={() => safeGoBack(router, AppRoutes.explore)} />
+      {body}
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   flex: { flex: 1 },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  acciones: { alignItems: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  actions: { alignItems: 'center' },
 });

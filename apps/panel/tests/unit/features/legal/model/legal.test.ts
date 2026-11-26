@@ -7,7 +7,7 @@ import { DOCUMENTS, LEGAL_VERSION } from '@/features/legal/model/legal';
 const ROOT = resolve(process.cwd(), '../..');
 const read = (...path: string[]) => readFileSync(resolve(ROOT, ...path), 'utf-8');
 // Textos legales de la app del viajero (Expo).
-const MOBILE = 'apps/viajero/src/core/legal/documento-legal.ts';
+const MOBILE = 'apps/viajero/src/core/legal/legal-document.ts';
 
 const texts = (id: keyof typeof DOCUMENTS) =>
   DOCUMENTS[id].sections.flatMap((s) => [s.title, ...s.paragraphs]).join('\n');
@@ -17,9 +17,9 @@ describe('versión de los documentos legales', () => {
     expect(LEGAL_VERSION).toBe('v2-2026-10');
   });
 
-  it('coincide con la app móvil (documento-legal.ts) y con la función SQL version_documentos_legales()', () => {
+  it('coincide con la app móvil (legal-document.ts) y con la función SQL version_documentos_legales()', () => {
     const mobile = read(MOBILE);
-    expect(mobile).toContain(`export const VERSION_LEGAL = '${LEGAL_VERSION}';`);
+    expect(mobile).toContain(`export const LEGAL_VERSION = '${LEGAL_VERSION}';`);
 
     // La última migración que redefine la función manda.
     const migrations = readdirSync(resolve(ROOT, 'supabase/migrations')).filter((f) => f.endsWith('.sql')).sort();
@@ -56,14 +56,14 @@ describe('textos de pagos en los términos', () => {
     expect(t).toMatch(/no mueve dinero real/);
   });
 
-  it('el texto de pagos es el mismo que el de la app móvil (documento-legal.ts)', () => {
+  it('el texto de pagos es el mismo que el de la app móvil (legal-document.ts)', () => {
     const mobile = read(MOBILE);
     const paragraphs = [
       ...DOCUMENTS['terminos-viajeros'].sections.filter((s) => s.title.startsWith('5.')).flatMap((s) => [s.title, ...s.paragraphs]),
       ...DOCUMENTS['terminos-agencias'].sections.filter((s) => s.title.startsWith('3.')).flatMap((s) => [s.title, ...s.paragraphs]),
     ];
     for (const p of paragraphs) {
-      expect(mobile, `documento-legal.ts debe contener «${p}»`).toContain(p);
+      expect(mobile, `legal-document.ts debe contener «${p}»`).toContain(p);
     }
   });
 });
