@@ -5,7 +5,7 @@ import ErrorAlert from '@/shared/ui/ErrorAlert';
 
 afterEach(cleanup);
 
-/** El control recibe los atributos de accesibilidad que arma el Campo. */
+/** El control recibe los atributos de accesibilidad que arma el `Field`. */
 const control = (attributes: FieldAttributes) => <input className="campo" {...attributes} />;
 
 describe('Campo', () => {
