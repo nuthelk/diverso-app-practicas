@@ -10,21 +10,21 @@ import { useLocation } from 'react-router';
  * (cambio de `pathname`), anuncia el título del documento, o «untitled page» si no hay título. Va oculto a la vista
  * con el mismo estilo en línea que el original.
  */
-export default function AnunciadorRuta() {
+export default function RouteAnnouncer() {
   const { pathname } = useLocation();
-  const [anuncio, setAnuncio] = useState('');
-  const rutaAnterior = useRef(pathname);
+  const [announcement, setAnnouncement] = useState('');
+  const previousPathname = useRef(pathname);
 
   useEffect(() => {
     // En la primera carga (y si el efecto se repite sin cambiar de ruta, como en StrictMode) no se anuncia nada.
-    if (pathname === rutaAnterior.current) return;
-    rutaAnterior.current = pathname;
-    setAnuncio(document.title || 'untitled page');
+    if (pathname === previousPathname.current) return;
+    previousPathname.current = pathname;
+    setAnnouncement(document.title || 'untitled page');
   }, [pathname]);
 
   return (
     <div
-      id="anunciador-ruta"
+      id="route-announcer"
       aria-live="assertive"
       aria-atomic="true"
       style={{
@@ -39,7 +39,7 @@ export default function AnunciadorRuta() {
         height: '1px',
       }}
     >
-      {anuncio}
+      {announcement}
     </div>
   );
 }

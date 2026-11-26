@@ -5,165 +5,165 @@ import Icon from '@/shared/ui/Icon';
 import SegmentedControl from '@/shared/ui/SegmentedControl';
 import { ICONS } from '@/shared/ui/icons';
 import { chooseTheme, useTheme, type ThemePreference } from '@/shared/lib/theme';
-import { useCerrarSesion } from '../hooks/useCerrarSesion';
+import { useSignOut } from '../hooks/useSignOut';
 
-const TEMAS = [
+const THEME_OPTIONS = [
   { value: 'system', label: 'Sistema', icon: ICONS.monitor },
   { value: 'light', label: 'Claro', icon: ICONS.sun },
   { value: 'dark', label: 'Oscuro', icon: ICONS.moon },
 ];
 
-const ITEM =
+const ITEM_CLASS =
   'flex min-h-11 w-full items-center gap-3 rounded-campo px-3 text-left text-cuerpo font-semibold text-tinta transition-colors hover:bg-niebla-2';
 
 /**
  * El menú de la cuenta, único en todo el panel: quién eres (título y estado), Términos y privacidad, el tema
  * (Sistema / Claro / Oscuro, el ÚNICO control de tema) y Cerrar sesión. No lista las secciones del panel; solo los
- * `enlaces` propios de la cuenta que le pase quien lo usa (el perfil de la agencia).
+ * `links` propios de la cuenta que le pase quien lo usa (el perfil de la agencia).
  * Se adapta al fondo: sobre el monte (`.monte`) el botón es de contorno claro.
  */
-export default function MenuCuenta({
-  titulo,
-  estado,
+export default function AccountMenu({
+  title,
+  status,
   avatar,
-  enlaces = [],
+  links = [],
 }: {
   /** Nombre de la cuenta (la agencia); vacío mientras carga. */
-  titulo: string;
+  title: string;
   /** Ciudad, verificación… bajo el título dentro del menú. */
-  estado?: ReactNode;
+  status?: ReactNode;
   /** Imagen de la cuenta en el tamaño (px) que pida; por defecto las iniciales del título. */
-  avatar?: (tam: number) => ReactNode;
-  /** Páginas de la cuenta (`ruta` del panel, sin `#`) que van arriba de Términos; la ruta actual lleva `aria-current`. */
-  enlaces?: { ruta: string; texto: string; icono: string }[];
+  avatar?: (size: number) => ReactNode;
+  /** Páginas de la cuenta (`path` del panel, sin `#`) que van arriba de Términos; la ruta actual lleva `aria-current`. */
+  links?: { path: string; text: string; icon: string }[];
 }) {
   const uid = useId();
-  const idPanel = `${uid}-panel`;
-  const idTema = `${uid}-tema`;
+  const panelId = `${uid}-panel`;
+  const themeLabelId = `${uid}-theme`;
 
-  const [abierto, setAbierto] = useState(false);
-  const raiz = useRef<HTMLDivElement>(null);
-  const boton = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // Los oyentes de la ventana se registran una vez: leen si está abierto en el momento del evento.
-  const abiertoRef = useRef(abierto);
-  abiertoRef.current = abierto;
+  const openRef = useRef(open);
+  openRef.current = open;
 
   const { preference } = useTheme();
-  const cerrarSesion = useCerrarSesion();
-  const ruta = useLocation().pathname;
+  const signOut = useSignOut();
+  const currentPath = useLocation().pathname;
 
   // Al navegar se cierra (el menú no sigue abierto sobre la sección nueva).
   useEffect(() => {
-    setAbierto(false);
-  }, [ruta]);
+    setOpen(false);
+  }, [currentPath]);
 
   // Al abrir, el foco entra por su primer control (el efecto corre cuando el panel ya está dibujado).
   useEffect(() => {
-    if (abierto) panel.current?.querySelector<HTMLElement>('a[href], button')?.focus();
-  }, [abierto]);
+    if (open) panel.current?.querySelector<HTMLElement>('a[href], button')?.focus();
+  }, [open]);
 
-  function abrir() {
-    setAbierto(true);
+  function openMenu() {
+    setOpen(true);
   }
 
-  function cerrar(devolverFoco = false) {
-    setAbierto(false);
-    if (devolverFoco) boton.current?.focus();
+  function closeMenu(restoreFocus = false) {
+    setOpen(false);
+    if (restoreFocus) button.current?.focus();
   }
 
   // Oyentes en `window`: Escape cierra y un clic fuera también.
   useEffect(() => {
-    function alTeclear(e: KeyboardEvent) {
-      if (e.key === 'Escape' && abiertoRef.current) {
-        setAbierto(false);
-        boton.current?.focus();
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && openRef.current) {
+        setOpen(false);
+        button.current?.focus();
       }
     }
-    function alHacerClic(e: MouseEvent) {
-      if (abiertoRef.current && !raiz.current?.contains(e.target as Node)) setAbierto(false);
+    function handleWindowClick(e: MouseEvent) {
+      if (openRef.current && !root.current?.contains(e.target as Node)) setOpen(false);
     }
-    window.addEventListener('keydown', alTeclear);
-    window.addEventListener('click', alHacerClic);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('click', handleWindowClick);
     return () => {
-      window.removeEventListener('keydown', alTeclear);
-      window.removeEventListener('click', alHacerClic);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('click', handleWindowClick);
     };
   }, []);
 
-  function alPerderFoco(e: FocusEvent) {
-    const destino = e.relatedTarget as Node | null;
-    if (abierto && destino && !raiz.current?.contains(destino)) cerrar();
+  function handleBlur(e: FocusEvent) {
+    const nextFocus = e.relatedTarget as Node | null;
+    if (open && nextFocus && !root.current?.contains(nextFocus)) closeMenu();
   }
 
   return (
-    <div className="relative" ref={raiz} onBlur={alPerderFoco}>
+    <div className="relative" ref={root} onBlur={handleBlur}>
       <button
         type="button"
-        ref={boton}
+        ref={button}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-pildora border border-contorno bg-superficie py-1 pr-2.5 pl-1.5 text-tinta
       transition-colors hover:bg-niebla-2 in-[.monte]:border-sobre-bosque-2 in-[.monte]:bg-transparent in-[.monte]:text-sobre-bosque
       in-[.monte]:hover:bg-bosque-2"
-        aria-label={titulo ? `Cuenta de ${titulo}` : 'Cuenta'}
-        aria-expanded={abierto}
-        aria-controls={idPanel}
-        onClick={() => (abierto ? cerrar() : abrir())}
+        aria-label={title ? `Cuenta de ${title}` : 'Cuenta'}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && !abierto) {
+          if (e.key === 'ArrowDown' && !open) {
             e.preventDefault();
-            abrir();
+            openMenu();
           }
         }}
       >
-        {avatar ? avatar(32) : <Avatar initials={titulo} size={32} />}
-        <Icon path={ICONS.chevron} className={`size-4 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+        {avatar ? avatar(32) : <Avatar initials={title} size={32} />}
+        <Icon path={ICONS.chevron} className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       <div
-        id={idPanel}
+        id={panelId}
         ref={panel}
-        hidden={!abierto}
+        hidden={!open}
         role="group"
         aria-label="Cuenta"
         className="aparecer absolute top-[calc(100%+8px)] right-0 z-[60] w-[292px] max-w-[calc(100vw-24px)] rounded-hoja border border-linea
       bg-superficie p-2 text-tinta shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] [--anillo:var(--foco)]"
       >
         <div className="mb-1.5 flex items-center gap-3 border-b border-linea px-2 pt-2 pb-3">
-          {avatar ? avatar(42) : <Avatar initials={titulo} size={42} />}
+          {avatar ? avatar(42) : <Avatar initials={title} size={42} />}
           <div className="min-w-0">
-            <p className="font-bold leading-tight [overflow-wrap:anywhere]">{titulo}</p>
-            {estado != null && estado !== false && (
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-detalle text-tinta-2">{estado}</div>
+            <p className="font-bold leading-tight [overflow-wrap:anywhere]">{title}</p>
+            {status != null && status !== false && (
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-detalle text-tinta-2">{status}</div>
             )}
           </div>
         </div>
 
-        {enlaces.map((e) => (
-          <a key={e.ruta} href={'#' + e.ruta} className={ITEM} aria-current={ruta === e.ruta ? 'page' : undefined}>
-            <Icon path={e.icono} />
-            {e.texto}
+        {links.map((e) => (
+          <a key={e.path} href={'#' + e.path} className={ITEM_CLASS} aria-current={currentPath === e.path ? 'page' : undefined}>
+            <Icon path={e.icon} />
+            {e.text}
           </a>
         ))}
 
-        <a href="#/legal/terminos-agencias" className={ITEM}>
+        <a href="#/legal/terminos-agencias" className={ITEM_CLASS}>
           <Icon path={ICONS.document} />
           Términos y privacidad
         </a>
 
         <div className="px-2 pt-2 pb-2.5">
-          <span id={idTema} className="mb-1.5 block text-detalle font-bold text-tinta-2">
+          <span id={themeLabelId} className="mb-1.5 block text-detalle font-bold text-tinta-2">
             Tema
           </span>
-          <SegmentedControl options={TEMAS} value={preference} labelledBy={idTema} onChange={(v) => chooseTheme(v as ThemePreference)} />
+          <SegmentedControl options={THEME_OPTIONS} value={preference} labelledBy={themeLabelId} onChange={(v) => chooseTheme(v as ThemePreference)} />
         </div>
 
         <div className="mt-1 border-t border-linea pt-1.5">
           <button
             type="button"
-            className={ITEM}
+            className={ITEM_CLASS}
             onClick={() => {
-              cerrar();
-              cerrarSesion();
+              closeMenu();
+              signOut();
             }}
           >
             <Icon path={ICONS.logout} />

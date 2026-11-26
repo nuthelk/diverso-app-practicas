@@ -6,7 +6,7 @@ import { errorMessage } from '@/shared/api/errors';
  *
  * Lo llama `ErrorPage` con el error de la ruta.
  */
-export function manejarError({ error, status }: { error: unknown; status: number }): { message: string } {
+export function handleError({ error, status }: { error: unknown; status: number }): { message: string } {
   if (status !== 404) console.error(error);
   return { message: errorMessage(error) };
 }

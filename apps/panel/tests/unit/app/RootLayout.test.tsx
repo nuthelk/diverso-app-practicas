@@ -8,63 +8,63 @@ vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-fal
 
 import { auth } from '@/features/auth/model/auth';
 import { notify } from '@/shared/lib/toast';
-import RaizLayout from '@/app/layouts/RaizLayout';
+import RootLayout from '@/app/layouts/RootLayout';
 
 beforeEach(() => auth.set({ ready: false, userId: null }));
 afterEach(cleanup);
 
-async function abrir(url: string) {
+async function openAt(url: string) {
   const router = createMemoryRouter(
-    [{ element: <RaizLayout />, children: [{ path: '*', element: <p>contenido</p> }] }],
+    [{ element: <RootLayout />, children: [{ path: '*', element: <p>contenido</p> }] }],
     { initialEntries: [url] },
   );
   await act(async () => {
     render(<RouterProvider router={router} />);
   });
-  return { ruta: () => router.state.location.pathname };
+  return { route: () => router.state.location.pathname };
 }
 
 describe('RaizLayout', () => {
   it('mientras no se sabe si hay sesión muestra un estado de carga, no la página', async () => {
-    await abrir('/dashboard');
+    await openAt('/dashboard');
     expect(screen.getByRole('status', { name: 'Cargando' })).toBeTruthy();
     expect(screen.queryByText('contenido')).toBeNull();
   });
 
   it('sin sesión, una ruta privada va a /login; las públicas se quedan', async () => {
-    const { ruta } = await abrir('/planes');
+    const { route } = await openAt('/planes');
     await act(async () => auth.set({ ready: true }));
-    expect(ruta()).toBe('/login');
+    expect(route()).toBe('/login');
     cleanup();
-    const legal = await abrir('/legal/privacidad');
+    const legal = await openAt('/legal/privacidad');
     await act(async () => auth.set({ ready: true }));
-    expect(legal.ruta()).toBe('/legal/privacidad');
+    expect(legal.route()).toBe('/legal/privacidad');
     expect(screen.getByText('contenido')).toBeTruthy();
   });
 
   it('con sesión, /login va a /starter', async () => {
-    const { ruta } = await abrir('/login');
+    const { route } = await openAt('/login');
     await act(async () => auth.set({ ready: true, userId: 'u-1' }));
-    expect(ruta()).toBe('/starter');
+    expect(route()).toBe('/starter');
   });
 
   it('al cerrarse la sesión en una ruta privada, el guard lleva a /login', async () => {
     auth.set({ ready: true, userId: 'u-1' });
-    const { ruta } = await abrir('/ventas');
-    expect(ruta()).toBe('/ventas');
+    const { route } = await openAt('/ventas');
+    expect(route()).toBe('/ventas');
     await act(async () => auth.set({ userId: null }));
-    expect(ruta()).toBe('/login');
+    expect(route()).toBe('/login');
   });
 
   it('monta el toast global', async () => {
     auth.set({ ready: true, userId: 'u-1' });
-    await abrir('/ventas');
+    await openAt('/ventas');
     await act(async () => notify('Plan guardado.'));
     expect(screen.getByRole('status').textContent).toContain('Plan guardado.');
   });
 
   it('monta una sola vez el anunciador de rutas, también mientras carga la sesión', async () => {
-    await abrir('/ventas');
-    expect(document.querySelectorAll('#anunciador-ruta')).toHaveLength(1);
+    await openAt('/ventas');
+    expect(document.querySelectorAll('#route-announcer')).toHaveLength(1);
   });
 });

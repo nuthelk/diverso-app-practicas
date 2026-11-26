@@ -6,7 +6,7 @@ import { ICONS } from '@/shared/ui/icons';
 import Avatar from '@/shared/ui/Avatar';
 import StatusPill from '@/shared/ui/StatusPill';
 import { NOTICE_TONES } from '@/shared/ui/tones';
-import MenuCuenta from '@/features/auth/components/MenuCuenta';
+import AccountMenu from '@/features/auth/components/AccountMenu';
 import { avisoVerificacion } from '../model/verificacion';
 import { estadoVigencia } from '../model/agencia';
 import { esActiva, SECCIONES } from '../model/navegacion';
@@ -14,7 +14,7 @@ import { useAgenciaDelMarco } from '../hooks/useAgenciaDelMarco';
 import AvatarAgencia from './AvatarAgencia';
 
 /** El perfil no es una pestaña (esas son el trabajo diario): se abre desde el menú de la cuenta. */
-const ENLACES_CUENTA = [{ ruta: '/perfil', texto: 'Perfil de la agencia', icono: ICONS.building }];
+const ENLACES_CUENTA = [{ path: '/perfil', text: 'Perfil de la agencia', icon: ICONS.building }];
 
 /**
  * El marco del panel («Tablero operativo»): una barra superior sobre el monte con la marca, las secciones, el
@@ -97,9 +97,9 @@ export default function Shell({ children }: { children: ReactNode }) {
               Modo de prueba<span className="max-[1180px]:hidden">: los pagos no mueven dinero real</span>
             </span>
           </p>
-          <MenuCuenta
-            titulo={agencia?.nombre ?? ''}
-            enlaces={ENLACES_CUENTA}
+          <AccountMenu
+            title={agencia?.nombre ?? ''}
+            links={ENLACES_CUENTA}
             avatar={(tam) =>
               agencia?.logo_url ? (
                 <AvatarAgencia agencia={agencia} tam={tam} decorativo />
@@ -109,7 +109,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             }
             // Siempre un nodo, aunque no dibuje nada: el renglón del estado se
             // dibuja también mientras carga la agencia.
-            estado={
+            status={
               <>
                 {agencia && (
                   <>

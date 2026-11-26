@@ -1,6 +1,6 @@
 import Logo from '@/shared/ui/Logo';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
-import { useCerrarSesion } from '@/features/auth/hooks/useCerrarSesion';
+import { useSignOut } from '@/features/auth/hooks/useSignOut';
 import Consentimiento from '../components/Consentimiento';
 import { useAceptarDocumentos } from '../hooks/useAceptarDocumentos';
 
@@ -9,7 +9,7 @@ import { useAceptarDocumentos } from '../hooks/useAceptarDocumentos';
 export default function AceptarDocumentosPage() {
   const { datos, setDatos, terminos, setTerminos, guardando, error, intentado, formulario, aceptar } = useAceptarDocumentos();
   // Cierra la sesión y lleva a /login.
-  const cerrarSesion = useCerrarSesion();
+  const cerrarSesion = useSignOut();
 
   return (
     <main className="grid min-h-screen place-items-center bg-niebla px-6 py-12">

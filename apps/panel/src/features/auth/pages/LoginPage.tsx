@@ -6,39 +6,39 @@ import Field from '@/shared/ui/Field';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import { ICONS } from '@/shared/ui/icons';
 import { signIn, useAuth } from '../model/auth';
-import CuentasDemo from './CuentasDemo';
+import DemoAccounts from './DemoAccounts';
 
-const BENEFICIOS = [
-  { icono: ICONS.shield, texto: 'Sello «Verificada RNT» que genera confianza' },
-  { icono: ICONS.calendar, texto: 'Cupos por fecha en tiempo real, sin sobreventa' },
-  { icono: ICONS.building, texto: 'Conciliación clara de tu comisión y del saldo a dispersar' },
+const BENEFITS = [
+  { icon: ICONS.shield, text: 'Sello «Verificada RNT» que genera confianza' },
+  { icon: ICONS.calendar, text: 'Cupos por fecha en tiempo real, sin sobreventa' },
+  { icon: ICONS.building, text: 'Conciliación clara de tu comisión y del saldo a dispersar' },
 ];
 
 export default function LoginPage() {
   const { userId } = useAuth();
-  const navegar = useNavigate();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [cargando, setCargando] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function entrar(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setCargando(true);
+    setLoading(true);
     setError('');
     try {
       await signIn(email.trim(), password);
-      navegar('/starter');
+      navigate('/starter');
     } catch {
       setError('Correo o contraseña incorrectos, o no hay conexión. Intenta de nuevo.');
     } finally {
-      setCargando(false);
+      setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (userId) navegar('/starter');
-  }, [userId, navegar]);
+    if (userId) navigate('/starter');
+  }, [userId, navigate]);
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[5fr_6fr]">
@@ -56,12 +56,12 @@ export default function LoginPage() {
             confianza.
           </p>
           <ul className="mt-8 space-y-4 text-cuerpo font-semibold">
-            {BENEFICIOS.map((b) => (
-              <li key={b.texto} className="flex items-center gap-3.5">
+            {BENEFITS.map((b) => (
+              <li key={b.text} className="flex items-center gap-3.5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-campo bg-bosque-2">
-                  <Icon path={b.icono} className="size-5" />
+                  <Icon path={b.icon} className="size-5" />
                 </span>
-                {b.texto}
+                {b.text}
               </li>
             ))}
           </ul>
@@ -81,7 +81,7 @@ export default function LoginPage() {
             <h1 className="text-pagina">Entra a tu panel</h1>
             <p className="mt-2 text-cuerpo text-tinta-2">Publica planes, gestiona cupos y concilia tus pagos.</p>
 
-            <form className="mt-6 space-y-4" onSubmit={entrar}>
+            <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
               <Field
                 label="Correo de la agencia"
                 control={(a) => (
@@ -114,16 +114,16 @@ export default function LoginPage() {
 
               {error && <ErrorAlert>{error}</ErrorAlert>}
 
-              <button type="submit" disabled={cargando} className="btn btn-primario w-full">
-                {cargando ? 'Entrando…' : 'Entrar'}
+              <button type="submit" disabled={loading} className="btn btn-primario w-full">
+                {loading ? 'Entrando…' : 'Entrar'}
               </button>
             </form>
 
             {import.meta.env.DEV && (
-              <CuentasDemo
-                elegir={(correo, clave) => {
-                  setEmail(correo);
-                  setPassword(clave);
+              <DemoAccounts
+                onSelect={(demoEmail, demoPassword) => {
+                  setEmail(demoEmail);
+                  setPassword(demoPassword);
                   setError('');
                 }}
               />

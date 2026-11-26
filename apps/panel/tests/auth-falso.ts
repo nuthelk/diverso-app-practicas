@@ -20,6 +20,6 @@ export function authFalso(inicial: Partial<EstadoAuth> = {}) {
     useAuth: () => useStore(auth),
     signIn: vi.fn(),
     signOut: vi.fn(),
-    perfilActual: vi.fn(),
+    currentProfile: vi.fn(),
   };
 }

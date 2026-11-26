@@ -8,10 +8,10 @@ export const auth = createStore({
   email: null as string | null,
 });
 
-supabase.auth.onAuthStateChange((_evento, sesion) => {
+supabase.auth.onAuthStateChange((_event, session) => {
   auth.set({
-    userId: sesion?.user?.id ?? null,
-    email: (sesion?.user?.email as string | undefined) ?? null,
+    userId: session?.user?.id ?? null,
+    email: (session?.user?.email as string | undefined) ?? null,
     ready: true,
   });
 });
@@ -23,7 +23,7 @@ export async function signIn(email: string, password: string) {
 
 /**
  * Cierra la sesión. No navega: el modelo no conoce el router. Quien la llama desde la interfaz usa
- * `useCerrarSesion()`, que además lleva a /login (también el guard del layout raíz manda ahí a quien quede sin sesión).
+ * `useSignOut()`, que además lleva a /login (también el guard del layout raíz manda ahí a quien quede sin sesión).
  */
 export async function signOut() {
   await supabase.auth.signOut();
@@ -33,7 +33,7 @@ export interface ProfileInfo {
   rol: 'viajero' | 'agencia' | 'admin';
 }
 
-export async function perfilActual(): Promise<ProfileInfo> {
+export async function currentProfile(): Promise<ProfileInfo> {
   const uid = auth.get().userId;
   if (!uid) throw new Error('sin sesión');
   const { data, error } = await supabase.from('profiles').select('rol').eq('id', uid).single();

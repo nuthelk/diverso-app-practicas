@@ -1,27 +1,27 @@
 import Logo from '@/shared/ui/Logo';
 import Spinner from '@/shared/ui/Spinner';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
-import { useCerrarSesion } from '../hooks/useCerrarSesion';
-import { useDestinoStarter } from '../hooks/useDestinoStarter';
+import { useSignOut } from '../hooks/useSignOut';
+import { useStarterDestination } from '../hooks/useStarterDestination';
 
-/** Reparte a quien entra según su rol y el estado de su agencia (la decisión vive en `useDestinoStarter`). */
+/** Reparte a quien entra según su rol y el estado de su agencia (la decisión vive en `useStarterDestination`). */
 export default function StarterPage() {
-  const { fallo, reintentar } = useDestinoStarter();
-  const cerrarSesion = useCerrarSesion();
+  const { error, retry } = useStarterDestination();
+  const signOut = useSignOut();
 
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="aparecer flex w-full max-w-sm flex-col items-center gap-4 text-center">
         <Logo size={40} className="text-helecho" />
-        {fallo ? (
+        {error ? (
           <>
             <h1 className="text-seccion">No pudimos abrir tu panel</h1>
-            <ErrorAlert className="text-left">{fallo}</ErrorAlert>
+            <ErrorAlert className="text-left">{error}</ErrorAlert>
             <div className="flex flex-wrap justify-center gap-2">
-              <button type="button" className="btn btn-primario" onClick={reintentar}>
+              <button type="button" className="btn btn-primario" onClick={retry}>
                 Reintentar
               </button>
-              <button type="button" className="btn btn-secundario" onClick={() => cerrarSesion()}>
+              <button type="button" className="btn btn-secundario" onClick={() => signOut()}>
                 Cerrar sesión
               </button>
             </div>

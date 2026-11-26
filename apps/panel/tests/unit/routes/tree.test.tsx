@@ -22,30 +22,30 @@ vi.mock('@/features/liquidaciones/pages/LiquidacionesPage', async () => (await i
 vi.mock('@/features/liquidaciones/pages/LiquidacionDetallePage', async () => (await import('@tests/pagina-espia')).paginaEspia('liquidaciones/pages/LiquidacionDetallePage'));
 vi.mock('@/features/liquidaciones/pages/CuentaDispersionPage', async () => (await import('@tests/pagina-espia')).paginaEspia('liquidaciones/pages/CuentaDispersionPage'));
 vi.mock('@/features/agencias/components/Shell', async () => (await import('@tests/pagina-espia')).paginaEspia('agencias/components/Shell'));
-// Con sesión lista y sin usuario; el guard se apaga aquí (se prueba en RaizLayout.test): solo interesa qué dibuja cada URL.
+// Con sesión lista y sin usuario; el guard se apaga aquí (se prueba en RootLayout.test): solo interesa qué dibuja cada URL.
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso());
-vi.mock('@/features/auth/model/sesion', () => ({ redireccionSesion: () => null }));
+vi.mock('@/features/auth/model/session', () => ({ sessionRedirect: () => null }));
 
-import { rutas } from '@/app/router';
+import { routes } from '@/app/router';
 import PanelLayout from '@/app/layouts/PanelLayout';
 
 afterEach(cleanup);
 
 /** Todas las rutas del árbol con su patrón completo, y si van dentro del Shell (el grupo `(panel)` de SvelteKit). */
-function aplanar(lista: RouteObject[], base = '', enPanel = false): { ruta: string; enPanel: boolean }[] {
-  return lista.flatMap((r) => {
-    const ruta = r.index ? base || '/' : r.path ? `${base}/${r.path}` : base;
-    const panel = enPanel || (r.element as { type?: unknown } | undefined)?.type === PanelLayout;
-    const propias = r.index || r.path ? [{ ruta, enPanel: panel }] : [];
-    return [...propias, ...aplanar(r.children ?? [], ruta, panel)];
+function flatten(list: RouteObject[], base = '', inPanel = false): { path: string; inPanel: boolean }[] {
+  return list.flatMap((r) => {
+    const path = r.index ? base || '/' : r.path ? `${base}/${r.path}` : base;
+    const panel = inPanel || (r.element as { type?: unknown } | undefined)?.type === PanelLayout;
+    const own = r.index || r.path ? [{ path, inPanel: panel }] : [];
+    return [...own, ...flatten(r.children ?? [], path, panel)];
   });
 }
 
-const PANEL = 'agencias/components/Shell';
+const SHELL_SPY = 'agencias/components/Shell';
 
 /** Dibuja el árbol real de rutas en `url` (sin `#`) y espera a que el router termine de cargar. */
-async function abrir(url: string) {
-  const router = createMemoryRouter(rutas, { initialEntries: [url] });
+async function openAt(url: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [url] });
   await act(async () => {
     render(<RouterProvider router={router} />);
   });
@@ -53,73 +53,73 @@ async function abrir(url: string) {
 }
 
 // Cada URL del panel, la página de features/ que dibuja (null: `/` solo redirige) y si va dentro del Shell.
-const ESPERADO: Record<string, { pagina: string | null; panel: boolean }> = {
-  '/': { pagina: null, panel: false },
-  '/login': { pagina: 'auth/pages/LoginPage', panel: false },
-  '/starter': { pagina: 'auth/pages/StarterPage', panel: false },
-  '/consentimiento': { pagina: 'legal/pages/AceptarDocumentosPage', panel: false },
-  '/legal/:doc?': { pagina: 'legal/pages/LegalPage', panel: false },
-  '/admin': { pagina: 'admin/pages/AdminAgenciasPage', panel: false },
-  '/admin/dispersiones': { pagina: 'admin/pages/AdminDispersionesPage', panel: false },
-  '/onboarding': { pagina: 'agencias/pages/OnboardingPage', panel: true },
-  '/perfil': { pagina: 'agencias/pages/PerfilAgenciaPage', panel: true },
-  '/resenas': { pagina: 'resenas/pages/ResenasPage', panel: true },
-  '/dashboard': { pagina: 'resumen/pages/ResumenPage', panel: true },
-  '/planes': { pagina: 'planes/pages/PlanesPage', panel: true },
-  '/planes/nuevo': { pagina: 'planes/pages/PlanFormPage', panel: true },
-  '/planes/editar/:id?': { pagina: 'planes/pages/PlanFormPage', panel: true },
-  '/ventas': { pagina: 'ventas/pages/VentasPage', panel: true },
-  '/liquidaciones': { pagina: 'liquidaciones/pages/LiquidacionesPage', panel: true },
-  '/liquidaciones/:id': { pagina: 'liquidaciones/pages/LiquidacionDetallePage', panel: true },
-  '/cuenta-dispersiones': { pagina: 'liquidaciones/pages/CuentaDispersionPage', panel: true },
+const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
+  '/': { page: null, panel: false },
+  '/login': { page: 'auth/pages/LoginPage', panel: false },
+  '/starter': { page: 'auth/pages/StarterPage', panel: false },
+  '/consentimiento': { page: 'legal/pages/AceptarDocumentosPage', panel: false },
+  '/legal/:doc?': { page: 'legal/pages/LegalPage', panel: false },
+  '/admin': { page: 'admin/pages/AdminAgenciasPage', panel: false },
+  '/admin/dispersiones': { page: 'admin/pages/AdminDispersionesPage', panel: false },
+  '/onboarding': { page: 'agencias/pages/OnboardingPage', panel: true },
+  '/perfil': { page: 'agencias/pages/PerfilAgenciaPage', panel: true },
+  '/resenas': { page: 'resenas/pages/ResenasPage', panel: true },
+  '/dashboard': { page: 'resumen/pages/ResumenPage', panel: true },
+  '/planes': { page: 'planes/pages/PlanesPage', panel: true },
+  '/planes/nuevo': { page: 'planes/pages/PlanFormPage', panel: true },
+  '/planes/editar/:id?': { page: 'planes/pages/PlanFormPage', panel: true },
+  '/ventas': { page: 'ventas/pages/VentasPage', panel: true },
+  '/liquidaciones': { page: 'liquidaciones/pages/LiquidacionesPage', panel: true },
+  '/liquidaciones/:id': { page: 'liquidaciones/pages/LiquidacionDetallePage', panel: true },
+  '/cuenta-dispersiones': { page: 'liquidaciones/pages/CuentaDispersionPage', panel: true },
 };
 
 /** Una URL concreta para cada patrón (los parámetros con un valor de ejemplo). */
-const url = (patron: string) => patron.replace(':doc?', 'privacidad').replace(':id?', 'p-1').replace(':id', 'liq-1');
+const url = (pattern: string) => pattern.replace(':doc?', 'privacidad').replace(':id?', 'p-1').replace(':id', 'liq-1');
 
 describe('árbol de rutas', () => {
   it('tiene exactamente las rutas de antes de la migración (las de SvelteKit), más / → /starter y el 404', () => {
-    const rutasDelArbol = aplanar(rutas).map((r) => r.ruta);
-    expect(rutasDelArbol.filter((r) => r !== '/*').sort()).toEqual(Object.keys(ESPERADO).sort());
-    expect(rutasDelArbol).toContain('/*');
+    const treePaths = flatten(routes).map((r) => r.path);
+    expect(treePaths.filter((r) => r !== '/*').sort()).toEqual(Object.keys(EXPECTED).sort());
+    expect(treePaths).toContain('/*');
   });
 
   it('las secciones de la agencia van dentro del Shell y las demás no', () => {
-    const enPanel = Object.fromEntries(aplanar(rutas).map((r) => [r.ruta, r.enPanel]));
-    for (const [patron, { panel }] of Object.entries(ESPERADO)) expect(enPanel[patron], patron).toBe(panel);
+    const inPanel = Object.fromEntries(flatten(routes).map((r) => [r.path, r.inPanel]));
+    for (const [pattern, { panel }] of Object.entries(EXPECTED)) expect(inPanel[pattern], pattern).toBe(panel);
   });
 
-  it.each(Object.entries(ESPERADO).filter(([, e]) => e.pagina))('%s dibuja %s', async (patron, { pagina, panel }) => {
-    await abrir(url(patron));
-    expect(propsDe(pagina!), pagina!).not.toBeNull();
-    const dentroDelShell = !!document.querySelector(`[data-envoltorio="${PANEL}"] [data-pagina="${pagina}"]`);
-    expect(dentroDelShell).toBe(panel);
+  it.each(Object.entries(EXPECTED).filter(([, e]) => e.page))('%s dibuja %s', async (pattern, { page, panel }) => {
+    await openAt(url(pattern));
+    expect(propsDe(page!), page!).not.toBeNull();
+    const insideShell = !!document.querySelector(`[data-envoltorio="${SHELL_SPY}"] [data-pagina="${page}"]`);
+    expect(insideShell).toBe(panel);
   });
 
   it('editar pasa el id como planId y el detalle como id', async () => {
-    await abrir('/planes/editar/p-1');
+    await openAt('/planes/editar/p-1');
     expect(propsDe('planes/pages/PlanFormPage')).toEqual({ planId: 'p-1' });
     cleanup();
-    await abrir('/planes/editar');
+    await openAt('/planes/editar');
     expect(propsDe('planes/pages/PlanFormPage')).toEqual({});
     cleanup();
-    await abrir('/planes/nuevo');
+    await openAt('/planes/nuevo');
     expect(propsDe('planes/pages/PlanFormPage')).toEqual({});
     cleanup();
-    await abrir('/liquidaciones/liq-1');
+    await openAt('/liquidaciones/liq-1');
     expect(propsDe('liquidaciones/pages/LiquidacionDetallePage')).toEqual({ id: 'liq-1' });
   });
 
   it('legal pasa el documento como doc; sin documento, doc vacío', async () => {
-    await abrir('/legal/privacidad');
+    await openAt('/legal/privacidad');
     expect(propsDe('legal/pages/LegalPage')).toEqual({ doc: 'privacidad' });
     cleanup();
-    await abrir('/legal');
+    await openAt('/legal');
     expect(propsDe('legal/pages/LegalPage')).toEqual({ doc: '' });
   });
 
   it.each(['/no-existe', '/planes/editar/p-1/otra', '/legal/privacidad/extra'])('%s no existe: 404 dentro del layout raíz', async (u) => {
-    await abrir(u);
+    await openAt(u);
     expect(screen.getByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
     expect(document.querySelector('[data-pagina]')).toBeNull();
   });
@@ -127,7 +127,7 @@ describe('árbol de rutas', () => {
   it.each(['/legal/terminos', '/legal/Privacidad', '/legal/constructor', '/legal/__proto__'])(
     'un documento legal que no existe (%s) es 404, como el matcher [[doc=doc]] de Kit',
     async (u) => {
-      await abrir(u);
+      await openAt(u);
       expect(screen.getByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
       expect(propsDe('legal/pages/LegalPage')).toBeNull();
     },

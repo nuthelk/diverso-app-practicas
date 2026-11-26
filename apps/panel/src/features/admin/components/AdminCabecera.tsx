@@ -2,7 +2,7 @@ import Logo from '@/shared/ui/Logo';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
 import { useAuth } from '@/features/auth/model/auth';
-import MenuCuenta from '@/features/auth/components/MenuCuenta';
+import AccountMenu from '@/features/auth/components/AccountMenu';
 
 const SECCIONES = [
   { id: 'agencias', etiqueta: 'Agencias', href: '#/admin' },
@@ -59,7 +59,7 @@ export default function AdminCabecera({ activa }: { activa: 'agencias' | 'disper
             </span>
           </p>
           {/* `estado` se pasa siempre: el fragmento conserva esa fila aunque aún no haya correo. */}
-          <MenuCuenta titulo="Administración" estado={<>{email}</>} />
+          <AccountMenu title="Administración" status={<>{email}</>} />
         </div>
       </header>
     </>

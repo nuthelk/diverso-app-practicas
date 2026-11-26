@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/model/auth';
-import { redireccionSesion } from '@/features/auth/model/sesion';
+import { sessionRedirect } from '@/features/auth/model/session';
 import { initTheme } from '@/shared/lib/theme';
 import Toast from '@/shared/ui/Toast';
 import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import Spinner from '@/shared/ui/Spinner';
-import AnunciadorRuta from '../AnunciadorRuta';
+import RouteAnnouncer from '../RouteAnnouncer';
 
 /**
  * Layout raíz: envuelve TODAS las rutas, también login, admin y la página de error.
@@ -14,34 +14,34 @@ import AnunciadorRuta from '../AnunciadorRuta';
  * sola vez el Toast, el diálogo de confirmación globales y el anunciador de rutas para lectores de pantalla (el que
  * SvelteKit traía de serie).
  */
-export default function RaizLayout() {
+export default function RootLayout() {
   const { ready, userId } = useAuth();
   const { pathname } = useLocation();
-  const navegar = useNavigate();
+  const navigate = useNavigate();
 
   // El tema (Sistema / Claro / Oscuro) vale para todo el panel, también login y admin. Se inicia una sola vez.
   useEffect(() => initTheme(), []);
 
-  // Guard de sesión: la decisión vive en sesion.ts (sin sesión → /login; con sesión en /login → /starter).
+  // Guard de sesión: la decisión vive en session.ts (sin sesión → /login; con sesión en /login → /starter).
   useEffect(() => {
     if (!ready) return;
-    const destino = redireccionSesion(pathname, userId);
-    if (destino) navegar(destino);
-  }, [ready, userId, pathname, navegar]);
+    const destination = sessionRedirect(pathname, userId);
+    if (destination) navigate(destination);
+  }, [ready, userId, pathname, navigate]);
 
   return (
     <>
-      {!ready ? <PantallaCargando /> : <Outlet />}
+      {!ready ? <LoadingScreen /> : <Outlet />}
 
       <Toast />
       <ConfirmDialog />
-      <AnunciadorRuta />
+      <RouteAnnouncer />
     </>
   );
 }
 
 /** Spinner de pantalla completa: mientras se sabe si hay sesión (y mientras el router resuelve la primera ruta). */
-export function PantallaCargando() {
+export function LoadingScreen() {
   return (
     <div className="grid min-h-screen place-items-center" role="status" aria-label="Cargando">
       <Spinner />
