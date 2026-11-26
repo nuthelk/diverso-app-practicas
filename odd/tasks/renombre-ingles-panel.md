@@ -66,7 +66,7 @@ Carpetas de features: `agencias`→`agencies`, `liquidaciones`→`settlements`, 
 - T1 [x] Regla en `CLAUDE.md` y este documento — inline — commit: (este)
 - T2 [x] `src/shared/**`, `src/app/**`, `src/main.tsx`, `features/auth/**` y sus tests + `tests/*.ts(x)` de soporte — worker — commit: 542f8d2, 483efa0, 8ad57ee, f9cb624, 4c0069b
 - T3 [x] `features/{agencies,legal,sales,reviews,overview}` y sus tests — worker — commit: c4d70b2, 6030915, 8fbc9de, 0395d6f, 83bc657, 83936db, fa61747
-- T4 [ ] `features/{plans,admin,settlements}` y sus tests + valores internos de estado + barrido final de identificadores — worker — commit: —
+- T4 [x] `features/{plans,admin,settlements}` y sus tests + valores internos de estado + barrido final de identificadores — worker — commit: de85a78, 1faef37, 260651f, 2d02a22, 020c68e, 9de7370 (+ este registro)
 - T5 [ ] Clases y tokens de CSS (`app.css`, `className`) y atributos `data-*` en inglés, con verificación visual — worker — commit: —
 - T6 [ ] Verificación: tsc, suite completa, navegador; `ARQUITECTURA.md` y `README.md` al día — inline — commit: —
 
@@ -183,3 +183,90 @@ Carpetas de features: `agencias`→`agencies`, `liquidaciones`→`settlements`, 
   cambia el valor, no el nombre del atributo. (7) `departures.ts` tiene un `\0` literal como separador dentro de una
   plantilla: `rg` lo trata como binario (usar `rg -a`). (8) En Git Bash, `rg -l` devuelve rutas con `\`: pasarlas por
   `tr '\\' '/'` antes de `xargs sed`.
+- L5 (T4) Nombres fuera del glosario. **settlements**: `Settlement`, `SettlementItem`, `SettlementDetail` (filas: conservan
+  columnas), `SettlementType`, `SettlementStatus`, `SettlementItemType`, `PayoutAccountSummary` (fila de la vista
+  `cuentas_dispersion_resumen`), `PayoutAccount { bank, accountType, accountNumber, holder, documentType, documentNumber }`
+  (modelo del formulario; `PayoutAccountRow`, `accountFromRow`, `accountToRow` en `settlements.api.ts`), `AccountType`,
+  `DocumentType`, `AccountErrors` (claves de `PayoutAccount`), `ACCOUNT_TYPES`/`DOCUMENT_TYPES` `{ value, label }` (se pasan
+  tal cual a `Select`), `BANKS`, `TEST_MODE_NOTICE`, `settlementTypeLabel`, `settlementStatusLabel`, `canExecute` (antes
+  `puedeEjecutarse`), `statusNote`, `accountTypeLabel`, `accountText`, `SettlementsFilter` `'pending' | 'paid' | 'all'`,
+  `filterSettlements`, `itemTypeLabel`, `ITEM_TYPE_HELP`, `itemTypeHelp`, `periodText`, `maskAccount`, `normalizeAccount`,
+  `validateAccount`, `settlementTotals` → `{ pending, paidTest }`, `weekMonday` (antes `lunesDeSemana`), `weekRange` →
+  `{ start, end }`, `previousWeek`, `weekEnded`; api `mySettlements`, `settlementDetail`, `myPayoutAccount`,
+  `savePayoutAccount`, `payoutAccountSummaries` (antes `cuentasResumen`), `servicesRendered`; hooks `useSettlements` →
+  `{ loading, error, data: { agency, settlements, account, services }, reload }`, `useSettlementDetail` → `{ loading, error,
+  settlement }`, `usePayoutAccount` → `{ loading, saving, error, agency, exists, account, setAccount, errors, show, save }`;
+  `SettlementItems`, `SettlementsPage`, `SettlementDetailPage`, `PayoutAccountPage`; claves de columnas de `DataTable`
+  (`booking, plan, date, concept, gross, commission, net` / `period, type, gross, commission, net, advances, toPay, status`);
+  ids DOM `suggested-banks`, `account-type-label`, `document-type-label`. **admin**: api `allSettlements`,
+  `generateSettlements(week)`, `generateAdvances`, `executeSettlement`, `blockAdvance`, `allAgencies`, `verifyAgency(id,
+  validUntil)`, `rejectAgency(id, reason)`, `updateValidity`, `verificationHistory`; `ActionType` `'verify' | 'reject' |
+  'renew'`, `initialValidity`, `weekGeneratedNotice`, `advancesGeneratedNotice`, `submitLabel`, `actionConsequence`;
+  `useAdminAgencies` (`loading, error, filter, counts, visible, search, setSearch, chooseFilter, reload, action { type,
+  agency }, validityDate, setValidityDate, reason, setReason, confirmed, setConfirmed, processing, actionError, open, cancel,
+  execute, openHistory, history, toggleHistory`), `useAdminPayouts` (`loading, error, reload, filter, setFilter, counts,
+  visible, verified, accountOf, week, setWeek, generating, generateWeek, advancesNow, expanded, items, toggleItems,
+  toggleBlock, toConfirm, askConfirmation, cancelConfirmation, executing, actionError, execute`); componentes `AdminHeader
+  { active: 'agencies' | 'payouts' }` (`SECTIONS { id, label, href }`), `AgencyAdvances { agencies, accountOf, onToggle }`
+  (columnas `agency, account, advances`), `ConfirmPayout { settlement, account, executing, error, onCancel, onConfirm }`,
+  `AgencyFilters`/`SettlementFilters { filter, counts, onChoose }` (`FILTERS { value, label }`), `AgencyActionForm`,
+  `SettlementGenerator { week, setWeek, generating, onGenerateWeek, onAdvances }`, `AgencyHistory { history }`
+  (`ACTION_LABELS`), `AgencyCard { agency, action, historyOpen, …, onOpen, onCancel, onExecute, onHistory }`,
+  `SettlementCard { settlement, account, expanded, items, onExecute, onItems }`; `AdminAgenciesPage`, `AdminPayoutsPage`.
+  **plans**: `PlanDraft { id, title, destination, category, priceCop, summary, description, durationText, meetingPoint,
+  includes, includesTransport, includesFood, includesLodging, itinerary, cancellationPolicy, policyNotes,
+  freeCancellationHours, partialRefundHours, partialRefundPercent, departureTime, photos }`, `ItineraryStep { time, activity
+  }`; `api/plan-row.ts`: `planToDraft` (antes `draftDesdePlan`), `draftToRow`, `durationHours` (el itinerario jsonb sigue
+  con `hora`/`actividad`); `CATEGORIES { value, label, emoji }`, `CategoryValue`, `categoryLabel`, `emptyDraft`,
+  `addInclude`, `addPhoto`, `departureOf`, `hasDeparted` (antes `yaSalio`), `bogotaDate` (antes `fechaBogota`),
+  `upcomingDates`, `plansSummary`, `priceError`, `BOGOTA_OFFSET_MS`; `model/policy.ts`: `PolicyNumbers`, `PolicyWithNotes`,
+  `PolicyErrors` con claves `freeHours | partialHours | partialPercent | departureTime | notes` (son también los valores de
+  `data-campo`, junto con `title`, `destination`, `price`), `policyText`, `normalizeNotes`, `fullPolicyText`,
+  `RULES_IN_NOTES`, `notesHavePolicy`, `validatePolicy`, `shortTime` (antes `horaCorta`), `withGeneratedPolicy`;
+  `model/duration.ts`: `UNITS` `'days' | 'hours' | 'minutes'`, `DurationUnit`, `UNIT_LABELS`, `unitOptions` → `{ value, label
+  }[]`, `composeDuration`, `parseDuration` → `{ amount, unit }`; `components/number-input.ts` → `numberFromInput`; api
+  `myPlans` (antes `misPlanes`), `createPlan`, `updatePlan`, `publishPlan`, `addPlanDate(planId, date, totalSpots)`,
+  `deletePlanDate`; hooks `usePlans` → `{ loading, error, data, reload, retry, togglePublished }`, `usePlanDates(plan,
+  onClose)` → `{ date, setDate, spots, setSpots, saving, error, add, remove }`, `usePlanForm` (`PendingIssue { field, message
+  }`, `durationAmount`, `durationUnit`, `loading`, `saving`, `loadError`, `serverError`, `attempted`, `policyErrors`,
+  `previewText`, `priceErrorText`, `pendingIssues`, `summaryRef`, `goToField`, `save`); componentes `DatesModal { plan,
+  onClose }`, `plan-form/{PlanHeader, PlanPhotos, CancellationPolicy, Section { title }, DescriptionSection,
+  MeetingPointSection, EssentialsSection, IncludesSection (TOGGLES), ItinerarySection}`, `PlansPage`; ids DOM `plan-form`,
+  `duration-label`, `${uid}-summary`; prueba `tests/unit/features/plans/design.test.ts` (glob `/src/features/plans/**`).
+  **agencies** (pendiente de T3): `AgencyDetails { name, city, phone, email, whatsapp, description }`, `SavableAgencyDetails`,
+  `RegistrationDetails` (+ `rntNumber`, `registration`); `api/agency-row.ts`: `detailsFromAgency`, `detailsToRow`,
+  `registrationToRow` (`registerAgency(details: RegistrationDetails)`). **Barrido**: `${uid}-month` en `ActivityCalendar`.
+- L5 (T4) Quedan en español a propósito: claves de filas y RPC (`Plan`, `PlanDate`, `Settlement*`, `PayoutAccountSummary`,
+  `Agency`, el resultado de `generar_liquidaciones` `{ periodo_inicio, periodo_fin, liquidaciones, items }`), valores de
+  enums de la base (`PlanStatus`, `SettlementStatus`, `AccountType`, `VerificationLog['accion']`, categorías), el parámetro
+  `estado` de `attendeeRow` (T3), nombres propios de fixtures (`eco`, `guatape`, `rio`, `san`) y las descripciones de
+  `describe`/`it` aunque nombren funciones viejas (`describe('draftDesdePlan')`). Para T5: el id DOM `principal`
+  (`AdminHeader`, páginas de admin, `Shell`), los `data-*` en español (`data-campo` —sus valores ya están en inglés—,
+  `data-principal`, `data-th`, `data-vacio`, `data-pagina`, `data-nivel`, `data-dia`, `data-cifras`, `data-semana`,
+  `data-resena(s)`, `data-viajeros`, `data-tus-planes`, `data-total`, `data-salida-id`, `data-fondo-dialogo`,
+  `data-extremo`, `data-reserva(s)`, `data-q-vacio`, `data-q-fecha`, `data-q-error`, `data-q-cupos`, `data-plan-btn`,
+  `data-mostrando`, `data-envoltorio`, `data-detalle`, `data-cuenta`, `data-aviso`, `data-sin-resenas`, `data-sin-carga`,
+  `data-quienes`, `data-pie`, `data-pendiente`, `data-leyenda`, `data-frase`, `data-contenido`, `data-cerrar`,
+  `data-al-dia`, `data-plan`, `data-periodo`, `data-migas`, `data-mes`, `data-estado`, `data-error-periodo`,
+  `data-dinero`), el `data-testid="politica-texto"`, las clases de `app.css` (`aparecer`, `boton-icono`, `btn-chico`,
+  `btn-peligro`, `btn-primario`, `btn-secundario`, `btn-texto`, `btn-urgente`, `campo`, `cifra`, `enlace`,
+  `etiqueta-campo`, `etiqueta-seccion`, `franja`, `monte`, `pildora*`, `prueba`, `pulso`, `saltar`, `tabla`,
+  `tabla-datos`, `tarjeta`, `titulo-seccion`), los tokens de `@theme` (colores `bosque`, `helecho`, `heliconia`,
+  `niebla`, `tinta`, `linea`, `contorno`, `relleno`, `musgo`, `pico`, `bruma`, `superficie`, `foco`, `anillo`,
+  `sobre-*`, `prueba-*`; textos `cuerpo`, `detalle`, `destacado`, `seccion`, `pagina`, `nota`, `cifra-grande`; radios
+  `brote`, `campo`, `hoja*`, `pildora`; breakpoint `ancho`) y los tonos de `StatusPill` (`alerta`, `neutra`).
+- L6 (T4) Lecciones: (1) un modelo que se esparce sobre una fila (`setAgency({ ...agency, ...details })`) deja de
+  actualizarla en silencio al pasar sus claves a inglés: `tsc` no lo marca (un spread no tiene chequeo de propiedades de
+  más); solo lo encontró la prueba de la página. Buscar los `...` de cada modelo renombrado. (2) `Pick<X, 'a'>`/`Omit` sí
+  los sigue el servicio de lenguaje en las referencias (`p.a`), pero la cadena dentro de `Pick<…>` y las claves de
+  `Partial<Record<'a' | 'b', …>>` son texto: a mano (las encuentra `tsc`). (3) `perl -pi -e 'if ($. <= 13) …' a b` no
+  reinicia `$.` por archivo: el segundo archivo no se tocó; con varios archivos, un bucle de shell. (4) Con número de línea
+  el renombre arranca en la PRIMERA coincidencia del nombre en esa línea: en `x.map((it) => it.tipo).flatMap((tipo) => …)`
+  tomó `it.tipo` (propiedad de la fila) y renombraba `SettlementItem.tipo` en todo el proyecto; el `--dry` lo mostró en
+  `fixtures.ts`. Elegir una línea donde el nombre aparezca solo como lo que se quiere renombrar. (5) Un objeto que una
+  prueba usa a la vez como entrada y como fila esperada (`expect(rec.update).toEqual(details)`) se parte en entrada del
+  modelo y fila esperada, para no tocar el payload esperado. (6) `toEqual`, `toMatchObject`, `expect.objectContaining` y los
+  `it.each` con claves o valores de unión no los sigue el renombre: la suite los encuentra; los negativos
+  (`not.toMatchObject`) pasarían en falso, revisarlos a mano. (7) Los comentarios con nombres viejos se encuentran
+  escaneando solo los tokens de comentario con el escáner de TypeScript contra la lista de nombres viejos de los specs
+  (`oldc.mjs`/`stale.mjs` en el scratchpad de T4); un `rg` simple se ahoga en la prosa en español.
