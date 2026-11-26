@@ -107,7 +107,7 @@ describe('Shell · barra superior', () => {
 
   it('no hay migas ni riel lateral: la ubicación la dice la pestaña activa', async () => {
     const { container } = await renderLoaded({}, '/planes/nuevo');
-    expect(container.querySelector('[data-migas]')).toBeNull();
+    expect(container.querySelector('[data-breadcrumbs]')).toBeNull();
     expect(screen.queryByText('Panel · Planes')).toBeNull();
     expect(container.querySelector('aside')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Agencia activa' })).toBeNull();

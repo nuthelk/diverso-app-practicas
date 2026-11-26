@@ -32,7 +32,7 @@ export default function CancellationPolicy({
           control={(attrs) => (
             <input
               {...attrs}
-              data-campo="freeHours"
+              data-field="freeHours"
               type="number"
               min="1"
               step="1"
@@ -53,7 +53,7 @@ export default function CancellationPolicy({
           control={(attrs) => (
             <input
               {...attrs}
-              data-campo="partialHours"
+              data-field="partialHours"
               type="number"
               min="0"
               step="1"
@@ -73,7 +73,7 @@ export default function CancellationPolicy({
           control={(attrs) => (
             <input
               {...attrs}
-              data-campo="partialPercent"
+              data-field="partialPercent"
               type="number"
               min="1"
               max="99"
@@ -96,7 +96,7 @@ export default function CancellationPolicy({
         control={(attrs) => (
           <textarea
             {...attrs}
-            data-campo="notes"
+            data-field="notes"
             rows={2}
             value={d.policyNotes}
             onChange={(e) => {
@@ -108,7 +108,7 @@ export default function CancellationPolicy({
           />
         )}
       />
-      <p data-testid="politica-texto">
+      <p data-testid="policy-text">
         <span className="font-semibold">Lo que verá el viajero:</span> {previewText}
       </p>
     </div>

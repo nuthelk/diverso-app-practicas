@@ -5,7 +5,7 @@ import ReviewItem from './ReviewItem';
 /** «Reseñas recientes»: las últimas tres, con el enlace a la página con todas. */
 export default function RecentReviews({ reviews }: { reviews: DisplayedReview[] | null }) {
   return (
-    <div data-resenas="">
+    <div data-reviews="">
       <Card
         title="Reseñas recientes"
         description="No dependen del período"
@@ -16,11 +16,11 @@ export default function RecentReviews({ reviews }: { reviews: DisplayedReview[] 
         }
       >
         {reviews === null ? (
-          <p className="text-ink-2" data-sin-carga="">
+          <p className="text-ink-2" data-load-error="">
             No pudimos cargar las reseñas ahora.
           </p>
         ) : reviews.length === 0 ? (
-          <p className="text-ink-2" data-sin-resenas="">
+          <p className="text-ink-2" data-no-reviews="">
             Aún no tienes reseñas. Aparecerán aquí cuando tus viajeros las escriban.
           </p>
         ) : (

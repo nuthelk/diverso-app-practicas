@@ -95,7 +95,7 @@ export default function ActivityCalendar({
     setFocus(target);
     setView(monthStart(target));
     // El día se enfoca ya dibujado (puede ser de otro mes, que recién aparece).
-    afterRender(() => grid.current?.querySelector<HTMLElement>(`[data-dia="${target}"]`)?.focus());
+    afterRender(() => grid.current?.querySelector<HTMLElement>(`[data-day="${target}"]`)?.focus());
   }
 
   function clear() {
@@ -140,7 +140,7 @@ export default function ActivityCalendar({
             <div role="rowheader">
               <button
                 type="button"
-                data-semana={s.monday}
+                data-week={s.monday}
                 aria-pressed={s.selected}
                 aria-label={s.label}
                 className={`flex min-h-14 w-full flex-col items-center justify-center rounded-field border p-0.5 hover:border-edge ${
@@ -170,9 +170,9 @@ export default function ActivityCalendar({
               <div key={d.date} role="gridcell">
                 <button
                   type="button"
-                  data-dia={d.date}
+                  data-day={d.date}
                   data-autofocus={d.date === focus ? '' : undefined}
-                  data-extremo={d.edge ? '' : undefined}
+                  data-edge={d.edge ? '' : undefined}
                   aria-pressed={d.selected}
                   aria-label={d.label}
                   tabIndex={d.date === focus ? 0 : -1}
@@ -191,8 +191,8 @@ export default function ActivityCalendar({
                     <>
                       {' '}
                       <span
-                        data-viajeros=""
-                        data-nivel={d.level}
+                        data-travelers=""
+                        data-level={d.level}
                         className={`figure inline-grid h-5 min-w-7 place-items-center rounded-full border-2 px-1.5 text-note leading-none font-bold ${
                           d.edge ? 'border-on-forest bg-on-forest text-forest' : LEVELS[d.level]
                         }`}
@@ -208,7 +208,7 @@ export default function ActivityCalendar({
         ))}
       </div>
 
-      <div className="mt-3 grid gap-1.5 text-detail text-ink-2" data-leyenda="">
+      <div className="mt-3 grid gap-1.5 text-detail text-ink-2" data-legend="">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span>Viajeros por día:</span>
           {LEGEND.map(([level, range]) => (
@@ -257,7 +257,7 @@ export default function ActivityCalendar({
         </button>
       </div>
 
-      <p className="mt-3 min-h-11 border-t border-line pt-3 text-detail text-ink-2" role="status" data-estado="">
+      <p className="mt-3 min-h-11 border-t border-line pt-3 text-detail text-ink-2" role="status" data-status="">
         {status.title && (
           <>
             <b className="block text-ink">{status.title}</b>{' '}

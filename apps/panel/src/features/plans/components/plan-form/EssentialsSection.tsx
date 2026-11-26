@@ -6,7 +6,7 @@ import { composeDuration, unitOptions, type DurationUnit } from '../../model/dur
 import { numberFromInput } from '../number-input';
 import Section from './Section';
 
-/** Título, destino, categoría, precio y duración (cantidad + unidad → `durationText`). `data-campo` deja que el resumen de errores lleve el foco al campo. */
+/** Título, destino, categoría, precio y duración (cantidad + unidad → `durationText`). `data-field` deja que el resumen de errores lleve el foco al campo. */
 export default function EssentialsSection({
   d,
   setD,
@@ -41,7 +41,7 @@ export default function EssentialsSection({
           control={(attrs) => (
             <input
               {...attrs}
-              data-campo="title"
+              data-field="title"
               required
               value={d.title}
               onChange={(e) => {
@@ -58,7 +58,7 @@ export default function EssentialsSection({
             control={(attrs) => (
               <input
                 {...attrs}
-                data-campo="destination"
+                data-field="destination"
                 required
                 value={d.destination}
                 onChange={(e) => {
@@ -87,7 +87,7 @@ export default function EssentialsSection({
             control={(attrs) => (
               <input
                 {...attrs}
-                data-campo="price"
+                data-field="price"
                 type="number"
                 min="1"
                 required

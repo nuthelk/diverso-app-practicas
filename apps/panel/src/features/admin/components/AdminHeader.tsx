@@ -18,7 +18,7 @@ export default function AdminHeader({ active }: { active: 'agencies' | 'payouts'
 
   return (
     <>
-      <button type="button" className="skip-link" onClick={() => document.getElementById('principal')?.focus()}>
+      <button type="button" className="skip-link" onClick={() => document.getElementById('main-content')?.focus()}>
         Saltar al contenido
       </button>
 

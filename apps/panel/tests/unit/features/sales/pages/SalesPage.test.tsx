@@ -81,7 +81,7 @@ describe('Ventas', () => {
     expect(cells.map((td) => td.getAttribute('data-th'))).toEqual([
       'Código', 'Plan', 'Fecha', 'Viajeros', 'Monto', 'Comisión', 'Saldo', 'Estado',
     ]);
-    expect(cells.map((td) => td.hasAttribute('data-principal'))).toEqual([true, false, false, false, false, false, false, false]);
+    expect(cells.map((td) => td.hasAttribute('data-primary'))).toEqual([true, false, false, false, false, false, false, false]);
     expect(screen.queryByRole('list', { name: 'Ventas' })).toBeNull();
   });
 

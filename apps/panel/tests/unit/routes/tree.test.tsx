@@ -92,7 +92,7 @@ describe('árbol de rutas', () => {
   it.each(Object.entries(EXPECTED).filter(([, e]) => e.page))('%s dibuja %s', async (pattern, { page, panel }) => {
     await openAt(url(pattern));
     expect(propsOf(page!), page!).not.toBeNull();
-    const insideShell = !!document.querySelector(`[data-envoltorio="${SHELL_SPY}"] [data-pagina="${page}"]`);
+    const insideShell = !!document.querySelector(`[data-wrapper="${SHELL_SPY}"] [data-page="${page}"]`);
     expect(insideShell).toBe(panel);
   });
 
@@ -121,7 +121,7 @@ describe('árbol de rutas', () => {
   it.each(['/no-existe', '/planes/editar/p-1/otra', '/legal/privacidad/extra'])('%s no existe: 404 dentro del layout raíz', async (u) => {
     await openAt(u);
     expect(screen.getByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
-    expect(document.querySelector('[data-pagina]')).toBeNull();
+    expect(document.querySelector('[data-page]')).toBeNull();
   });
 
   it.each(['/legal/terminos', '/legal/Privacidad', '/legal/constructor', '/legal/__proto__'])(

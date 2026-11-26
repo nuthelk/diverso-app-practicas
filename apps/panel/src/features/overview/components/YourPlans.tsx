@@ -5,7 +5,7 @@ import type { PlanSales } from '../model/your-plans';
 /** «Tus planes»: cuántos viajeros tiene cada plan en las salidas del período y qué tan llenas van, con el enlace a Planes. */
 export default function YourPlans({ plans }: { plans: PlanSales[] }) {
   return (
-    <div data-tus-planes="">
+    <div data-your-plans="">
       <Card
         title="Tus planes"
         description="Viajeros por plan en el período"
@@ -16,7 +16,7 @@ export default function YourPlans({ plans }: { plans: PlanSales[] }) {
         }
       >
         {plans.length === 0 ? (
-          <p className="text-detail text-ink-2" data-frase="">
+          <p className="text-detail text-ink-2" data-phrase="">
             Sin salidas en este período.
           </p>
         ) : (

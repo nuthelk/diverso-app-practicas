@@ -507,13 +507,13 @@ body {
     font-size: var(--text-detail);
     color: var(--ink-2);
   }
-  .ledger-stack .ledger td[data-principal] {
+  .ledger-stack .ledger td[data-primary] {
     display: block;
     padding-bottom: 4px;
     text-align: left;
     font-weight: 700;
   }
-  .ledger-stack .ledger td[data-principal]::before {
+  .ledger-stack .ledger td[data-primary]::before {
     content: none;
   }
   .ledger-stack .ledger tfoot tr {

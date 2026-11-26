@@ -82,7 +82,7 @@ describe('FechasModal · diálogo', () => {
     const { onClose, dialog } = openDialog();
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Listo' }));
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
-    await fireEvent.click(document.querySelector('[data-fondo-dialogo]')!);
+    await fireEvent.click(document.querySelector('[data-dialog-backdrop]')!);
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 

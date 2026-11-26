@@ -19,7 +19,7 @@ export default function AdminPayoutsPage() {
     <>
       <AdminHeader active="payouts" />
 
-      <main id="principal" tabIndex={-1} className="outline-none">
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Page>
           <PageHeader
             title="Dispersiones de prueba"

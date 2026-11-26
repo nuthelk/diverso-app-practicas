@@ -96,7 +96,7 @@ export default function OverviewPage() {
       <ActionItems notices={notices} />
 
       {periodError && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2" data-error-periodo="">
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2" data-period-error="">
           <ErrorAlert>
             No pudimos cargar las cifras de {chipText(period, today)}: {periodError} Seguimos mostrando {chipText(shownPeriod, today)}.
           </ErrorAlert>

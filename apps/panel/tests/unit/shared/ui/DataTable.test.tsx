@@ -40,7 +40,7 @@ describe('TablaDatos', () => {
     render(table());
     const cells = screen.getAllByRole('cell');
     expect(cells.slice(0, 3).map((c) => c.getAttribute('data-th'))).toEqual(['Plan', 'Viajeros', 'Vendido']);
-    expect(cells.map((c) => c.hasAttribute('data-principal'))).toEqual([true, false, false, true, false, false]);
+    expect(cells.map((c) => c.hasAttribute('data-primary'))).toEqual([true, false, false, true, false, false]);
   });
 
   it('las columnas numéricas se alinean con la clase num', () => {

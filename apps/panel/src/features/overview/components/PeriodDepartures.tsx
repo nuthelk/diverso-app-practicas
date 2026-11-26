@@ -80,10 +80,10 @@ export default function PeriodDepartures({
   }
 
   return (
-    <section className="card overflow-hidden" aria-labelledby="h-salidas" ref={root}>
+    <section className="card overflow-hidden" aria-labelledby="h-departures" ref={root}>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-5 pt-4 pb-3">
         <div>
-          <h2 id="h-salidas" className="text-section">
+          <h2 id="h-departures" className="text-section">
             Salidas del período
           </h2>
           {departures.length > 0 && <p className="mt-0.5 text-detail text-ink-2">Ordenadas por fecha · {periodTitle(period)}</p>}
@@ -101,7 +101,7 @@ export default function PeriodDepartures({
       </div>
 
       {list.length === 0 ? (
-        <div className="border-t border-line px-5 py-7 text-center text-ink-2" data-vacio="">
+        <div className="border-t border-line px-5 py-7 text-center text-ink-2" data-empty="">
           {departures.length > 0 ? (
             <>
               <p className="font-bold text-ink">No hay salidas {filter === 'upcoming' ? 'próximas' : 'que ya hayan salido'} en este período.</p>
@@ -150,15 +150,15 @@ export default function PeriodDepartures({
               <tbody role="rowgroup">
                 {visible.map((s) => (
                   <Fragment key={s.id}>
-                    <tr role="row" data-salida-id={s.id}>
-                      <td role="cell" data-th="Fecha y hora" data-principal="">
+                    <tr role="row" data-departure-id={s.id}>
+                      <td role="cell" data-th="Fecha y hora" data-primary="">
                         <span className="whitespace-nowrap">
                           <b>{shortDay(s.date)}</b> {s.today && <span className="pill pill-today">Hoy</span>}{' '}
                           {s.departed && <span className="pill pill-neutral">Salió</span>}{' '}
                           <span className="figure ml-1.5 text-detail font-normal text-ink-2">{s.time}</span>
                         </span>
                       </td>
-                      <td role="cell" data-th="Plan" data-principal="">
+                      <td role="cell" data-th="Plan" data-primary="">
                         <button
                           type="button"
                           data-plan-btn=""
@@ -197,8 +197,8 @@ export default function PeriodDepartures({
                       </td>
                     </tr>
                     {open === s.id && (
-                      <tr role="row" id={`detail-${s.id}`} data-detalle="">
-                        <td role="cell" colSpan={6} data-principal="" className="bg-fog p-0">
+                      <tr role="row" id={`detail-${s.id}`} data-detail="">
+                        <td role="cell" colSpan={6} data-primary="" className="bg-fog p-0">
                           <div className="px-5 pt-3.5 pb-4 max-[820px]:px-0">
                             <Attendees
                               departure={s}
@@ -232,7 +232,7 @@ export default function PeriodDepartures({
             </table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-detail text-ink-2">
-            <span data-mostrando="">{showingText(visible.length, list.length)}</span>
+            <span data-showing="">{showingText(visible.length, list.length)}</span>
             {list.length > limit && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={showMore}>
                 Mostrar más ({list.length - limit})

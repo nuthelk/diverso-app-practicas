@@ -10,7 +10,7 @@ import { planToDraft } from '../api/plan-row';
 import { parseDuration, type DurationUnit } from '../model/duration';
 import { fullPolicyText, validatePolicy, type PolicyErrors } from '../model/policy';
 
-/** Un punto por corregir del resumen de errores; `field` es el `data-campo` del control. */
+/** Un punto por corregir del resumen de errores; `field` es el `data-field` del control. */
 export type PendingIssue = { field: string; message: string };
 
 /**
@@ -107,7 +107,7 @@ export function usePlanForm(planId?: string): {
   }
 
   function goToField(field: string) {
-    formRef.current?.querySelector<HTMLElement>(`[data-campo="${field}"]`)?.focus();
+    formRef.current?.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus();
   }
 
   async function save(e: FormEvent<HTMLFormElement>) {

@@ -15,7 +15,7 @@ export default function AdminAgenciesPage() {
     <>
       <AdminHeader active="agencies" />
 
-      <main id="principal" tabIndex={-1} className="outline-none">
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Page>
           <PageHeader
             title="Verificación de agencias"

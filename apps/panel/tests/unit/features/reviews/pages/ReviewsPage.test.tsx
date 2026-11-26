@@ -26,7 +26,7 @@ const page = (n: number, offset = 0): AgencyReview[] =>
     created_at: '2026-10-01T20:00:00Z',
   }));
 
-const items = (c: ParentNode) => [...c.querySelectorAll('[data-resena]')];
+const items = (c: ParentNode) => [...c.querySelectorAll('[data-review]')];
 const loadMoreButton = () => screen.queryByRole('button', { name: 'Cargar más' });
 
 async function renderPage() {

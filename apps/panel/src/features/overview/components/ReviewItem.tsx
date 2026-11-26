@@ -7,7 +7,7 @@ const STARS = [1, 2, 3, 4, 5];
 export default function ReviewItem({ review: r }: { review: DisplayedReview }) {
   return (
     <li className="border-t border-line pt-3 first:border-t-0 first:pt-0">
-      <figure data-resena="">
+      <figure data-review="">
         <span className="inline-flex gap-0.5 text-peak" role="img" aria-label={`${r.stars} de 5 estrellas`}>
           {STARS.map((n) => (
             <svg key={n} className={`size-4 ${n > r.stars ? 'opacity-30' : ''}`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

@@ -56,7 +56,7 @@ export default function PeriodSelector({
         className={`inline-flex max-w-full items-center rounded-pill border ${
           filtered ? 'border-fern bg-fern/10' : 'border-edge bg-surface'
         }`}
-        data-periodo=""
+        data-period=""
       >
         <button
           type="button"

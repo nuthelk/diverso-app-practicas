@@ -55,8 +55,8 @@ function OpenDialog({
 
     const initial =
       backdrop.querySelector<HTMLElement>('[data-autofocus]') ??
-      [...backdrop.querySelectorAll('[data-contenido], [data-pie]')].map((z) => z.querySelector<HTMLElement>(FOCUSABLE)).find(Boolean) ??
-      backdrop.querySelector<HTMLElement>('[data-cerrar]');
+      [...backdrop.querySelectorAll('[data-content], [data-footer]')].map((z) => z.querySelector<HTMLElement>(FOCUSABLE)).find(Boolean) ??
+      backdrop.querySelector<HTMLElement>('[data-close]');
     (initial ?? panel).focus();
 
     function handleKeyDown(e: KeyboardEvent) {
@@ -95,7 +95,7 @@ function OpenDialog({
   return (
     // Escape (en el documento) y el botón «Cerrar» son el camino de teclado; el clic en el fondo es un atajo para el puntero.
     <div
-      data-fondo-dialogo=""
+      data-dialog-backdrop=""
       ref={backdropRef}
       className="fixed inset-0 z-[80] grid place-items-end bg-forest/60 sm:place-items-center sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
@@ -121,17 +121,17 @@ function OpenDialog({
               </p>
             )}
           </div>
-          <button type="button" className="icon-button" data-cerrar="" aria-label="Cerrar" onClick={onClose}>
+          <button type="button" className="icon-button" data-close="" aria-label="Cerrar" onClick={onClose}>
             <Icon path={ICONS.close} className="size-5" />
           </button>
         </div>{' '}
         {children != null && children !== false && (
-          <div data-contenido="" className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <div data-content="" className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             {children}
           </div>
         )}{' '}
         {footer != null && footer !== false && (
-          <div data-pie="" className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
+          <div data-footer="" className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
             {footer}
           </div>
         )}

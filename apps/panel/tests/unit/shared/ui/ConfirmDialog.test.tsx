@@ -56,7 +56,7 @@ describe('confirmar', () => {
     expect(await answer).toBe(false);
 
     ({ answer } = await ask());
-    await fireEvent.click(document.querySelector('[data-fondo-dialogo]')!);
+    await fireEvent.click(document.querySelector('[data-dialog-backdrop]')!);
     expect(await answer).toBe(false);
   });
 

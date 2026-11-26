@@ -98,18 +98,18 @@ async function renderPage() {
   return r;
 }
 
-const rows = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('tbody tr[data-salida-id]')];
-const ids = (c: HTMLElement) => rows(c).map((f) => f.getAttribute('data-salida-id'));
-const rowOf = (c: HTMLElement, id: string) => c.querySelector<HTMLElement>(`tr[data-salida-id="${id}"]`)!;
+const rows = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('tbody tr[data-departure-id]')];
+const ids = (c: HTMLElement) => rows(c).map((f) => f.getAttribute('data-departure-id'));
+const rowOf = (c: HTMLElement, id: string) => c.querySelector<HTMLElement>(`tr[data-departure-id="${id}"]`)!;
 const planBtn = (c: HTMLElement, id: string) => rowOf(c, id).querySelector<HTMLButtonElement>('[data-plan-btn]')!;
-const detail = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-detalle]');
+const detail = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-detail]');
 const norm = (s: string) => s.replace(/[\s\u00a0]+/g, ' ');
 /** Un monto como lo lee `text()` (los espacios de `cop` no son separables). */
 const money = (n: number) => norm(cop(n));
 
 /** Una cifra de la franja: su valor y su aclaración. */
 function figure(c: HTMLElement, label: string) {
-  const dt = [...c.querySelectorAll('[data-cifras] dt')].find((x) => text(x) === label);
+  const dt = [...c.querySelectorAll('[data-figures] dt')].find((x) => text(x) === label);
   expect(dt, `cifra «${label}»`).toBeTruthy();
   const spans = dt!.parentElement!.querySelectorAll('dd > span');
   return { value: text(spans[0]), sub: text(spans[1]) };
@@ -117,7 +117,7 @@ function figure(c: HTMLElement, label: string) {
 
 const trigger = () => screen.getByRole('button', { name: /^Filtrar por fecha/ });
 const dialog = () => screen.getByRole('dialog', { name: 'Filtrar por fecha' });
-const calendarDay = (iso: string) => document.querySelector<HTMLButtonElement>(`[data-dia="${iso}"]`)!;
+const calendarDay = (iso: string) => document.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`)!;
 
 async function openCalendar() {
   await fireEvent.click(trigger());
@@ -191,7 +191,7 @@ describe('ResumenPage · estructura', () => {
   it('ya no hay tarjetas de indicadores, líneas de tendencia, agenda semanal, panel lateral ni «Este mes te corresponde»', async () => {
     load({ sales: [sale({ booking_id: 'a', fecha: '2026-11-05' })] });
     const { container } = await renderPage();
-    expect(container.querySelectorAll('[data-kpi], svg[data-spark], [data-mes], [data-semana], [data-quienes], [data-dinero]')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-kpi], svg[data-spark], [data-month], [data-week], [data-attendees], [data-money]')).toHaveLength(0);
     const t = text(container);
     expect(t).not.toMatch(/Próximas salidas|Personas por viajar|Calificación de tus planes|Salidas de la semana|Este mes te corresponde/);
   });
@@ -210,7 +210,7 @@ describe('ResumenPage · estructura', () => {
       expect(html).not.toContain('font-titulo');
       expect(html).not.toMatch(/text-\[|rounded-\[/);
     }
-    const valueOf = (label: string) => [...container.querySelectorAll('[data-cifras] dt')].find((x) => text(x) === label)!.parentElement!.querySelector('dd > span')!;
+    const valueOf = (label: string) => [...container.querySelectorAll('[data-figures] dt')].find((x) => text(x) === label)!.parentElement!.querySelector('dd > span')!;
     expect(valueOf('Salidas').className).toContain('figure');
     expect(valueOf('Te corresponde').className).toContain('figure');
   });
@@ -228,24 +228,24 @@ describe('ResumenPage · por resolver', () => {
     expect(within(items[0]).getByRole('link', { name: 'Renovar RNT' }).getAttribute('href')).toBe(RNT_RENEWAL_URL);
     expect(text(items[1])).toContain('Pendiente');
     expect(within(items[1]).getByRole('link', { name: 'Registrar cuenta' }).getAttribute('href')).toBe('#/cuenta-dispersiones');
-    expect(text(region.querySelector('[data-cuenta]'))).toBe('2');
+    expect(text(region.querySelector('[data-count]'))).toBe('2');
     expect(text(region.querySelector('h2'))).toBe('Por resolver 2 (2 avisos)');
   });
 
   it('el aviso de RNT urgente se pinta distinto del pendiente', async () => {
     load({ agency: agency({ rnt_vigente_hasta: '2026-11-03' }) }, { accounts: [] });
     const { container } = await renderPage();
-    expect(container.querySelector('[data-aviso="rnt"]')!.className).toContain('bg-heliconia-bg');
-    expect(container.querySelector('[data-aviso="account"]')!.className).not.toContain('bg-heliconia-bg');
+    expect(container.querySelector('[data-notice="rnt"]')!.className).toContain('bg-heliconia-bg');
+    expect(container.querySelector('[data-notice="account"]')!.className).not.toContain('bg-heliconia-bg');
   });
 
   it('sin nada pendiente: una línea tranquila «Todo al día», sin lista ni contador', async () => {
     load();
     const { container } = await renderPage();
     const region = screen.getByRole('region', { name: 'Por resolver' });
-    expect(text(region.querySelector('[data-al-dia]'))).toBe('Todo al día');
+    expect(text(region.querySelector('[data-all-clear]'))).toBe('Todo al día');
     expect(within(region).queryAllByRole('listitem')).toHaveLength(0);
-    expect(container.querySelector('[data-cuenta]')).toBeNull();
+    expect(container.querySelector('[data-count]')).toBeNull();
   });
 
   it('agregar fechas cuando no queda ninguna salida próxima', async () => {
@@ -273,7 +273,7 @@ describe('ResumenPage · cifras del período', () => {
   it('cinco cifras: salidas, viajeros, pagos pendientes, lo que te corresponde y el próximo pago', async () => {
     load({ sales: paid }, { settlements: [settlement({ monto_a_pagar: 2151600 })] });
     const { container } = await renderPage();
-    expect([...container.querySelectorAll('[data-cifras] dt')].map((x) => text(x))).toEqual([
+    expect([...container.querySelectorAll('[data-figures] dt')].map((x) => text(x))).toEqual([
       'Salidas',
       'Viajeros',
       'Pagos pendientes',
@@ -307,7 +307,7 @@ describe('ResumenPage · cifras del período', () => {
     expect(figure(container, 'Pagos pendientes')).toEqual({ value: '0 personas', sub: 'Todo pagado' });
     expect(figure(container, 'Te corresponde')).toEqual({ value: money(0), sub: 'Aún sin reservas pagadas' });
     expect(figure(container, 'Próximo pago')).toMatchObject({ value: 'Sin pagos' });
-    expect(container.querySelector('[data-cifras]')!.textContent).toContain('No tienes pagos pendientes por ahora.');
+    expect(container.querySelector('[data-figures]')!.textContent).toContain('No tienes pagos pendientes por ahora.');
   });
 
   it('si fallan los pagos, el resto sigue y lo avisa sin inventar nada', async () => {
@@ -317,7 +317,7 @@ describe('ResumenPage · cifras del período', () => {
     reviewsMock.mockResolvedValue([]);
     const { container } = await renderPage();
     expect(figure(container, 'Próximo pago')).toMatchObject({ value: '—' });
-    expect(container.querySelector('[data-cifras]')!.textContent).toContain('No pudimos consultar tus pagos ahora.');
+    expect(container.querySelector('[data-figures]')!.textContent).toContain('No pudimos consultar tus pagos ahora.');
     expect(figure(container, 'Te corresponde').value).toBe(money(176000));
     expect(text(container)).not.toContain('Registrar cuenta');
   });
@@ -346,7 +346,7 @@ describe('ResumenPage · salidas del período', () => {
     load();
     const { container } = await renderPage();
     expect(screen.getByRole('heading', { name: 'Salidas del período' })).toBeTruthy();
-    expect(text(container.querySelector('#h-salidas')!.nextElementSibling)).toBe('Ordenadas por fecha · Noviembre de 2026');
+    expect(text(container.querySelector('#h-departures')!.nextElementSibling)).toBe('Ordenadas por fecha · Noviembre de 2026');
     expect(screen.getByRole('table', { name: 'Salidas del período seleccionado, ordenadas por fecha' })).toBeTruthy();
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((c) => text(c))).toEqual([
       'Fecha y hora',
@@ -408,10 +408,10 @@ describe('ResumenPage · salidas del período', () => {
     load({ plans: [many] });
     const { container } = await renderPage();
     expect(rows(container)).toHaveLength(12);
-    expect(text(container.querySelector('[data-mostrando]'))).toBe('Mostrando 12 de 15 salidas');
+    expect(text(container.querySelector('[data-showing]'))).toBe('Mostrando 12 de 15 salidas');
     await fireEvent.click(screen.getByRole('button', { name: 'Mostrar más (3)' }));
     expect(rows(container)).toHaveLength(15);
-    expect(text(container.querySelector('[data-mostrando]'))).toBe('Mostrando las 15 salidas de esta vista.');
+    expect(text(container.querySelector('[data-showing]'))).toBe('Mostrando las 15 salidas de esta vista.');
     expect(screen.queryByRole('button', { name: /Mostrar más/ })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(planBtn(container, 'm12')));
     // El pie suma las 15, no solo las 12 primeras.
@@ -422,15 +422,15 @@ describe('ResumenPage · salidas del período', () => {
     load({ plans: [] });
     const { container } = await renderPage();
     expect(container.querySelector('table')).toBeNull();
-    expect(text(container.querySelector('[data-vacio]'))).toContain('No hay salidas de noviembre de 2026.');
-    expect(within(container.querySelector('[data-vacio]') as HTMLElement).getByRole('link', { name: 'Agregar fechas' }).getAttribute('href')).toBe('#/planes');
+    expect(text(container.querySelector('[data-empty]'))).toContain('No hay salidas de noviembre de 2026.');
+    expect(within(container.querySelector('[data-empty]') as HTMLElement).getByRole('link', { name: 'Agregar fechas' }).getAttribute('href')).toBe('#/planes');
   });
 
   it('con salidas, pero ninguna del filtro: lo dice y «Ver todas» las muestra, con el foco en el filtro', async () => {
     load({ plans: [plan('Pasado', [planDate({ id: 'p', fecha: '2026-11-02', cupo_total: 10, cupo_disponible: 5 })])] });
     const { container } = await renderPage();
     await fireEvent.click(screen.getByRole('button', { name: /Próximas/ }));
-    expect(text(container.querySelector('[data-vacio]'))).toContain('No hay salidas próximas en este período.');
+    expect(text(container.querySelector('[data-empty]'))).toContain('No hay salidas próximas en este período.');
     await fireEvent.click(screen.getByRole('button', { name: 'Ver todas (1)' }));
     expect(ids(container)).toEqual(['p']);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Todas/ })));
@@ -465,8 +465,8 @@ describe('ResumenPage · quiénes van', () => {
     const d = detail(container)!;
     expect(d.previousElementSibling).toBe(rowOf(container, 'rc5')); // justo bajo su fila
     expect(d.id).toBe(planBtn(container, 'rc5').getAttribute('aria-controls'));
-    expect(text(d.querySelector('[data-q-fecha]'))).toBe('Quiénes van · Río Claro 2 días con hospedaje, Jueves 5 de noviembre, sale a las 06:30');
-    expect(text(d.querySelector('[data-q-cupos]'))).toBe('5 de 24 cupos reservados · 19 libres');
+    expect(text(d.querySelector('[data-attendees-date]'))).toBe('Quiénes van · Río Claro 2 días con hospedaje, Jueves 5 de noviembre, sale a las 06:30');
+    expect(text(d.querySelector('[data-attendees-spots]'))).toBe('5 de 24 cupos reservados · 19 libres');
   });
 
   it('lista las reservas con nombre corto y personas; la que no ha pagado lo dice, la confirmada no', async () => {
@@ -474,11 +474,11 @@ describe('ResumenPage · quiénes van', () => {
     const { container } = await renderPage();
     await fireEvent.click(planBtn(container, 'rc5'));
     await waitFor(() => expect(within(detail(container)!).getByText('Laura V.')).toBeTruthy());
-    expect([...detail(container)!.querySelectorAll('[data-reserva]')].map((f) => text(f))).toEqual([
+    expect([...detail(container)!.querySelectorAll('[data-booking]')].map((f) => text(f))).toEqual([
       'Laura V. 2 personas',
       'Andrés M. pendiente de pago 3 personas',
     ]);
-    expect(detail(container)!.querySelectorAll('[data-pendiente]')).toHaveLength(1);
+    expect(detail(container)!.querySelectorAll('[data-pending]')).toHaveLength(1);
   });
 
   it('agrupa por fecha: cada salida muestra solo sus reservas, y abrir otra cierra la anterior', async () => {
@@ -487,12 +487,12 @@ describe('ResumenPage · quiénes van', () => {
     await fireEvent.click(planBtn(container, 'rc5'));
     await waitFor(() => expect(within(detail(container)!).getByText('Laura V.')).toBeTruthy());
     await fireEvent.click(planBtn(container, 'sr8'));
-    expect(container.querySelectorAll('[data-detalle]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-detail]')).toHaveLength(1);
     expect(planBtn(container, 'rc5').getAttribute('aria-expanded')).toBe('false');
-    await waitFor(() => expect([...detail(container)!.querySelectorAll('[data-reserva]')].map((f) => text(f))).toEqual(['Natalia B. 2 personas']));
+    await waitFor(() => expect([...detail(container)!.querySelectorAll('[data-booking]')].map((f) => text(f))).toEqual(['Natalia B. 2 personas']));
     expect(attendeesMock).toHaveBeenLastCalledWith(['sr8']);
-    expect(text(detail(container)!.querySelector('[data-q-fecha]'))).toContain('Domingo 8 de noviembre, sale a las 06:00');
-    expect(text(detail(container)!.querySelector('[data-q-cupos]'))).toBe('2 de 24 cupos reservados · 22 libres');
+    expect(text(detail(container)!.querySelector('[data-attendees-date]'))).toContain('Domingo 8 de noviembre, sale a las 06:00');
+    expect(text(detail(container)!.querySelector('[data-attendees-spots]'))).toBe('2 de 24 cupos reservados · 22 libres');
   });
 
   it('el mismo botón la cierra', async () => {
@@ -517,9 +517,9 @@ describe('ResumenPage · quiénes van', () => {
     load({}, { bookings: [] });
     const { container } = await renderPage();
     await fireEvent.click(planBtn(container, 'rc5'));
-    await waitFor(() => expect(detail(container)!.querySelector('[data-q-vacio]')).not.toBeNull());
-    expect(text(detail(container)!.querySelector('[data-q-vacio]'))).toBe('Aún nadie reservó esta salida');
-    expect(detail(container)!.querySelector('[data-reservas]')).toBeNull();
+    await waitFor(() => expect(detail(container)!.querySelector('[data-attendees-empty]')).not.toBeNull());
+    expect(text(detail(container)!.querySelector('[data-attendees-empty]'))).toBe('Aún nadie reservó esta salida');
+    expect(detail(container)!.querySelector('[data-bookings]')).toBeNull();
   });
 
   it('si falla muestra el error con «Reintentar», que vuelve a pedir la misma salida', async () => {
@@ -527,13 +527,13 @@ describe('ResumenPage · quiénes van', () => {
     attendeesMock.mockRejectedValueOnce(new Error('sin red'));
     const { container } = await renderPage();
     await fireEvent.click(planBtn(container, 'rc5'));
-    await waitFor(() => expect(detail(container)!.querySelector('[data-q-error]')).not.toBeNull());
+    await waitFor(() => expect(detail(container)!.querySelector('[data-attendees-error]')).not.toBeNull());
     expect(within(detail(container)!).getByRole('alert').textContent).toContain('No pudimos cargar quiénes van.');
     await fireEvent.click(within(detail(container)!).getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(within(detail(container)!).getByText('Laura V.')).toBeTruthy());
     expect(attendeesMock).toHaveBeenCalledTimes(2);
     expect(attendeesMock).toHaveBeenLastCalledWith(['rc5']);
-    expect(detail(container)!.querySelector('[data-q-error]')).toBeNull();
+    expect(detail(container)!.querySelector('[data-attendees-error]')).toBeNull();
   });
 
   it('una respuesta tardía de una apertura anterior no pisa la de la que se está viendo', async () => {
@@ -557,7 +557,7 @@ describe('ResumenPage · quiénes van', () => {
     const { container } = await renderPage();
     await fireEvent.click(planBtn(container, 'rc5'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(container.querySelector('[data-quienes]')).toBeNull();
+    expect(container.querySelector('[data-attendees]')).toBeNull();
   });
 });
 
@@ -599,13 +599,13 @@ describe('ResumenPage · filtro de fecha', () => {
     expect(calendarDay('2026-11-05').getAttribute('aria-label')).toBe('Jueves 5 de noviembre: 1 salida, 5 viajeros');
     expect(calendarDay('2026-11-08').getAttribute('aria-label')).toBe('Domingo 8 de noviembre: 2 salidas, 5 viajeros'); // 3 + 2
     expect(calendarDay('2026-11-06').getAttribute('aria-label')).toBe('Viernes 6 de noviembre: sin salidas');
-    expect(text(calendarDay('2026-11-11').querySelector('[data-viajeros]'))).toBe('9'); // 4 + 5, nivel 1
+    expect(text(calendarDay('2026-11-11').querySelector('[data-travelers]'))).toBe('9'); // 4 + 5, nivel 1
     // Las ventas solo se piden del período, pero las salidas de diciembre ya están: el calendario las muestra sin pedir nada.
     await fireEvent.click(within(d).getByRole('button', { name: 'Mes siguiente' }));
     expect(calendarDay('2026-12-08').getAttribute('aria-label')).toBe('Martes 8 de diciembre: 1 salida, 14 viajeros');
-    expect(calendarDay('2026-12-08').querySelector('[data-viajeros]')!.getAttribute('data-nivel')).toBe('2');
+    expect(calendarDay('2026-12-08').querySelector('[data-travelers]')!.getAttribute('data-level')).toBe('2');
     expect(agencySalesMock).not.toHaveBeenCalled();
-    expect(text(document.querySelector('[data-semana="2026-12-07"] [data-total]'))).toBe('14');
+    expect(text(document.querySelector('[data-week="2026-12-07"] [data-total]'))).toBe('14');
   });
 
   it('un atajo cambia el chip, cierra el calendario, devuelve el foco al botón y filtra las filas y las cifras', async () => {
@@ -621,7 +621,7 @@ describe('ResumenPage · filtro de fecha', () => {
     expect(figure(container, 'Salidas')).toEqual({ value: '3', sub: '0 ya salieron · 3 próximas' });
     expect(figure(container, 'Viajeros')).toEqual({ value: '10', sub: '14 % de 72 cupos' });
     expect(figure(container, 'Te corresponde').value).toBe(money(176000));
-    expect(text(container.querySelector('#h-salidas')!.nextElementSibling)).toBe('Ordenadas por fecha · Del 2 al 8 de noviembre');
+    expect(text(container.querySelector('#h-departures')!.nextElementSibling)).toBe('Ordenadas por fecha · Del 2 al 8 de noviembre');
     expect(document.activeElement).toBe(trigger());
   });
 
@@ -655,7 +655,7 @@ describe('ResumenPage · filtro de fecha', () => {
     load();
     const { container } = await renderPage();
     await openCalendar();
-    await fireEvent.click(document.querySelector('[data-semana="2026-11-09"]')!);
+    await fireEvent.click(document.querySelector('[data-week="2026-11-09"]')!);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(text(trigger())).toContain('Semana 9–15 nov');
     expect(agencySalesMock).toHaveBeenCalledWith('ag-1', '2026-11-09', '2026-11-15');
@@ -731,7 +731,7 @@ describe('ResumenPage · filtro de fecha', () => {
 
     expect(text(trigger())).toContain('Esta semana · 2–8 nov');
     expect(ids(container)).toEqual(['rc5', 'sr8', 'rc8', 'sr11', 'rc11']); // todavía el mes
-    expect(text(container.querySelector('#h-salidas')!.nextElementSibling)).toBe('Ordenadas por fecha · Noviembre de 2026');
+    expect(text(container.querySelector('#h-departures')!.nextElementSibling)).toBe('Ordenadas por fecha · Noviembre de 2026');
     expect(container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByRole('status').some((s) => text(s) === 'Actualizando las cifras de Esta semana · 2–8 nov…')).toBe(true);
 
@@ -790,10 +790,10 @@ describe('ResumenPage · filtro de fecha', () => {
     load();
     const { container } = await renderPage();
     await choosePreset('Hoy');
-    await waitFor(() => expect(container.querySelector('[data-vacio]')).not.toBeNull());
-    expect(text(container.querySelector('[data-vacio]'))).toContain('No hay salidas del martes 3 de noviembre.');
+    await waitFor(() => expect(container.querySelector('[data-empty]')).not.toBeNull());
+    expect(text(container.querySelector('[data-empty]'))).toContain('No hay salidas del martes 3 de noviembre.');
     expect(figure(container, 'Salidas')).toEqual({ value: '0', sub: 'Sin salidas en el período' });
-    await fireEvent.click(within(container.querySelector('[data-vacio]') as HTMLElement).getByRole('button', { name: 'Quitar filtro' }));
+    await fireEvent.click(within(container.querySelector('[data-empty]') as HTMLElement).getByRole('button', { name: 'Quitar filtro' }));
     await waitFor(() => expect(ids(container)).toEqual(['rc5', 'sr8', 'rc8', 'sr11', 'rc11']));
     expect(trigger().getAttribute('aria-label')).toContain('Este mes');
   });
@@ -816,7 +816,7 @@ describe('ResumenPage · tus planes', () => {
   it('por plan: viajeros, salidas y ocupación de las salidas del período, el que más tiene primero', async () => {
     load();
     const { container } = await renderPage();
-    const section = container.querySelector('[data-tus-planes]') as HTMLElement;
+    const section = container.querySelector('[data-your-plans]') as HTMLElement;
     expect(text(section.querySelector('h2'))).toBe('Tus planes');
     expect(text(section)).toContain('Viajeros por plan en el período');
     const items = [...section.querySelectorAll('li')].map((li) => text(li));
@@ -832,7 +832,7 @@ describe('ResumenPage · tus planes', () => {
     const { container } = await renderPage();
     await choosePreset('Esta semana');
     await waitFor(() => expect(ids(container)).toEqual(['rc5', 'sr8', 'rc8']));
-    const section = container.querySelector('[data-tus-planes]') as HTMLElement;
+    const section = container.querySelector('[data-your-plans]') as HTMLElement;
     expect([...section.querySelectorAll('li')].map((li) => text(li))).toEqual([
       'Río Claro 2 días con hospedaje 8 2 salidas · 17 % de los cupos',
       'Cascadas de San Rafael 2 1 salida · 8 % de los cupos',
@@ -842,7 +842,7 @@ describe('ResumenPage · tus planes', () => {
   it('«Ver todos» lleva a Planes y su nombre dice qué abre', async () => {
     load();
     const { container } = await renderPage();
-    const section = container.querySelector('[data-tus-planes]') as HTMLElement;
+    const section = container.querySelector('[data-your-plans]') as HTMLElement;
     const link = within(section).getByRole('link', { name: 'Ver todos los planes' });
     expect(link.getAttribute('href')).toBe('#/planes');
     expect(text(link)).toBe('Ver todos');
@@ -851,7 +851,7 @@ describe('ResumenPage · tus planes', () => {
   it('sin salidas en el período lo dice simple', async () => {
     load({ plans: [] });
     const { container } = await renderPage();
-    expect(text(container.querySelector('[data-frase]'))).toBe('Sin salidas en este período.');
+    expect(text(container.querySelector('[data-phrase]'))).toBe('Sin salidas en este período.');
   });
 });
 
@@ -866,7 +866,7 @@ describe('ResumenPage · reseñas recientes', () => {
     });
     const { container } = await renderPage();
     expect(reviewsMock).toHaveBeenCalledWith(3);
-    const items = [...container.querySelectorAll('[data-resena]')];
+    const items = [...container.querySelectorAll('[data-review]')];
     expect(items.map((i) => text(i.querySelector('figcaption')))).toEqual([
       'Juan David Z. · Río Claro 2 días con hospedaje · ayer',
       'Laura V. · Río Claro 2 días con hospedaje · hace 3 días',
@@ -887,16 +887,16 @@ describe('ResumenPage · reseñas recientes', () => {
   it('dice que no dependen del período y no cambian con él', async () => {
     load({}, { reviews: [review()] });
     const { container } = await renderPage();
-    expect(text(container.querySelector('[data-resenas]'))).toContain('No dependen del período');
+    expect(text(container.querySelector('[data-reviews]'))).toContain('No dependen del período');
     await choosePreset('Hoy');
-    expect(container.querySelectorAll('[data-resena]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-review]')).toHaveLength(1);
     expect(reviewsMock).toHaveBeenCalledTimes(1);
   });
 
   it('«Ver todas» lleva a la página de reseñas y su nombre dice qué abre', async () => {
     load({}, { reviews: [review()] });
     const { container } = await renderPage();
-    const section = container.querySelector('[data-resenas]') as HTMLElement;
+    const section = container.querySelector('[data-reviews]') as HTMLElement;
     const link = within(section).getByRole('link', { name: 'Ver todas las reseñas' });
     expect(link.getAttribute('href')).toBe('#/resenas');
     expect(text(link)).toBe('Ver todas');
@@ -905,28 +905,28 @@ describe('ResumenPage · reseñas recientes', () => {
   it('el enlace sigue ahí sin reseñas', async () => {
     load();
     const { container } = await renderPage();
-    expect(within(container.querySelector('[data-resenas]') as HTMLElement).getByRole('link', { name: 'Ver todas las reseñas' })).toBeTruthy();
+    expect(within(container.querySelector('[data-reviews]') as HTMLElement).getByRole('link', { name: 'Ver todas las reseñas' })).toBeTruthy();
   });
 
   it('el enlace sigue ahí si no se pudieron consultar', async () => {
     load();
     reviewsMock.mockRejectedValue(new Error('sin red'));
     const { container } = await renderPage();
-    expect(within(container.querySelector('[data-resenas]') as HTMLElement).getByRole('link', { name: 'Ver todas las reseñas' })).toBeTruthy();
+    expect(within(container.querySelector('[data-reviews]') as HTMLElement).getByRole('link', { name: 'Ver todas las reseñas' })).toBeTruthy();
   });
 
   it('sin reseñas lo dice simple', async () => {
     load();
     const { container } = await renderPage();
-    expect(container.querySelectorAll('[data-resena]')).toHaveLength(0);
-    expect(text(container.querySelector('[data-sin-resenas]'))).toContain('Aún no tienes reseñas');
+    expect(container.querySelectorAll('[data-review]')).toHaveLength(0);
+    expect(text(container.querySelector('[data-no-reviews]'))).toContain('Aún no tienes reseñas');
   });
 
   it('si no se pudieron consultar, el resto sigue y lo avisa', async () => {
     load();
     reviewsMock.mockRejectedValue(new Error('sin red'));
     const { container } = await renderPage();
-    expect(text(container.querySelector('[data-sin-carga]'))).toBe('No pudimos cargar las reseñas ahora.');
+    expect(text(container.querySelector('[data-load-error]'))).toBe('No pudimos cargar las reseñas ahora.');
     expect(screen.getByRole('heading', { name: 'Tus planes' })).toBeTruthy();
   });
 });

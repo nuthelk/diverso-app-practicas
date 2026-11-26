@@ -108,7 +108,7 @@ describe('Dialogo', () => {
     expect(p.onClose).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(p.onClose).toHaveBeenCalledTimes(1);
-    await fireEvent.click(document.querySelector('[data-fondo-dialogo]')!);
+    await fireEvent.click(document.querySelector('[data-dialog-backdrop]')!);
     expect(p.onClose).toHaveBeenCalledTimes(2);
   });
 

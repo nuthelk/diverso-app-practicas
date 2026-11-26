@@ -20,11 +20,11 @@ export default function Attendees({
   return (
     <>
       <p className="flex flex-wrap gap-x-6 gap-y-1 text-detail text-ink-2">
-        <span data-q-fecha="">
+        <span data-attendees-date="">
           <b className="text-ink">Quiénes van</b> · {departure.title}, {longDay(departure.date)}, {departure.departed ? 'salió' : 'sale'} a las{' '}
           {departure.time}
         </span>{' '}
-        <span data-q-cupos="">{spotsText(departure)}</span>
+        <span data-attendees-spots="">{spotsText(departure)}</span>
       </p>
 
       <div aria-live="polite">
@@ -33,23 +33,23 @@ export default function Attendees({
             <Spinner className="size-5 motion-reduce:animate-none" /> Buscando quiénes van…
           </div>
         ) : status === 'error' ? (
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2" data-q-error="">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2" data-attendees-error="">
             <ErrorAlert>No pudimos cargar quiénes van.</ErrorAlert>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
               Reintentar
             </button>
           </div>
         ) : bookings.length === 0 ? (
-          <p className="mt-3 text-ink-2" data-q-vacio="">
+          <p className="mt-3 text-ink-2" data-attendees-empty="">
             Aún nadie reservó esta salida
           </p>
         ) : (
-          <ul className="mt-2 grid gap-x-8 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" data-reservas="">
+          <ul className="mt-2 grid gap-x-8 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" data-bookings="">
             {bookings.map((r) => (
-              <li key={r.id} className="flex items-center gap-2.5 border-t border-line py-2" data-reserva="">
+              <li key={r.id} className="flex items-center gap-2.5 border-t border-line py-2" data-booking="">
                 <span className="min-w-0 font-semibold">{r.name}</span>{' '}
                 {r.pending && (
-                  <span className="pill pill-warning" data-pendiente="">
+                  <span className="pill pill-warning" data-pending="">
                     pendiente de pago
                   </span>
                 )}{' '}

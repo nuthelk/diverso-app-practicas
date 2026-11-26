@@ -37,7 +37,7 @@ const FREE_HOURS = /^Cancelación gratuita hasta/;
 const PARTIAL_HOURS = /^Reembolso parcial hasta/;
 const PARTIAL_PERCENT = /^Porcentaje de reembolso parcial/;
 
-const travelerText = () => text(screen.getByTestId('politica-texto'));
+const travelerText = () => text(screen.getByTestId('policy-text'));
 
 async function fillBasics(container: HTMLElement) {
   const required = [...container.querySelectorAll('input[required]')] as HTMLInputElement[];

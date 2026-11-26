@@ -136,7 +136,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main id="principal" tabIndex={-1} ref={main} className="min-w-0 outline-none max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]">
+      <main id="main-content" tabIndex={-1} ref={main} className="min-w-0 outline-none max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]">
         {children}
       </main>
     </>

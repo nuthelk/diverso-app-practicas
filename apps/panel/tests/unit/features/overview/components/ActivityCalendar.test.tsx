@@ -33,9 +33,9 @@ function renderCalendar(period: Period = initialPeriod(TODAY_DATE)) {
   return { ...r, onSelect };
 }
 
-const day = (iso: string) => document.querySelector(`[data-dia="${iso}"]`) as HTMLButtonElement;
-const week = (monday: string) => document.querySelector(`[data-semana="${monday}"]`) as HTMLButtonElement;
-const travelers = (iso: string) => day(iso).querySelector('[data-viajeros]');
+const day = (iso: string) => document.querySelector(`[data-day="${iso}"]`) as HTMLButtonElement;
+const week = (monday: string) => document.querySelector(`[data-week="${monday}"]`) as HTMLButtonElement;
+const travelers = (iso: string) => day(iso).querySelector('[data-travelers]');
 const dayNumber = (iso: string) => text(day(iso).firstElementChild);
 
 describe('CalendarioActividad · estructura', () => {
@@ -63,7 +63,7 @@ describe('CalendarioActividad · estructura', () => {
 
   it('la leyenda explica los tres niveles y la marca de la semana', () => {
     renderCalendar();
-    const legend = text(document.querySelector('[data-leyenda]'));
+    const legend = text(document.querySelector('[data-legend]'));
     for (const part of ['Viajeros por día:', '1–9', '10–19', '20 o más', 'Hoy', 'Semana con salidas: total de viajeros']) expect(legend).toContain(part);
   });
 });
@@ -71,10 +71,10 @@ describe('CalendarioActividad · estructura', () => {
 describe('CalendarioActividad · actividad', () => {
   it('cada día con salidas muestra sus viajeros y su nivel; los días sin salidas, nada', () => {
     renderCalendar();
-    expect([dayNumber('2026-11-05'), text(travelers('2026-11-05')), travelers('2026-11-05')!.getAttribute('data-nivel')]).toEqual(['5', '12', '2']);
-    expect([text(travelers('2026-11-09')), travelers('2026-11-09')!.getAttribute('data-nivel')]).toEqual(['24', '3']);
-    expect([text(travelers('2026-11-12')), travelers('2026-11-12')!.getAttribute('data-nivel')]).toEqual(['4', '1']);
-    expect([text(travelers('2026-11-14')), travelers('2026-11-14')!.getAttribute('data-nivel')]).toEqual(['0', '0']); // salida sin reservas
+    expect([dayNumber('2026-11-05'), text(travelers('2026-11-05')), travelers('2026-11-05')!.getAttribute('data-level')]).toEqual(['5', '12', '2']);
+    expect([text(travelers('2026-11-09')), travelers('2026-11-09')!.getAttribute('data-level')]).toEqual(['24', '3']);
+    expect([text(travelers('2026-11-12')), travelers('2026-11-12')!.getAttribute('data-level')]).toEqual(['4', '1']);
+    expect([text(travelers('2026-11-14')), travelers('2026-11-14')!.getAttribute('data-level')]).toEqual(['0', '0']); // salida sin reservas
     expect(travelers('2026-11-06')).toBeNull();
     expect(text(day('2026-11-06'))).toBe('6');
   });
@@ -153,9 +153,9 @@ describe('CalendarioActividad · elegir', () => {
       'true',
       'false',
     ]);
-    expect(day('2026-11-05').hasAttribute('data-extremo')).toBe(true);
-    expect(day('2026-11-06').hasAttribute('data-extremo')).toBe(false);
-    expect(day('2026-11-07').hasAttribute('data-extremo')).toBe(true);
+    expect(day('2026-11-05').hasAttribute('data-edge')).toBe(true);
+    expect(day('2026-11-06').hasAttribute('data-edge')).toBe(false);
+    expect(day('2026-11-07').hasAttribute('data-edge')).toBe(true);
   });
 
   it('una semana elegida marca su fila', () => {
@@ -211,8 +211,8 @@ describe('CalendarioActividad · meses', () => {
 describe('CalendarioActividad · teclado', () => {
   it('un solo día entra con Tab: el primero del período', () => {
     renderCalendar(presetPeriod('today', TODAY_DATE));
-    const tabbable = [...document.querySelectorAll<HTMLElement>('[data-dia]')].filter((d) => d.tabIndex === 0);
-    expect(tabbable.map((d) => d.getAttribute('data-dia'))).toEqual(['2026-11-11']);
+    const tabbable = [...document.querySelectorAll<HTMLElement>('[data-day]')].filter((d) => d.tabIndex === 0);
+    expect(tabbable.map((d) => d.getAttribute('data-day'))).toEqual(['2026-11-11']);
   });
 
   it('las flechas mueven el foco por días y semanas', async () => {

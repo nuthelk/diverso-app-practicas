@@ -47,7 +47,7 @@ export default function MeetingPointSection({
             control={(attrs) => (
               <input
                 {...attrs}
-                data-campo="departureTime"
+                data-field="departureTime"
                 type="time"
                 required
                 value={d.departureTime}

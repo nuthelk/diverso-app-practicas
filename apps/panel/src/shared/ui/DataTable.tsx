@@ -64,7 +64,7 @@ export default function DataTable<T>({
                     key={c.key}
                     role="cell"
                     data-th={c.title}
-                    data-principal={c.primary ? '' : undefined}
+                    data-primary={c.primary ? '' : undefined}
                     className={c.num ? 'num' : undefined}
                   >
                     {cell ? cell(row, c) : asText((row as Record<string, unknown>)[c.key])}
@@ -74,7 +74,7 @@ export default function DataTable<T>({
             ))
           ) : (
             <tr role="row">
-              <td role="cell" colSpan={columns.length} data-principal="" className="text-center text-ink-2">
+              <td role="cell" colSpan={columns.length} data-primary="" className="text-center text-ink-2">
                 {empty}
               </td>
             </tr>

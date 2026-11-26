@@ -14,8 +14,8 @@ export default function PeriodFiguresStrip({
   payout: { label: string; value: string; sub: string };
 }) {
   return (
-    <section aria-labelledby="h-cifras" data-cifras="">
-      <h2 id="h-cifras" className="sr-only">
+    <section aria-labelledby="h-figures" data-figures="">
+      <h2 id="h-figures" className="sr-only">
         Cifras del período seleccionado
       </h2>
       <MetricsStrip>

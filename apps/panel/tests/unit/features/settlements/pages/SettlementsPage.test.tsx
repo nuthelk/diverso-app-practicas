@@ -115,7 +115,7 @@ describe('Liquidaciones', () => {
     expect(rowCells.map((td) => td.getAttribute('data-th'))).toEqual([
       'Periodo', 'Tipo', 'Bruto', 'Comisión', 'Neto', 'Anticipos ya entregados', 'A pagar', 'Estado',
     ]);
-    expect(rowCells.map((td) => td.hasAttribute('data-principal'))).toEqual([true, false, false, false, false, false, false, false]);
+    expect(rowCells.map((td) => td.hasAttribute('data-primary'))).toEqual([true, false, false, false, false, false, false, false]);
     expect(rowCells[0].querySelector('a')!.getAttribute('href')).toBe('#/liquidaciones/liq-s');
   });
 
@@ -368,7 +368,7 @@ describe('Detalle · reservas de la liquidación', () => {
     expect(rowCells.map((td) => td.getAttribute('data-th'))).toEqual([
       'Reserva', 'Plan', 'Fecha', 'Concepto', 'Bruto', 'Comisión', 'Neto',
     ]);
-    expect(rowCells[0].hasAttribute('data-principal')).toBe(true);
+    expect(rowCells[0].hasAttribute('data-primary')).toBe(true);
   });
 
   it('un ajuste o un neto negativo se marca en la tinta de urgencia', async () => {
