@@ -2,28 +2,28 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RouteObject } from 'react-router';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { propsDe } from '@tests/pagina-espia';
+import { propsOf } from '@tests/page-spy';
 
 // Cada página se reemplaza por un espía que muestra sus props; así se ve qué página dibuja cada URL y con qué datos.
-vi.mock('@/features/auth/pages/LoginPage', async () => (await import('@tests/pagina-espia')).paginaEspia('auth/pages/LoginPage'));
-vi.mock('@/features/auth/pages/StarterPage', async () => (await import('@tests/pagina-espia')).paginaEspia('auth/pages/StarterPage'));
-vi.mock('@/features/legal/pages/AceptarDocumentosPage', async () => (await import('@tests/pagina-espia')).paginaEspia('legal/pages/AceptarDocumentosPage'));
-vi.mock('@/features/legal/pages/LegalPage', async () => (await import('@tests/pagina-espia')).paginaEspia('legal/pages/LegalPage'));
-vi.mock('@/features/admin/pages/AdminAgenciasPage', async () => (await import('@tests/pagina-espia')).paginaEspia('admin/pages/AdminAgenciasPage'));
-vi.mock('@/features/admin/pages/AdminDispersionesPage', async () => (await import('@tests/pagina-espia')).paginaEspia('admin/pages/AdminDispersionesPage'));
-vi.mock('@/features/agencias/pages/OnboardingPage', async () => (await import('@tests/pagina-espia')).paginaEspia('agencias/pages/OnboardingPage'));
-vi.mock('@/features/agencias/pages/PerfilAgenciaPage', async () => (await import('@tests/pagina-espia')).paginaEspia('agencias/pages/PerfilAgenciaPage'));
-vi.mock('@/features/resenas/pages/ResenasPage', async () => (await import('@tests/pagina-espia')).paginaEspia('resenas/pages/ResenasPage'));
-vi.mock('@/features/resumen/pages/ResumenPage', async () => (await import('@tests/pagina-espia')).paginaEspia('resumen/pages/ResumenPage'));
-vi.mock('@/features/planes/pages/PlanesPage', async () => (await import('@tests/pagina-espia')).paginaEspia('planes/pages/PlanesPage'));
-vi.mock('@/features/planes/pages/PlanFormPage', async () => (await import('@tests/pagina-espia')).paginaEspia('planes/pages/PlanFormPage'));
-vi.mock('@/features/ventas/pages/VentasPage', async () => (await import('@tests/pagina-espia')).paginaEspia('ventas/pages/VentasPage'));
-vi.mock('@/features/liquidaciones/pages/LiquidacionesPage', async () => (await import('@tests/pagina-espia')).paginaEspia('liquidaciones/pages/LiquidacionesPage'));
-vi.mock('@/features/liquidaciones/pages/LiquidacionDetallePage', async () => (await import('@tests/pagina-espia')).paginaEspia('liquidaciones/pages/LiquidacionDetallePage'));
-vi.mock('@/features/liquidaciones/pages/CuentaDispersionPage', async () => (await import('@tests/pagina-espia')).paginaEspia('liquidaciones/pages/CuentaDispersionPage'));
-vi.mock('@/features/agencias/components/Shell', async () => (await import('@tests/pagina-espia')).paginaEspia('agencias/components/Shell'));
+vi.mock('@/features/auth/pages/LoginPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/LoginPage'));
+vi.mock('@/features/auth/pages/StarterPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/StarterPage'));
+vi.mock('@/features/legal/pages/AceptarDocumentosPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/AceptarDocumentosPage'));
+vi.mock('@/features/legal/pages/LegalPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/LegalPage'));
+vi.mock('@/features/admin/pages/AdminAgenciasPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminAgenciasPage'));
+vi.mock('@/features/admin/pages/AdminDispersionesPage', async () => (await import('@tests/page-spy')).pageSpy('admin/pages/AdminDispersionesPage'));
+vi.mock('@/features/agencias/pages/OnboardingPage', async () => (await import('@tests/page-spy')).pageSpy('agencias/pages/OnboardingPage'));
+vi.mock('@/features/agencias/pages/PerfilAgenciaPage', async () => (await import('@tests/page-spy')).pageSpy('agencias/pages/PerfilAgenciaPage'));
+vi.mock('@/features/resenas/pages/ResenasPage', async () => (await import('@tests/page-spy')).pageSpy('resenas/pages/ResenasPage'));
+vi.mock('@/features/resumen/pages/ResumenPage', async () => (await import('@tests/page-spy')).pageSpy('resumen/pages/ResumenPage'));
+vi.mock('@/features/planes/pages/PlanesPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanesPage'));
+vi.mock('@/features/planes/pages/PlanFormPage', async () => (await import('@tests/page-spy')).pageSpy('planes/pages/PlanFormPage'));
+vi.mock('@/features/ventas/pages/VentasPage', async () => (await import('@tests/page-spy')).pageSpy('ventas/pages/VentasPage'));
+vi.mock('@/features/liquidaciones/pages/LiquidacionesPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionesPage'));
+vi.mock('@/features/liquidaciones/pages/LiquidacionDetallePage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/LiquidacionDetallePage'));
+vi.mock('@/features/liquidaciones/pages/CuentaDispersionPage', async () => (await import('@tests/page-spy')).pageSpy('liquidaciones/pages/CuentaDispersionPage'));
+vi.mock('@/features/agencias/components/Shell', async () => (await import('@tests/page-spy')).pageSpy('agencias/components/Shell'));
 // Con sesión lista y sin usuario; el guard se apaga aquí (se prueba en RootLayout.test): solo interesa qué dibuja cada URL.
-vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso());
+vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth());
 vi.mock('@/features/auth/model/session', () => ({ sessionRedirect: () => null }));
 
 import { routes } from '@/app/router';
@@ -91,31 +91,31 @@ describe('árbol de rutas', () => {
 
   it.each(Object.entries(EXPECTED).filter(([, e]) => e.page))('%s dibuja %s', async (pattern, { page, panel }) => {
     await openAt(url(pattern));
-    expect(propsDe(page!), page!).not.toBeNull();
+    expect(propsOf(page!), page!).not.toBeNull();
     const insideShell = !!document.querySelector(`[data-envoltorio="${SHELL_SPY}"] [data-pagina="${page}"]`);
     expect(insideShell).toBe(panel);
   });
 
   it('editar pasa el id como planId y el detalle como id', async () => {
     await openAt('/planes/editar/p-1');
-    expect(propsDe('planes/pages/PlanFormPage')).toEqual({ planId: 'p-1' });
+    expect(propsOf('planes/pages/PlanFormPage')).toEqual({ planId: 'p-1' });
     cleanup();
     await openAt('/planes/editar');
-    expect(propsDe('planes/pages/PlanFormPage')).toEqual({});
+    expect(propsOf('planes/pages/PlanFormPage')).toEqual({});
     cleanup();
     await openAt('/planes/nuevo');
-    expect(propsDe('planes/pages/PlanFormPage')).toEqual({});
+    expect(propsOf('planes/pages/PlanFormPage')).toEqual({});
     cleanup();
     await openAt('/liquidaciones/liq-1');
-    expect(propsDe('liquidaciones/pages/LiquidacionDetallePage')).toEqual({ id: 'liq-1' });
+    expect(propsOf('liquidaciones/pages/LiquidacionDetallePage')).toEqual({ id: 'liq-1' });
   });
 
   it('legal pasa el documento como doc; sin documento, doc vacío', async () => {
     await openAt('/legal/privacidad');
-    expect(propsDe('legal/pages/LegalPage')).toEqual({ doc: 'privacidad' });
+    expect(propsOf('legal/pages/LegalPage')).toEqual({ doc: 'privacidad' });
     cleanup();
     await openAt('/legal');
-    expect(propsDe('legal/pages/LegalPage')).toEqual({ doc: '' });
+    expect(propsOf('legal/pages/LegalPage')).toEqual({ doc: '' });
   });
 
   it.each(['/no-existe', '/planes/editar/p-1/otra', '/legal/privacidad/extra'])('%s no existe: 404 dentro del layout raíz', async (u) => {
@@ -129,7 +129,7 @@ describe('árbol de rutas', () => {
     async (u) => {
       await openAt(u);
       expect(screen.getByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
-      expect(propsDe('legal/pages/LegalPage')).toBeNull();
+      expect(propsOf('legal/pages/LegalPage')).toBeNull();
     },
   );
 });

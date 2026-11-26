@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { agencia, cuentaResumen, HOY, itemLiquidacion, liquidacion, texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { agency, payoutAccountSummary, TODAY, settlementItem, settlement, text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/admin/api/admin.api', () => ({
   todasLasAgencias: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('@/features/liquidaciones/api/liquidaciones.api', () => ({
   liquidacionDetalle: vi.fn(),
 }));
 vi.mock('@/features/auth/model/auth', async () =>
-  (await import('@tests/auth-falso')).authFalso({ userId: 'u-admin', email: 'admin@diverso.app' }),
+  (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-admin', email: 'admin@diverso.app' }),
 );
 
 import {
@@ -32,7 +32,7 @@ import { toast } from '@/shared/lib/toast';
 import AdminDispersionesPage from '@/features/admin/pages/AdminDispersionesPage';
 
 // La página vive en /admin/dispersiones dentro de un router en memoria (el menú de cuenta lee la ruta y navega al salir).
-const pintar = () => renderConRuta(<AdminDispersionesPage />, { ruta: '/admin/dispersiones' });
+const pintar = () => renderWithRoute(<AdminDispersionesPage />, { route: '/admin/dispersiones' });
 
 const liqsMock = vi.mocked(todasLiquidaciones);
 const agenciasMock = vi.mocked(todasLasAgencias);
@@ -43,16 +43,16 @@ const anticiposMock = vi.mocked(generarAnticipos);
 const ejecutarMock = vi.mocked(ejecutarLiquidacion);
 const bloquearMock = vi.mocked(bloquearAnticipo);
 
-const eco = agencia({ id: 'ag-eco', nombre: 'EcoAndes' });
-const graf = agencia({ id: 'ag-graf', nombre: 'Graffiti Tours', anticipo_bloqueado: true });
-const pendiente = liquidacion({ id: 'l1', agency_id: 'ag-eco', agencies: { nombre: 'EcoAndes' } });
-const sinCuenta = liquidacion({
+const eco = agency({ id: 'ag-eco', nombre: 'EcoAndes' });
+const graf = agency({ id: 'ag-graf', nombre: 'Graffiti Tours', anticipo_bloqueado: true });
+const pendiente = settlement({ id: 'l1', agency_id: 'ag-eco', agencies: { nombre: 'EcoAndes' } });
+const sinCuenta = settlement({
   id: 'l2',
   agency_id: 'ag-graf',
   agencies: { nombre: 'Graffiti Tours' },
   monto_a_pagar: 90000,
 });
-const pagada = liquidacion({
+const pagada = settlement({
   id: 'l3',
   agency_id: 'ag-eco',
   agencies: { nombre: 'EcoAndes' },
@@ -64,10 +64,10 @@ const pagada = liquidacion({
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(HOY); // domingo 25-oct-2026
+  vi.setSystemTime(TODAY); // domingo 25-oct-2026
   liqsMock.mockResolvedValue([pendiente, sinCuenta, pagada]);
   agenciasMock.mockResolvedValue([eco, graf]);
-  cuentasMock.mockResolvedValue([cuentaResumen({ agency_id: 'ag-eco' })]);
+  cuentasMock.mockResolvedValue([payoutAccountSummary({ agency_id: 'ag-eco' })]);
 });
 
 afterEach(() => {
@@ -82,7 +82,7 @@ function tarjetas(): string[] {
   return screen
     .getAllByRole('listitem')
     .filter((li) => li.querySelector('dl'))
-    .map((li) => texto(li.querySelector('.truncate')));
+    .map((li) => text(li.querySelector('.truncate')));
 }
 
 const filtros = () => screen.getByRole('group', { name: 'Qué liquidaciones ver' });
@@ -97,7 +97,7 @@ async function abrir() {
 describe('AdminDispersiones', () => {
   it('el «Modo de prueba» es el de la barra y no se repite en la página; lista las pendientes con su cuenta enmascarada', async () => {
     const { container } = await abrir();
-    const t = texto(container);
+    const t = text(container);
     expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
     expect(screen.queryByRole('note')).toBeNull(); // el aviso de página que repetía la barra ya no está
     expect(t).not.toContain('Dispersión de prueba — no se mueve dinero real');
@@ -109,13 +109,13 @@ describe('AdminDispersiones', () => {
 
   it('filtra por estado y cada filtro dice cuántas liquidaciones trae', async () => {
     const { container } = await abrir();
-    expect(within(filtros()).getAllByRole('button').map((b) => texto(b))).toEqual(['Pendientes 2', 'Pagadas (prueba) 1', 'Todas 3']);
+    expect(within(filtros()).getAllByRole('button').map((b) => text(b))).toEqual(['Pendientes 2', 'Pagadas (prueba) 1', 'Todas 3']);
     expect(within(filtros()).getByRole('button', { name: /^Pendientes/ }).getAttribute('aria-pressed')).toBe('true');
 
     await fireEvent.click(within(filtros()).getByRole('button', { name: /^Pagadas/ }));
     expect(within(filtros()).getByRole('button', { name: /^Pagadas/ }).getAttribute('aria-pressed')).toBe('true');
     expect(tarjetas()).toEqual(['EcoAndes']);
-    expect(texto(container)).toContain('Referencia: PRUEBA-20260203-ABC');
+    expect(text(container)).toContain('Referencia: PRUEBA-20260203-ABC');
     await fireEvent.click(within(filtros()).getByRole('button', { name: /^Todas/ }));
     expect(tarjetas()).toHaveLength(3);
   });
@@ -124,7 +124,7 @@ describe('AdminDispersiones', () => {
     semanaMock.mockResolvedValue({ periodo_inicio: '2026-10-12', periodo_fin: '2026-10-18', liquidaciones: 2, items: 5 });
     const { container } = await abrir();
     expect((screen.getByLabelText(/^Semana a liquidar/) as HTMLInputElement).value).toBe('2026-10-12');
-    expect(texto(container)).toContain('Semana del lunes 12 de octubre de 2026 al domingo 18 de octubre de 2026');
+    expect(text(container)).toContain('Semana del lunes 12 de octubre de 2026 al domingo 18 de octubre de 2026');
 
     await fireEvent.click(screen.getByRole('button', { name: 'Generar liquidaciones de la semana' }));
     await vi.waitFor(() => expect(semanaMock).toHaveBeenCalledWith('2026-10-12'));
@@ -135,7 +135,7 @@ describe('AdminDispersiones', () => {
   it('no deja generar una semana que no ha terminado', async () => {
     const { container } = await abrir();
     await fireEvent.input(screen.getByLabelText(/^Semana a liquidar/), { target: { value: '2026-10-22' } });
-    expect(texto(container)).toContain('Aún no termina');
+    expect(text(container)).toContain('Aún no termina');
     const boton = screen.getByRole('button', { name: 'Generar liquidaciones de la semana' }) as HTMLButtonElement;
     expect(boton.disabled).toBe(true); // el navegador no deja pulsarlo
     expect(semanaMock).not.toHaveBeenCalled();
@@ -175,8 +175,8 @@ describe('AdminDispersiones', () => {
     await fireEvent.click(disparador);
 
     const dialogo = screen.getByRole('alertdialog');
-    expect(texto(dialogo)).toContain('Vas a registrar una dispersión de prueba de $ 272.800 a EcoAndes (Bancolombia · Ahorros •••• 4321)');
-    expect(texto(dialogo)).toContain('Dispersión de prueba — no se mueve dinero real');
+    expect(text(dialogo)).toContain('Vas a registrar una dispersión de prueba de $ 272.800 a EcoAndes (Bancolombia · Ahorros •••• 4321)');
+    expect(text(dialogo)).toContain('Dispersión de prueba — no se mueve dinero real');
     expect(dialogo.contains(document.activeElement)).toBe(true);
     expect(ejecutarMock).not.toHaveBeenCalled();
 
@@ -190,7 +190,7 @@ describe('AdminDispersiones', () => {
     await vi.waitFor(() => expect(toast.get().message).toBe('Dispersión de prueba registrada: PRUEBA-20260209-NEW'));
     // React redibuja después de que el aviso ya salió: se espera el cierre (en Svelte ocurría en la misma vuelta).
     await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(texto(container)).not.toContain('Confirmar dispersión de prueba');
+    expect(text(container)).not.toContain('Confirmar dispersión de prueba');
   });
 
   it('Escape cancela la confirmación sin llamar al backend y devuelve el foco a quien la abrió', async () => {
@@ -211,32 +211,32 @@ describe('AdminDispersiones', () => {
     await abrir();
     await fireEvent.click(screen.getAllByRole('button', { name: 'Ejecutar dispersión de prueba' })[1]); // Graffiti
     const dialogo = screen.getByRole('alertdialog');
-    expect(texto(dialogo)).toContain('Sin cuenta registrada');
+    expect(text(dialogo)).toContain('Sin cuenta registrada');
     await fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar dispersión de prueba' }));
     const alerta = await within(dialogo).findByRole('alert');
-    expect(texto(alerta)).toBe('La agencia aún no registró su cuenta para dispersiones.');
+    expect(text(alerta)).toBe('La agencia aún no registró su cuenta para dispersiones.');
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     expect(toast.get().message).toBe(''); // el error se queda en el diálogo, no se repite en el aviso
   });
 
   it('una pendiente con saldo negativo no se puede ejecutar: se compensa sola', async () => {
     liqsMock.mockResolvedValue([
-      liquidacion({ id: 'neg', agency_id: 'ag-eco', agencies: { nombre: 'EcoAndes' }, monto_a_pagar: -8800 }),
+      settlement({ id: 'neg', agency_id: 'ag-eco', agencies: { nombre: 'EcoAndes' }, monto_a_pagar: -8800 }),
       pendiente,
     ]);
     const { container } = await abrir();
     expect(screen.getAllByRole('button', { name: 'Ejecutar dispersión de prueba' })).toHaveLength(1);
-    expect(texto(container)).toContain('Saldo negativo: se descontará automáticamente de la próxima liquidación semanal.');
+    expect(text(container)).toContain('Saldo negativo: se descontará automáticamente de la próxima liquidación semanal.');
   });
 
   it('muestra las compensadas y sin saldo en «Todas», sin botón de ejecutar', async () => {
     liqsMock.mockResolvedValue([
-      liquidacion({ id: 'c', agency_id: 'ag-eco', agencies: { nombre: 'EcoAndes' }, estado: 'compensada', compensada_en: 'x', monto_a_pagar: -1000 }),
-      liquidacion({ id: 'z', agency_id: 'ag-graf', agencies: { nombre: 'Graffiti Tours' }, estado: 'sin_saldo', monto_a_pagar: 0 }),
+      settlement({ id: 'c', agency_id: 'ag-eco', agencies: { nombre: 'EcoAndes' }, estado: 'compensada', compensada_en: 'x', monto_a_pagar: -1000 }),
+      settlement({ id: 'z', agency_id: 'ag-graf', agencies: { nombre: 'Graffiti Tours' }, estado: 'sin_saldo', monto_a_pagar: 0 }),
     ]);
     const { container } = await abrir();
     await fireEvent.click(within(filtros()).getByRole('button', { name: /^Todas/ }));
-    const t = texto(container);
+    const t = text(container);
     expect(t).toContain('Compensada: su saldo se descontó en otra liquidación.');
     expect(t).toContain('Sin saldo por dispersar: los anticipos ya cubrieron este periodo.');
     expect(screen.queryByRole('button', { name: 'Ejecutar dispersión de prueba' })).toBeNull();
@@ -249,7 +249,7 @@ describe('AdminDispersiones', () => {
   });
 
   it('despliega las reservas de una liquidación', async () => {
-    detalleMock.mockResolvedValue({ ...pendiente, liquidacion_items: [itemLiquidacion()] });
+    detalleMock.mockResolvedValue({ ...pendiente, liquidacion_items: [settlementItem()] });
     await abrir();
     await fireEvent.click(screen.getAllByRole('button', { name: 'Ver reservas' })[0]);
     expect(await screen.findByText('DV-AAAA')).toBeTruthy();
@@ -261,18 +261,18 @@ describe('AdminDispersiones', () => {
   it('lista el anticipo de cada agencia verificada en una tabla y lo bloquea o desbloquea', async () => {
     bloquearMock.mockResolvedValue();
     await abrir();
-    expect(within(tablaAnticipos()).getAllByRole('columnheader').map((c) => texto(c))).toEqual(['Agencia', 'Cuenta para dispersiones', 'Anticipos']);
+    expect(within(tablaAnticipos()).getAllByRole('columnheader').map((c) => text(c))).toEqual(['Agencia', 'Cuenta para dispersiones', 'Anticipos']);
     const fila = (nombre: string) => within(tablaAnticipos()).getByRole('row', { name: new RegExp(`^${nombre}`) });
-    expect(texto(fila('EcoAndes'))).toContain('Habilitados');
-    expect(texto(fila('EcoAndes'))).toContain('Bancolombia · Ahorros •••• 4321');
-    expect(texto(fila('Graffiti Tours'))).toContain('Bloqueados');
-    expect(texto(fila('Graffiti Tours'))).toContain('Sin cuenta registrada');
+    expect(text(fila('EcoAndes'))).toContain('Habilitados');
+    expect(text(fila('EcoAndes'))).toContain('Bancolombia · Ahorros •••• 4321');
+    expect(text(fila('Graffiti Tours'))).toContain('Bloqueados');
+    expect(text(fila('Graffiti Tours'))).toContain('Sin cuenta registrada');
 
     await fireEvent.click(within(fila('EcoAndes')).getByRole('button', { name: 'Bloquear anticipo' }));
     await vi.waitFor(() => expect(bloquearMock).toHaveBeenCalledWith('ag-eco', true));
     await vi.waitFor(() => expect(toast.get().message).toBe('Anticipos de EcoAndes bloqueados.'));
     // React redibuja después de que el aviso ya salió: se espera la fila nueva (en Svelte ocurría en la misma vuelta).
-    await vi.waitFor(() => expect(texto(fila('EcoAndes'))).toContain('Bloqueados'));
+    await vi.waitFor(() => expect(text(fila('EcoAndes'))).toContain('Bloqueados'));
 
     await fireEvent.click(within(fila('Graffiti Tours')).getByRole('button', { name: 'Desbloquear anticipo' }));
     await vi.waitFor(() => expect(bloquearMock).toHaveBeenCalledWith('ag-graf', false));
@@ -284,19 +284,19 @@ describe('AdminDispersiones', () => {
     const fila = within(tablaAnticipos()).getByRole('row', { name: /^EcoAndes/ });
     await fireEvent.click(within(fila).getByRole('button', { name: 'Bloquear anticipo' }));
     await vi.waitFor(() => expect(toast.get().message).toBe('sin permisos'));
-    expect(texto(fila)).toContain('Habilitados');
+    expect(text(fila)).toContain('Habilitados');
   });
 
   it('la barra marca Dispersiones como la pestaña activa y enlaza con Agencias', async () => {
     await abrir();
     const secciones = screen.getByRole('navigation', { name: 'Secciones de administración' });
     expect(within(secciones).getByRole('link', { name: 'Agencias' }).getAttribute('href')).toBe('#/admin');
-    expect(within(secciones).getAllByRole('link', { current: 'page' }).map((a) => texto(a))).toEqual(['Dispersiones']);
+    expect(within(secciones).getAllByRole('link', { current: 'page' }).map((a) => text(a))).toEqual(['Dispersiones']);
   });
 
   it('explica en palabras simples cuándo se generan solas las liquidaciones y los anticipos', async () => {
     const { container } = await abrir();
-    const t = texto(container);
+    const t = text(container);
     expect(t).toContain('Las liquidaciones de la semana se generan solas los lunes por la mañana');
     expect(t).toContain('los anticipos, cada hora');
     expect(t).not.toMatch(/06:00|Bogotá|cron/i);

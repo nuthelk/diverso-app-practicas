@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
-vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso({ userId: 'u-1' }));
+vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-1' }));
 vi.mock('@/features/legal/api/legal.api', () => ({
   consentimientosPendientes: vi.fn(),
   registrarConsentimiento: vi.fn(),
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 // La página vive en /consentimiento; `ruta()` dice a dónde navegó (reemplaza a `expect(goto)…`).
-const pintar = () => renderConRuta(<AceptarDocumentosPage />, { ruta: '/consentimiento' });
+const pintar = () => renderWithRoute(<AceptarDocumentosPage />, { route: '/consentimiento' });
 
 const aceptarTodo = async () => {
   await fireEvent.click(screen.getByRole('checkbox', { name: /tratamiento de mis datos/ }));
@@ -36,7 +36,7 @@ describe('Aceptar documentos', () => {
     expect(terminos.getAttribute('href')).toBe('#/legal/terminos-agencias');
     for (const enlace of [politica, terminos]) {
       expect(enlace.getAttribute('target')).toBe('_blank');
-      expect(texto(enlace)).toContain('se abre en una pestaña nueva');
+      expect(text(enlace)).toContain('se abre en una pestaña nueva');
     }
   });
 
@@ -60,10 +60,10 @@ describe('Aceptar documentos', () => {
   it('marcadas las dos, registra cada consentimiento pendiente y vuelve al Starter', async () => {
     vi.mocked(consentimientosPendientes).mockResolvedValue(['tratamiento_datos', 'terminos_agencia']);
     vi.mocked(registrarConsentimiento).mockResolvedValue(undefined);
-    const { ruta } = pintar();
+    const { route } = pintar();
     await aceptarTodo();
     await continuar();
-    await vi.waitFor(() => expect(ruta()).toBe('/starter'));
+    await vi.waitFor(() => expect(route()).toBe('/starter'));
     expect(registrarConsentimiento).toHaveBeenCalledTimes(2);
     expect(registrarConsentimiento).toHaveBeenCalledWith('tratamiento_datos');
     expect(registrarConsentimiento).toHaveBeenCalledWith('terminos_agencia');
@@ -71,11 +71,11 @@ describe('Aceptar documentos', () => {
 
   it('si falla el guardado muestra el mensaje y no navega', async () => {
     vi.mocked(consentimientosPendientes).mockRejectedValue(new Error('Failed to fetch'));
-    const { ruta } = pintar();
+    const { route } = pintar();
     await aceptarTodo();
     await continuar();
     expect(await screen.findByText(/No hay conexión con el servidor/)).toBeTruthy();
-    expect(ruta()).toBe('/consentimiento');
+    expect(route()).toBe('/consentimiento');
   });
 
   it('Salir cierra la sesión', async () => {

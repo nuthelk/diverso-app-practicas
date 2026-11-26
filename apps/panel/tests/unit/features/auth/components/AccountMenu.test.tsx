@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 
-vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso({ userId: 'u-1', email: 'agencia@diverso.app' }));
+vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-1', email: 'agencia@diverso.app' }));
 
-import { renderConRuta } from '@tests/render';
+import { renderWithRoute } from '@tests/render';
 import { signOut } from '@/features/auth/model/auth';
 import { THEME_STORAGE_KEY, theme } from '@/shared/lib/theme';
 import AccountMenu from '@/features/auth/components/AccountMenu';
@@ -23,11 +23,11 @@ afterEach(() => {
   localStorage.clear();
 });
 
-// Se dibuja en un router en memoria (`renderConRuta`): `irA()` navega y la ruta actual decide `aria-current`.
-let irA: (ruta: string) => Promise<void>;
+// Se dibuja en un router en memoria (`renderWithRoute`): `goTo()` navega y la ruta actual decide `aria-current`.
+let goTo: (to: string) => Promise<void>;
 const renderMenu = (props: Partial<ComponentProps<typeof AccountMenu>> = {}) => {
-  const r = renderConRuta(<AccountMenu title="Comuna 13 Graffiti Tours" status={status} {...props} />);
-  irA = r.irA;
+  const r = renderWithRoute(<AccountMenu title="Comuna 13 Graffiti Tours" status={status} {...props} />);
+  goTo = r.goTo;
   return r;
 };
 const button = () => screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
@@ -114,7 +114,7 @@ describe('MenuCuenta', () => {
   it('al navegar a otra ruta se cierra', async () => {
     renderMenu();
     await fireEvent.click(button());
-    await irA('/ventas');
+    await goTo('/ventas');
     expect(button().getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -151,7 +151,7 @@ describe('MenuCuenta · enlaces propios', () => {
     renderMenu({ links: PROFILE_LINKS });
     await fireEvent.click(button());
     expect(within(panel()).getByRole('link', { name: 'Perfil de la agencia' }).hasAttribute('aria-current')).toBe(false);
-    await irA('/perfil');
+    await goTo('/perfil');
     await fireEvent.click(button());
     expect(within(panel()).getByRole('link', { name: 'Perfil de la agencia' }).getAttribute('aria-current')).toBe('page');
     expect(within(panel()).getByRole('link', { name: 'Términos y privacidad' }).hasAttribute('aria-current')).toBe(false);

@@ -10,22 +10,22 @@ import {
   type Salida,
 } from '@/features/resumen/model/salidas';
 import { periodoDeDia, periodoDeRango } from '@/features/resumen/model/periodo';
-import { fecha, plan, venta } from '@tests/fixtures';
+import { planDate, plan, sale } from '@tests/fixtures';
 
 /** Martes 3-nov-2026, 12:00 en Bogotá. */
 const MARTES = new Date(Date.UTC(2026, 10, 3, 17, 0, 0));
 
 const rio = {
   ...plan('Río Claro', [
-    fecha({ id: 'rc3', fecha: '2026-11-03', cupo_total: 24, cupo_disponible: 20 }), // hoy 06:30: ya salió
-    fecha({ id: 'rc5', fecha: '2026-11-05', cupo_total: 24, cupo_disponible: 19 }),
-    fecha({ id: 'rc11', fecha: '2026-11-11', cupo_total: 24, cupo_disponible: 24 }),
+    planDate({ id: 'rc3', fecha: '2026-11-03', cupo_total: 24, cupo_disponible: 20 }), // hoy 06:30: ya salió
+    planDate({ id: 'rc5', fecha: '2026-11-05', cupo_total: 24, cupo_disponible: 19 }),
+    planDate({ id: 'rc11', fecha: '2026-11-11', cupo_total: 24, cupo_disponible: 24 }),
   ]),
   id: 'rc',
   hora_salida: '06:30:00',
 };
 const san = {
-  ...plan('San Rafael', [fecha({ id: 'sr5', fecha: '2026-11-05', cupo_total: 24, cupo_disponible: 22 })]),
+  ...plan('San Rafael', [planDate({ id: 'sr5', fecha: '2026-11-05', cupo_total: 24, cupo_disponible: 22 })]),
   id: 'sr',
   hora_salida: '06:00:00',
 };
@@ -60,9 +60,9 @@ describe('salidasDeAgencia', () => {
   it('un borrador solo aparece si ya tiene personas reservadas; el cupo se acota entre 0 y el total', () => {
     const borrador = {
       ...plan('Borrador', [
-        fecha({ id: 'b1', fecha: '2026-11-09', cupo_total: 10, cupo_disponible: 10 }),
-        fecha({ id: 'b2', fecha: '2026-11-10', cupo_total: 10, cupo_disponible: 7 }),
-        fecha({ id: 'b3', fecha: '2026-11-12', cupo_total: 10, cupo_disponible: -3 }),
+        planDate({ id: 'b1', fecha: '2026-11-09', cupo_total: 10, cupo_disponible: 10 }),
+        planDate({ id: 'b2', fecha: '2026-11-10', cupo_total: 10, cupo_disponible: 7 }),
+        planDate({ id: 'b3', fecha: '2026-11-12', cupo_total: 10, cupo_disponible: -3 }),
       ]),
       estado: 'borrador' as const,
     };
@@ -82,11 +82,11 @@ describe('salidasDeAgencia', () => {
 describe('salidasDelPeriodo', () => {
   const todas = salidasDeAgencia([rio, san], MARTES);
   const ventas = [
-    venta({ booking_id: 'a', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 2, monto_total: 400000 }),
-    venta({ booking_id: 'b', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 3, monto_total: 600000, booking_estado: 'pendiente_pago' }),
-    venta({ booking_id: 'c', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 1, monto_total: 100000, booking_estado: 'cancelada' }),
-    venta({ booking_id: 'd', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 1, monto_total: 150000, booking_estado: 'completada' }),
-    venta({ booking_id: 'e', plan_titulo: 'San Rafael', fecha: '2026-11-05', pax: 2, monto_total: 300000 }),
+    sale({ booking_id: 'a', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 2, monto_total: 400000 }),
+    sale({ booking_id: 'b', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 3, monto_total: 600000, booking_estado: 'pendiente_pago' }),
+    sale({ booking_id: 'c', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 1, monto_total: 100000, booking_estado: 'cancelada' }),
+    sale({ booking_id: 'd', plan_titulo: 'Río Claro', fecha: '2026-11-05', pax: 1, monto_total: 150000, booking_estado: 'completada' }),
+    sale({ booking_id: 'e', plan_titulo: 'San Rafael', fecha: '2026-11-05', pax: 2, monto_total: 300000 }),
   ];
 
   it('deja las salidas del período, extremos incluidos', () => {
@@ -102,7 +102,7 @@ describe('salidasDelPeriodo', () => {
   });
 
   it('las ventas de otras fechas no se cuelan', () => {
-    const otras = [venta({ booking_id: 'z', plan_titulo: 'Río Claro', fecha: '2026-11-11', monto_total: 999 })];
+    const otras = [sale({ booking_id: 'z', plan_titulo: 'Río Claro', fecha: '2026-11-11', monto_total: 999 })];
     const [rio5] = salidasDelPeriodo(todas, otras, periodoDeDia('2026-11-05')).filter((s) => s.id === 'rc5');
     expect([rio5.pendientes, rio5.vendido]).toEqual([0, 0]);
   });

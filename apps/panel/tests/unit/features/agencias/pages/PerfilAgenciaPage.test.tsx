@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { agencia, texto } from '@tests/fixtures';
+import { agency, text } from '@tests/fixtures';
 
 vi.mock('@/features/agencias/api/agencias.api', () => ({
   miAgencia: vi.fn(),
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 async function pintar(parcial = {}) {
-  vi.mocked(miAgencia).mockResolvedValue(agencia({ id: 'ag-1', ...parcial }));
+  vi.mocked(miAgencia).mockResolvedValue(agency({ id: 'ag-1', ...parcial }));
   const r = render(<PerfilAgenciaPage />);
   await screen.findByRole('heading', { level: 1, name: 'Perfil de la agencia' });
   return r;
@@ -33,9 +33,9 @@ async function pintar(parcial = {}) {
 
 /** El valor (dd) que acompaña a un término (dt) de la lista de datos. */
 const dato = (etiqueta: string) => {
-  const dt = [...document.querySelectorAll('dl dt')].find((x) => texto(x) === etiqueta);
+  const dt = [...document.querySelectorAll('dl dt')].find((x) => text(x) === etiqueta);
   expect(dt, `dato «${etiqueta}»`).toBeTruthy();
-  return texto(dt!.nextElementSibling);
+  return text(dt!.nextElementSibling);
 };
 
 describe('PerfilAgenciaPage · datos', () => {
@@ -141,10 +141,10 @@ describe('PerfilAgenciaPage · estados', () => {
     vi.mocked(miAgencia).mockRejectedValueOnce(new Error('No hay conexión con el servidor.'));
     render(<PerfilAgenciaPage />);
     const alerta = await screen.findByRole('alert');
-    expect(texto(alerta)).toContain('No hay conexión con el servidor');
+    expect(text(alerta)).toContain('No hay conexión con el servidor');
     expect(screen.queryByRole('heading', { name: 'Datos de la agencia' })).toBeNull();
 
-    vi.mocked(miAgencia).mockResolvedValueOnce(agencia());
+    vi.mocked(miAgencia).mockResolvedValueOnce(agency());
     await fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('heading', { name: 'Datos de la agencia' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -187,7 +187,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
   it('el formulario dice qué ven los viajeros y que el RNT y la matrícula no se pueden cambiar', async () => {
     await pintar();
     await editar();
-    const visible = texto(formulario().closest('section'));
+    const visible = text(formulario().closest('section'));
     expect(visible).toContain('Los viajeros ven el nombre, la ciudad y la descripción de tu agencia.');
     expect(visible).toContain('No se pueden cambiar desde aquí');
   });
@@ -258,7 +258,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     await escribir('Correo de contacto', 'sin-arroba');
     await guardar();
     expect(actualizarDatosAgencia).not.toHaveBeenCalled();
-    expect(texto(screen.getByText(/Para guardar falta completar/))).toBe(
+    expect(text(screen.getByText(/Para guardar falta completar/))).toBe(
       'Para guardar falta completar el nombre de la agencia y el correo de contacto.',
     );
     expect(campo('Nombre de la agencia').getAttribute('aria-invalid')).toBe('true');
@@ -271,7 +271,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
 
     await escribir('Nombre de la agencia', 'Aventuras');
     expect(campo('Nombre de la agencia').getAttribute('aria-invalid')).toBeNull();
-    expect(texto(screen.getByText(/Para guardar falta completar/))).toBe('Para guardar falta completar el correo de contacto.');
+    expect(text(screen.getByText(/Para guardar falta completar/))).toBe('Para guardar falta completar el correo de contacto.');
   });
 
   it('el WhatsApp y la descripción son opcionales: vacíos no impiden guardar', async () => {
@@ -322,7 +322,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     await escribir('Nombre de la agencia', 'Nombre nuevo');
     await guardar();
     const alerta = await screen.findByRole('alert');
-    expect(texto(alerta)).toContain('No hay conexión con el servidor');
+    expect(text(alerta)).toContain('No hay conexión con el servidor');
     expect(campo('Nombre de la agencia').value).toBe('Nombre nuevo');
     expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(false);
     expect(toast.get().message).toBe('');

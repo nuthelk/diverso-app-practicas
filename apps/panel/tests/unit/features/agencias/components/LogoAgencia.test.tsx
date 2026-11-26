@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { agencia, texto } from '@tests/fixtures';
+import { agency, text } from '@tests/fixtures';
 import { colorDeAgencia } from '@/features/agencias/model/logo';
 
 vi.mock('@/features/agencias/api/agencias.api', () => ({
@@ -21,7 +21,7 @@ const archivo = (type = 'image/png', size = 1000) => new File([new Uint8Array(si
 
 function pintar(logo_url: string | null = null) {
   const onactualizado = vi.fn();
-  const ag = agencia({ id: 'ag-1', logo_url });
+  const ag = agency({ id: 'ag-1', logo_url });
   const r = render(<LogoAgencia agencia={ag} onactualizado={onactualizado} />);
   return { ...r, onactualizado, ag };
 }
@@ -42,13 +42,13 @@ describe('LogoAgencia — estados', () => {
     expect(screen.getByRole('heading', { name: 'Logo' })).toBeTruthy();
     expect(screen.queryByRole('img', { name: /Logo de/ })).toBeNull();
     const iniciales = screen.getByRole('img', { name: 'Iniciales de Aventuras Antioquia' });
-    expect(texto(iniciales)).toBe('AA');
+    expect(text(iniciales)).toBe('AA');
     expect((iniciales as HTMLElement).style.backgroundColor).not.toBe('');
     expect(colorDeAgencia('ag-1')).toMatch(/^#/);
     expect(screen.getByRole('button', { name: 'Subir logo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Quitar logo' })).toBeNull();
-    expect(texto(container)).toContain('PNG, JPG o WebP');
-    expect(texto(container)).toContain('2 MB');
+    expect(text(container)).toContain('PNG, JPG o WebP');
+    expect(text(container)).toContain('2 MB');
   });
 
   it('con logo muestra la imagen y ofrece reemplazar y quitar', () => {

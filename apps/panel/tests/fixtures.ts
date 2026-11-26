@@ -5,11 +5,11 @@ import type { VentaRow } from '@/features/ventas/model/ventas';
 import type { CuentaResumen, Liquidacion, LiquidacionItem } from '@/features/liquidaciones/model/liquidaciones';
 
 /** Texto visible normalizado (espacios, saltos de línea y NBSP → un espacio). */
-export function texto(el: Element | null): string {
+export function text(el: Element | null): string {
   return (el?.textContent ?? '').replace(/[\s\u00a0]+/g, ' ').trim();
 }
 
-export function agencia(parcial: Partial<Agency> = {}): Agency {
+export function agency(partial: Partial<Agency> = {}): Agency {
   return {
     id: 'ag-1',
     nombre: 'Aventuras Antioquia',
@@ -25,19 +25,19 @@ export function agencia(parcial: Partial<Agency> = {}): Agency {
     rnt_vigente_hasta: '2027-03-31',
     verificado_at: null,
     motivo_rechazo: null,
-    ...parcial,
+    ...partial,
   };
 }
 
-export function fecha(parcial: Partial<PlanDate> & Pick<PlanDate, 'fecha'>): PlanDate {
-  return { id: `fecha-${parcial.fecha}`, plan_id: 'plan', cupo_total: 10, cupo_disponible: 10, ...parcial };
+export function planDate(partial: Partial<PlanDate> & Pick<PlanDate, 'fecha'>): PlanDate {
+  return { id: `fecha-${partial.fecha}`, plan_id: 'plan', cupo_total: 10, cupo_disponible: 10, ...partial };
 }
 
-export function plan(titulo: string, fechas: PlanDate[]): Plan {
+export function plan(title: string, dates: PlanDate[]): Plan {
   return {
-    id: titulo,
+    id: title,
     agency_id: 'ag-1',
-    titulo,
+    titulo: title,
     destino: 'Antioquia',
     categoria: 'aventura',
     resumen: '',
@@ -61,13 +61,13 @@ export function plan(titulo: string, fechas: PlanDate[]): Plan {
     rating_promedio: 4.5,
     reviews_count: 3,
     agencies: null,
-    plan_dates: fechas,
+    plan_dates: dates,
   };
 }
 
-export function venta(parcial: Partial<VentaRow> & Pick<VentaRow, 'booking_id'>): VentaRow {
+export function sale(partial: Partial<VentaRow> & Pick<VentaRow, 'booking_id'>): VentaRow {
   return {
-    codigo: `DV-${parcial.booking_id}`,
+    codigo: `DV-${partial.booking_id}`,
     plan_titulo: 'Guatapé',
     fecha: '2026-10-30',
     pax: 2,
@@ -77,11 +77,11 @@ export function venta(parcial: Partial<VentaRow> & Pick<VentaRow, 'booking_id'>)
     booking_estado: 'confirmada',
     pago_estado: 'aprobado',
     referencia: null,
-    ...parcial,
+    ...partial,
   };
 }
 
-export function liquidacion(parcial: Partial<Liquidacion> = {}): Liquidacion {
+export function settlement(partial: Partial<Liquidacion> = {}): Liquidacion {
   return {
     id: 'liq-1',
     agency_id: 'ag-1',
@@ -98,11 +98,11 @@ export function liquidacion(parcial: Partial<Liquidacion> = {}): Liquidacion {
     referencia_prueba: null,
     ejecutada_at: null,
     created_at: '2026-02-09T11:00:00Z',
-    ...parcial,
+    ...partial,
   };
 }
 
-export function itemLiquidacion(parcial: Partial<LiquidacionItem> = {}): LiquidacionItem {
+export function settlementItem(partial: Partial<LiquidacionItem> = {}): LiquidacionItem {
   return {
     id: 'it-1',
     liquidacion_id: 'liq-1',
@@ -112,11 +112,11 @@ export function itemLiquidacion(parcial: Partial<LiquidacionItem> = {}): Liquida
     comision: 12000,
     monto_neto: 88000,
     bookings: { codigo: 'DV-AAAA', pax: 2, plan_dates: { fecha: '2026-02-04', plans: { titulo: 'Guatapé' } } },
-    ...parcial,
+    ...partial,
   };
 }
 
-export function cuentaResumen(parcial: Partial<CuentaResumen> = {}): CuentaResumen {
+export function payoutAccountSummary(partial: Partial<CuentaResumen> = {}): CuentaResumen {
   return {
     agency_id: 'ag-1',
     banco: 'Bancolombia',
@@ -124,12 +124,12 @@ export function cuentaResumen(parcial: Partial<CuentaResumen> = {}): CuentaResum
     ultimos4: '4321',
     titular: 'EcoAndes SAS',
     updated_at: '2026-02-01T10:00:00Z',
-    ...parcial,
+    ...partial,
   };
 }
 
 /** Hoy fijo para los tests que dependen de la fecha: domingo 25-oct-2026, 12:00 locales. */
-export const HOY = new Date(2026, 9, 25, 12, 0, 0);
+export const TODAY = new Date(2026, 9, 25, 12, 0, 0);
 
 /** El tsconfig del panel no trae los tipos de Node: solo se usa `process.env.TZ`. */
 declare const process: { env: Record<string, string | undefined> };
@@ -138,14 +138,14 @@ declare const process: { env: Record<string, string | undefined> };
  * Ejecuta `fn` con el reloj del navegador en otra zona horaria (restaura la anterior al terminar):
  * las reglas de Bogotá (UTC−5 fijo) no deben cambiar con la zona de quien abre el panel.
  */
-export function enZona<T>(zona: string, fn: () => T): T {
+export function inTimeZone<T>(zone: string, fn: () => T): T {
   // Se restaura la zona resuelta, no el valor de TZ: borrar la variable no devuelve la zona del sistema.
-  const previa = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  process.env.TZ = zona;
+  const previous = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  process.env.TZ = zone;
   try {
     return fn();
   } finally {
-    process.env.TZ = previa;
+    process.env.TZ = previous;
   }
 }
 
@@ -153,9 +153,9 @@ export function enZona<T>(zona: string, fn: () => T): T {
  * Simula el tamaño de pantalla (`matchMedia`): con `celular` verdadero coincide el `max-width` y las pantallas con
  * lista de tarjetas la dibujan en lugar de la tabla. Quien la use llama `vi.unstubAllGlobals()` al terminar.
  */
-export function simularPantalla(celular: boolean): void {
+export function mockScreen(mobile: boolean): void {
   vi.stubGlobal('matchMedia', (media: string) => ({
-    matches: celular,
+    matches: mobile,
     media,
     onchange: null,
     addEventListener: () => {},
@@ -167,4 +167,4 @@ export function simularPantalla(celular: boolean): void {
 }
 
 /** Domingo 25-oct-2026, 12:00 en Bogotá (17:00 UTC): el HOY de los tests que dependen de la zona de Bogotá. */
-export const HOY_BOGOTA = new Date(Date.UTC(2026, 9, 25, 17, 0, 0));
+export const TODAY_BOGOTA = new Date(Date.UTC(2026, 9, 25, 17, 0, 0));

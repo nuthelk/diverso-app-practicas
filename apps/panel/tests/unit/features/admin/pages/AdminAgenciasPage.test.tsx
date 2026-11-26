@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { agencia, HOY, texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { agency, TODAY, text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/admin/api/admin.api', () => ({
   todasLasAgencias: vi.fn(),
@@ -11,7 +11,7 @@ vi.mock('@/features/admin/api/admin.api', () => ({
   historialVerificacion: vi.fn(),
 }));
 vi.mock('@/features/auth/model/auth', async () =>
-  (await import('@tests/auth-falso')).authFalso({ userId: 'u-admin', email: 'admin@diverso.app' }),
+  (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-admin', email: 'admin@diverso.app' }),
 );
 
 import {
@@ -24,7 +24,7 @@ import { toast } from '@/shared/lib/toast';
 import AdminAgenciasPage from '@/features/admin/pages/AdminAgenciasPage';
 
 // La página vive en /admin dentro de un router en memoria (el menú de cuenta de la barra lee la ruta y navega al salir).
-const pintar = () => renderConRuta(<AdminAgenciasPage />, { ruta: '/admin' });
+const pintar = () => renderWithRoute(<AdminAgenciasPage />, { route: '/admin' });
 
 const todasMock = vi.mocked(todasLasAgencias);
 const verificarMock = vi.mocked(verificarAgencia);
@@ -32,29 +32,29 @@ const rechazarMock = vi.mocked(rechazarAgencia);
 const vigenciaMock = vi.mocked(actualizarVigencia);
 
 const agencias = [
-  agencia({ id: 'v', nombre: 'Verde Vigente' }),
-  agencia({
+  agency({ id: 'v', nombre: 'Verde Vigente' }),
+  agency({
     id: 'p',
     nombre: 'Pendiente Plan',
     estado_verificacion: 'pendiente',
     rnt_vigente_hasta: null,
     numero_rnt: '555',
   }),
-  agencia({ id: 'x', nombre: 'Por Vencer', rnt_vigente_hasta: '2026-11-04', ciudad: 'Jardín' }),
-  agencia({
+  agency({ id: 'x', nombre: 'Por Vencer', rnt_vigente_hasta: '2026-11-04', ciudad: 'Jardín' }),
+  agency({
     id: 'r',
     nombre: 'Rechazada Ltda',
     estado_verificacion: 'rechazado',
     rnt_vigente_hasta: null,
     motivo_rechazo: 'RNT no coincide',
   }),
-  agencia({ id: 's', nombre: 'Sin Vigencia', rnt_vigente_hasta: null }),
-  agencia({ id: 'o', nombre: 'Ya Vencida', rnt_vigente_hasta: '2026-10-20' }),
+  agency({ id: 's', nombre: 'Sin Vigencia', rnt_vigente_hasta: null }),
+  agency({ id: 'o', nombre: 'Ya Vencida', rnt_vigente_hasta: '2026-10-20' }),
 ];
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(HOY);
+  vi.setSystemTime(TODAY);
 });
 
 afterEach(() => {
@@ -69,18 +69,18 @@ const tarjetas = () => within(screen.getByRole('main')).getAllByRole('listitem')
 
 /** Nombres de las agencias visibles en la lista. */
 function nombres(): string[] {
-  return tarjetas().map((li) => texto(li.querySelector('.truncate')));
+  return tarjetas().map((li) => text(li.querySelector('.truncate')));
 }
 
 /** La tarjeta de una agencia visible. */
 function tarjeta(nombre: string): HTMLElement {
-  const li = tarjetas().find((x) => texto(x.querySelector('.truncate')) === nombre);
+  const li = tarjetas().find((x) => text(x.querySelector('.truncate')) === nombre);
   if (!li) throw new Error(`No hay tarjeta de ${nombre}`);
   return li;
 }
 
 function boton(nombre: string): string {
-  return texto(screen.getByRole('button', { name: new RegExp(`^${nombre}`) }));
+  return text(screen.getByRole('button', { name: new RegExp(`^${nombre}`) }));
 }
 
 async function abrirTodas() {
@@ -113,7 +113,7 @@ describe('Admin', () => {
     await fireEvent.click(screen.getByRole('button', { name: /^RNT por renovar/ }));
 
     expect(nombres()).toEqual(['Por Vencer', 'Sin Vigencia', 'Ya Vencida']);
-    const t = texto(container);
+    const t = text(container);
     expect(t).toContain('RNT vence en 10 días');
     expect(t).toContain('Sin vigencia registrada');
     expect(t).toContain('RNT vencido hace 5 días');
@@ -121,15 +121,15 @@ describe('Admin', () => {
 
   it('abre en «RNT por renovar» si no hay pendientes y en «Todas» si tampoco hay qué renovar', async () => {
     todasMock.mockResolvedValueOnce([
-      agencia({ id: 'v', nombre: 'Verde Vigente' }),
-      agencia({ id: 's', nombre: 'Sin Vigencia', rnt_vigente_hasta: null }),
+      agency({ id: 'v', nombre: 'Verde Vigente' }),
+      agency({ id: 's', nombre: 'Sin Vigencia', rnt_vigente_hasta: null }),
     ]);
     const primera = pintar();
     await screen.findByText('Sin Vigencia');
     expect(nombres()).toEqual(['Sin Vigencia']);
     primera.unmount();
 
-    todasMock.mockResolvedValueOnce([agencia({ id: 'v', nombre: 'Verde Vigente' })]);
+    todasMock.mockResolvedValueOnce([agency({ id: 'v', nombre: 'Verde Vigente' })]);
     pintar();
     await screen.findByText('Verde Vigente');
     expect(nombres()).toEqual(['Verde Vigente']);
@@ -155,10 +155,10 @@ describe('Admin', () => {
     const { container } = pintar();
     await screen.findByText('Pendiente Plan');
     await fireEvent.click(screen.getByRole('button', { name: /^Rechazadas/ }));
-    expect(texto(container)).toContain('Motivo del rechazo: RNT no coincide');
+    expect(text(container)).toContain('Motivo del rechazo: RNT no coincide');
 
     await fireEvent.input(screen.getByLabelText('Buscar agencias'), { target: { value: 'zzz' } });
-    expect(texto(container)).toContain('No hay agencias en esta categoría.');
+    expect(text(container)).toContain('No hay agencias en esta categoría.');
   });
 
   it('la barra marca Agencias como la pestaña activa y enlaza con Dispersiones', async () => {
@@ -167,7 +167,7 @@ describe('Admin', () => {
     await screen.findByText('Pendiente Plan');
     const secciones = screen.getByRole('navigation', { name: 'Secciones de administración' });
     expect(within(secciones).getByRole('link', { name: 'Dispersiones' }).getAttribute('href')).toBe('#/admin/dispersiones');
-    expect(within(secciones).getAllByRole('link', { current: 'page' }).map((a) => texto(a))).toEqual(['Agencias']);
+    expect(within(secciones).getAllByRole('link', { current: 'page' }).map((a) => text(a))).toEqual(['Agencias']);
     expect(screen.queryByRole('link', { name: 'Dispersiones de prueba' })).toBeNull();
   });
 
@@ -203,7 +203,7 @@ describe('Admin · acciones sobre una agencia', () => {
     const nombresDeBotones = (nombre: string) =>
       within(tarjeta(nombre))
         .getAllByRole('button')
-        .map((b) => texto(b));
+        .map((b) => text(b));
 
     expect(nombresDeBotones('Pendiente Plan')).toEqual(['Ver historial', 'Rechazar', 'Verificar']);
     expect(nombresDeBotones('Verde Vigente')).toEqual(['Ver historial', 'Quitar verificación', 'Renovar vigencia RNT']);
@@ -219,7 +219,7 @@ describe('Admin · acciones sobre una agencia', () => {
     await fireEvent.click(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Verificar' }));
     const t = tarjeta('Pendiente Plan');
     expect((within(t).getByLabelText('RNT vigente hasta') as HTMLInputElement).value).toBe('2027-03-31');
-    expect(texto(t)).toContain('La agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.');
+    expect(text(t)).toContain('La agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.');
     const enviar = within(t).getByRole('button', { name: 'Verificar agencia' }) as HTMLButtonElement;
     expect(enviar.disabled).toBe(true); // falta confirmar el contraste con las fuentes oficiales
 
@@ -238,7 +238,7 @@ describe('Admin · acciones sobre una agencia', () => {
 
     await fireEvent.click(within(tarjeta('Verde Vigente')).getByRole('button', { name: 'Quitar verificación' }));
     const t = tarjeta('Verde Vigente');
-    expect(texto(t)).toContain('La agencia dejará de vender: sus planes dejan de mostrarse y de recibir reservas. Verá el motivo en su panel.');
+    expect(text(t)).toContain('La agencia dejará de vender: sus planes dejan de mostrarse y de recibir reservas. Verá el motivo en su panel.');
     const enviar = within(t).getByRole('button', { name: 'Quitar verificación' }) as HTMLButtonElement;
     expect(enviar.disabled).toBe(true);
 
@@ -254,7 +254,7 @@ describe('Admin · acciones sobre una agencia', () => {
     pintar();
     await screen.findByText('Pendiente Plan');
     await fireEvent.click(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Rechazar' }));
-    expect(texto(tarjeta('Pendiente Plan'))).toContain('La agencia seguirá sin poder publicar planes. Verá el motivo en su panel.');
+    expect(text(tarjeta('Pendiente Plan'))).toContain('La agencia seguirá sin poder publicar planes. Verá el motivo en su panel.');
     await fireEvent.click(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Cancelar' }));
     expect(within(tarjeta('Pendiente Plan')).queryByRole('button', { name: 'Rechazar agencia' })).toBeNull();
     expect(rechazarMock).not.toHaveBeenCalled();
@@ -267,7 +267,7 @@ describe('Admin · acciones sobre una agencia', () => {
     await abrirTodas();
     await fireEvent.click(within(tarjeta('Rechazada Ltda')).getByRole('button', { name: 'Verificar agencia' }));
     const t = tarjeta('Rechazada Ltda');
-    expect(texto(t)).toContain('Se quita el rechazo: la agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.');
+    expect(text(t)).toContain('Se quita el rechazo: la agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.');
     await fireEvent.click(within(t).getByRole('checkbox'));
     await fireEvent.click(within(t).getByRole('button', { name: 'Verificar agencia' }));
     await vi.waitFor(() => expect(verificarMock).toHaveBeenCalledWith('r', '2027-03-31'));
@@ -297,7 +297,7 @@ describe('Admin · acciones sobre una agencia', () => {
     await fireEvent.click(within(t).getByRole('button', { name: 'Verificar agencia' }));
 
     const alerta = await within(tarjeta('Pendiente Plan')).findByRole('alert');
-    expect(texto(alerta)).toContain('sin permisos');
+    expect(text(alerta)).toContain('sin permisos');
     expect(within(tarjeta('Pendiente Plan')).getByRole('button', { name: 'Verificar agencia' })).toBeTruthy();
   });
 });

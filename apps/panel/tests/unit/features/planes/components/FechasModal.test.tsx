@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { fecha, plan, texto } from '@tests/fixtures';
+import { planDate, plan, text } from '@tests/fixtures';
 
 vi.mock('@/features/planes/api/planes.api', () => ({
   agregarFecha: vi.fn(),
@@ -21,9 +21,9 @@ const tick = () => act(async () => {});
 
 const unPlan = () => ({
   ...plan('Guatapé', [
-    fecha({ id: 'f-1', fecha: '2099-01-10', cupo_total: 12, cupo_disponible: 5 }),
-    fecha({ id: 'f-2', fecha: '2099-01-17', cupo_total: 10, cupo_disponible: 10 }),
-    fecha({ id: 'f-0', fecha: '2020-01-05', cupo_total: 8, cupo_disponible: 0 }),
+    planDate({ id: 'f-1', fecha: '2099-01-10', cupo_total: 12, cupo_disponible: 5 }),
+    planDate({ id: 'f-2', fecha: '2099-01-17', cupo_total: 10, cupo_disponible: 10 }),
+    planDate({ id: 'f-0', fecha: '2020-01-05', cupo_total: 8, cupo_disponible: 0 }),
   ]),
   id: 'p-1',
 });
@@ -53,7 +53,7 @@ describe('FechasModal · diálogo', () => {
   it('es un diálogo modal nombrado «Fechas y cupos» que dice de qué plan es', () => {
     const { dialogo } = abrir();
     expect(dialogo.getAttribute('aria-modal')).toBe('true');
-    expect(texto(dialogo)).toContain('Guatapé');
+    expect(text(dialogo)).toContain('Guatapé');
   });
 
   it('al abrir el foco entra al primer campo del formulario', () => {
@@ -100,16 +100,16 @@ describe('FechasModal · lista', () => {
     const { dialogo } = abrir();
     const filas = within(dialogo).getAllByRole('listitem');
     expect(filas).toHaveLength(3);
-    expect(texto(filas[0])).toContain('10 de 10 cupos libres');
-    expect(texto(filas[1])).toContain('5 de 12 cupos libres');
-    expect(texto(filas[1])).not.toContain('Ya salió');
-    expect(texto(filas[2])).toContain('0 de 8 cupos libres');
-    expect(texto(filas[2])).toContain('Ya salió');
+    expect(text(filas[0])).toContain('10 de 10 cupos libres');
+    expect(text(filas[1])).toContain('5 de 12 cupos libres');
+    expect(text(filas[1])).not.toContain('Ya salió');
+    expect(text(filas[2])).toContain('0 de 8 cupos libres');
+    expect(text(filas[2])).toContain('Ya salió');
   });
 
   it('sin fechas dice cómo seguir', () => {
     const { dialogo } = abrir({ ...unPlan(), plan_dates: [] });
-    expect(texto(dialogo)).toContain('Sin fechas todavía — agrega la primera.');
+    expect(text(dialogo)).toContain('Sin fechas todavía — agrega la primera.');
   });
 });
 
@@ -130,7 +130,7 @@ describe('FechasModal · agregar', () => {
     await fireEvent.input(within(dialogo).getByLabelText('Fecha'), { target: { value: '2099-02-01' } });
     await fireEvent.click(within(dialogo).getByRole('button', { name: 'Agregar' }));
     const alerta = await within(dialogo).findByRole('alert');
-    expect(texto(alerta)).toContain('No hay conexión con el servidor');
+    expect(text(alerta)).toContain('No hay conexión con el servidor');
     expect(oncerrar).not.toHaveBeenCalled();
   });
 });
@@ -145,8 +145,8 @@ describe('FechasModal · eliminar una fecha pide confirmación', () => {
     await tick();
 
     const pregunta = screen.getByRole('alertdialog', { name: /^¿Eliminar la fecha del .*17/ });
-    expect(texto(pregunta)).toContain('Se eliminará la fecha con sus cupos');
-    expect(texto(pregunta)).toContain('reservas activas');
+    expect(text(pregunta)).toContain('Se eliminará la fecha con sus cupos');
+    expect(text(pregunta)).toContain('reservas activas');
     expect(eliminarMock).not.toHaveBeenCalled();
 
     await fireEvent.click(within(pregunta).getByRole('button', { name: 'Eliminar fecha' }));
@@ -183,7 +183,7 @@ describe('FechasModal · eliminar una fecha pide confirmación', () => {
     await tick();
     await fireEvent.click(screen.getByRole('button', { name: 'Eliminar fecha' }));
     const alerta = await within(dialogo).findByRole('alert');
-    expect(texto(alerta)).toContain('Esa fecha tiene reservas activas');
+    expect(text(alerta)).toContain('Esa fecha tiene reservas activas');
     expect(oncerrar).not.toHaveBeenCalled();
   });
 });

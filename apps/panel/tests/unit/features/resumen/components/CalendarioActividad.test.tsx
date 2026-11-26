@@ -10,7 +10,7 @@ import {
   periodoPredefinido,
   type Periodo,
 } from '@/features/resumen/model/periodo';
-import { texto } from '@tests/fixtures';
+import { text } from '@tests/fixtures';
 
 /** Miércoles 11-nov-2026, 12:00 en Bogotá. */
 const HOY = new Date(Date.UTC(2026, 10, 11, 17, 0, 0));
@@ -36,13 +36,13 @@ function pintar(periodo: Periodo = periodoInicial(HOY)) {
 const dia = (iso: string) => document.querySelector(`[data-dia="${iso}"]`) as HTMLButtonElement;
 const semana = (lunes: string) => document.querySelector(`[data-semana="${lunes}"]`) as HTMLButtonElement;
 const viajeros = (iso: string) => dia(iso).querySelector('[data-viajeros]');
-const numero = (iso: string) => texto(dia(iso).firstElementChild);
+const numero = (iso: string) => text(dia(iso).firstElementChild);
 
 describe('CalendarioActividad · estructura', () => {
   it('es una cuadrícula con el mes por nombre, encabezados de columna y una fila por semana', () => {
     pintar();
     const grid = screen.getByRole('grid', { name: 'Noviembre de 2026' });
-    const cabecera = within(grid).getAllByRole('columnheader').map((c) => c.getAttribute('aria-label') ?? texto(c));
+    const cabecera = within(grid).getAllByRole('columnheader').map((c) => c.getAttribute('aria-label') ?? text(c));
     expect(cabecera).toEqual(['Semana', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']);
     expect(within(grid).getAllByRole('row')).toHaveLength(1 + 6); // encabezado + 6 semanas
     expect(within(grid).getAllByRole('gridcell')).toHaveLength(42);
@@ -53,7 +53,7 @@ describe('CalendarioActividad · estructura', () => {
     pintar();
     const grupo = screen.getByRole('group', { name: 'Períodos rápidos' });
     const botones = within(grupo).getAllByRole('button');
-    expect(botones.map((b) => [texto(b), b.getAttribute('aria-pressed')])).toEqual([
+    expect(botones.map((b) => [text(b), b.getAttribute('aria-pressed')])).toEqual([
       ['Hoy', 'false'],
       ['Esta semana', 'false'],
       ['Este mes', 'true'],
@@ -63,7 +63,7 @@ describe('CalendarioActividad · estructura', () => {
 
   it('la leyenda explica los tres niveles y la marca de la semana', () => {
     pintar();
-    const leyenda = texto(document.querySelector('[data-leyenda]'));
+    const leyenda = text(document.querySelector('[data-leyenda]'));
     for (const parte of ['Viajeros por día:', '1–9', '10–19', '20 o más', 'Hoy', 'Semana con salidas: total de viajeros']) expect(leyenda).toContain(parte);
   });
 });
@@ -71,12 +71,12 @@ describe('CalendarioActividad · estructura', () => {
 describe('CalendarioActividad · actividad', () => {
   it('cada día con salidas muestra sus viajeros y su nivel; los días sin salidas, nada', () => {
     pintar();
-    expect([numero('2026-11-05'), texto(viajeros('2026-11-05')), viajeros('2026-11-05')!.getAttribute('data-nivel')]).toEqual(['5', '12', '2']);
-    expect([texto(viajeros('2026-11-09')), viajeros('2026-11-09')!.getAttribute('data-nivel')]).toEqual(['24', '3']);
-    expect([texto(viajeros('2026-11-12')), viajeros('2026-11-12')!.getAttribute('data-nivel')]).toEqual(['4', '1']);
-    expect([texto(viajeros('2026-11-14')), viajeros('2026-11-14')!.getAttribute('data-nivel')]).toEqual(['0', '0']); // salida sin reservas
+    expect([numero('2026-11-05'), text(viajeros('2026-11-05')), viajeros('2026-11-05')!.getAttribute('data-nivel')]).toEqual(['5', '12', '2']);
+    expect([text(viajeros('2026-11-09')), viajeros('2026-11-09')!.getAttribute('data-nivel')]).toEqual(['24', '3']);
+    expect([text(viajeros('2026-11-12')), viajeros('2026-11-12')!.getAttribute('data-nivel')]).toEqual(['4', '1']);
+    expect([text(viajeros('2026-11-14')), viajeros('2026-11-14')!.getAttribute('data-nivel')]).toEqual(['0', '0']); // salida sin reservas
     expect(viajeros('2026-11-06')).toBeNull();
-    expect(texto(dia('2026-11-06'))).toBe('6');
+    expect(text(dia('2026-11-06'))).toBe('6');
   });
 
   it('el nombre de cada día dice sus salidas y viajeros (no depende del color), y marca hoy', () => {
@@ -88,11 +88,11 @@ describe('CalendarioActividad · actividad', () => {
 
   it('cada semana muestra el total de viajeros; la que no tiene salidas, una raya', () => {
     pintar();
-    expect(texto(semana('2026-11-02').querySelector('[data-total]'))).toBe('12');
-    expect(texto(semana('2026-11-09').querySelector('[data-total]'))).toBe('28');
-    expect(texto(semana('2026-11-09'))).toContain('viaj.');
+    expect(text(semana('2026-11-02').querySelector('[data-total]'))).toBe('12');
+    expect(text(semana('2026-11-09').querySelector('[data-total]'))).toBe('28');
+    expect(text(semana('2026-11-09'))).toContain('viaj.');
     expect(semana('2026-11-02').getAttribute('aria-label')).toBe('Semana del 2 al 8 de noviembre: 2 salidas, 12 viajeros');
-    expect(texto(semana('2026-11-16'))).toBe('—');
+    expect(text(semana('2026-11-16'))).toBe('—');
     expect(semana('2026-11-16').getAttribute('aria-label')).toBe('Semana del 16 al 22 de noviembre: sin salidas');
   });
 
@@ -131,11 +131,11 @@ describe('CalendarioActividad · elegir', () => {
     expect(modo.getAttribute('aria-pressed')).toBe('false');
     await fireEvent.click(modo);
     expect(modo.getAttribute('aria-pressed')).toBe('true');
-    expect(texto(screen.getByRole('status'))).toBe('Elige el primer día del rango.');
+    expect(text(screen.getByRole('status'))).toBe('Elige el primer día del rango.');
 
     await fireEvent.click(dia('2026-11-12'));
     expect(onelegir).not.toHaveBeenCalled();
-    expect(texto(screen.getByRole('status'))).toBe('Primer día: jue 12 nov. Elige el último día del rango.');
+    expect(text(screen.getByRole('status'))).toBe('Primer día: jue 12 nov. Elige el último día del rango.');
     expect(dia('2026-11-12').getAttribute('aria-pressed')).toBe('true');
     expect(dia('2026-11-11').getAttribute('aria-pressed')).toBe('false');
 
@@ -166,7 +166,7 @@ describe('CalendarioActividad · elegir', () => {
 
   it('el estado dice el período y cuánto suma', () => {
     pintar(periodoPredefinido('semana', HOY));
-    expect(texto(screen.getByRole('status'))).toBe('Esta semana · 9–15 nov 3 salidas · 28 viajeros');
+    expect(text(screen.getByRole('status'))).toBe('Esta semana · 9–15 nov 3 salidas · 28 viajeros');
   });
 });
 

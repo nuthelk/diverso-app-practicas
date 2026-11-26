@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { agencia, plan, texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { agency, plan, text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/agencias/api/agencias.api', () => ({
   miAgencia: vi.fn(),
@@ -31,13 +31,13 @@ afterEach(() => {
  * Reemplaza a `render(PlanFormPage, { planId })` con `goto` simulado: `ruta()` dice a dónde navegó.
  */
 const pintar = (planId?: string) =>
-  renderConRuta(<PlanFormPage planId={planId} />, { ruta: planId ? `/planes/editar/${planId}` : '/planes/nuevo' });
+  renderWithRoute(<PlanFormPage planId={planId} />, { route: planId ? `/planes/editar/${planId}` : '/planes/nuevo' });
 
 const GRATIS = /^Cancelación gratuita hasta/;
 const PARCIAL_H = /^Reembolso parcial hasta/;
 const PARCIAL_PCT = /^Porcentaje de reembolso parcial/;
 
-const textoViajero = () => texto(screen.getByTestId('politica-texto'));
+const textoViajero = () => text(screen.getByTestId('politica-texto'));
 
 async function llenarBasicos(container: HTMLElement) {
   const requeridos = [...container.querySelectorAll('input[required]')] as HTMLInputElement[];
@@ -78,12 +78,12 @@ describe('PlanForm · política de cancelación', () => {
   });
 
   it('no guarda si la ventana parcial no es menor que la gratuita', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     const { container } = pintar();
     await fireEvent.input(screen.getByLabelText(PARCIAL_H), { target: { value: '48' } });
     await fireEvent.input(screen.getByLabelText(PARCIAL_PCT), { target: { value: '50' } });
     await fireEvent.submit(container.querySelector('form')!);
-    await vi.waitFor(() => expect(texto(container)).toContain('La ventana parcial debe ser menor que la de cancelación gratuita.'));
+    await vi.waitFor(() => expect(text(container)).toContain('La ventana parcial debe ser menor que la de cancelación gratuita.'));
     expect(crearMock).not.toHaveBeenCalled();
   });
 
@@ -92,17 +92,17 @@ describe('PlanForm · política de cancelación', () => {
     await fireEvent.input(screen.getByLabelText(PARCIAL_H), { target: { value: '24' } });
     await fireEvent.input(screen.getByLabelText(PARCIAL_PCT), { target: { value: '100' } });
     await fireEvent.submit(container.querySelector('form')!);
-    await vi.waitFor(() => expect(texto(container)).toContain('entre 1 y 99'));
+    await vi.waitFor(() => expect(text(container)).toContain('entre 1 y 99'));
     expect(crearMock).not.toHaveBeenCalled();
 
     await fireEvent.input(screen.getByLabelText(GRATIS), { target: { value: '0' } });
     await fireEvent.submit(container.querySelector('form')!);
-    await vi.waitFor(() => expect(texto(container)).toContain('mayor a 0'));
+    await vi.waitFor(() => expect(text(container)).toContain('mayor a 0'));
     expect(crearMock).not.toHaveBeenCalled();
   });
 
   it('no guarda con notas que son una regla de reembolso y muestra el motivo junto al campo', async () => {
-    miAgenciaMock.mockResolvedValue(agencia({ id: 'ag-7' }));
+    miAgenciaMock.mockResolvedValue(agency({ id: 'ag-7' }));
     crearMock.mockResolvedValue('plan-1');
     const { container } = pintar();
     await llenarBasicos(container);
@@ -112,8 +112,8 @@ describe('PlanForm · política de cancelación', () => {
     await fireEvent.submit(container.querySelector('form')!);
 
     const mensaje = 'Las notas no pueden contener reglas de reembolso; usa los campos de horas y porcentaje.';
-    await vi.waitFor(() => expect(texto(container)).toContain(mensaje));
-    expect(screen.getAllByRole('alert').map((a) => texto(a))).toContain(mensaje);
+    await vi.waitFor(() => expect(text(container)).toContain(mensaje));
+    expect(screen.getAllByRole('alert').map((a) => text(a))).toContain(mensaje);
     expect(notas.getAttribute('aria-invalid')).toBe('true');
     expect(textoViajero()).toContain('Completa la política de cancelación');
     expect(crearMock).not.toHaveBeenCalled();
@@ -127,9 +127,9 @@ describe('PlanForm · política de cancelación', () => {
   });
 
   it('guarda los números y el texto juntos (el texto sale de los números)', async () => {
-    miAgenciaMock.mockResolvedValue(agencia({ id: 'ag-7' }));
+    miAgenciaMock.mockResolvedValue(agency({ id: 'ag-7' }));
     crearMock.mockResolvedValue('plan-1');
-    const { container, ruta } = pintar();
+    const { container, route } = pintar();
     await llenarBasicos(container);
     await fireEvent.input(screen.getByLabelText(GRATIS), { target: { value: '72' } });
     await fireEvent.input(screen.getByLabelText(PARCIAL_H), { target: { value: '24' } });
@@ -146,11 +146,11 @@ describe('PlanForm · política de cancelación', () => {
       porcentajeReembolsoParcial: 40,
       horaSalida: '07:30',
     });
-    await vi.waitFor(() => expect(ruta()).toBe('/planes')); // antes: expect(goto).toHaveBeenCalledWith('#/planes')
+    await vi.waitFor(() => expect(route()).toBe('/planes')); // antes: expect(goto).toHaveBeenCalledWith('#/planes')
   });
 
   it('un plan existente carga sus valores actuales y no los pisa si no se tocan', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     misPlanesMock.mockResolvedValue([
       {
         ...plan('Guatapé', []),
@@ -197,7 +197,7 @@ describe('PlanForm · política de cancelación', () => {
   });
 
   it('un plan existente carga sus notas y las guarda sin perderlas', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     misPlanesMock.mockResolvedValue([
       {
         ...plan('Street food', []),
@@ -218,7 +218,7 @@ describe('PlanForm · política de cancelación', () => {
   });
 
   it('un plan sin tramo parcial puede quitarlo vaciando los dos campos', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     misPlanesMock.mockResolvedValue([
       { ...plan('Guatapé', []), id: 'p-2', horas_reembolso_parcial: 24, porcentaje_reembolso_parcial: 50 },
     ]);
@@ -253,7 +253,7 @@ describe('PlanForm · resumen de errores', () => {
     const grupo = await vi.waitFor(() => resumen()!);
     expect(grupo).toBeTruthy();
     await vi.waitFor(() => expect(document.activeElement).toBe(grupo));
-    const items = within(grupo).getAllByRole('button').map((b) => texto(b));
+    const items = within(grupo).getAllByRole('button').map((b) => text(b));
     expect(items).toEqual([
       'El precio debe ser mayor a 0.',
       'La ventana parcial debe ser menor que la de cancelación gratuita.',
@@ -282,7 +282,7 @@ describe('PlanForm · resumen de errores', () => {
     const precio = screen.getByLabelText(/^Precio final/);
     expect(precio.getAttribute('aria-invalid')).toBe('true');
     const mensaje = document.getElementById(precio.getAttribute('aria-describedby')!.split(' ').at(-1)!)!;
-    expect(texto(mensaje)).toBe('El precio debe ser mayor a 0.');
+    expect(text(mensaje)).toBe('El precio debe ser mayor a 0.');
     expect(mensaje.getAttribute('role')).toBe('alert');
   });
 
@@ -295,36 +295,36 @@ describe('PlanForm · resumen de errores', () => {
   });
 
   it('un error del servidor al guardar se ve arriba, en el resumen, y conserva lo escrito', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     crearMock.mockRejectedValue(new Error('Failed to fetch'));
-    const { container, ruta } = pintar();
+    const { container, route } = pintar();
     await llenarBasicos(container);
     await fireEvent.submit(container.querySelector('form')!);
     const grupo = await screen.findByRole('group', { name: 'No pudimos guardar el plan' });
-    expect(texto(grupo)).toContain('No hay conexión con el servidor');
-    expect(texto(grupo)).toContain('Lo que escribiste sigue aquí');
+    expect(text(grupo)).toContain('No hay conexión con el servidor');
+    expect(text(grupo)).toContain('Lo que escribiste sigue aquí');
     await vi.waitFor(() => expect(document.activeElement).toBe(grupo));
     expect((screen.getByLabelText(/^Precio final/) as HTMLInputElement).value).toBe('150000');
-    expect(ruta()).toBe('/planes/nuevo'); // antes: expect(goto).not.toHaveBeenCalled()
+    expect(route()).toBe('/planes/nuevo'); // antes: expect(goto).not.toHaveBeenCalled()
   });
 });
 
 describe('PlanForm · lenguaje y accesibilidad de los campos', () => {
   it('el precio se explica en lenguaje llano, sin remitir al «Anexo 4»', () => {
     const { container } = pintar();
-    const t = texto(container);
+    const t = text(container);
     expect(t).not.toContain('Anexo');
     const precio = screen.getByLabelText(/^Precio final/);
     const ayuda = document.getElementById(precio.getAttribute('aria-describedby')!)!;
-    expect(texto(ayuda)).toBe('Es el precio final: lo que ve el viajero es lo que paga, sin cargos ocultos.');
+    expect(text(ayuda)).toBe('Es el precio final: lo que ve el viajero es lo que paga, sin cargos ocultos.');
   });
 
   it('las categorías se eligen por su nombre, sin emojis, y el selector tiene nombre accesible', async () => {
     pintar();
     const boton = screen.getByRole('button', { name: /^Categoría/ });
-    expect(texto(boton)).toContain('Aventura');
+    expect(text(boton)).toContain('Aventura');
     await fireEvent.click(boton);
-    const opciones = screen.getAllByRole('option').map((o) => texto(o));
+    const opciones = screen.getAllByRole('option').map((o) => text(o));
     expect(opciones).toEqual(['Aventura', 'Naturaleza', 'Cultura', 'Gastronomía', 'Relax', 'Urbano']);
   });
 
@@ -343,7 +343,7 @@ describe('PlanForm · lenguaje y accesibilidad de los campos', () => {
 
   it('un plan nuevo avisa que se guarda como borrador y volver dice a dónde', () => {
     pintar();
-    expect(texto(document.body)).toContain('Se guarda como borrador');
+    expect(text(document.body)).toContain('Se guarda como borrador');
     expect(screen.getByRole('link', { name: 'Volver a planes' }).getAttribute('href')).toBe('#/planes');
   });
 
@@ -357,17 +357,17 @@ describe('PlanForm · lenguaje y accesibilidad de los campos', () => {
     miAgenciaMock.mockRejectedValue(new Error('Failed to fetch'));
     const { container } = pintar('p-1');
     await screen.findByText('No pudimos abrir el plan');
-    expect(texto(container)).toContain('No hay conexión con el servidor');
+    expect(text(container)).toContain('No hay conexión con el servidor');
     expect(container.querySelector('form')).toBeNull();
     expect(screen.getByRole('link', { name: 'Volver a planes' }).getAttribute('href')).toBe('#/planes');
   });
 
   it('si el plan a editar ya no existe lo dice en vez de abrir un formulario vacío', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     misPlanesMock.mockResolvedValue([]);
     const { container } = pintar('p-9');
     await screen.findByText('No pudimos abrir el plan');
-    expect(texto(container)).toContain('No encontramos este plan');
+    expect(text(container)).toContain('No encontramos este plan');
     expect(container.querySelector('form')).toBeNull();
   });
 });

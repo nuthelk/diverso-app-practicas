@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { agencia, texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { agency, text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/agencias/api/agencias.api', () => ({
   miAgencia: vi.fn(),
@@ -18,8 +18,8 @@ import CuentaDispersionPage from '@/features/liquidaciones/pages/CuentaDispersio
 // La página vive en /cuenta-dispersiones; `ruta()` dice a dónde navegó (reemplaza a `expect(goto)…`).
 let ruta: () => string;
 const pintar = () => {
-  const r = renderConRuta(<CuentaDispersionPage />, { ruta: '/cuenta-dispersiones' });
-  ruta = r.ruta;
+  const r = renderWithRoute(<CuentaDispersionPage />, { route: '/cuenta-dispersiones' });
+  ruta = r.route;
   return r;
 };
 
@@ -41,11 +41,11 @@ async function llenar() {
 
 describe('Cuenta para dispersiones', () => {
   it('muestra el formulario con la privacidad de la cuenta y sin repetir el aviso de «Modo de prueba» del marco', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     cuentaMock.mockResolvedValue(null);
     const { container } = pintar();
     await screen.findByRole('heading', { name: 'Cuenta para dispersiones' });
-    const t = texto(container);
+    const t = text(container);
     expect(t).not.toContain('Dispersión de prueba');
     expect(t).not.toContain('Modo de prueba');
     expect(t).toContain('solo se muestran los 4 últimos dígitos');
@@ -53,19 +53,19 @@ describe('Cuenta para dispersiones', () => {
   });
 
   it('una leyenda dice que todos los campos son obligatorios, en vez de un asterisco por etiqueta', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     cuentaMock.mockResolvedValue(null);
     const { container } = pintar();
     await screen.findByRole('heading', { name: 'Cuenta para dispersiones' });
-    expect(texto(container)).toContain('Todos los campos son obligatorios.');
-    expect(texto(container)).not.toContain('*');
+    expect(text(container)).toContain('Todos los campos son obligatorios.');
+    expect(text(container)).not.toContain('*');
     for (const nombre of [/^Banco/, /^Número de cuenta/, /^Titular/, /^Número de documento/]) {
       expect(screen.getByLabelText(nombre).getAttribute('aria-required')).toBe('true');
     }
   });
 
   it('los dos selectores tienen nombre accesible con su etiqueta visible y el valor elegido', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     cuentaMock.mockResolvedValue(null);
     pintar();
     await screen.findByRole('heading', { name: 'Cuenta para dispersiones' });
@@ -75,7 +75,7 @@ describe('Cuenta para dispersiones', () => {
   });
 
   it('cada error queda ligado a su campo (aria-invalid y aria-describedby) y se anuncia como alerta', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     cuentaMock.mockResolvedValue(null);
     pintar();
     await screen.findByRole('heading', { name: 'Cuenta para dispersiones' });
@@ -85,20 +85,20 @@ describe('Cuenta para dispersiones', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Guardar cuenta' }));
     expect(banco.getAttribute('aria-invalid')).toBe('true');
     const error = document.getElementById(banco.getAttribute('aria-describedby')!)!;
-    expect(texto(error)).toContain('Indica el banco');
+    expect(text(error)).toContain('Indica el banco');
     expect(error.getAttribute('role')).toBe('alert');
     expect(screen.getAllByRole('alert')).toHaveLength(4);
   });
 
   it('con datos inválidos muestra los errores y no guarda', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     cuentaMock.mockResolvedValue(null);
     const { container } = pintar();
     await screen.findByRole('heading', { name: 'Cuenta para dispersiones' });
     await fireEvent.input(screen.getByLabelText(/^Número de cuenta/), { target: { value: '12ab' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Guardar cuenta' }));
 
-    const t = texto(container);
+    const t = text(container);
     expect(t).toContain('Indica el banco');
     expect(t).toContain('El número de cuenta debe tener solo dígitos');
     expect(t).toContain('Escribe el nombre del titular');
@@ -107,7 +107,7 @@ describe('Cuenta para dispersiones', () => {
   });
 
   it('con datos válidos guarda para la agencia y vuelve a Liquidaciones', async () => {
-    miAgenciaMock.mockResolvedValue(agencia({ id: 'ag-9' }));
+    miAgenciaMock.mockResolvedValue(agency({ id: 'ag-9' }));
     cuentaMock.mockResolvedValue(null);
     guardarMock.mockResolvedValue();
     pintar();
@@ -128,7 +128,7 @@ describe('Cuenta para dispersiones', () => {
   });
 
   it('una cuenta existente se carga para editarla', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     cuentaMock.mockResolvedValue({
       banco: 'Davivienda',
       tipo_cuenta: 'corriente',
@@ -145,7 +145,7 @@ describe('Cuenta para dispersiones', () => {
   });
 
   it('si el servidor rechaza, muestra el mensaje y se queda en el formulario', async () => {
-    miAgenciaMock.mockResolvedValue(agencia());
+    miAgenciaMock.mockResolvedValue(agency());
     cuentaMock.mockResolvedValue(null);
     guardarMock.mockRejectedValue(new Error('El número de cuenta debe tener de 6 a 20 dígitos.'));
     pintar();

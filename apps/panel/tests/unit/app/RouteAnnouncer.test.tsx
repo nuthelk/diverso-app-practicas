@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import { renderConRuta } from '@tests/render';
+import { renderWithRoute } from '@tests/render';
 import RouteAnnouncer from '@/app/RouteAnnouncer';
 
 // Prueba nueva de la migración: SvelteKit traía de serie su anunciador de rutas (`#svelte-announcer`) y React Router
@@ -23,7 +23,7 @@ function announcer() {
 
 describe('AnunciadorRuta', () => {
   it('es una región viva asertiva y atómica, oculta a la vista', () => {
-    renderConRuta(<RouteAnnouncer />);
+    renderWithRoute(<RouteAnnouncer />);
     const el = announcer();
     expect(el.getAttribute('aria-live')).toBe('assertive');
     expect(el.getAttribute('aria-atomic')).toBe('true');
@@ -33,20 +33,20 @@ describe('AnunciadorRuta', () => {
   });
 
   it('en la primera carga no anuncia nada', () => {
-    renderConRuta(<RouteAnnouncer />, { ruta: '/planes' });
+    renderWithRoute(<RouteAnnouncer />, { route: '/planes' });
     expect(announcer().textContent).toBe('');
   });
 
   it('al navegar a otra ruta anuncia el título del documento', async () => {
-    const { irA } = renderConRuta(<RouteAnnouncer />);
-    await irA('/otra');
+    const { goTo } = renderWithRoute(<RouteAnnouncer />);
+    await goTo('/otra');
     expect(announcer().textContent).toBe(TITLE);
   });
 
   it('sin título anuncia «untitled page», como SvelteKit', async () => {
     document.title = '';
-    const { irA } = renderConRuta(<RouteAnnouncer />);
-    await irA('/otra');
+    const { goTo } = renderWithRoute(<RouteAnnouncer />);
+    await goTo('/otra');
     expect(announcer().textContent).toBe('untitled page');
   });
 });

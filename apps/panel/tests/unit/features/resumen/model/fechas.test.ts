@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { finDeMes, inicioDeMes, rangoCorto, rangoLargo, sumarMeses } from '@/features/resumen/model/fechas';
-import { enZona } from '@tests/fixtures';
+import { inTimeZone } from '@tests/fixtures';
 
 const ZONAS = ['America/Bogota', 'Asia/Tokyo', 'Pacific/Kiritimati', 'America/Los_Angeles'];
 
@@ -22,9 +22,9 @@ describe('meses', () => {
 
   it('no dependen de la zona horaria del navegador', () => {
     for (const zona of ZONAS) {
-      expect(enZona(zona, () => finDeMes('2026-10-31')), zona).toBe('2026-10-31');
-      expect(enZona(zona, () => sumarMeses('2026-10-31', 1)), zona).toBe('2026-11-30');
-      expect(enZona(zona, () => inicioDeMes('2026-11-01')), zona).toBe('2026-11-01');
+      expect(inTimeZone(zona, () => finDeMes('2026-10-31')), zona).toBe('2026-10-31');
+      expect(inTimeZone(zona, () => sumarMeses('2026-10-31', 1)), zona).toBe('2026-11-30');
+      expect(inTimeZone(zona, () => inicioDeMes('2026-11-01')), zona).toBe('2026-11-01');
     }
   });
 });

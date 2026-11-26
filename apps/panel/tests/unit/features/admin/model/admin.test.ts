@@ -6,27 +6,27 @@ import {
   etiquetaEnviar,
   vigenciaInicial,
 } from '@/features/admin/model/admin';
-import { agencia, HOY } from '@tests/fixtures';
+import { agency, TODAY } from '@tests/fixtures';
 
 describe('vigenciaInicial', () => {
   it('al renovar una vigencia vigente, propone el año siguiente a la actual', () => {
-    const a = agencia({ rnt_vigente_hasta: '2027-03-31' });
-    expect(vigenciaInicial(a, 'vigencia', HOY)).toBe('2028-03-31');
+    const a = agency({ rnt_vigente_hasta: '2027-03-31' });
+    expect(vigenciaInicial(a, 'vigencia', TODAY)).toBe('2028-03-31');
   });
 
   it('al renovar una vigencia vencida, propone según hoy', () => {
-    const a = agencia({ rnt_vigente_hasta: '2026-10-20' });
-    expect(vigenciaInicial(a, 'vigencia', HOY)).toBe('2027-03-31');
+    const a = agency({ rnt_vigente_hasta: '2026-10-20' });
+    expect(vigenciaInicial(a, 'vigencia', TODAY)).toBe('2027-03-31');
   });
 
   it('al verificar, propone según hoy aunque haya vigencia previa', () => {
-    const a = agencia({ rnt_vigente_hasta: '2027-03-31' });
-    expect(vigenciaInicial(a, 'verificar', HOY)).toBe('2027-03-31');
+    const a = agency({ rnt_vigente_hasta: '2027-03-31' });
+    expect(vigenciaInicial(a, 'verificar', TODAY)).toBe('2027-03-31');
   });
 
   it('sin vigencia previa, propone según hoy', () => {
-    const a = agencia({ rnt_vigente_hasta: null });
-    expect(vigenciaInicial(a, 'vigencia', HOY)).toBe('2027-03-31');
+    const a = agency({ rnt_vigente_hasta: null });
+    expect(vigenciaInicial(a, 'vigencia', TODAY)).toBe('2027-03-31');
   });
 });
 
@@ -62,43 +62,43 @@ describe('avisoAnticiposGenerados', () => {
 
 describe('etiquetaEnviar', () => {
   it('nombra la acción tal como ocurre, sin jerga', () => {
-    expect(etiquetaEnviar(agencia({ estado_verificacion: 'pendiente' }), 'rechazar')).toBe('Rechazar agencia');
-    expect(etiquetaEnviar(agencia({ estado_verificacion: 'verificado' }), 'rechazar')).toBe('Quitar verificación');
-    expect(etiquetaEnviar(agencia(), 'verificar')).toBe('Verificar agencia');
-    expect(etiquetaEnviar(agencia(), 'vigencia')).toBe('Guardar vigencia');
+    expect(etiquetaEnviar(agency({ estado_verificacion: 'pendiente' }), 'rechazar')).toBe('Rechazar agencia');
+    expect(etiquetaEnviar(agency({ estado_verificacion: 'verificado' }), 'rechazar')).toBe('Quitar verificación');
+    expect(etiquetaEnviar(agency(), 'verificar')).toBe('Verificar agencia');
+    expect(etiquetaEnviar(agency(), 'vigencia')).toBe('Guardar vigencia');
   });
 });
 
 describe('consecuenciaAccion', () => {
   it('quitar la verificación avisa que deja de vender y que verá el motivo', () => {
-    expect(consecuenciaAccion(agencia({ estado_verificacion: 'verificado' }), 'rechazar', '')).toBe(
+    expect(consecuenciaAccion(agency({ estado_verificacion: 'verificado' }), 'rechazar', '')).toBe(
       'La agencia dejará de vender: sus planes dejan de mostrarse y de recibir reservas. Verá el motivo en su panel.',
     );
   });
 
   it('rechazar una agencia en verificación avisa que seguirá sin publicar y que verá el motivo', () => {
-    expect(consecuenciaAccion(agencia({ estado_verificacion: 'pendiente' }), 'rechazar', '')).toBe(
+    expect(consecuenciaAccion(agency({ estado_verificacion: 'pendiente' }), 'rechazar', '')).toBe(
       'La agencia seguirá sin poder publicar planes. Verá el motivo en su panel.',
     );
   });
 
   it('verificar dice hasta cuándo podrá vender, y si venía rechazada, que se quita el rechazo', () => {
-    expect(consecuenciaAccion(agencia({ estado_verificacion: 'pendiente' }), 'verificar', '2027-03-31')).toBe(
+    expect(consecuenciaAccion(agency({ estado_verificacion: 'pendiente' }), 'verificar', '2027-03-31')).toBe(
       'La agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.',
     );
-    expect(consecuenciaAccion(agencia({ estado_verificacion: 'rechazado' }), 'verificar', '2027-03-31')).toBe(
+    expect(consecuenciaAccion(agency({ estado_verificacion: 'rechazado' }), 'verificar', '2027-03-31')).toBe(
       'Se quita el rechazo: la agencia podrá publicar planes y vender hasta el 31 de marzo de 2027.',
     );
   });
 
   it('sin fecha elegida no inventa una', () => {
-    expect(consecuenciaAccion(agencia({ estado_verificacion: 'pendiente' }), 'verificar', '')).toBe(
+    expect(consecuenciaAccion(agency({ estado_verificacion: 'pendiente' }), 'verificar', '')).toBe(
       'La agencia podrá publicar planes y vender mientras el RNT esté vigente.',
     );
   });
 
   it('renovar la vigencia solo cambia la fecha: la agencia sigue verificada', () => {
-    expect(consecuenciaAccion(agencia(), 'vigencia', '2028-03-31')).toBe(
+    expect(consecuenciaAccion(agency(), 'vigencia', '2028-03-31')).toBe(
       'La agencia seguirá vendiendo hasta el 31 de marzo de 2028.',
     );
   });

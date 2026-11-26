@@ -11,7 +11,7 @@ import {
   tituloPeriodo,
   viajesDe,
 } from '@/features/resumen/model/periodo';
-import { enZona } from '@tests/fixtures';
+import { inTimeZone } from '@tests/fixtures';
 
 /** Miércoles 11-nov-2026, 12:00 en Bogotá. */
 const MIERCOLES = new Date(Date.UTC(2026, 10, 11, 17, 0, 0));
@@ -34,8 +34,8 @@ describe('períodos predefinidos', () => {
     // 11-nov 22:00 en Bogotá = 12-nov 03:00 UTC: un navegador adelantado ya vería el 12.
     const noche = new Date(Date.UTC(2026, 10, 12, 3, 0, 0));
     for (const zona of ZONAS) {
-      expect(enZona(zona, () => periodoPredefinido('hoy', noche)), zona).toMatchObject({ desde: '2026-11-11', hasta: '2026-11-11' });
-      expect(enZona(zona, () => periodoPredefinido('mes', noche)), zona).toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30' });
+      expect(inTimeZone(zona, () => periodoPredefinido('hoy', noche)), zona).toMatchObject({ desde: '2026-11-11', hasta: '2026-11-11' });
+      expect(inTimeZone(zona, () => periodoPredefinido('mes', noche)), zona).toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30' });
     }
   });
 

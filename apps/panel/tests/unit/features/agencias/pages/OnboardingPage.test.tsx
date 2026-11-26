@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/agencias/api/agencias.api', () => ({ registrarAgencia: vi.fn() }));
 vi.mock('@/features/legal/api/legal.api', () => ({ registrarConsentimiento: vi.fn() }));
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 // La página vive en /onboarding; `ruta()` dice a dónde navegó (reemplaza a `expect(goto)…`).
-const pintar = () => renderConRuta(<OnboardingPage />, { ruta: '/onboarding' });
+const pintar = () => renderWithRoute(<OnboardingPage />, { route: '/onboarding' });
 
 const campo = (nombre: string | RegExp) => screen.getByLabelText(nombre) as HTMLInputElement;
 const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar a verificación' }));
@@ -47,15 +47,15 @@ describe('Onboarding', () => {
     for (const n of ['Nombre de la agencia', 'Matrícula mercantil', 'Ciudad', 'Teléfono', 'Correo de contacto', /^WhatsApp/, /^Descripción/]) {
       expect(campo(n)).toBeTruthy();
     }
-    expect(texto(container)).toContain('Registro Nacional de Turismo');
+    expect(text(container)).toContain('Registro Nacional de Turismo');
     expect(campo(/^Número de RNT/).getAttribute('aria-describedby')).toBeTruthy();
     expect(campo(/^WhatsApp/).labels?.[0]?.textContent).toContain('opcional');
-    expect(texto(container)).not.toContain('*');
+    expect(text(container)).not.toContain('*');
   });
 
   it('avisa que sin agencia el resto del panel no está disponible', () => {
     const { container } = pintar();
-    expect(texto(container)).toContain('Hasta que registres tu agencia');
+    expect(text(container)).toContain('Hasta que registres tu agencia');
   });
 
   it('el botón de enviar nunca queda deshabilitado en silencio', () => {
@@ -68,7 +68,7 @@ describe('Onboarding', () => {
     await enviar();
     expect(registrarAgencia).not.toHaveBeenCalled();
     expect(registrarConsentimiento).not.toHaveBeenCalled();
-    const resumen = texto(screen.getByText(/Para enviar falta completar/));
+    const resumen = text(screen.getByText(/Para enviar falta completar/));
     for (const falta of [
       'el nombre de la agencia',
       'el número de RNT',
@@ -91,8 +91,8 @@ describe('Onboarding', () => {
     await aceptar();
     await enviar();
     expect(registrarAgencia).not.toHaveBeenCalled();
-    expect(texto(screen.getByText(/Para enviar falta completar/))).toContain('el número de RNT');
-    expect(texto(document.getElementById(campo(/^Número de RNT/).getAttribute('aria-describedby')!.split(' ').pop()!))).toContain(
+    expect(text(screen.getByText(/Para enviar falta completar/))).toContain('el número de RNT');
+    expect(text(document.getElementById(campo(/^Número de RNT/).getAttribute('aria-describedby')!.split(' ').pop()!))).toContain(
       'entre 4 y 8 dígitos',
     );
     await fireEvent.input(campo(/^Número de RNT/), { target: { value: '85421' } });
@@ -111,11 +111,11 @@ describe('Onboarding', () => {
   it('con todo en orden registra primero las autorizaciones, luego la agencia con los datos recortados, y va al resumen', async () => {
     vi.mocked(registrarConsentimiento).mockResolvedValue(undefined);
     vi.mocked(registrarAgencia).mockResolvedValue(undefined);
-    const { ruta } = pintar();
+    const { route } = pintar();
     await llenar();
     await aceptar();
     await enviar();
-    await vi.waitFor(() => expect(ruta()).toBe('/dashboard'));
+    await vi.waitFor(() => expect(route()).toBe('/dashboard'));
     expect(registrarConsentimiento).toHaveBeenNthCalledWith(1, 'tratamiento_datos');
     expect(registrarConsentimiento).toHaveBeenNthCalledWith(2, 'terminos_agencia');
     expect(registrarAgencia).toHaveBeenCalledWith({
@@ -133,12 +133,12 @@ describe('Onboarding', () => {
   it('si el servidor falla muestra el mensaje traducido y no navega', async () => {
     vi.mocked(registrarConsentimiento).mockResolvedValue(undefined);
     vi.mocked(registrarAgencia).mockRejectedValue(new Error('agencies_numero_rnt_key'));
-    const { ruta } = pintar();
+    const { route } = pintar();
     await llenar();
     await aceptar();
     await enviar();
     const alerta = await screen.findByText('Ya existe una agencia registrada con ese número de RNT.');
     expect(alerta.closest('[role="alert"]')).toBeTruthy();
-    expect(ruta()).toBe('/onboarding');
+    expect(route()).toBe('/onboarding');
   });
 });

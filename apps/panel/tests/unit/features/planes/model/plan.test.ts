@@ -13,11 +13,11 @@ import {
   salidaDe,
   yaSalio,
 } from '@/features/planes/model/plan';
-import { enZona, fecha, HOY, plan } from '@tests/fixtures';
+import { inTimeZone, planDate, TODAY, plan } from '@tests/fixtures';
 
 describe('salidaDe / yaSalio (hora de Bogotá, UTC−5 fijo)', () => {
   const p = (hora: string) => ({ ...plan('Guatapé', []), hora_salida: hora });
-  const f = fecha({ fecha: '2026-11-02' });
+  const f = planDate({ fecha: '2026-11-02' });
   // 21:00 en Bogotá del 2-nov = 02:00 UTC del 3-nov: un navegador adelantado ya ve el 3-nov.
   const ahora = new Date(Date.UTC(2026, 10, 3, 2, 0, 0));
 
@@ -38,17 +38,17 @@ describe('salidaDe / yaSalio (hora de Bogotá, UTC−5 fijo)', () => {
   });
 
   it('las fechas de mañana en adelante no han salido', () => {
-    expect(yaSalio(p('00:00:00'), fecha({ fecha: '2026-11-03' }), ahora)).toBe(false);
+    expect(yaSalio(p('00:00:00'), planDate({ fecha: '2026-11-03' }), ahora)).toBe(false);
   });
 });
 
 describe('fechasFuturas', () => {
   const p = plan('Guatapé', [
-    fecha({ fecha: '2026-11-10', cupo_disponible: 3 }),
-    fecha({ fecha: '2026-10-24', cupo_disponible: 5 }), // ayer
-    fecha({ fecha: '2026-10-25', cupo_disponible: 4 }), // hoy
-    fecha({ fecha: '2026-10-30', cupo_disponible: 0 }), // sin cupos
-    fecha({ fecha: '2026-10-28', cupo_disponible: 1 }),
+    planDate({ fecha: '2026-11-10', cupo_disponible: 3 }),
+    planDate({ fecha: '2026-10-24', cupo_disponible: 5 }), // ayer
+    planDate({ fecha: '2026-10-25', cupo_disponible: 4 }), // hoy
+    planDate({ fecha: '2026-10-30', cupo_disponible: 0 }), // sin cupos
+    planDate({ fecha: '2026-10-28', cupo_disponible: 1 }),
   ]);
   const fechas = (ahora: Date) => fechasFuturas(p, ahora).map((d) => d.fecha);
   // La salida de los planes de prueba es a las 06:00 de Bogotá.
@@ -67,8 +67,8 @@ describe('fechasFuturas', () => {
 
   it('no depende de la zona horaria del navegador', () => {
     for (const zona of ['America/Bogota', 'Asia/Tokyo', 'Pacific/Kiritimati', 'America/Los_Angeles']) {
-      expect(enZona(zona, () => fechas(MEDIODIA)), zona).toEqual(['2026-10-28', '2026-11-10']);
-      expect(enZona(zona, () => fechas(MADRUGADA)), zona).toEqual(['2026-10-25', '2026-10-28', '2026-11-10']);
+      expect(inTimeZone(zona, () => fechas(MEDIODIA)), zona).toEqual(['2026-10-28', '2026-11-10']);
+      expect(inTimeZone(zona, () => fechas(MADRUGADA)), zona).toEqual(['2026-10-25', '2026-10-28', '2026-11-10']);
     }
   });
 });

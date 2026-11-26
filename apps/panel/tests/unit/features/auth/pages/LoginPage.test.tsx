@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
-vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso({ ready: true, userId: null, email: null }));
+vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ ready: true, userId: null, email: null }));
 
 import { signIn } from '@/features/auth/model/auth';
 import LoginPage from '@/features/auth/pages/LoginPage';
@@ -14,8 +14,8 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-// La página vive en /login; `ruta()` dice a dónde navegó (reemplaza a `expect(goto)…`).
-const renderPage = () => renderConRuta(<LoginPage />, { ruta: '/login' });
+// La página vive en /login; `route()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+const renderPage = () => renderWithRoute(<LoginPage />, { route: '/login' });
 const emailInput = () => screen.getByLabelText('Correo de la agencia') as HTMLInputElement;
 const passwordInput = () => screen.getByLabelText('Contraseña') as HTMLInputElement;
 
@@ -23,7 +23,7 @@ describe('Login: cuentas demo (S4)', () => {
   it('en desarrollo ofrece las cuentas demo y rellena correo y contraseña al elegir una', async () => {
     vi.stubEnv('DEV', true);
     renderPage();
-    expect(texto(document.body)).toContain('demo1234');
+    expect(text(document.body)).toContain('demo1234');
     await fireEvent.click(screen.getByRole('button', { name: 'Agencia verificada' }));
     expect(emailInput().value).toBe('graffiti@demo.com');
     expect(passwordInput().value).toBe('demo1234');
@@ -47,7 +47,7 @@ describe('Login', () => {
   it('no promete una comisión fija: cada agencia tiene la suya', () => {
     vi.stubEnv('DEV', false);
     const { container } = renderPage();
-    expect(texto(container)).not.toContain('12%');
+    expect(text(container)).not.toContain('12%');
   });
 
   it('los campos tienen etiqueta, un solo h1 y el botón de entrar', () => {
@@ -62,23 +62,23 @@ describe('Login', () => {
   it('entra con el correo recortado y va al Starter', async () => {
     vi.stubEnv('DEV', false);
     vi.mocked(signIn).mockResolvedValue(undefined);
-    const { ruta } = renderPage();
+    const { route } = renderPage();
     await fireEvent.input(emailInput(), { target: { value: '  ana@agencia.co ' } });
     await fireEvent.input(passwordInput(), { target: { value: 'secreta' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
-    await vi.waitFor(() => expect(ruta()).toBe('/starter'));
+    await vi.waitFor(() => expect(route()).toBe('/starter'));
     expect(signIn).toHaveBeenCalledWith('ana@agencia.co', 'secreta');
   });
 
   it('si falla, avisa con una alerta y no navega', async () => {
     vi.stubEnv('DEV', false);
     vi.mocked(signIn).mockRejectedValue(new Error('Invalid login credentials'));
-    const { ruta } = renderPage();
+    const { route } = renderPage();
     await fireEvent.input(emailInput(), { target: { value: 'ana@agencia.co' } });
     await fireEvent.input(passwordInput(), { target: { value: 'mala' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     const alert = await screen.findByRole('alert');
-    expect(texto(alert)).toContain('Correo o contraseña incorrectos');
-    expect(ruta()).toBe('/login');
+    expect(text(alert)).toContain('Correo o contraseña incorrectos');
+    expect(route()).toBe('/login');
   });
 });

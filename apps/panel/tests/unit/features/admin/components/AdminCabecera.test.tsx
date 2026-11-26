@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { renderConRuta } from '@tests/render';
+import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/auth/model/auth', async () =>
-  (await import('@tests/auth-falso')).authFalso({ userId: 'u-admin', email: 'admin@diverso.app' }),
+  (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-admin', email: 'admin@diverso.app' }),
 );
 
 import { signOut } from '@/features/auth/model/auth';
@@ -18,9 +18,9 @@ afterEach(() => {
   localStorage.clear();
 });
 
-// Se dibuja en un router en memoria (`renderConRuta`): el menú de cuenta lee la ruta y navega al salir.
+// Se dibuja en un router en memoria (`renderWithRoute`): el menú de cuenta lee la ruta y navega al salir.
 const pintar = (activa: 'agencias' | 'dispersiones') =>
-  renderConRuta(<AdminCabecera activa={activa} />, { ruta: activa === 'agencias' ? '/admin' : '/admin/dispersiones' });
+  renderWithRoute(<AdminCabecera activa={activa} />, { route: activa === 'agencias' ? '/admin' : '/admin/dispersiones' });
 
 const secciones = () => screen.getByRole('navigation', { name: 'Secciones de administración' });
 const cuenta = () => screen.getByRole('button', { name: 'Cuenta de Administración' });

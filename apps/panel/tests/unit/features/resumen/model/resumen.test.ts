@@ -11,7 +11,7 @@ import { aFecha, diaCorto, diaLargo, rangoTexto, sumarDias } from '@/features/re
 import { periodoDeDia, periodoDeRango } from '@/features/resumen/model/periodo';
 import type { Salida } from '@/features/resumen/model/salidas';
 import { cop } from '@/shared/lib/format';
-import { agencia, enZona, fecha, HOY, liquidacion, plan, venta } from '@tests/fixtures';
+import { agency, inTimeZone, planDate, TODAY, settlement, plan, sale } from '@tests/fixtures';
 
 /** 21:00 en Bogotá del domingo 25-oct = 02:00 UTC del lunes 26: un navegador adelantado ya ve el lunes. */
 const DOMINGO_NOCHE = new Date(Date.UTC(2026, 9, 26, 2, 0, 0));
@@ -36,24 +36,24 @@ describe('fechas en español', () => {
 
   it('sumarDias cruza de mes y de año sin depender de la zona', () => {
     for (const zona of ZONAS) {
-      expect(enZona(zona, () => sumarDias('2026-10-31', 1)), zona).toBe('2026-11-01');
-      expect(enZona(zona, () => sumarDias('2026-12-31', 1)), zona).toBe('2027-01-01');
-      expect(enZona(zona, () => aFecha('2026-11-05').getDate()), zona).toBe(5);
+      expect(inTimeZone(zona, () => sumarDias('2026-10-31', 1)), zona).toBe('2026-11-01');
+      expect(inTimeZone(zona, () => sumarDias('2026-12-31', 1)), zona).toBe('2027-01-01');
+      expect(inTimeZone(zona, () => aFecha('2026-11-05').getDate()), zona).toBe(5);
     }
   });
 });
 
 describe('proximoPago', () => {
   const liqs = [
-    liquidacion({ id: 'l1', monto_a_pagar: 272800 }),
-    liquidacion({ id: 'l2', monto_a_pagar: 100000 }),
-    liquidacion({ id: 'l3', monto_a_pagar: -5000 }), // saldo negativo: no se dispersa
-    liquidacion({ id: 'l4', estado: 'pagada_prueba', monto_a_pagar: 999999 }),
-    liquidacion({ id: 'l5', estado: 'compensada', monto_a_pagar: 50000 }),
+    settlement({ id: 'l1', monto_a_pagar: 272800 }),
+    settlement({ id: 'l2', monto_a_pagar: 100000 }),
+    settlement({ id: 'l3', monto_a_pagar: -5000 }), // saldo negativo: no se dispersa
+    settlement({ id: 'l4', estado: 'pagada_prueba', monto_a_pagar: 999999 }),
+    settlement({ id: 'l5', estado: 'compensada', monto_a_pagar: 50000 }),
   ];
 
   it('suma las pendientes con saldo a favor y lo paga el próximo lunes', () => {
-    expect(proximoPago(liqs, HOY)).toEqual({ fecha: '2026-10-26', monto: 372800 }); // HOY es domingo
+    expect(proximoPago(liqs, TODAY)).toEqual({ fecha: '2026-10-26', monto: 372800 }); // HOY es domingo
   });
 
   it('si hoy es lunes, el pago es hoy; si es martes, el lunes siguiente', () => {
@@ -63,35 +63,35 @@ describe('proximoPago', () => {
 
   it('cuenta el lunes desde el día de Bogotá aunque el navegador ya esté en el lunes', () => {
     for (const zona of ZONAS) {
-      expect(enZona(zona, () => proximoPago(liqs, DOMINGO_NOCHE))?.fecha, zona).toBe('2026-10-26');
+      expect(inTimeZone(zona, () => proximoPago(liqs, DOMINGO_NOCHE))?.fecha, zona).toBe('2026-10-26');
     }
     // El lunes 26 a las 21:00 en Bogotá (martes 02:00 UTC) todavía es lunes: el pago es hoy.
     const lunesNoche = new Date(Date.UTC(2026, 9, 27, 2, 0, 0));
     for (const zona of ZONAS) {
-      expect(enZona(zona, () => proximoPago(liqs, lunesNoche))?.fecha, zona).toBe('2026-10-26');
+      expect(inTimeZone(zona, () => proximoPago(liqs, lunesNoche))?.fecha, zona).toBe('2026-10-26');
     }
   });
 
   it('sin pendientes con saldo no hay próximo pago', () => {
-    expect(proximoPago([], HOY)).toBeNull();
-    expect(proximoPago(liqs.slice(2), HOY)).toBeNull();
+    expect(proximoPago([], TODAY)).toBeNull();
+    expect(proximoPago(liqs.slice(2), TODAY)).toBeNull();
   });
 });
 
 describe('avisosResumen', () => {
-  const planes = [plan('Guatapé', [fecha({ fecha: '2026-11-01' })])];
+  const planes = [plan('Guatapé', [planDate({ fecha: '2026-11-01' })])];
   const claves = (a: ReturnType<typeof avisosResumen>) => a.map((x) => x.clave);
 
   it('agencia al día: ningún aviso', () => {
-    expect(avisosResumen({ agencia: agencia(), planes, hayCuenta: true, hoy: HOY })).toEqual([]);
+    expect(avisosResumen({ agencia: agency(), planes, hayCuenta: true, hoy: TODAY })).toEqual([]);
   });
 
   it('RNT por vencer: urgente, con los días restantes y «Renovar RNT»', () => {
     const [a] = avisosResumen({
-      agencia: agencia({ rnt_vigente_hasta: '2026-11-14' }),
+      agencia: agency({ rnt_vigente_hasta: '2026-11-14' }),
       planes,
       hayCuenta: true,
-      hoy: HOY,
+      hoy: TODAY,
     });
     // Mismo texto que el banner de las demás secciones: dice qué hacer, no solo qué pasa.
     expect(a).toMatchObject({
@@ -106,32 +106,32 @@ describe('avisosResumen', () => {
 
   it('la etiqueta del RNT dice hoy, mañana o los días', () => {
     const et = (hasta: string) =>
-      avisosResumen({ agencia: agencia({ rnt_vigente_hasta: hasta }), planes, hayCuenta: true, hoy: HOY })[0].etiqueta;
+      avisosResumen({ agencia: agency({ rnt_vigente_hasta: hasta }), planes, hayCuenta: true, hoy: TODAY })[0].etiqueta;
     expect(et('2026-10-25')).toBe('Urgente · hoy');
     expect(et('2026-10-26')).toBe('Urgente · mañana');
     expect(et('2026-10-30')).toBe('Urgente · en 5 días');
   });
 
   it('RNT vencido o sin vigencia: urgente, error que explica que no se muestran los planes', () => {
-    const v = avisosResumen({ agencia: agencia({ rnt_vigente_hasta: '2026-10-20' }), planes, hayCuenta: true, hoy: HOY });
+    const v = avisosResumen({ agencia: agency({ rnt_vigente_hasta: '2026-10-20' }), planes, hayCuenta: true, hoy: TODAY });
     expect(v[0]).toMatchObject({ clave: 'rnt', tono: 'error', urgente: true, etiqueta: 'Urgente' });
     expect(v[0].texto).toContain('tus planes no se muestran');
     expect(v[0].texto).toContain('Renueva el registro y envíanos el soporte');
     expect(v[0].accion).toEqual({ texto: 'Renovar RNT', url: URL_RENOVAR_RNT });
-    const s = avisosResumen({ agencia: agencia({ rnt_vigente_hasta: null }), planes, hayCuenta: true, hoy: HOY });
+    const s = avisosResumen({ agencia: agency({ rnt_vigente_hasta: null }), planes, hayCuenta: true, hoy: TODAY });
     expect(s[0]).toMatchObject({ clave: 'rnt', tono: 'error', urgente: true });
   });
 
   it('verificación pendiente: invita a preparar planes; rechazada: dice el motivo y es urgente', () => {
-    const p = avisosResumen({ agencia: agencia({ estado_verificacion: 'pendiente' }), planes: [], hayCuenta: false, hoy: HOY });
+    const p = avisosResumen({ agencia: agency({ estado_verificacion: 'pendiente' }), planes: [], hayCuenta: false, hoy: TODAY });
     expect(claves(p)).toEqual(['verificacion']); // sin otros avisos mientras no esté verificada
     expect(p[0]).toMatchObject({ urgente: false, etiqueta: 'Pendiente' });
     expect(p[0].accion).toEqual({ texto: 'Crear un plan', ruta: '/planes/nuevo' });
     const r = avisosResumen({
-      agencia: agencia({ estado_verificacion: 'rechazado', motivo_rechazo: 'RNT ilegible' }),
+      agencia: agency({ estado_verificacion: 'rechazado', motivo_rechazo: 'RNT ilegible' }),
       planes,
       hayCuenta: true,
-      hoy: HOY,
+      hoy: TODAY,
     });
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ clave: 'verificacion', tono: 'error', urgente: true, etiqueta: 'Urgente' });
@@ -141,20 +141,20 @@ describe('avisosResumen', () => {
 
   it('si las salidas de hoy ya partieron y no hay otras, avisa que no hay salidas próximas', () => {
     const ahora = new Date(Date.UTC(2026, 10, 3, 2, 0, 0)); // lunes 21:00 en Bogotá
-    const hoy = [plan('Guatapé', [fecha({ fecha: '2026-11-02' })])]; // sale 06:00
-    const a = avisosResumen({ agencia: agencia(), planes: hoy, hayCuenta: true, hoy: ahora });
+    const hoy = [plan('Guatapé', [planDate({ fecha: '2026-11-02' })])]; // sale 06:00
+    const a = avisosResumen({ agencia: agency(), planes: hoy, hayCuenta: true, hoy: ahora });
     expect(a[0]).toMatchObject({ clave: 'salidas', urgente: false, accion: { texto: 'Agregar fechas', ruta: '/planes' } });
   });
 
   it('sin salidas futuras: pide agregar fechas, o crear el primer plan si no hay planes', () => {
     const sinFechas = avisosResumen({
-      agencia: agencia(),
-      planes: [plan('Guatapé', [fecha({ fecha: '2025-01-01' })])],
+      agencia: agency(),
+      planes: [plan('Guatapé', [planDate({ fecha: '2025-01-01' })])],
       hayCuenta: true,
-      hoy: HOY,
+      hoy: TODAY,
     });
     expect(sinFechas[0]).toMatchObject({ clave: 'salidas', accion: { texto: 'Agregar fechas', ruta: '/planes' } });
-    const sinPlanes = avisosResumen({ agencia: agencia(), planes: [], hayCuenta: true, hoy: HOY });
+    const sinPlanes = avisosResumen({ agencia: agency(), planes: [], hayCuenta: true, hoy: TODAY });
     expect(sinPlanes[0]).toMatchObject({
       clave: 'salidas',
       accion: { texto: 'Crear tu primer plan', ruta: '/planes/nuevo' },
@@ -162,22 +162,22 @@ describe('avisosResumen', () => {
   });
 
   it('sin cuenta para pagos: pendiente y lleva a registrarla; si no se pudo saber (null) no avisa', () => {
-    const a = avisosResumen({ agencia: agencia(), planes, hayCuenta: false, hoy: HOY });
+    const a = avisosResumen({ agencia: agency(), planes, hayCuenta: false, hoy: TODAY });
     expect(a[0]).toMatchObject({
       clave: 'cuenta',
       urgente: false,
       etiqueta: 'Pendiente',
       accion: { texto: 'Registrar cuenta', ruta: '/cuenta-dispersiones' },
     });
-    expect(avisosResumen({ agencia: agencia(), planes, hayCuenta: null, hoy: HOY })).toEqual([]);
+    expect(avisosResumen({ agencia: agency(), planes, hayCuenta: null, hoy: TODAY })).toEqual([]);
   });
 
   it('con RNT vencido no pide fechas (ya no se muestra nada) pero sí la cuenta; lo urgente va primero', () => {
     const a = avisosResumen({
-      agencia: agencia({ rnt_vigente_hasta: '2026-10-20' }),
+      agencia: agency({ rnt_vigente_hasta: '2026-10-20' }),
       planes: [],
       hayCuenta: false,
-      hoy: HOY,
+      hoy: TODAY,
     });
     expect(claves(a)).toEqual(['rnt', 'cuenta']);
     expect(a.map((x) => x.urgente)).toEqual([true, false]);
@@ -185,10 +185,10 @@ describe('avisosResumen', () => {
 
   it('orden: RNT urgente, luego salidas y cuenta (lo pendiente)', () => {
     const a = avisosResumen({
-      agencia: agencia({ rnt_vigente_hasta: '2026-11-14' }),
+      agencia: agency({ rnt_vigente_hasta: '2026-11-14' }),
       planes: [],
       hayCuenta: false,
-      hoy: HOY,
+      hoy: TODAY,
     });
     expect(claves(a)).toEqual(['rnt', 'salidas', 'cuenta']);
   });
@@ -219,13 +219,13 @@ describe('cifrasDelPeriodo', () => {
     salida({ id: 'c', reservados: 0, total: 12 }),
   ];
   const ventas = [
-    venta({ booking_id: '1', fecha: '2026-11-05', pax: 2, monto_total: 200000, comision: 24000, saldo_agencia: 176000 }),
-    venta({ booking_id: '2', fecha: '2026-11-12', booking_estado: 'completada', monto_total: 100000, comision: 12000, saldo_agencia: 88000 }),
-    venta({ booking_id: '3', fecha: '2026-11-06', pax: 3, booking_estado: 'pendiente_pago', monto_total: 330000 }),
-    venta({ booking_id: '4', fecha: '2026-11-06', pax: 1, booking_estado: 'pendiente_pago', monto_total: 110000 }),
-    venta({ booking_id: '5', fecha: '2026-11-06', booking_estado: 'cancelada' }),
-    venta({ booking_id: '6', fecha: '2026-11-13' }), // fuera del período
-    venta({ booking_id: '7', fecha: '2026-11-04' }), // fuera del período
+    sale({ booking_id: '1', fecha: '2026-11-05', pax: 2, monto_total: 200000, comision: 24000, saldo_agencia: 176000 }),
+    sale({ booking_id: '2', fecha: '2026-11-12', booking_estado: 'completada', monto_total: 100000, comision: 12000, saldo_agencia: 88000 }),
+    sale({ booking_id: '3', fecha: '2026-11-06', pax: 3, booking_estado: 'pendiente_pago', monto_total: 330000 }),
+    sale({ booking_id: '4', fecha: '2026-11-06', pax: 1, booking_estado: 'pendiente_pago', monto_total: 110000 }),
+    sale({ booking_id: '5', fecha: '2026-11-06', booking_estado: 'cancelada' }),
+    sale({ booking_id: '6', fecha: '2026-11-13' }), // fuera del período
+    sale({ booking_id: '7', fecha: '2026-11-04' }), // fuera del período
   ];
 
   it('salidas, viajeros y ocupación salen de las salidas del período', () => {

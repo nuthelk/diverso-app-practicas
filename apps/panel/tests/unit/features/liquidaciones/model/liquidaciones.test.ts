@@ -21,7 +21,7 @@ import {
   validarCuenta,
   type CuentaDispersion,
 } from '@/features/liquidaciones/model/liquidaciones';
-import { cuentaResumen, liquidacion } from '@tests/fixtures';
+import { payoutAccountSummary, settlement } from '@tests/fixtures';
 
 const cuenta: CuentaDispersion = {
   banco: 'Bancolombia',
@@ -156,10 +156,10 @@ describe('validarCuenta', () => {
 describe('resumenLiquidaciones', () => {
   it('suma lo pendiente y lo dispersado en prueba; ignora las anuladas', () => {
     const r = resumenLiquidaciones([
-      liquidacion({ id: 'a', estado: 'pendiente', monto_a_pagar: 100000 }),
-      liquidacion({ id: 'b', estado: 'pendiente', monto_a_pagar: 50000 }),
-      liquidacion({ id: 'c', estado: 'pagada_prueba', monto_a_pagar: 70000 }),
-      liquidacion({ id: 'd', estado: 'anulada', monto_a_pagar: 999 }),
+      settlement({ id: 'a', estado: 'pendiente', monto_a_pagar: 100000 }),
+      settlement({ id: 'b', estado: 'pendiente', monto_a_pagar: 50000 }),
+      settlement({ id: 'c', estado: 'pagada_prueba', monto_a_pagar: 70000 }),
+      settlement({ id: 'd', estado: 'anulada', monto_a_pagar: 999 }),
     ]);
     expect(r).toEqual({ pendiente: 150000, pagadoPrueba: 70000 });
   });
@@ -197,8 +197,8 @@ describe('semanas (lunes a domingo)', () => {
 
 describe('textoCuenta', () => {
   it('banco, tipo y solo los 4 últimos dígitos', () => {
-    expect(textoCuenta(cuentaResumen())).toBe('Bancolombia · Ahorros •••• 4321');
-    expect(textoCuenta(cuentaResumen({ tipo_cuenta: 'corriente', ultimos4: '9988' }))).toBe('Bancolombia · Corriente •••• 9988');
+    expect(textoCuenta(payoutAccountSummary())).toBe('Bancolombia · Ahorros •••• 4321');
+    expect(textoCuenta(payoutAccountSummary({ tipo_cuenta: 'corriente', ultimos4: '9988' }))).toBe('Bancolombia · Corriente •••• 9988');
   });
   it('sin cuenta registrada', () => {
     expect(textoCuenta(null)).toBe('Sin cuenta registrada');
@@ -212,10 +212,10 @@ describe('textoCuenta', () => {
 
 describe('filtrarLiquidaciones', () => {
   const ls = [
-    liquidacion({ id: 'a', estado: 'pendiente' }),
-    liquidacion({ id: 'b', estado: 'pagada_prueba' }),
-    liquidacion({ id: 'c', estado: 'anulada' }),
-    liquidacion({ id: 'd', estado: 'pendiente' }),
+    settlement({ id: 'a', estado: 'pendiente' }),
+    settlement({ id: 'b', estado: 'pagada_prueba' }),
+    settlement({ id: 'c', estado: 'anulada' }),
+    settlement({ id: 'd', estado: 'pendiente' }),
   ];
   const ids = (f: Parameters<typeof filtrarLiquidaciones>[1]) => filtrarLiquidaciones(ls, f).map((l) => l.id);
   it('pendientes, pagadas (prueba) y todas', () => {
@@ -237,34 +237,34 @@ describe('estados y conceptos de las retenciones y saldos', () => {
   });
 
   it('solo una liquidación pendiente con saldo a favor se puede ejecutar', () => {
-    expect(puedeEjecutarse(liquidacion({ estado: 'pendiente', monto_a_pagar: 1000 }))).toBe(true);
-    expect(puedeEjecutarse(liquidacion({ estado: 'pendiente', monto_a_pagar: 0 }))).toBe(false);
-    expect(puedeEjecutarse(liquidacion({ estado: 'pendiente', monto_a_pagar: -8800 }))).toBe(false);
+    expect(puedeEjecutarse(settlement({ estado: 'pendiente', monto_a_pagar: 1000 }))).toBe(true);
+    expect(puedeEjecutarse(settlement({ estado: 'pendiente', monto_a_pagar: 0 }))).toBe(false);
+    expect(puedeEjecutarse(settlement({ estado: 'pendiente', monto_a_pagar: -8800 }))).toBe(false);
     for (const estado of ['pagada_prueba', 'anulada', 'compensada', 'sin_saldo'] as const) {
-      expect(puedeEjecutarse(liquidacion({ estado, monto_a_pagar: 1000 }))).toBe(false);
+      expect(puedeEjecutarse(settlement({ estado, monto_a_pagar: 1000 }))).toBe(false);
     }
   });
 
   it('notaEstado explica qué pasa con cada liquidación que no se ejecuta', () => {
-    expect(notaEstado(liquidacion({ estado: 'pendiente', monto_a_pagar: 1000 }))).toBeNull();
-    expect(notaEstado(liquidacion({ estado: 'pagada_prueba' }))).toBeNull();
-    expect(notaEstado(liquidacion({ estado: 'pendiente', monto_a_pagar: -8800 }))).toBe(
+    expect(notaEstado(settlement({ estado: 'pendiente', monto_a_pagar: 1000 }))).toBeNull();
+    expect(notaEstado(settlement({ estado: 'pagada_prueba' }))).toBeNull();
+    expect(notaEstado(settlement({ estado: 'pendiente', monto_a_pagar: -8800 }))).toBe(
       'Saldo negativo: se descontará automáticamente de la próxima liquidación semanal.',
     );
-    expect(notaEstado(liquidacion({ estado: 'sin_saldo', monto_a_pagar: 0 }))).toBe(
+    expect(notaEstado(settlement({ estado: 'sin_saldo', monto_a_pagar: 0 }))).toBe(
       'Sin saldo por dispersar: los anticipos ya cubrieron este periodo.',
     );
-    expect(notaEstado(liquidacion({ estado: 'compensada', monto_a_pagar: -8800, compensada_en: 'liq-9' }))).toBe(
+    expect(notaEstado(settlement({ estado: 'compensada', monto_a_pagar: -8800, compensada_en: 'liq-9' }))).toBe(
       'Compensada: su saldo se descontó en otra liquidación.',
     );
   });
 
   it('el resumen y los filtros no cuentan lo compensado ni lo que no tiene saldo', () => {
     const ls = [
-      liquidacion({ id: 'a', estado: 'pendiente', monto_a_pagar: 100000 }),
-      liquidacion({ id: 'b', estado: 'compensada', monto_a_pagar: -8800, compensada_en: 'a' }),
-      liquidacion({ id: 'c', estado: 'sin_saldo', monto_a_pagar: 0 }),
-      liquidacion({ id: 'd', estado: 'pagada_prueba', monto_a_pagar: 50000 }),
+      settlement({ id: 'a', estado: 'pendiente', monto_a_pagar: 100000 }),
+      settlement({ id: 'b', estado: 'compensada', monto_a_pagar: -8800, compensada_en: 'a' }),
+      settlement({ id: 'c', estado: 'sin_saldo', monto_a_pagar: 0 }),
+      settlement({ id: 'd', estado: 'pagada_prueba', monto_a_pagar: 50000 }),
     ];
     expect(resumenLiquidaciones(ls)).toEqual({ pendiente: 100000, pagadoPrueba: 50000 });
     expect(filtrarLiquidaciones(ls, 'pendientes').map((l) => l.id)).toEqual(['a']);

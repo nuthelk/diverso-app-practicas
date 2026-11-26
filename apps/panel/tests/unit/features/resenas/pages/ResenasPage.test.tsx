@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { texto } from '@tests/fixtures';
+import { text } from '@tests/fixtures';
 
 vi.mock('@/features/resenas/api/resenas.api', () => ({ resenasAgencia: vi.fn() }));
 
@@ -56,11 +56,11 @@ describe('ResenasPage · primera página', () => {
     const lista = items(container);
     expect(lista).toHaveLength(2);
     expect(within(lista[0] as HTMLElement).getByRole('img', { name: '4 de 5 estrellas' })).toBeTruthy();
-    expect(texto(lista[0].querySelector('blockquote'))).toBe('Paisajes de postal.');
-    expect(texto(lista[0].querySelector('figcaption'))).toMatch(/^Laura V\. · Río Claro 2 días con hospedaje · /);
+    expect(text(lista[0].querySelector('blockquote'))).toBe('Paisajes de postal.');
+    expect(text(lista[0].querySelector('figcaption'))).toMatch(/^Laura V\. · Río Claro 2 días con hospedaje · /);
     expect(lista[0].querySelector('time')!.getAttribute('title')).toBe('31 de octubre de 2026');
     expect(lista[1].querySelector('blockquote')).toBeNull(); // solo estrellas
-    expect(texto(lista[1].querySelector('figcaption'))).toMatch(/^Daniela C\. · Cascadas · /);
+    expect(text(lista[1].querySelector('figcaption'))).toMatch(/^Daniela C\. · Cascadas · /);
   });
 
   it('con menos de 20 no ofrece «Cargar más»', async () => {
@@ -98,7 +98,7 @@ describe('ResenasPage · cargar más', () => {
     await fireEvent.click(masBoton()!);
     await waitFor(() => expect(items(container)).toHaveLength(25));
     expect(mock).toHaveBeenNthCalledWith(2, { limite: 20, desde: 20 });
-    expect(items(container).map((i) => texto(i.querySelector('blockquote'))).slice(19, 22)).toEqual([
+    expect(items(container).map((i) => text(i.querySelector('blockquote'))).slice(19, 22)).toEqual([
       'Comentario 19',
       'Comentario 20',
       'Comentario 21',

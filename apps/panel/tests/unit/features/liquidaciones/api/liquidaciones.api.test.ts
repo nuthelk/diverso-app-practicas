@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { rec, reiniciar } from '@tests/supabase-falso';
+import { recorded, reset } from '@tests/fake-supabase';
 import { errorMessage } from '@/shared/api/errors';
 import type { CuentaDispersion } from '@/features/liquidaciones/model/liquidaciones';
 import { guardarCuentaDispersion, liquidacionDetalle } from '@/features/liquidaciones/api/liquidaciones.api';
 
-vi.mock('@/shared/api/supabase', () => import('@tests/supabase-falso'));
+vi.mock('@/shared/api/supabase', () => import('@tests/fake-supabase'));
 
-beforeEach(reiniciar);
+beforeEach(reset);
 
 describe('cuenta para dispersiones', () => {
   const cuenta: CuentaDispersion = {
@@ -20,8 +20,8 @@ describe('cuenta para dispersiones', () => {
 
   it('guarda una sola cuenta por agencia, normalizada', async () => {
     await guardarCuentaDispersion('ag-1', cuenta);
-    expect(rec.tabla).toBe('agency_payout_accounts');
-    expect(rec.upsert).toEqual({
+    expect(recorded.table).toBe('agency_payout_accounts');
+    expect(recorded.upsert).toEqual({
       agency_id: 'ag-1',
       banco: 'Bancolombia',
       tipo_cuenta: 'ahorros',
@@ -30,7 +30,7 @@ describe('cuenta para dispersiones', () => {
       tipo_documento: 'NIT',
       numero_documento: '900123456-7',
     });
-    expect(rec.upsertOpciones).toEqual({ onConflict: 'agency_id' });
+    expect(recorded.upsertOptions).toEqual({ onConflict: 'agency_id' });
   });
 
   it('los errores del servidor no repiten el número de cuenta', () => {
@@ -48,9 +48,9 @@ describe('cuenta para dispersiones', () => {
 describe('detalle de una liquidación', () => {
   it('el embed de items indica la FK: liquidacion_items también apunta a liquidaciones por el saldo anterior', async () => {
     await liquidacionDetalle('liq-1');
-    expect(rec.tabla).toBe('liquidaciones');
+    expect(recorded.table).toBe('liquidaciones');
     // Sin el hint PostgREST responde PGRST201 (relación ambigua) y el detalle no carga.
-    expect(rec.select).toContain('liquidacion_items!liquidacion_items_liquidacion_id_fkey(');
-    expect(rec.select).toContain('bookings(codigo, pax, plan_dates(fecha, plans(titulo)))');
+    expect(recorded.select).toContain('liquidacion_items!liquidacion_items_liquidacion_id_fkey(');
+    expect(recorded.select).toContain('bookings(codigo, pax, plan_dates(fecha, plans(titulo)))');
   });
 });

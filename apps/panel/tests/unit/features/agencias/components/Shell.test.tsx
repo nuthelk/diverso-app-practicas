@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { agencia, texto } from '@tests/fixtures';
-import { renderConRuta } from '@tests/render';
+import { agency, text } from '@tests/fixtures';
+import { renderWithRoute } from '@tests/render';
 
 vi.mock('@/features/agencias/api/agencias.api', () => ({
   miAgencia: vi.fn(),
 }));
-vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso({ userId: 'u-1', email: 'agencia@diverso.app' }));
+vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-1', email: 'agencia@diverso.app' }));
 
 import { signOut } from '@/features/auth/model/auth';
 import { miAgencia } from '@/features/agencias/api/agencias.api';
@@ -16,12 +16,12 @@ import { avisarCambioAgencia } from '@/features/agencias/model/cambios-agencia';
 
 const children = <p>contenido de la página</p>;
 
-// El router en memoria (`renderConRuta`): cada test arranca en `/` (antes, `irA('/')` en afterEach)
+// El router en memoria (`renderWithRoute`): cada test arranca en `/` (antes, `irA('/')` en afterEach)
 // o en la ruta que pida; `irA()` navega con el marco montado.
 let irA: (ruta: string) => Promise<void>;
 const dibujar = (ruta = '/') => {
-  const r = renderConRuta(<Shell>{children}</Shell>, { ruta });
-  irA = r.irA;
+  const r = renderWithRoute(<Shell>{children}</Shell>, { route: ruta });
+  irA = r.goTo;
   return r;
 };
 
@@ -38,7 +38,7 @@ const RUTAS = ['#/dashboard', '#/planes', '#/ventas', '#/liquidaciones', '#/cuen
 
 /** Pinta el marco y espera a que cargue la agencia (el botón de la cuenta toma su nombre). */
 async function pintar(parcial = {}, ruta = '/') {
-  vi.mocked(miAgencia).mockResolvedValue(agencia({ nombre: 'Comuna 13 Graffiti Tours', ...parcial }));
+  vi.mocked(miAgencia).mockResolvedValue(agency({ nombre: 'Comuna 13 Graffiti Tours', ...parcial }));
   const r = dibujar(ruta);
   await screen.findByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
   return r;
@@ -49,7 +49,7 @@ describe('Shell · navegación', () => {
   it('ofrece Resumen, Planes, Ventas, Liquidaciones y Cuenta para dispersiones, en ese orden', async () => {
     await pintar();
     const enlaces = within(seccionesNav()).getAllByRole('link');
-    expect(enlaces.map((a) => a.getAttribute('aria-label') ?? texto(a))).toEqual(SECCIONES);
+    expect(enlaces.map((a) => a.getAttribute('aria-label') ?? text(a))).toEqual(SECCIONES);
     expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(RUTAS);
   });
 
@@ -71,7 +71,7 @@ describe('Shell · navegación', () => {
   });
 
   it('el aviso del RNT va en todas las secciones menos en el Resumen, que ya lo muestra arriba', async () => {
-    vi.mocked(miAgencia).mockResolvedValue(agencia({ rnt_vigente_hasta: '2026-11-10' }));
+    vi.mocked(miAgencia).mockResolvedValue(agency({ rnt_vigente_hasta: '2026-11-10' }));
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 25, 12));
     try {
@@ -88,7 +88,7 @@ describe('Shell · navegación', () => {
   });
 
   it('renderiza el contenido de la página', async () => {
-    vi.mocked(miAgencia).mockResolvedValue(agencia());
+    vi.mocked(miAgencia).mockResolvedValue(agency());
     dibujar();
     expect(await screen.findByText('contenido de la página')).toBeTruthy();
   });
@@ -101,7 +101,7 @@ describe('Shell · barra superior', () => {
     expect(screen.getAllByRole('link', { name: 'Diverso, panel de agencias, ir al resumen' }).map((a) => a.getAttribute('href'))).toEqual(['#/dashboard']);
     const marca = screen.getByRole('link', { name: 'Diverso, panel de agencias, ir al resumen' });
     expect(marca.querySelector('span[style*="logo_diverso.png"]')).toBeTruthy(); // el componente Logo, no una letra
-    expect(texto(marca)).not.toMatch(/^D\b/);
+    expect(text(marca)).not.toMatch(/^D\b/);
     expect(container.querySelector('header')).toBeTruthy();
   });
 
@@ -131,7 +131,7 @@ describe('Shell · barra superior', () => {
     const { container } = await pintar();
     expect(container.querySelectorAll('.prueba')).toHaveLength(1);
     expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
-    expect(texto(container.querySelector('.prueba'))).toBe('Modo de prueba: los pagos no mueven dinero real');
+    expect(text(container.querySelector('.prueba'))).toBe('Modo de prueba: los pagos no mueven dinero real');
     expect(container.querySelector('.prueba')?.getAttribute('role')).toBe('status');
   });
 });
@@ -152,7 +152,7 @@ describe('Shell · cuenta', () => {
     await fireEvent.click(boton());
     const menu = panel();
     expect(within(menu).getAllByText('Comuna 13 Graffiti Tours')).toHaveLength(1);
-    expect(texto(menu)).toContain('Medellín');
+    expect(text(menu)).toContain('Medellín');
     expect(within(menu).getByText('Verificada')).toBeTruthy();
     expect(within(menu).getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal/terminos-agencias');
     await fireEvent.click(within(menu).getByRole('button', { name: 'Cerrar sesión' }));
@@ -277,7 +277,7 @@ describe('cuando la agencia cambia dentro de una página', () => {
     await pintar();
     const antes = vi.mocked(miAgencia).mock.calls.length;
     const logo = 'https://cdn.diverso.app/agency-logos/ag-1/nuevo.png';
-    vi.mocked(miAgencia).mockResolvedValue(agencia({ nombre: 'Comuna 13 Graffiti Tours', logo_url: logo }));
+    vi.mocked(miAgencia).mockResolvedValue(agency({ nombre: 'Comuna 13 Graffiti Tours', logo_url: logo }));
     // La señal cambia fuera de un evento de Testing Library: se envuelve en `act` para que React redibuje.
     await act(async () => avisarCambioAgencia());
     await vi.waitFor(() => expect(document.querySelector(`img[src="${logo}"]`)).not.toBeNull());
@@ -293,13 +293,13 @@ describe('lecturas de la agencia que se cruzan', () => {
     let soltarVieja!: (a: unknown) => void;
     vi.mocked(miAgencia)
       .mockImplementationOnce(() => new Promise((r) => (soltarVieja = r as (a: unknown) => void)) as never)
-      .mockResolvedValueOnce(agencia({ nombre: 'Comuna 13 Graffiti Tours', logo_url: nuevo }));
+      .mockResolvedValueOnce(agency({ nombre: 'Comuna 13 Graffiti Tours', logo_url: nuevo }));
     // Cada aviso en su propio `act` (en Svelte, `await tick()` entre los dos): así son dos lecturas, no una.
     await act(async () => avisarCambioAgencia()); // primera lectura: queda colgada
     await act(async () => avisarCambioAgencia()); // segunda lectura: responde enseguida con el logo nuevo
     await vi.waitFor(() => expect(document.querySelector(`img[src="${nuevo}"]`)).not.toBeNull());
     await act(async () => {
-      soltarVieja(agencia({ nombre: 'Comuna 13 Graffiti Tours', logo_url: viejo }));
+      soltarVieja(agency({ nombre: 'Comuna 13 Graffiti Tours', logo_url: viejo }));
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(document.querySelector(`img[src="${viejo}"]`)).toBeNull();

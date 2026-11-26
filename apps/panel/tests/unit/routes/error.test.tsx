@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createMemoryRouter, data, RouterProvider } from 'react-router';
-import { texto } from '@tests/fixtures';
+import { text } from '@tests/fixtures';
 
-vi.mock('@/features/auth/model/auth', async () => (await import('@tests/auth-falso')).authFalso());
+vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth());
 
 import { auth } from '@/features/auth/model/auth';
 import ErrorPage, { ErrorScreen } from '@/app/ErrorPage';
@@ -46,8 +46,8 @@ describe('+error', () => {
     auth.set({ userId: 'u-1' });
     const { container } = renderScreen();
     expect(screen.getByRole('heading', { level: 1, name: 'Algo salió mal' })).toBeTruthy();
-    expect(texto(container)).toContain('No hay conexión con el servidor');
-    expect(texto(container)).not.toContain('Failed to fetch');
+    expect(text(container)).toContain('No hay conexión con el servidor');
+    expect(text(container)).not.toContain('Failed to fetch');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ir al resumen' })).toBeTruthy();
   });
@@ -63,8 +63,8 @@ describe('+error', () => {
     errorProps.status = 500;
     errorProps.error = error;
     const { container } = renderScreen();
-    expect(texto(container)).toContain('Ocurrió un error inesperado');
-    expect(texto(container)).not.toContain('Internal Error');
+    expect(text(container)).toContain('Ocurrió un error inesperado');
+    expect(text(container)).not.toContain('Internal Error');
   });
 });
 
@@ -97,7 +97,7 @@ describe('ErrorPage en el router', () => {
     });
     expect(screen.getByText('Error 500')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Algo salió mal' })).toBeTruthy();
-    expect(texto(container)).toContain('No hay conexión con el servidor');
+    expect(text(container)).toContain('No hay conexión con el servidor');
     expect(consoleSpy).toHaveBeenCalledWith(e);
   });
 });

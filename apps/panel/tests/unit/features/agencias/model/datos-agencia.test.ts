@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agencia } from '@tests/fixtures';
+import { agency } from '@tests/fixtures';
 import {
   datosDeAgencia,
   normalizarDatosAgencia,
@@ -116,7 +116,7 @@ describe('validarDatosAgencia', () => {
 
 describe('datosDeAgencia', () => {
   it('copia los seis datos editables de la agencia', () => {
-    expect(datosDeAgencia(agencia({ descripcion: 'Tours.', whatsapp: '300' }))).toEqual({
+    expect(datosDeAgencia(agency({ descripcion: 'Tours.', whatsapp: '300' }))).toEqual({
       nombre: 'Aventuras Antioquia',
       ciudad: 'Medellín',
       telefono: '3001234567',
@@ -127,7 +127,7 @@ describe('datosDeAgencia', () => {
   });
 
   it('los contactos null de la base pasan a texto vacío para el formulario', () => {
-    expect(datosDeAgencia(agencia({ telefono: null, email: null, whatsapp: null }))).toMatchObject({
+    expect(datosDeAgencia(agency({ telefono: null, email: null, whatsapp: null }))).toMatchObject({
       telefono: '',
       email: '',
       whatsapp: '',

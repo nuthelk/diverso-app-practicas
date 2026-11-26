@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { fecha, plan, texto } from '@tests/fixtures';
+import { planDate, plan, text } from '@tests/fixtures';
 
 vi.mock('@/features/ventas/api/ventas.api', () => ({ misVentas: vi.fn() }));
 vi.mock('@/features/planes/api/planes.api', () => ({
@@ -28,8 +28,8 @@ const conPlanes = (...planes: Plan[]) => misVentasMock.mockResolvedValue(respues
 /** Un plan con salidas lejos en el futuro (nunca vencen en la prueba). */
 const guatape = (extra: Partial<Plan> = {}): Plan => ({
   ...plan('Guatapé', [
-    fecha({ fecha: '2099-01-10', cupo_total: 12, cupo_disponible: 5 }),
-    fecha({ fecha: '2099-01-17', cupo_total: 10, cupo_disponible: 10 }),
+    planDate({ fecha: '2099-01-10', cupo_total: 12, cupo_disponible: 5 }),
+    planDate({ fecha: '2099-01-17', cupo_total: 10, cupo_disponible: 10 }),
   ]),
   id: 'p-1',
   categoria: 'naturaleza',
@@ -68,7 +68,7 @@ describe('Planes · lista', () => {
   it('un título, el resumen y una sola acción principal: Nuevo plan', async () => {
     await montar(guatape(), { ...guatape(), id: 'p-2', titulo: 'Jardín', estado: 'publicado' });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(texto(document.body)).toContain('2 planes · 1 publicado');
+    expect(text(document.body)).toContain('2 planes · 1 publicado');
     const nuevo = screen.getByRole('link', { name: 'Nuevo plan' });
     expect(nuevo.getAttribute('href')).toBe('#/planes/nuevo');
     expect(nuevo.classList.contains('btn-primario')).toBe(true);
@@ -76,7 +76,7 @@ describe('Planes · lista', () => {
 
   it('cada plan muestra estado, destino, categoría en texto, duración, precio y reseñas', async () => {
     await montar(guatape({ rating_promedio: 4.5, reviews_count: 3 }));
-    const t = texto(tarjeta('Guatapé'));
+    const t = text(tarjeta('Guatapé'));
     expect(t).toContain('Borrador');
     expect(t).toContain('Antioquia · Naturaleza · 1 día');
     expect(t).toMatch(/\$\s?150\.000/);
@@ -85,12 +85,12 @@ describe('Planes · lista', () => {
 
   it('un plan sin reseñas lo dice en vez de mostrar un 0,0', async () => {
     await montar(guatape({ rating_promedio: 0, reviews_count: 0 }));
-    expect(texto(tarjeta('Guatapé'))).toContain('Sin reseñas todavía');
+    expect(text(tarjeta('Guatapé'))).toContain('Sin reseñas todavía');
   });
 
   it('muestra las próximas salidas con su ocupación', async () => {
     await montar(guatape());
-    const t = texto(tarjeta('Guatapé'));
+    const t = text(tarjeta('Guatapé'));
     expect(t).toContain('Próximas salidas');
     expect(t).toContain('5 libres de 12');
     expect(t).toContain('10 libres de 10');
@@ -98,12 +98,12 @@ describe('Planes · lista', () => {
 
   it('sin fechas con cupos lo avisa y dice qué hacer', async () => {
     await montar(guatape({ plan_dates: [] }));
-    expect(texto(tarjeta('Guatapé'))).toContain('Sin fechas con cupos — agrega fechas para vender');
+    expect(text(tarjeta('Guatapé'))).toContain('Sin fechas con cupos — agrega fechas para vender');
   });
 
   it('no usa emojis ni símbolos decorativos', async () => {
     await montar(guatape({ fotos: [] }));
-    expect(texto(document.body)).not.toMatch(/\p{Extended_Pictographic}|★/u);
+    expect(text(document.body)).not.toMatch(/\p{Extended_Pictographic}|★/u);
   });
 
   it('un borrador tiene Publicar como acción principal; Editar y Fechas y cupos quedan en estilo discreto', async () => {
@@ -152,7 +152,7 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
     await tick();
 
     const dialogo = screen.getByRole('alertdialog', { name: '¿Publicar «Guatapé»?' });
-    expect(texto(dialogo)).toContain('Los viajeros lo verán en la app y podrán reservar');
+    expect(text(dialogo)).toContain('Los viajeros lo verán en la app y podrán reservar');
     expect(publicarMock).not.toHaveBeenCalled();
 
     await fireEvent.click(within(dialogo).getByRole('button', { name: 'Publicar' }));
@@ -175,7 +175,7 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
     await montar(guatape({ plan_dates: [] }));
     await fireEvent.click(within(tarjeta('Guatapé')).getByRole('button', { name: 'Publicar' }));
     await tick();
-    expect(texto(screen.getByRole('alertdialog'))).toContain('no tiene fechas con cupos');
+    expect(text(screen.getByRole('alertdialog'))).toContain('no tiene fechas con cupos');
   });
 
   it('Despublicar pregunta y dice que dejarán de verlo; confirmar llama a la API con false', async () => {
@@ -185,7 +185,7 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
     await tick();
 
     const dialogo = screen.getByRole('alertdialog', { name: '¿Despublicar «Guatapé»?' });
-    expect(texto(dialogo)).toContain('Los viajeros dejarán de verlo en la app');
+    expect(text(dialogo)).toContain('Los viajeros dejarán de verlo en la app');
     expect(publicarMock).not.toHaveBeenCalled();
 
     await fireEvent.click(within(dialogo).getByRole('button', { name: 'Despublicar' }));
