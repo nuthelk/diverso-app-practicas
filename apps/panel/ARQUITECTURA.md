@@ -46,11 +46,11 @@ Al abrir `src/features/` lo primero que se ve es **de qué trata el negocio**, n
 src/features/
   auth/           entrar, salir, decidir a dónde va cada quien
   agencies/       registro (onboarding), perfil, marco del panel (Shell)
-  planes/         crear, editar y publicar planes con sus fechas y cupos
+  plans/          crear, editar y publicar planes con sus fechas y cupos
   overview/       tablero operativo: por resolver, cifras, salidas del período
   sales/          reservas vendidas y conciliación de comisión
   reviews/        reseñas de los viajeros
-  liquidaciones/  pagos semanales a la agencia y su cuenta bancaria
+  settlements/    pagos semanales a la agencia (liquidaciones) y su cuenta bancaria
   legal/          términos, privacidad y consentimientos
   admin/          verificación de agencias y dispersiones (rol administrador)
 ```
@@ -61,7 +61,7 @@ habitaciones (capas), y comparte con los demás solo lo común: la estructura y 
 
 Ventajas que se pueden defender:
 
-- **Cambios localizados**: un cambio en «liquidaciones» toca casi siempre una sola carpeta.
+- **Cambios localizados**: un cambio en las liquidaciones (`settlements/`) toca casi siempre una sola carpeta.
 - **Equipos en paralelo**: cada feature se puede migrar o mantener sin pisar a las demás (así se hizo esta migración).
 - **Se lee el dominio**: una persona nueva entiende qué hace el sistema mirando nombres de carpetas.
 
@@ -115,7 +115,7 @@ Alias de importación (configurados en Vite, Vitest y TypeScript):
 ```
 app/  ──usa──▶  features/  ──usa──▶  shared/
                     │
-                    └── una feature puede usar el api/ o model/ de otra (p. ej. ventas lee planes),
+                    └── una feature puede usar el api/ o model/ de otra (p. ej. sales lee plans),
                         pero shared/ NUNCA importa de features/ ni de app/
 ```
 
@@ -129,7 +129,7 @@ Cada feature se divide en capas con una responsabilidad clara. Ejemplo con `auth
 
 | Capa | Qué contiene | ¿Conoce React? | Ejemplo |
 | --- | --- | --- | --- |
-| `api/` | Llamadas a Supabase. Reciben y devuelven datos, lanzan errores. | No | `agencies.api.ts → myAgency()` |
+| `api/` | Llamadas a Supabase y el mapeo fila ↔ modelo (los modelos que se editan tienen claves en inglés; las filas, las columnas de la base). Reciben y devuelven datos, lanzan errores. | No | `agencies.api.ts → myAgency()`, `agency-row.ts → detailsFromAgency()` |
 | `model/` | Reglas de negocio puras (cálculos, validaciones, textos) y el estado global de la feature. | No (salvo el hook del store) | `session.ts → sessionRedirect()` |
 | `hooks/` | Lógica con estado de React: cargar datos, reaccionar a cambios, navegar. | Sí | `useStarterDestination()` |
 | `components/` | Piezas visuales de la feature. Reciben props y avisan con callbacks. | Sí | `AccountMenu` |
@@ -230,18 +230,18 @@ RootLayout                         (tema, guard, spinner inicial, Toast, Confirm
     ├── /starter                   StarterPage (reparte por rol)
     ├── /consentimiento            AcceptDocumentsPage
     ├── /legal/:doc?               LegalPage (doc debe existir; si no, 404)
-    ├── /admin                     AdminAgenciasPage
-    ├── /admin/dispersiones        AdminDispersionesPage
+    ├── /admin                     AdminAgenciesPage
+    ├── /admin/dispersiones        AdminPayoutsPage
     ├── PanelLayout (Shell)        secciones de la agencia, con el marco y la navegación
     │   ├── /dashboard             OverviewPage
-    │   ├── /planes                PlanesPage
+    │   ├── /planes                PlansPage
     │   ├── /planes/nuevo          PlanFormPage
     │   ├── /planes/editar/:id?    PlanFormPage planId={id}
     │   ├── /ventas                SalesPage
     │   ├── /resenas               ReviewsPage
-    │   ├── /liquidaciones         LiquidacionesPage
-    │   ├── /liquidaciones/:id     LiquidacionDetallePage id={id}
-    │   ├── /cuenta-dispersiones   CuentaDispersionPage
+    │   ├── /liquidaciones         SettlementsPage
+    │   ├── /liquidaciones/:id     SettlementDetailPage id={id}
+    │   ├── /cuenta-dispersiones   PayoutAccountPage
     │   ├── /onboarding            OnboardingPage
     │   └── /perfil                AgencyProfilePage
     └── *                          404
@@ -331,7 +331,7 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
 | Snippet con parámetros (`cell(row, col)`) | Función que devuelve JSX: `cell: (row, col) => ReactNode` | `DataTable`, `Field.control`, `AccountMenu.avatar` |
 | `bind:value` | Input controlado: `value` + `onChange` | `LoginPage` |
 | `bind:this={el}` | `useRef` + `ref={el}` | `Select`, `SegmentedControl`, `Dialog` |
-| Prop `$bindable()` | Prop de valor + función para cambiarlo: `x` y `setX` (ver §11) | features de planes y admin |
+| Prop `$bindable()` | Prop de valor + función para cambiarlo: `x` y `setX` (ver §11) | features plans y admin |
 | `use:accion` | `useLayoutEffect`/`useEffect` con una ref | `Dialog` (foco y Tab atrapado) |
 | Mover un nodo a `<body>` | `createPortal(…, document.body)` | `Dialog` |
 | `$props.id()` | `useId()` | `Field`, `Card`, `Select` |
@@ -417,7 +417,7 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
 
     No hace falta junto a un ícono (no tiene texto). Está aplicado en `shared/ui` (`Metric`, `Notice`, `Field`,
     `Dialog`, `ConfirmDialog`, `Empty`, `PageHeader`, `Select`, `Card`, `Chips`) y en las features donde el
-    texto lo necesita (`YourPlans`, `LiquidacionesPage`, `Shell`…).
+    texto lo necesita (`YourPlans`, `SettlementsPage`, `Shell`…).
 14. **Enfocar después de dibujar: `useAfterRender`**. En React, `setX(…)` no dibuja en el momento: el cambio se
     ve cuando termina el evento. Si justo después se hace `ref.current.focus()`, el elemento todavía no existe (o es el
     viejo). Svelte lo resolvía con `await tick()`. En React hay dos casos:
@@ -465,19 +465,19 @@ código ni las pruebas importan nada de Svelte. `npm run check` y `npm test` pas
 | Parte | Componentes y páginas (`.tsx`) | Lógica sin JSX (`.ts`) | Archivos de prueba | Pruebas (`it`) |
 | --- | ---: | ---: | ---: | ---: |
 | auth | 4 | 4 | 5 | 34 |
-| agencies | 5 | 12 | 10 | 141 |
-| planes | 12 | 8 | 8 | 123 |
+| agencies | 5 | 13 | 11 | 143 |
+| plans | 12 | 9 | 9 | 124 |
 | overview | 10 | 11 | 11 | 199 |
 | sales | 1 | 3 | 3 | 22 |
 | reviews | 1 | 3 | 2 | 14 |
-| liquidaciones | 4 | 5 | 4 | 68 |
+| settlements | 4 | 5 | 4 | 68 |
 | legal | 3 | 5 | 4 | 21 |
 | admin | 12 | 4 | 5 | 57 |
 | shared | 23 | 11 | 19 | 126 |
 | app y rutas | 6 | 2 | 7 | 35 |
-| **Total** | | | **78** | **840** |
+| **Total** | | | **80** | **843** |
 
-Las 840 pruebas escritas se ejecutan como **1108 casos**: cada `it.each` corre una vez por fila de su tabla.
+Las 843 pruebas escritas se ejecutan como **1111 casos**: cada `it.each` corre una vez por fila de su tabla.
 
 Cómo se comprobó que no se perdió nada (un script comparó los dos árboles, `apps/panel_svelte` —ya eliminado— y
 `apps/panel`):
