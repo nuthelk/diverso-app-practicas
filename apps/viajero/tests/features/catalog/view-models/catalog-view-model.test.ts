@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { ExperienceCategory, CatalogSort, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
+import { compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
 import { MAX_COMPARE, useCatalogViewModel } from '@/features/catalog/view-models/useCatalogViewModel';
 
 import { FakeCatalogRepository, testPlan } from '../../../support/fake-catalog-repository';
@@ -254,6 +255,31 @@ describe('selección para comparar', () => {
     await act(() => result.current.load());
 
     expect(ids(result.current.selection)).toEqual(['b']);
+  });
+
+  test('es la misma selección que usa la ficha del plan (se comparte entre pantallas)', async () => {
+    const { result } = await setup();
+    await act(() => result.current.load());
+    const first = result.current.plans[0]!;
+
+    // La ficha agrega el plan desde su botón de vidrio.
+    await act(() => {
+      toggleCompared(first);
+    });
+
+    expect(ids(result.current.selection)).toEqual([first.id]);
+    expect(result.current.isComparing(first)).toBe(true);
+    expect(compareSelection()).toEqual(result.current.selection);
+  });
+
+  test('Explorar es la dueña: al desmontarse (salir de la sesión) se vacía', async () => {
+    const { result, unmount } = await setup();
+    await act(() => result.current.load());
+    await act(() => result.current.toggleCompare(result.current.plans[0]!));
+
+    await unmount();
+
+    expect(compareSelection()).toEqual([]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   CatalogSort,
@@ -11,6 +11,7 @@ import {
 import { MAX_COMPARE } from '@/router';
 
 import { buildCatalogSections, type CatalogSection } from '../catalog-sections';
+import { clearCompared, keepComparedIn, toggleCompared, useCompareSelection } from '../compare-selection';
 import { countActiveFilters } from '../plan-filters';
 
 export { MAX_COMPARE };
@@ -48,8 +49,6 @@ interface CatalogState {
   maxPrice: number | null;
   date: Date | null;
   sort: CatalogSort;
-  /** Ids elegidos para comparar (máx. [MAX_COMPARE]), en el orden en que se eligieron. */
-  compareIds: readonly string[];
 }
 
 const defaultClock = () => new Date();
@@ -68,7 +67,6 @@ const initialState: CatalogState = {
   maxPrice: null,
   date: null,
   sort: CatalogSort.rating,
-  compareIds: [],
 };
 
 /**
@@ -78,7 +76,8 @@ const initialState: CatalogState = {
  * - `applyFilters` fija destino, precio y fecha con UNA consulta.
  * - `search` y `destinations` se piden en serie: si falla cualquiera, falla la carga (y se conserva
  *   lo anterior).
- * - La selección para comparar se purga de los planes que ya no aparecen; el 4.º se ignora.
+ * - La selección para comparar se purga de los planes que ya no aparecen; el 4.º se ignora. Es la
+ *   compartida con la ficha (`compare-selection`): Explorar la vacía al desmontarse.
  *
  * - Explorar (D-e): `sections` se calculan sobre los planes de la última carga con el reloj de esa
  *   carga ([clock]); `mode` es `results` si la consulta lleva texto, categoría o filtros de la hoja.
@@ -117,11 +116,10 @@ export function useCatalogViewModel({
       });
       const destinations = await catalog.destinations();
       // La selección puede referenciar planes que ya no aparecen.
-      const compareIds = latest.current.compareIds.filter((id) => results.some((p) => p.id === id));
+      keepComparedIn(results);
       update({
         plans: Object.freeze([...results]),
         destinations: Object.freeze([...destinations]),
-        compareIds,
         loadedAt: clock(),
       });
     } catch (error) {
@@ -167,19 +165,14 @@ export function useCatalogViewModel({
     [updateAndLoad],
   );
 
-  const toggleCompare = useCallback(
-    (p: Plan) => {
-      const ids = latest.current.compareIds;
-      if (ids.includes(p.id)) update({ compareIds: ids.filter((id) => id !== p.id) });
-      else if (ids.length < MAX_COMPARE) update({ compareIds: [...ids, p.id] });
-    },
-    [update],
-  );
+  const toggleCompare = useCallback((p: Plan) => {
+    toggleCompared(p);
+  }, []);
 
-  const selection = useMemo(
-    () => state.plans.filter((p) => state.compareIds.includes(p.id)),
-    [state.plans, state.compareIds],
-  );
+  const selection = useCompareSelection();
+  const compareIds = useMemo(() => selection.map((p) => p.id), [selection]);
+  // Explorar es la dueña de la selección compartida: vive mientras la sesión de pestañas.
+  useEffect(() => clearCompared, []);
 
   const sections = useMemo<readonly CatalogSection[]>(
     () => (state.loadedAt === null ? [] : buildCatalogSections(state.plans, state.loadedAt)),
@@ -205,11 +198,11 @@ export function useCatalogViewModel({
     /** Las secciones de Explorar de la última carga (misma referencia mientras no se recargue). */
     sections,
     mode,
-    /** Los planes elegidos para comparar, en el orden de `plans`. */
+    /** Los planes elegidos para comparar (aquí o en la ficha), en el orden en que se eligieron. */
     selection,
     /** Los ids elegidos, en el orden en que se eligieron (misma referencia mientras no cambien). */
-    compareIds: state.compareIds,
-    isComparing: (p: Plan) => state.compareIds.includes(p.id),
+    compareIds,
+    isComparing: (p: Plan) => compareIds.includes(p.id),
     /** Filtros de la hoja activos (destino, precio, fecha); categoría y texto no cuentan. */
     activeFilterCount,
     load,
@@ -227,7 +220,7 @@ export function useCatalogViewModel({
     clearFilters: () => applyFilters(),
     setSort: (sort: CatalogSort) => updateAndLoad({ sort }),
     toggleCompare,
-    clearCompare: () => update({ compareIds: [] }),
+    clearCompare: clearCompared,
   };
 }
 
