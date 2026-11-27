@@ -253,7 +253,7 @@ Necesidades de datos:
 - T14 [x] Detalle de reserva + reseña con estrellas — S4 — worker — commit: 915c38f, d1c76cf, 2908381 (ver L17)
 - T15 [x] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: f9db15a, e71a3e0, 66e0772, 1074e9b (ver L18)
 - T16 [x] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: 022bf7e, 22cc8f5, 30659c7, 1d37654, ef451d3, e2ec382, 155e743, 6f779db (ver L19)
-- T17 [ ] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: pendiente
+- T17 [x] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: cb61a1d, 5828e05, 2423dd5, 271d511, 58bd4b7, 1624888, 15c5b4c, 76529e9, 7ca3b65, ba7b3b2 (ver L20; `profiles` va sobre un adaptador provisional de solo lectura hasta T19)
 - T18 [ ] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: pendiente (OK-2 y OK-3 aprobados: instala `expo-image-picker` + `expo-file-system` y reconstruye el dev build de Android)
 - T19 [ ] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: pendiente (push a la nube: OK-1)
 - T20 [ ] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: pendiente
@@ -528,6 +528,10 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
   `version_documentos_legales()` redefinida dentro de 0019. Todos vuelven a consentir: `consentimientos_pendientes()`
   (0002) compara contra `version_documentos_legales()`, así que el guard ya manda a `/consentimiento` a los viajeros y
   el panel pide lo mismo a las agencias (efecto buscado, avisarle al usuario).
+  Dejado por T17 (L20): `ProfileApi` (`src/core/data/services/profile-api.ts`) y `ProfileRepository` ya
+  existen y están probados con una API en memoria; `ProfileApiSupabase` va en ese mismo archivo y
+  REEMPLAZA a `ProvisionalProfileApi` (`src/composition/provisional-profile-api.ts`, borrarlo junto con
+  su prueba) en `real-dependencies.ts`. Con 0019 aplicada, el checkout empieza a exigir los datos.
 - Tests primero: SQL (el viajero escribe y lee solo `profile-photos/<su id>/…`; otro usuario no lee ni escribe ahí;
   `.svg`/`.html` rechazados; `foto_path` ajeno o inexistente → `FOTO_PATH_INVALIDO`; tipo sin número →
   `profiles_documento_completo`; nacimiento futuro → `FECHA_NACIMIENTO_INVALIDA`; otro usuario no ve el documento;
@@ -1855,3 +1859,140 @@ Respuestas del usuario del 2026-11-27. Pendiente: OK-1 (se pregunta en T19).
   pantallas vacías, el teclado sobre la tarjeta, el `transformOrigin` en Android (y en web), las fotos con su sombra en
   Android y TalkBack/VoiceOver (anuncio de «Apariencia») quedan para el orquestador y T21.
   **Corrección (35c7935; el orquestador midió ~0,6 s de fondo solo entre el abanico y Explorar)**: la pausa se suelta cuando el abanico EMPIEZA a subir (260 ms después de «listo», antes a los 960 del final), el abanico ya no se apaga solo (sale `fanFade`; lo tapa el fundido de la pantalla que entra), el login no pasa al fondo vacío del guard al soltarla (`AuthScreenLayout`: una vez a la vista queda montado hasta que la navegación lo quita) y con sesión sigue en «listo» mientras se va (sin sesión vuelve al formulario); tope de 2 s, error, reduce motion y crear cuenta sin cambios; jest 162 suites + 1 omitida, 2153 pasan, 6 omitidos; sin emulador.
+- L20 (T17, 2026-11-27; commits cb61a1d modelo y reglas del paso 2, 5828e05 `ProfileRepository` sobre `ProfileApi`,
+  2423dd5 `profiles` en `Dependencies` con un adaptador provisional, 271d511 guard de `/registro` y `/registro/datos`,
+  58bd4b7 view model del registro, 1624888 view model de «Completa tus datos», 15c5b4c `useKeyboardHeight` compartido,
+  76529e9 «Completa tus datos» como `FinalDatos`, 7ca3b65 el registro a `/registro` como `FinalRegistro`, ba7b3b2 los
+  datos del viajero antes de abrir Wompi, también al reintentar). Qué quedó: en `core`, `DocumentType` (`as const`,
+  claves en inglés y valores de la BD `cc`/`ce`/`ti`/`pasaporte`/`ppt`) + `LABEL_DOCUMENT_TYPE` en `enums.ts`;
+  `models/traveler-details.ts` con `TravelerDetails`, `parseBirthDate(texto, now)` → `{ ok, date }` o `{ ok: false,
+  problem: 'incomplete' | 'nonexistent' | 'future' | 'tooEarly' }`, `isValidBirthDate`, `maskBirthDate`, `formatBirthDate`,
+  `BIRTH_DATE_MIN_YEAR` (1900), `normalizeDocumentNumber`, `documentNumberProblem(tipo, texto)` (`empty | digitsOnly |
+  alphanumericOnly | length`), `isValidDocumentNumber`, `isNumericDocument`, `DOCUMENT_NUMBER_MIN/MAX_LENGTH` (4/20),
+  `normalizePhone`, `isValidPhone`, `maskPhone`. `Profile` suma `createdAt`, `birthDate`, `documentType`,
+  `documentNumber`, `photoPath` y `hasTravelerDetails`; `fromMap` lee las columnas de 0019 como opcionales.
+  `data/services/profile-api.ts` (`ProfileApi`: `currentUserId`, `profile`, `updateProfile`, `uploadPhoto`,
+  `removePhotos`, `signedPhotoUrl`; `PROFILE_PHOTOS_BUCKET`) y `data/repositories/profile-repository.ts`
+  (`ProfileRepository({ api, clock })`: `current`, `updateTravelerDetails`, `updateBasics`, `uploadPhoto({ bytes,
+  contentType })`, `removePhoto`, `photoUrl(path)`; `PROFILE_PHOTO_URL_SECONDS` 3600, `ProfilePhotoType`).
+  `Dependencies.profiles`; en la app real `new ProfileRepository({ api: new ProvisionalProfileApi({ client }) })`
+  (`src/composition/provisional-profile-api.ts`); en pruebas `tests/support/fake-profile-repository.ts`
+  (`FakeProfileRepository`, `testProfile({ withDetails })`, `TEST_TRAVELER_DETAILS`) y `testDependencies` lo trae CON
+  datos. En el router: `AppRoutes.signUp` (`/registro`), `travelerDetails` (`/registro/datos`), `travelerDetailsFrom(ubicación)`
+  (`?desde=`, contrato) e `isPaymentLocation`; `isAuthScreen` suma `/registro` y `safeDestination` lo descarta. En
+  `features/auth`: `useSignUpViewModel` + `signUpFieldErrors`, `views/SignUpView` (`screen-SignUpView`, `signup-card`,
+  `signup-content`), `components/LegalLinks` (sale de `LoginForm`), `useTravelerDetailsViewModel({ profiles, from,
+  onDone, clock })` (+ `DEFAULT_DETAILS_INTRO`, `PAYMENT_DETAILS_INTRO`, `DOCUMENT_INPUT`), `views/TravelerDetailsView({
+  from })` (`screen-TravelerDetailsView`, `traveler-details-card`, `-scroll`, `-bar`, `signup-progress-segment`) y
+  `components/DocumentTypeSelect` (`document-type-select`, `-button`, `-chevron`, `-menu`, `-option-{tipo}`,
+  `DOCUMENT_MENU_HEIGHT`); rutas `src/app/registro/{index,datos}.tsx`. `useLoginViewModel`/`LoginForm`/`LoginView`
+  pierden el modo registro (nombre, casillas, `toggleMode`, el atrás de Android del modo); «Crear cuenta nueva» hace
+  `push('/registro')`. En `features/shared`: `loggableError(e)` (solo tipo y código) y `use-keyboard-height.ts` (sale de
+  `PayBar`). En checkout: `traveler-details-gate.ts` (`travelerDetailsMissing(profiles, contexto)`);
+  `useCheckoutViewModel({ bookings, profiles }, { vibrate?, onMissingTravelerDetails })` y
+  `usePaymentResultViewModel({ gateway, profiles }, { …, onMissingTravelerDetails })`. `fakeRouter.dismissTo`.
+  Decisiones y desvíos: (a) **`retryPayment` también exige los datos** (criterio del orquestador: reintenta el pago de
+  una reserva ya creada, es otra puerta a Wompi). Las dos puertas usan el mismo `travelerDetailsMissing`, que pregunta
+  al perfil EN CADA intento (dentro de `run`/`retryingPayment`, así el doble toque sigue bloqueado mientras consulta) y
+  solo bloquea si el perfil se leyó y no los tiene; si no se pudo leer, sigue y lo registra con `loggableError`. Sin
+  datos, `pay` sale ANTES de `reserve`/`resumePending` (no crea, no retoma, no consulta la pendiente, no abre Wompi) y
+  la vista hace `push(travelerDetailsFrom(checkout(plan, fecha)))`; el resultado del pago, con `desde` = su misma URL
+  (`?id=` o `?reserva=`). (b) **Volver a `desde` con `router.dismissTo`**: si el checkout sigue en la pila, vuelve a ESA
+  instancia (conserva las personas y la pendiente: «el pago sigue donde estaba»), y si no (enlace directo) la abre en
+  su lugar (`POP_TO` del `StackRouter` del fork: busca por nombre de ruta; si no está, reemplaza). Al volver NO se abre
+  Wompi solo: el viajero toca «Pagar» otra vez (ahora sí pasa). `desde` pasa por `safeDestination` y además no puede
+  ser `/registro/datos` mismo; uno inválido se ignora y la pantalla es el paso 2 del registro. (c) **Dos modos de la
+  pantalla**: sin `desde` es el paso 2 del registro («Paso 2 de 2» y «Completar después» → Explorar, OK-8); con `desde`
+  no tiene sentido ninguno de los dos (no es el registro y saltarlo no deja pagar), «Volver» regresa al checkout, y si
+  `desde` es un pago (`isPaymentLocation`) el texto bajo el título pasa a «Antes de pagar, completa tus datos: las
+  agencias los necesitan…» (el texto del encargo; sin `desde` de pago, el del mockup). Con eso T18 puede usar
+  `travelerDetailsFrom('/perfil')`. (d) **`profiles` en la app real sin 0019** (lo pedía el encargo: «sin romper
+  nada»): `ProvisionalProfileApi` lee la fila como hoy (`select()` = `*`, sin nombrar columnas nuevas) y NO escribe nada
+  (guardar, foto y URL firmada lanzan `StateError` sin tocar el servidor). Si la fila no trae `tipo_documento` (base sin
+  0019), `profile()` lanza: el perfil de viajero «no se puede leer» y el checkout NO bloquea el pago. Si leyera la fila
+  vieja tal cual, `hasTravelerDetails` daría false para todos y nadie podría pagar, porque guardar los datos todavía
+  falla. Consecuencia hasta T19: el registro llega a «Completa tus datos», pero «Guardar y continuar» muestra «No pudimos
+  guardar tus datos…» (queda «Completar después»), y cada pago deja un `console.warn` con `StateError`. T19 reemplaza el
+  adaptador por `ProfileApiSupabase` (anotado en T19). (e) **`hasTravelerDetails` = los cuatro campos del paso 2**
+  (fecha, tipo, número y celular no vacíos); la foto no cuenta. El formulario pide los cuatro. (f) **Reglas**: la fecha
+  es `DD/MM/AAAA` con máscara que nunca deja una barra al final (borrar se lleva la barra), real (31/02 no), desde 1900 y
+  no futura en Bogotá (hoy sí); el número se guarda sin puntos, espacios ni guiones y en mayúsculas, solo dígitos en
+  CC/CE/TI/PPT y letras y dígitos en pasaporte, de 4 a 20 (el `check` de D-f; no se fijó un largo por tipo para no
+  rechazar documentos válidos); el celular son 10 dígitos que empiezan por 3, con máscara «310 456 7890», y si se pega
+  con 57 adelante se quita (se guarda como hoy `telefono`: «3104567890»). `ProfileRepository.updateTravelerDetails`
+  repite las reglas (`ArgumentError` sin llamar al servidor). (g) **Privacidad (R7)**: ni el número ni la fecha van a
+  `console.warn`: los VM registran `loggableError(e)` = tipo + código (un error de check de Postgres trae la fila en
+  `details` y uno de tipo de dato, el valor en el mensaje); el repositorio no registra errores; sus fotos huérfanas solo
+  dicen que no se pudo borrar. (h) **Diseño `FinalDatos`**: fila de «Volver» a `inset + 5` con la barra de 2 tramos de 6
+  (`progressbar` «Paso 2 de 2», una parada) y el texto 13/700; título 28/34 y texto 15/500/22 `muted` a 24; tarjeta
+  flotante 18/12 a 24 del título; campos `Field` de 60 (12/600 y 16/600 como dejó T2, el mockup trae 700; sin el tracking
+  de 0,02 em del número); el tipo es un campo de 60 con la flecha que gira 180° en 260 ms enfática y un menú `radiogroup`
+  de `radio`s flotante (a 66, radio 20, relleno 6, sombra `menu`, opciones de 48 con radio 14, la elegida en
+  `selectedTint` 800 con el check de la marca; el mockup usa #E8F4EE) que entra con `Timings.menu` (260, resorte de las
+  hojas: opacidad, −6 px y 0,97 desde arriba); con reduce motion sin entrada ni giro. El menú se superpone a lo que
+  sigue (`zIndex` 5 al abrir) y el scroll suma `DOCUMENT_MENU_HEIGHT − 130` abajo mientras está abierto para que se vea y
+  se toque entero; se cierra al elegir, al tocar el campo, al enfocar otro campo, al tocar fuera (un fondo transparente
+  bajo la tarjeta; el título deja pasar los toques) y con el atrás de Android. Aviso Ley 1581 12/600/18 con el candado
+  15 de la marca. Abajo `BottomActionBar` con `keyboardHeight` (sube con el teclado): «Guardar y continuar» (56, con
+  progreso) y «Completar después» `mutedText` (el mockup no lo trae, OK-8). Entradas `Appear` `form` (560/14) con la
+  tarjeta 80 ms después. El error de guardado es la caja `dangerContainer` del login (`alert`) dentro de la tarjeta.
+  Teclado del número `number-pad` o `default` (pasaporte, con `autoCapitalize: 'characters'`); la fecha `number-pad`
+  (`maxLength` 10) y el celular `phone-pad`. Al abrir rellena con lo que el perfil ya tenga (si todavía no se escribió
+  nada). Sin historial (la cuenta recién creada) «Volver» y el atrás de Android van a Explorar en vez de cerrar la app.
+  (i) **Diseño `FinalRegistro`**: «Volver» tonal a `inset + 5`, «Crea tu cuenta» 30/36/800 (`TypeScale.display`) con el
+  subtítulo 15/500/22 `muted` y el colibrí de 52 de la marca a la derecha, tarjeta flotante 18/10 a 26, campos con ícono
+  (`user`, `mail`, `lock`): «Nombre completo» con el placeholder «Nombres y apellidos», «tu@correo.com» y «Mínimo 6
+  caracteres»; las casillas (`ConsentCheckboxes` `inline`) con el relleno 8/4/6 del mockup; «Crear cuenta» 56 (800, no
+  700: L5 b) y «Ya tengo cuenta — entrar» de texto (46; el mockup 44); los enlaces legales abajo con un espaciador
+  (`flexGrow`, mínimo 24) en un scroll con `KeyboardAvoidingView` como el login. «Volver» y «Ya tengo cuenta — entrar»
+  hacen `safeGoBack(router, '/login')`. Mismos textos y avisos que tenía el modo registro («Escribe tu nombre», «Correo
+  inválido», «Mínimo 6 caracteres», «Debes aceptar ambos documentos para crear tu cuenta.», «No pudimos crear la cuenta.
+  ¿Ese correo ya está registrado?»). (j) **Guard**: sin sesión `/registro` se ve y `/registro/datos` va a `/login`; con
+  sesión y al día `/registro` → `/registro/datos`; con el consentimiento sin confirmar, `/registro` va a
+  `/consentimiento?desde=%2Fregistro%2Fdatos` (al aceptar sigue con el paso 2, no vuelve al formulario de la cuenta).
+  `/registro` es pantalla de acceso (`isAuthScreen`): no pasa al fondo vacío al irse (`AuthScreenLayout`), así «Completa
+  tus datos» entra encima. Crear la cuenta NO pausa el guard: el VM del registro ni recibe la pausa. Si GoTrue pidiera
+  confirmar el correo (sin sesión al registrarse), la pantalla se queda en el formulario sin aviso, como antes con el
+  modo registro (con la confirmación apagada, que es la configuración actual, no pasa). (k) Transiciones: las dos rutas
+  quedan con la de los flujos (`sharedAxisX`); al crear la cuenta el guard hace `dismissAll` + `replace`.
+  Gotchas: (1) `cat > archivo` sin redirigir la entrada se quedó esperando la terminal y colgó el shell 2 min (se mató la
+  tarea): los scripts de edición van a un archivo del scratchpad con la herramienta de archivos o con un heredoc
+  `<<'EOF'` (comillas: sin expansión de backticks ni `${}`). Volvió el gotcha 9 de L4 en un `node -e` con backticks. (2)
+  Con `renderHook` y un doble que responde en la misma vuelta, React junta los renders y un `[false, true, false]` de
+  estados no se ve (L19 gotcha 3): se mira el estado final. (3) Un `Pressable` hermano (el fondo que cierra el menú) no
+  recibe toques que caen sobre un hijo de otro hermano: el título lleva `pointerEvents: 'none'` en el estilo (el prop no
+  existe en `Appear`) y la columna `box-none`. (4) Los enlaces dentro del texto de una casilla se buscan con `getByText`,
+  no por rol (la casilla es una sola parada). (5) `BackHandler.addEventListener` tipa la escucha con un evento: en las
+  pruebas se llama como `(l as () => unknown)()`, como `LoginView.test`.
+  Para T18: el aviso «Completa tus datos» de Perfil puede llevar a `AppRoutes.travelerDetailsFrom(AppRoutes.profile)` (vuelve
+  a Perfil al guardar, sin «Paso 2 de 2» ni «Completar después»); `useProfileViewModel` sigue con `auth.currentProfile()`
+  (ya trae los campos nuevos) y puede pasar a `profiles.current()`, pero OJO: con `ProvisionalProfileApi` y una base sin
+  0019 `profiles.current()` lanza, así que Perfil fallaría hasta T19 si cambia de fuente antes. `profiles.updateBasics`,
+  `uploadPhoto`, `removePhoto` y `photoUrl` existen pero el adaptador provisional los rechaza: con el fake en Jest y
+  contra la base real recién en T19. Para T19: `ProfileApiSupabase` en `profile-api.ts` reemplaza a
+  `ProvisionalProfileApi` (borrar archivo y prueba) en `real-dependencies.ts`; el seed debe darle datos completos a la
+  cuenta demo, si no, con 0019 aplicada el checkout la manda a «Completa tus datos».
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 170 suites + 1 omitida,
+  2289 pasan, 6 omitidos; antes de T17 eran 162 y 2153), sin avisos de `act`. Pruebas nuevas o rehechas:
+  `core/models/traveler-details.test.ts` (19: 31/02, futura, antes de 1900, «hoy» de Bogotá, máscaras, número por tipo,
+  celular), `core/models/profile.test.ts` (7: `fromMap` con y sin columnas nuevas, `hasTravelerDetails`),
+  `core/data/repositories/profile-repository.test.ts` (14: columnas, reglas, foto nueva antes de borrar la vieja, fallos),
+  `composition/provisional-profile-api.test.ts` (5) y `dependencies.test.tsx` (`profiles`), `router/routes.test.ts` (+2),
+  `router/session-redirect.test.ts` (+6), `features/shared/error-message.test.ts` (+1 `loggableError`),
+  `auth/view-models/sign-up-view-model.test.ts` (8), `auth/view-models/traveler-details-view-model.test.ts` (24: no envía
+  si falta algo, guarda y navega, con `desde` vuelve ahí, error sin el número ni la fecha en el registro, «Completar
+  después» sin guardar, `desde` inválido, máscaras, tipos), `auth/views/TravelerDetailsView.test.tsx` (24),
+  `auth/views/SignUpView.test.tsx` (15), `login-view-model.test.ts` y `LoginView.test.tsx` sin los casos del modo
+  registro (pasaron a las de `/registro`) y con «Crear cuenta nueva» → `/registro`, `app/route-names.test.tsx` (+8:
+  `/registro` sin y con sesión, `/registro/datos` sin y con sesión y con `desde`, login → registro → «Volver», crear la
+  cuenta → datos → «Completar después» → Explorar, y → «Guardar y continuar» → Explorar), checkout: VM (+6: sin datos no
+  reserva ni abre Wompi, tampoco retoma la pendiente, con datos igual, se vuelve a preguntar en cada pago, perfil
+  ilegible no bloquea, doble toque), `CheckoutView.test.tsx` (+3, con la URL exacta `/registro/datos?desde=%2Fcheckout%2Fplan-1%2Ffecha-1`),
+  `payment-result-view-model.test.ts` (+3 de `retryPayment`) y `payment-routes.test.tsx` (+2 de punta a punta con el
+  router real: checkout → datos → guardar vuelve al MISMO checkout con las 2 personas, sin recargar el plan, y el pago
+  sigue; «Intentar de nuevo» → datos → vuelve a `/pago/resultado`). `startup.test.tsx` y las pruebas de checkout de
+  antes, en verde (solo cambió cómo se arma el VM en dos de ellas). Sin emulador, adb ni la app real (prohibido en esta
+  tarea; tampoco se crearon cuentas ni se escribió en Supabase): la comparación con `FinalRegistro` y `FinalDatos` en
+  claro y oscuro, el menú con su resorte y los toques sobre la parte que sobresale de la tarjeta (Android con Fabric),
+  el teclado sobre la barra, las máscaras con el teclado real, la transición registro → datos, el atrás de Android y
+  TalkBack/VoiceOver quedan para el orquestador y T21; el registro de punta a punta contra la base, para T19.
