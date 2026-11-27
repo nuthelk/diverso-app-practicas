@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,8 +40,13 @@ export function PaymentResultView({ transactionId, bookingId }: PaymentResultVie
   const p = useTheme().palette;
   const router = useRouter();
   const bottom = useSafeAreaInsets().bottom;
-  const { gateway } = useDependencies();
-  const vm = usePaymentResultViewModel({ gateway }, { transactionId, bookingId });
+  const { gateway, profiles } = useDependencies();
+  // Este mismo resultado, para volver aquí después de «Completa tus datos» (T17, OK-8).
+  const here = transactionId !== null ? AppRoutes.paymentForTransaction(transactionId) : AppRoutes.paymentForBooking(bookingId ?? '');
+  const vm = usePaymentResultViewModel(
+    { gateway, profiles },
+    { transactionId, bookingId, onMissingTravelerDetails: () => router.push(AppRoutes.travelerDetailsFrom(here) as Href) },
+  );
   const { openPayment, paymentModal } = useOpenPayment(gateway);
 
   useEffect(() => {

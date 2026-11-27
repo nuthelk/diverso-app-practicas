@@ -11,6 +11,7 @@ import { renderScreen } from '../../../support/render-screen';
 import { FakeCatalog, testPlanDate, testPlan } from '../support/fake-catalog';
 import { FakePaymentGateway } from '../support/fake-payment-gateway';
 import { FakeBookings } from '../support/fake-bookings';
+import { FakeProfileRepository, testProfile } from '../../../support/fake-profile-repository';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
@@ -39,12 +40,14 @@ async function openCheckout({
   bookings = new FakeBookings(),
   gateway = new FakePaymentGateway(),
   dateId = 'fecha-1',
-}: { catalog?: FakeCatalog; bookings?: FakeBookings; gateway?: FakePaymentGateway; dateId?: string } = {}) {
+  profiles = new FakeProfileRepository(),
+}: { catalog?: FakeCatalog; bookings?: FakeBookings; gateway?: FakePaymentGateway; dateId?: string; profiles?: FakeProfileRepository } = {}) {
   await renderScreen(<CheckoutView planId="plan-1" dateId={dateId} />, {
     dependencies: testDependencies({
       catalog: stub<Public<CatalogRepository>>('CatalogRepository', catalog),
       bookings: stub<Public<BookingRepository>>('BookingRepository', bookings),
       gateway,
+      profiles,
     }),
   });
   return { catalog, bookings, gateway };
@@ -170,6 +173,53 @@ describe('pago en Android/iOS (WebView)', () => {
     await screen.findByText('¿Cuántos viajan?');
     await pressPay();
     expect(await screen.findByText(new DiversoError('RESERVA_VENCIDA').userMessage)).toBeOnTheScreen();
+  });
+});
+
+describe('datos del viajero antes de pagar (OK-8)', () => {
+  function gatewayWithCheckout() {
+    const gateway = new FakePaymentGateway();
+    gateway.checkoutUrl = 'https://checkout.wompi.co/p/?public-key=pub_test_x&reference=DIV-1';
+    return gateway;
+  }
+
+  test('sin datos, «Pagar con Wompi» lleva a «Completa tus datos» con `desde` = este checkout, sin reservar ni abrir Wompi', async () => {
+    const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails: false }) });
+    const { bookings, gateway } = await openCheckout({ gateway: gatewayWithCheckout(), profiles });
+    await screen.findByText('¿Cuántos viajan?');
+    await pressPay();
+    await act(async () => {});
+
+    expect(fakeRouter.push.mock.calls).toEqual([['/registro/datos?desde=%2Fcheckout%2Fplan-1%2Ffecha-1']]);
+    expect(bookings.createdBookings).toEqual([]);
+    expect(gateway.startedCheckouts).toEqual([]);
+    expect(webview).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pagar con Wompi' })).toBeEnabled();
+  });
+
+  test('con datos sigue igual: reserva y abre Wompi', async () => {
+    const { bookings, gateway } = await openCheckout({ gateway: gatewayWithCheckout() });
+    await screen.findByText('¿Cuántos viajan?');
+    await pressPay();
+    expect(fakeRouter.push).not.toHaveBeenCalled();
+    expect(bookings.createdBookings).toHaveLength(1);
+    expect(gateway.startedCheckouts).toHaveLength(1);
+  });
+
+  test('con el perfil ilegible no bloquea: reserva y abre Wompi', async () => {
+    const profiles = new FakeProfileRepository();
+    profiles.failure = new Error('sin red');
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { bookings, gateway } = await openCheckout({ gateway: gatewayWithCheckout(), profiles });
+      await screen.findByText('¿Cuántos viajan?');
+      await pressPay();
+      expect(fakeRouter.push).not.toHaveBeenCalled();
+      expect(bookings.createdBookings).toHaveLength(1);
+      expect(gateway.startedCheckouts).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 

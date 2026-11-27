@@ -8,6 +8,7 @@ import { CheckoutView } from '@/features/checkout/views/CheckoutView';
 
 import { testDependencies, stub } from '../../support/test-dependencies';
 import { resetFakeRouter } from '../../support/fake-expo-router';
+import { FakeProfileRepository } from '../../support/fake-profile-repository';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../support/render-screen';
 import { rawText } from '../../support/raw-text';
 import { FakeCatalog, testPlanDate, testPlan } from './support/fake-catalog';
@@ -41,7 +42,9 @@ describe('useCheckoutViewModel', () => {
   });
 
   async function setup() {
-    const { result } = await renderHook(() => useCheckoutViewModel({ bookings }, { vibrate: () => {} }));
+    const { result } = await renderHook(() =>
+      useCheckoutViewModel({ bookings, profiles: new FakeProfileRepository() }, { vibrate: () => {}, onMissingTravelerDetails: () => {} }),
+    );
     return result;
   }
 

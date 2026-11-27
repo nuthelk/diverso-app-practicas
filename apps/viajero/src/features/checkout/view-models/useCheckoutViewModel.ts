@@ -1,8 +1,17 @@
 import * as Haptics from 'expo-haptics';
 
-import { DiversoError, type Booking, type BookingRepository, type Plan, type PlanDate, type Public } from '@/core';
+import {
+  DiversoError,
+  type Booking,
+  type BookingRepository,
+  type Plan,
+  type PlanDate,
+  type ProfileRepository,
+  type Public,
+} from '@/core';
 
 import { PaymentOutcome, type OpenPayment } from '../payment-outcome';
+import { travelerDetailsMissing } from '../traveler-details-gate';
 import { useLiveState } from './use-live-state';
 
 /** Máximo de personas por reserva. */
@@ -58,10 +67,22 @@ interface CheckoutState {
  * pago. Si ya existe (p. ej. volvió atrás desde Wompi), `pay` no crea otra: expone [pending]
  * para que el viajero la complete (`pay(PENDING_BOOKING, …)`) o la cancele. [vibrate] se inyecta
  * en las pruebas.
+ *
+ * Datos del viajero (OK-8): sin ellos [pay] no reserva ni abre Wompi y llama a
+ * [onMissingTravelerDetails] (la vista navega a «Completa tus datos» con `desde` = este checkout).
  */
 export function useCheckoutViewModel(
-  { bookings }: { bookings: Pick<Public<BookingRepository>, 'pendingBooking' | 'createBooking' | 'cancel'> },
-  { vibrate = vibrateMedium }: { vibrate?: () => void } = {},
+  {
+    bookings,
+    profiles,
+  }: {
+    bookings: Pick<Public<BookingRepository>, 'pendingBooking' | 'createBooking' | 'cancel'>;
+    profiles: Pick<Public<ProfileRepository>, 'current'>;
+  },
+  {
+    vibrate = vibrateMedium,
+    onMissingTravelerDetails,
+  }: { vibrate?: () => void; onMissingTravelerDetails: () => void },
 ) {
   const { state, latest, update, notify } = useLiveState<CheckoutState>(() => ({
     processing: false,
@@ -149,9 +170,10 @@ export function useCheckoutViewModel(
 
   /**
    * ÚNICO punto de entrada al pago (OK-8): «Pagar con Wompi» ([target] = la fecha) y «Completar
-   * pago» ([target] = [PENDING_BOOKING]) pasan por aquí, así lo que haya que exigir antes de abrir
-   * Wompi (T17: los datos del viajero) se engancha en un solo lugar y la vista no cambia.
-   * Reserva (una sola vez) o retoma la pendiente y delega en [openPayment] el cobro con Wompi.
+   * pago» ([target] = [PENDING_BOOKING]) pasan por aquí. Primero exige los datos del viajero (T17):
+   * si faltan, llama a [onMissingTravelerDetails] y sale SIN crear ni retomar nada (el checkout
+   * queda como estaba para cuando vuelva); si el perfil no se pudo leer, sigue. Después reserva
+   * (una sola vez) o retoma la pendiente y delega en [openPayment] el cobro con Wompi.
    * [openPayment] dice cómo terminó: si el viajero lo cerró sin terminar queda un aviso; los
    * errores quedan en [error].
    */
@@ -160,6 +182,10 @@ export function useCheckoutViewModel(
     const pending = latest.current.pending;
     if (target === PENDING_BOOKING && pending === null) return;
     await run(async () => {
+      if (await travelerDetailsMissing(profiles, 'CheckoutViewModel.pay')) {
+        onMissingTravelerDetails();
+        return;
+      }
       if (target === PENDING_BOOKING) resumePending(pending!);
       else if (!(await reserve(target))) return;
       await open(openPayment);

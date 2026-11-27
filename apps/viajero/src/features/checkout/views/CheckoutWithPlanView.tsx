@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -23,13 +23,21 @@ import { MAX_TRAVELERS, PENDING_BOOKING, useCheckoutViewModel } from '../view-mo
  * Checkout (`FinalCheckout`): «Volver» + «Confirmar y pagar» y, en el scroll, el resumen del plan,
  * «Personas», «Pago» con Wompi (modo prueba) y «Resumen»; la barra con el total y «Pagar con Wompi»
  * va debajo del scroll. El estado vive en `useCheckoutViewModel` (MVVM): todo pago, también
- * «Completar pago» del aviso de la pendiente, entra por `vm.pay` (OK-8).
+ * «Completar pago» del aviso de la pendiente, entra por `vm.pay` (OK-8). Si faltan los datos del
+ * viajero, `pay` lleva a «Completa tus datos» con `desde` = este checkout; al guardar se vuelve a
+ * ESTA pantalla (sigue en la pila debajo, con las personas elegidas).
  */
 export function CheckoutWithPlanView({ plan, planDate }: { plan: Plan; planDate: PlanDate }) {
   const p = useTheme().palette;
   const router = useRouter();
-  const { bookings, gateway } = useDependencies();
-  const vm = useCheckoutViewModel({ bookings });
+  const { bookings, gateway, profiles } = useDependencies();
+  const vm = useCheckoutViewModel(
+    { bookings, profiles },
+    {
+      onMissingTravelerDetails: () =>
+        router.push(AppRoutes.travelerDetailsFrom(AppRoutes.checkout(plan.id, planDate.id)) as Href),
+    },
+  );
   const { openPayment, paymentModal } = useOpenPayment(gateway);
 
   useEffect(() => {
