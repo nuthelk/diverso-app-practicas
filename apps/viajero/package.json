@@ -61,6 +61,10 @@
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
       "^@/(.*)$": "<rootDir>/src/$1"
     },
+    "setupFiles": [
+      "<rootDir>/tests/support/jest-setup.ts"
+    ],
+    "resolver": "<rootDir>/tests/support/jest-resolver.js",
     "testTimeout": 30000
   }
 }
