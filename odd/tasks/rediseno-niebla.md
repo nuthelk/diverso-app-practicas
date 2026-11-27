@@ -245,7 +245,7 @@ Necesidades de datos:
 - T6 [x] Reglas puras de las secciones de Explorar — D-e — worker — commit: cdf1d25 (ver L9)
 - T7 [x] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: 1d225f0, 502ee17, 9b0d9af (ver L10)
 - T8 [x] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: e25a3e0, 3ce2182, 2565502, 04edb86, 72aec9e (ver L11)
-- T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457 (ver L12)
+- T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f (ver L12)
 - T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
 - T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
 - T12 [ ] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: pendiente
@@ -1090,7 +1090,8 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   de 8083) y T21.
 - L12 (T9, 2026-11-27; commits c86b92c opciones de fecha, 48bdc92 estado de la hoja en el VM, 3b56282 selección para
   comparar compartida, fa9fb2b `DateSheet`, 5d4ffc5 barra con la fecha elegida + hoja (sobre el diseño viejo), 2079457
-  ficha como hoja sobre la foto). Qué quedó: `src/features/plan/date-options.ts` con `FEW_SPOTS` (8), `SpotsTone` +
+  ficha como hoja sobre la foto; corrección tras medir en el emulador: e8a77ac la foto scrollea con la hoja, 708a250 la
+  fecha larga de la barra en hasta 2 líneas, a10277f íconos claros de la barra de estado sobre la foto). Qué quedó: `src/features/plan/date-options.ts` con `FEW_SPOTS` (8), `SpotsTone` +
   `spotsTone`, `dateSpotsLabel` («22 cupos», «Últimos 8 cupos», «Último cupo», «Agotado»), `longDateLabel` («Domingo 29 de
   noviembre»), `DateOption { date, selectable, tone, spotsLabel, longLabel, month: 'NOV', weekday: 'DOM', day }` +
   `dateOption(planDate)`, `DateMonthGroup { key: '2026-11', label: 'Noviembre 2026', options }` + `dateGroups(plan, now)`
@@ -1116,12 +1117,21 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   de `plans`; las pruebas no cambiaron). La ficha lo pinta elegido («Quitar de comparar», marca) si ya estaba; con 3
   elegidos no agrega y avisa «Puedes comparar hasta 3 planes a la vez.» en un snackbar a 20 sobre la barra (alto medido
   con `onLayout`). Para T11: las listas de T8 pueden usar la misma selección (`PlanCardList` ya acepta `compareIds`). (b)
-  **Disposición literal del mockup**: la foto queda FIJA (no se va con el scroll) y la hoja es un `ScrollView` desde y =
-  312 con radio 28 (`position: absolute; top: 312px; overflow-y: auto`); pero la barra va DEBAJO del scroll en la
-  columna, no absoluta encima como en el mockup, para conservar la garantía vieja de que el final del contenido no
-  queda tapado (por eso abajo 24 y no los 200 del mockup). En pantallas bajas la zona que scrollea es chica (844: ~340
-  px; 640: ~140): revisar en T21. Pantallas anchas: la columna de 720 de antes; la foto a todo el ancho. `CollapsibleHeader`
-  ya no se usa en la ficha (la agencia sí, hasta T15). (c) Botones de vidrio primero en el árbol (TalkBack los lee antes
+  **La foto scrollea con la hoja** (no queda fija como en el mockup). Primero se hizo literal (foto fija y la hoja como
+  `ScrollView` desde y = 312, el `position: absolute; top: 312px; overflow-y: auto` de `FinalPlan`), pero medido en el
+  emulador a 360 × 640 dp la hoja arrancaba en y ≈ 312 y la barra en y ≈ 430: quedaban ~118 dp para leer y solo entraba
+  el título. La foto fija sirve en los 844 de alto del mockup, no en un teléfono real chico. Ahora la galería
+  (`plan-hero`, 340, en el flujo) va DENTRO del `ScrollView` de la ficha y la hoja la monta con `marginTop: -28`
+  (`SHEET_OVERLAP`) y radio 28 arriba: con scroll 0 se ve idéntico (la hoja en y = 312) y al scrollear suben juntas, así
+  la zona que scrollea es toda la altura menos la barra. La galería es un scroll horizontal paginado dentro del vertical
+  (otro eje: cada uno toma su gesto; en Jest solo se prueba la estructura, el swipe real queda para el dispositivo). Los
+  botones de vidrio siguen fijos arriba, fuera del scroll; la barra va DEBAJO del scroll en la columna, no absoluta
+  encima como en el mockup, para conservar la garantía vieja de que el final del contenido no queda tapado (por eso
+  abajo 24 y no los 200 del mockup). Como hacía la ficha vieja con `CollapsibleHeader`, mientras la foto está bajo la
+  barra de estado los íconos van claros (`StatusBar style="light"` con el foco de la pantalla; `photoUnderStatusBar(scrollY,
+  inset)`: la hoja, en 312 − scroll, todavía no llegó al inset) y al subir la hoja vuelven los del tema; esto se había
+  perdido en 2079457. Pantallas anchas: la columna de 720 de antes; la foto a todo el ancho. `CollapsibleHeader` ya no
+  se usa en la ficha (la agencia sí, hasta T15). (c) Botones de vidrio primero en el árbol (TalkBack los lee antes
   que la hoja) y encima con `zIndex: 2`; arriba `máx(16, inset + 5)` (los 52 del mockup sobre sus 47); flecha de 22.
   «Volver» está también mientras carga y con error (antes el esqueleto no tenía cómo volver). (d) Fechas: la hoja lista
   las agotadas (deshabilitadas, .5) y saca las que ya partieron (hora de Bogotá); la barra solo ofrece reservables y con
@@ -1144,10 +1154,11 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   agencia, avatar menta, estrellas de la marca (`starOff` las apagadas) y escudo; título «Reseñas verificadas (n)»; se
   conserva «Carga al volver a abrir…». Títulos de sección (17/800) y el de la política son encabezados. (i) Salen el
   candado de «Reservar» (el mockup no lo tiene), el zoom 1,06 de la galería (el mockup no lo tiene; la entrada es de T10)
-  y la fila de chips de fecha con su `NoLineBreakText`: la fecha larga ahora va en una columna `flex: 1` con elipsis (el
-  corte en Android venía de un chip que se ajustaba al texto medido, y eso ya no existe). (j) Error: `StatusMessage` con
+  y la fila de chips de fecha con su `NoLineBreakText`: la fecha larga ahora va en una columna `flex: 1` en hasta 2 líneas (el
+  corte en Android venía de un chip que se ajustaba al texto medido, y eso ya no existe; con 1 línea y elipsis, a 360 de
+  ancho se leía «Domingo 29 de novie…», medido en el emulador). (j) Error: `StatusMessage` con
   los mismos textos («No pudimos cargar el plan», el mensaje del VM y «Reintentar» tonal). (k) Para T10, sin adelantar
-  código: `plan-hero` es el nodo medible (`collapsable={false}`), `HERO_HEIGHT` y `SHEET_OVERLAP` se exportan, y la hoja,
+  código: `plan-hero` es el nodo medible (`collapsable={false}`; con scroll 0, que es como se abre, está en y = 0), `HERO_HEIGHT` y `SHEET_OVERLAP` se exportan, y la hoja,
   la barra y los botones son elementos aparte para que entren después (200/280/300 ms de D-a). (l) La fecha elegida ya
   viajaba a checkout en la URL (`/checkout/{plan}/{fecha}`): no cambió nada en checkout.
   Gotchas: (1) En RNTL 14 los `children` de un `Text` anfitrión pintado por nuestro `Text` son el `Context.Provider` de
@@ -1160,13 +1171,14 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   `PressableScale` junta sus estilos animados (fondo del destello + escala): el `backgroundColor` se lee directo. (6)
   Volvió el gotcha 9 de L4: un heredoc con backticks rompió un `node -e`; se empalmó desde un archivo del scratchpad.
   Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 139 suites + 1 omitida,
-  1757 pasan, 6 omitidos; antes de T9 eran 136 suites y 1689), sin intermitentes en 2 corridas seguidas, ~40 s, sin
+  1761 pasan, 6 omitidos; antes de T9 eran 136 suites y 1689), sin intermitentes en 2 corridas seguidas, ~40 s, sin
   avisos de `act`; las pruebas de la ficha y de las fechas también con `TZ=UTC`, `Asia/Tokyo` y `America/Los_Angeles`.
   Pruebas nuevas: `date-options.test.ts` (17), `compare-selection.test.ts` (6), `components/DateSheet.test.tsx` (7), 8
-  del VM de la ficha y 2 del de Explorar, `PlanDetailView.test.tsx` reescrita (52: barra, hoja, destello, reduce motion,
-  foto y vidrio, comparar, contenido, agencia, reseñas, orden, anchas), `CompareToggle` de 48, los tokens nuevos en
+  del VM de la ficha y 2 del de Explorar, `PlanDetailView.test.tsx` reescrita (56: barra con la fecha en 2 líneas, hoja,
+  destello, reduce motion, la galería dentro del scroll con el vidrio fijo, barra de estado clara sobre la foto,
+  comparar, contenido, agencia, reseñas, orden, anchas), `CompareToggle` de 48, los tokens nuevos en
   `motion.test.ts` y el caso de la ficha de `score-and-headers.test.tsx` (ya sin cabecera colapsable). Sin emulador ni
   web (no se tocó el emulador ni se levantó otro Metro): la comparación visual contra `FinalPlan` en claro y oscuro, la
-  galería real, el degradado `backgroundImage` y el recorte de la hoja en Android, la hoja con el resorte `dateSheet`, el
+  galería real (y su swipe horizontal dentro del scroll vertical), el cambio de la barra de estado al scrollear, el degradado `backgroundImage` y el recorte de la hoja en Android, la hoja con el resorte `dateSheet`, el
   back de Android con la hoja abierta, el snackbar sobre la barra y TalkBack/VoiceOver quedan para la primera corrida en
   el dev build (Fast Refresh en el Metro de 8083) y T21.
