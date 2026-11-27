@@ -238,7 +238,7 @@ Necesidades de datos:
 ## Tasks
 
 - T1 [x] Tokens Niebla claro/oscuro, Manrope, íconos Feather, base de movimiento, Jest con Reanimated/RNGH y `GestureHandlerRootView` — S2, D-d, D-g, D-h, D-k — worker — commit: e38032a, 90b8880, e1453c2, 67feb0c, 1ef3803, 3ef73cf (ver L4)
-- T2 [ ] Primitivas compartidas (Card, Button, IconButton, Field, Checkbox, Chip, StatusPill, Stepper, ScreenHeader, BottomActionBar, Snackbar) — S2 — worker — commit: pendiente
+- T2 [x] Primitivas compartidas (Card, Button, IconButton, Field, Checkbox, Chip, StatusPill, Stepper, ScreenHeader, BottomActionBar, Snackbar) — S2 — worker — commit: d1f5611, 1a7bef2, 80bcd58, 4553351, 68e70c3, 62ce097 (ver L5)
 - T3 [ ] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: pendiente
 - T4 [ ] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: pendiente
 - T5 [ ] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: pendiente
@@ -669,3 +669,55 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   omitidos; antes de T1 eran 98/1095), sin intermitentes; la suite tarda ~30 s (antes ~26 s) por cargar Reanimated en
   cada archivo. No se probó en el emulador ni en web (sin emulador en esta tarea): «arranca con Manrope» y «las
   pantallas viejas se ven con la paleta nueva» quedan para la primera corrida en el dev build (T4 o T21).
+- L5 (T2, 2026-11-27; commits d1f5611 renombre de lo viejo, 1a7bef2 Card/Button/IconButton, 80bcd58 Field/Checkbox,
+  4553351 Chip/StatusPill/Stepper, 68e70c3 ScreenHeader/BottomActionBar, 62ce097 Snackbar). Qué quedó en
+  `src/ui/components/` (exportado en `index.ts`): `Card({ variant: 'large' | 'list' | 'inner', floating })` (28/26/22);
+  `Button({ label, onPress, variant: 'primary' | 'outline' | 'tonal' | 'dangerOutline' | 'text', size: 'large' |
+  'medium' | 'small', icon, disabled, loading })`; `IconButton({ icon, accessibilityLabel, variant: 'tonal' | 'glass' |
+  'plain', size, iconColor, disabled })`; `Field({ label, value, onChangeText, icon, prefix, action: { icon,
+  accessibilityLabel, onPress }, error, disabled, ...TextInputProps })`; `Checkbox({ checked, onChange, label,
+  children, error, disabled })`; `Chip({ label, selected, onPress, size: 'regular' | 'small' })`; `StatusPill({ tone,
+  label, size })` con `tone` `confirmed | pending | cancelled | completed | available | fewSpots | soldOut`;
+  `Stepper({ value, onChange, min = 1, max, decrementLabel, incrementLabel })`; `ScreenHeader({ title, subtitle,
+  onBack, backLabel })`; `BottomActionBar({ children, elevated })`; `Snackbar({ message, bottomOffset })`. En el tema:
+  `MIN_TOUCH_TARGET` (44) y `touchSlop(tamaño)`. La pantalla vieja que ya usa una primitiva: todas las que pintan
+  avisos (`SnackbarHost` → `Snackbar`), con sus pruebas sin cambios.
+  Decisiones y desvíos: (a) Los nombres `Card`, `Chip`, `IconButton`, `ButtonProps` (y sus props) estaban tomados por
+  la capa Material: pasan a `MaterialCard`, `MaterialChip(Props)`, `MaterialIconButton(Props)`, `MaterialButtonProps`,
+  y el anfitrión del aviso a `SnackbarHost`, con el servicio de lenguaje de TypeScript (`findRenameLocations` sin
+  alias, 26 archivos, ningún string tocado); T20 borra los `Material*`. (b) Botones: tres tamaños de los mockups,
+  `large` 56/17, `medium` 54/16 (pares de hojas y barras) y `small` 40/14, todos en 800 (`TypeScale.subtitle`); el
+  registro, el login y el consentimiento dibujan el CTA en 17/700 y la ficha, la reseña y los datos en 17/800: se
+  unifica en 800. Los de 52 («Cerrar sesión», barra del detalle) y 48 (comparador) son `medium` o un `minHeight` en
+  `style`. El de texto: 46 con 15/700 (la mediana de 44–48 de los mockups), el chico 36 con 14/800. `tonal` del
+  botón = menta (`mint`/`onMint`, «Reseñar», «Cambiar foto»); `tonal` del botón de ícono = el token `tonal`. Falta un
+  `danger` relleno («Sí, cancelar» de la hoja de cancelar): lo agrega T13. (c) Presionado: el mockup solo define el
+  CTA (`brandPressed` + .98); los demás escalan .98 y bajan a opacidad .8 (así hay respuesta también con reduce
+  motion, donde la escala es 1). La escala es inmediata: T3 la anima. Deshabilitado = opacidad .5 (el «Agotado» del
+  mockup) + `accessibilityState.disabled`; `loading` deja el texto en opacidad 0 (no cambia el ancho), muestra el
+  progreso y marca `busy`. (d) `Field`: etiqueta 12/600 y valor 16/600 como dice T2 (`FinalDatos` usa 700); 58 de alto
+  con ícono y 60 sin él; borde de 1,5 siempre (transparente en reposo) para que el foco no mueva el contenido; con
+  error el halo también es `danger`; la etiqueta y el prefijo no se leen aparte (son el nombre del campo) y el error
+  va como pista del `TextInput` además del texto visible. Solo la variante rellena: los campos contorneados de la hoja
+  «Editar perfil» (borde `borderStrong`, sin relleno) los agrega T18. (e) Áreas táctiles de 44 con `hitSlop`, sin
+  cambiar el dibujo: casilla 22 (+11 arriba y abajo), pasos −/+ 40 (+2), chips 38/40 (+3/+2), botón chico 40 (+2).
+  (f) `StatusPill` suma el tono `available` (menta, «22 cupos» de «Elige la fecha»), que T2 no listaba; «Pendiente» no
+  tiene mockup y va en el ámbar de aviso; «Agotado» en `divider`/`muted`; tamaños 28 (reserva) y 22 (cupos). (g)
+  `Stepper` dibuja − y + con los íconos `minus`/`plus` de Feather (20) en vez del carácter; el valor es región viva.
+  (h) `ScreenHeader` suma el inset superior (las pantallas son de borde a borde) y usa `TypeScale.sectionTitle`
+  (−1 %). (i) `BottomActionBar`: «26 + inset» se lee como `14 + máx(12, inset)` (26 sin inset, 48 en un iPhone con
+  34); la sombra `barUp` solo con `elevated` (el mockup la pone únicamente en Filtros). (j) `Snackbar`: 14/600/20 (el
+  de `FinalReservaDetalle`, de dos líneas; el de Perfil es 14/700 de una), sin sombra (el mockup no tiene), a 20 sobre
+  la barra; dura 3,8 s por defecto (`SnackbarDurations.long`, antes 4 s) y `showSnackbar(texto, ms)` acepta los 3,2 s
+  del de Perfil. Todavía sin entrada/salida animada.
+  Gotchas: (1) `fireEvent(el, 'pressIn')` de RNTL llama al `onPressIn` del componente, no al estado interno de
+  `Pressable`: las primitivas guardan su `pressed` con `onPressIn`/`onPressOut` (así se prueba) y `PressableScale` de
+  T3 debe seguir llamando esos callbacks. (2) `Text` hereda la interlínea ×1,43 si el estilo no trae `lineHeight`: con
+  un `TypeScale` sin interlínea (natural) hay que pasar `height={null}`. (3) RNTL no oculta lo que tiene opacidad 0
+  (sí `importantForAccessibility="no-hide-descendants"`, que se consulta con `includeHiddenElements`). (4) Insets
+  propios en una prueba: `SafeAreaInsetsContext.Provider` dentro de `renderWithTheme`. (5) Algunos archivos del
+  worktree están en CRLF (`core.autocrlf=true`): un reemplazo con `'\n'` en un script de node no encuentra nada; se
+  edita con la herramienta de archivos (git normaliza al commitear).
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 115 suites, 1356
+  pasan, 6 omitidos; antes de T2 eran 104/1254), sin intermitentes en 7 corridas, ~32 s. Sin emulador ni web: la
+  comparación visual contra los mockups queda para cuando cada pantalla las use (T7…T18) y T21.
