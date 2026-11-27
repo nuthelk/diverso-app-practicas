@@ -38,10 +38,25 @@ export {
   interval,
   screenOptions,
   PageTransitions,
+  Easings,
+  Timings,
+  Entrances,
+  Stagger,
+  PressScale,
+  SnackbarDurations,
+  easingFor,
+  timingConfig,
+  staggerDelay,
+  pressScaleFor,
   type Curve,
   type TransitionFrame,
   type PageTransition,
+  type BezierPoints,
+  type EasingName,
+  type TimingToken,
+  type EntranceToken,
 } from './motion';
+export { useReduceMotion } from './reduce-motion';
 export { lightTheme, darkTheme, themeFor, type Brightness, type ThemeComponents, type Theme } from './theme';
 export { ThemeProvider, useTheme, useThemeMode, type ThemeMode } from './ThemeProvider';
 export { appFonts, useDiversoFonts } from './fonts';

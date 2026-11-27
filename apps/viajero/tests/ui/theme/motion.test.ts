@@ -1,0 +1,144 @@
+import { ReduceMotion } from 'react-native-reanimated';
+
+import {
+  Easings,
+  Entrances,
+  PressScale,
+  SnackbarDurations,
+  Stagger,
+  Timings,
+  easingFor,
+  pressScaleFor,
+  staggerDelay,
+  timingConfig,
+} from '@/ui/theme';
+
+/**
+ * Movimiento Niebla (S2): curvas y duraciones copiadas de los `<style>` de los mockups
+ * (`odd/diseno/niebla/Final*.dc.html`). Las animaciones de tiempo usan `withTiming` +
+ * `Easing.bezier` con los MISMOS puntos del CSS, incluido el rebase (y > 1) de los «resortes» (D-g).
+ */
+describe('curvas (cubic-bezier del mockup)', () => {
+  it('cada curva con sus cuatro puntos', () => {
+    expect(Easings).toEqual({
+      emphasized: [0.2, 0, 0, 1],
+      segmented: [0.3, 1.25, 0.5, 1],
+      sheet: [0.3, 1.2, 0.5, 1],
+      dateSheet: [0.3, 1.12, 0.5, 1],
+      pop: [0.3, 1.6, 0.5, 1],
+      fan: [0.3, 1.3, 0.5, 1],
+      fanLift: [0.5, 0, 0.2, 1],
+      ease: [0.25, 0.1, 0.25, 1],
+    });
+  });
+
+  it('x de los puntos de control dentro de [0, 1] (lo que exige un cubic-bezier)', () => {
+    for (const [x1, , x2] of Object.values(Easings)) {
+      expect([x1 >= 0 && x1 <= 1, x2 >= 0 && x2 <= 1]).toEqual([true, true]);
+    }
+  });
+
+  it('las de resorte se pasan del final y vuelven (rebase); la enfática no', () => {
+    const sample = (name: keyof typeof Easings) => {
+      const fn = easingFor(name).factory();
+      return Array.from({ length: 101 }, (_, i) => fn(i / 100));
+    };
+    for (const spring of ['segmented', 'sheet', 'dateSheet', 'pop', 'fan'] as const) {
+      const values = sample(spring);
+      expect([spring, Math.max(...values) > 1]).toEqual([spring, true]);
+      expect(values[100]).toBeCloseTo(1, 5);
+    }
+    expect(Math.max(...sample('emphasized'))).toBeLessThanOrEqual(1 + 1e-9);
+    // El pop del check rebota más que la hoja: (.3, 1.6) contra (.3, 1.2).
+    expect(Math.max(...sample('pop'))).toBeGreaterThan(Math.max(...sample('sheet')));
+  });
+});
+
+describe('duraciones', () => {
+  it('cada animación con su duración y su curva', () => {
+    expect(Timings).toEqual({
+      segmented: { duration: 420, easing: 'segmented' },
+      sheet: { duration: 520, easing: 'sheet' },
+      dateSheet: { duration: 460, easing: 'dateSheet' },
+      checkPop: { duration: 620, easing: 'pop' },
+      starPop: { duration: 260, easing: 'pop' },
+      menu: { duration: 260, easing: 'sheet' },
+      avatarPop: { duration: 420, easing: 'sheet' },
+      fanEnter: { duration: 900, easing: 'fan' },
+      fanSpread: { duration: 420, easing: 'fan' },
+      fanGather: { duration: 700, easing: 'fanLift' },
+      containerTransform: { duration: 480, easing: 'emphasized' },
+      scrim: { duration: 240, easing: 'emphasized' },
+      dim: { duration: 420, easing: 'emphasized' },
+      chip: { duration: 220, easing: 'emphasized' },
+      pressCard: { duration: 160, easing: 'emphasized' },
+      pressCta: { duration: 140, easing: 'ease' },
+      color: { duration: 200, easing: 'ease' },
+      fieldFocus: { duration: 160, easing: 'ease' },
+      reducedFade: { duration: 150, easing: 'ease' },
+    });
+  });
+
+  it('entradas: opacidad + desplazamiento de 12–18 px en 420–760 ms', () => {
+    expect(Entrances).toEqual({
+      explore: { duration: 640, distance: 18 },
+      list: { duration: 420, distance: 12 },
+      agencies: { duration: 480, distance: 14 },
+      form: { duration: 560, distance: 14 },
+      confirmation: { duration: 620, distance: 16 },
+      login: { duration: 760, distance: 16 },
+      sideways: { duration: 420, distance: 18 },
+    });
+    for (const { duration, distance } of Object.values(Entrances)) {
+      expect(duration).toBeGreaterThanOrEqual(420);
+      expect(duration).toBeLessThanOrEqual(760);
+      expect(distance).toBeGreaterThanOrEqual(12);
+      expect(distance).toBeLessThanOrEqual(18);
+    }
+  });
+
+  it('snackbar: 3,2 s (perfil) y 3,8 s (cancelar reserva)', () => {
+    expect(SnackbarDurations).toEqual({ short: 3200, long: 3800 });
+  });
+});
+
+describe('escalonado', () => {
+  it('60 ms por ítem (50 en listas densas), con tope en el quinto', () => {
+    expect(Stagger).toEqual({ step: 60, tightStep: 50, maxSteps: 5 });
+    expect([0, 1, 2, 5, 6, 20].map((i) => staggerDelay(i, false))).toEqual([0, 60, 120, 300, 300, 300]);
+    expect(staggerDelay(3, false, Stagger.tightStep)).toBe(150);
+    expect(staggerDelay(-1, false)).toBe(0);
+  });
+
+  it('con reduce motion no hay demora', () => {
+    expect([0, 1, 4, 9].map((i) => staggerDelay(i, true))).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('presión', () => {
+  it('escala al presionar: carriles .97, listas .985, chips .96, CTA .98', () => {
+    expect(PressScale).toEqual({ rail: 0.97, list: 0.985, chip: 0.96, cta: 0.98 });
+    expect(pressScaleFor('rail', false)).toBe(0.97);
+  });
+
+  it('con reduce motion no se escala (transformación → nada)', () => {
+    expect(pressScaleFor('rail', true)).toBe(1);
+    expect(pressScaleFor('cta', true)).toBe(1);
+  });
+});
+
+describe('timingConfig (para withTiming)', () => {
+  it('duración y curva del token; reduceMotion lo decide la app, no Reanimated', () => {
+    const config = timingConfig(Timings.segmented, false);
+    expect(config.duration).toBe(420);
+    expect(config.reduceMotion).toBe(ReduceMotion.Never);
+    const easing = config.easing as ReturnType<typeof easingFor>;
+    const reference = easingFor('segmented').factory();
+    expect(easing.factory()(0.6)).toBeCloseTo(reference(0.6), 10);
+  });
+
+  it('con reduce motion la duración es 0 (salta al final)', () => {
+    expect(timingConfig(Timings.sheet, true).duration).toBe(0);
+    expect(timingConfig(Timings.checkPop, true).duration).toBe(0);
+  });
+});
