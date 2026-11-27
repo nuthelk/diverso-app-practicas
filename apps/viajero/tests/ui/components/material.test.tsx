@@ -2,10 +2,10 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import {
-  Card,
+  MaterialCard,
   Divider,
   FilledButton,
-  IconButton,
+  MaterialIconButton,
   InputChip,
   OutlinedButton,
   SegmentedButton,
@@ -104,7 +104,7 @@ describe('IconButton', () => {
   it('tooltip = etiqueta accesible; 40 visible; ícono 24 onSurfaceVariant', async () => {
     const onPress = jest.fn();
     await renderWithTheme(
-      <IconButton icon="close_rounded" tooltip="Borrar búsqueda" onPress={onPress} />,
+      <MaterialIconButton icon="close_rounded" tooltip="Borrar búsqueda" onPress={onPress} />,
     );
     const button = screen.getByRole('button', { name: 'Borrar búsqueda' });
     const s = styleOf(screen.getByTestId('icon-button'));
@@ -117,7 +117,7 @@ describe('IconButton', () => {
 
   it('filled con colores propios (volver sobre foto)', async () => {
     await renderWithTheme(
-      <IconButton
+      <MaterialIconButton
         variant="filled"
         icon="arrow_back_rounded"
         iconSize={20}
@@ -134,8 +134,8 @@ describe('IconButton', () => {
   it('outlined: borde outline; filledTonal: secondaryContainer', async () => {
     await renderWithTheme(
       <>
-        <IconButton testID="o" variant="outlined" icon="remove_rounded" tooltip="Menos viajeros" onPress={() => {}} />
-        <IconButton testID="t" variant="filledTonal" icon="add_rounded" tooltip="Más viajeros" onPress={() => {}} />
+        <MaterialIconButton testID="o" variant="outlined" icon="remove_rounded" tooltip="Menos viajeros" onPress={() => {}} />
+        <MaterialIconButton testID="t" variant="filledTonal" icon="add_rounded" tooltip="Más viajeros" onPress={() => {}} />
       </>,
     );
     expect(styleOf(screen.getByTestId('o')).borderColor).toBe(cs.outline);
@@ -204,9 +204,9 @@ describe('InputChip', () => {
 describe('Card, Divider y SegmentedButton', () => {
   it('card: surfaceContainerLow, radio 20, sin elevación', async () => {
     await renderWithTheme(
-      <Card>
+      <MaterialCard>
         <Text>hola</Text>
-      </Card>,
+      </MaterialCard>,
     );
     const s = styleOf(screen.getByTestId('card'));
     expect([s.backgroundColor, s.borderRadius]).toEqual([cs.surfaceContainerLow, 20]);
@@ -261,7 +261,7 @@ describe('Card, Divider y SegmentedButton', () => {
 describe('TextField con sufijo', () => {
   test('el sufijo (p. ej. un IconButton de 48) ocupa todo el alto de la caja sin agrandarla, como el suffixIcon de Flutter', async () => {
     await renderWithTheme(
-      <TextField value="" onChangeText={() => {}} label="Contraseña" suffix={<IconButton icon="clear" tooltip="Borrar" onPress={() => {}} />} />,
+      <TextField value="" onChangeText={() => {}} label="Contraseña" suffix={<MaterialIconButton icon="clear" tooltip="Borrar" onPress={() => {}} />} />,
     );
     const suffix = StyleSheet.flatten(screen.getByTestId('suffix').props.style);
     // Con etiqueta la caja es 24 arriba + 24 de línea + 8 abajo: los márgenes negativos lo estiran a 56.

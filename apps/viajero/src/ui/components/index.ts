@@ -2,21 +2,21 @@ export { DefaultTextStyle, Text, type TextProps } from './Text';
 export { glyphOf, Icon, iconNames, type IconName, type IconProps } from './Icon';
 export {
   FilledButton,
-  IconButton,
+  MaterialIconButton,
   OutlinedButton,
   TextButton,
-  type ButtonProps,
-  type IconButtonProps,
+  type MaterialButtonProps,
+  type MaterialIconButtonProps,
 } from './material/Buttons';
 export { fieldMetrics, TextField, type TextFieldProps } from './material/TextField';
 export {
-  Card,
-  Chip,
+  MaterialCard,
+  MaterialChip,
   CircularProgressIndicator,
   Divider,
   InputChip,
   SegmentedButton,
-  type ChipProps,
+  type MaterialChipProps,
   type Segment,
 } from './material/Surfaces';
 export { AgencyAvatar, agencyColor, hashFnv1a, type AgencyAvatarData } from './AgencyAvatar';

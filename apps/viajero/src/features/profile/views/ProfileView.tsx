@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { LEGAL_VERSION } from '@/core';
 import { useDependencies } from '@/composition';
-import { Snackbar, showSnackbar } from '@/features/shared/snackbar';
+import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
 import { TopBar } from '@/features/shell/components/TopBar';
 import { ButtonSpinner } from '@/features/shell/components/ButtonSpinner';
 import { AppRoutes } from '@/router';
@@ -85,7 +85,7 @@ export function ProfileView() {
           </OutlinedButton>
         </View>
       </ScrollView>
-      <Snackbar aboveBottomBar />
+      <SnackbarHost aboveBottomBar />
     </View>
   );
 }

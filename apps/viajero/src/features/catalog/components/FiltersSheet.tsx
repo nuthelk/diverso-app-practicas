@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatCOP, formatShortDate } from '@/core';
-import { FilledButton, Icon, IconButton, OutlinedButton, SectionLabel, Text, TextField } from '@/ui/components';
+import { FilledButton, Icon, MaterialIconButton, OutlinedButton, SectionLabel, Text, TextField } from '@/ui/components';
 import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
 
 import { PriceSlider } from './PriceSlider';
@@ -99,7 +99,7 @@ function FiltersContent({ vm, onClose, bottomInset }: { vm: FiltersSheetModel; o
           {date !== null ? (
             <>
               <View style={{ width: 8 }} />
-              <IconButton variant="outlined" icon="close_rounded" iconSize={18} tooltip="Quitar fecha" onPress={() => setDate(null)} />
+              <MaterialIconButton variant="outlined" icon="close_rounded" iconSize={18} tooltip="Quitar fecha" onPress={() => setDate(null)} />
             </>
           ) : null}
         </View>

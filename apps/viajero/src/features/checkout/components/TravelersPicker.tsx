@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { IconButton, SectionLabel, Text } from '@/ui/components';
+import { MaterialIconButton, SectionLabel, Text } from '@/ui/components';
 import { AppRadii, AppText, useTheme } from '@/ui/theme';
 
 const SIDE = 38;
@@ -48,7 +48,7 @@ export function TravelersPicker({
 function TravelerButton({ remove = false, enabled, onTap }: { remove?: boolean; enabled: boolean; onTap: () => void }) {
   const cs = useTheme().colorScheme;
   return (
-    <IconButton
+    <MaterialIconButton
       variant="outlined"
       icon={remove ? 'remove_rounded' : 'add_rounded'}
       tooltip={remove ? 'Quitar una persona' : 'Agregar una persona'}

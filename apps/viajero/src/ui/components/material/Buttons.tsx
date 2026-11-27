@@ -27,7 +27,7 @@ import { DefaultTextStyle, Text } from '../Text';
  * Ancho: como un View de RN (se estira en una columna). Para el ancho intrínseco de Flutter
  * usar `style={{ alignSelf: 'center' | 'flex-start' }}`.
  */
-export interface ButtonProps {
+export interface MaterialButtonProps {
   onPress?: (() => void) | null;
   /** Texto del botón (atajo de `children`). */
   text?: string;
@@ -60,7 +60,7 @@ function ButtonBase({
   testID,
   onLongPress,
   appearance,
-}: ButtonProps & { appearance: Appearance }) {
+}: MaterialButtonProps & { appearance: Appearance }) {
   const theme = useTheme();
   const enabled = typeof onPress === 'function';
   const a = appearance;
@@ -114,7 +114,7 @@ export function FilledButton({
   variant = 'filled',
   testID = 'filled-button',
   ...props
-}: ButtonProps & { variant?: 'filled' | 'tonal' }) {
+}: MaterialButtonProps & { variant?: 'filled' | 'tonal' }) {
   const cs = useTheme().colorScheme;
   const enabled = typeof props.onPress === 'function';
   const isTonal = variant === 'tonal';
@@ -134,7 +134,7 @@ export function FilledButton({
   );
 }
 
-export function OutlinedButton({ testID = 'outlined-button', ...props }: ButtonProps) {
+export function OutlinedButton({ testID = 'outlined-button', ...props }: MaterialButtonProps) {
   const cs = useTheme().colorScheme;
   const enabled = typeof props.onPress === 'function';
   return (
@@ -154,7 +154,7 @@ export function OutlinedButton({ testID = 'outlined-button', ...props }: ButtonP
   );
 }
 
-export function TextButton({ testID = 'text-button', ...props }: ButtonProps) {
+export function TextButton({ testID = 'text-button', ...props }: MaterialButtonProps) {
   const cs = useTheme().colorScheme;
   const enabled = typeof props.onPress === 'function';
   return (
@@ -174,7 +174,7 @@ export function TextButton({ testID = 'text-button', ...props }: ButtonProps) {
   );
 }
 
-export interface IconButtonProps {
+export interface MaterialIconButtonProps {
   icon: IconName;
   /** Texto del tooltip de Flutter: es la etiqueta accesible (lo que verifican los tests). */
   tooltip: string;
@@ -188,7 +188,7 @@ export interface IconButtonProps {
 }
 
 /** `IconButton` M3: 40 visibles (48 táctiles), ícono 24. */
-export function IconButton({
+export function MaterialIconButton({
   icon,
   tooltip,
   onPress,
@@ -198,7 +198,7 @@ export function IconButton({
   iconColor,
   style,
   testID = 'icon-button',
-}: IconButtonProps) {
+}: MaterialIconButtonProps) {
   const theme = useTheme();
   const cs = theme.colorScheme;
   const enabled = typeof onPress === 'function';

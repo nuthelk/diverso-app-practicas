@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { buildComparisonRows, type Plan } from '@/core';
-import { EmptyState, IconButton, Text } from '@/ui/components';
+import { EmptyState, MaterialIconButton, Text } from '@/ui/components';
 import { AppText, useTheme } from '@/ui/theme';
 
 import { ComparisonTable } from './ComparisonTable';
@@ -52,11 +52,11 @@ function TravelersPicker({ pax, onChange, min, max }: { pax: number; onChange: (
   return (
     <View style={styles.row}>
       <Text style={{ flex: 1, fontSize: AppText.body, fontWeight: '600', color: cs.onSurface }}>¿Cuántos viajan?</Text>
-      <IconButton variant="outlined" icon="remove_rounded" tooltip="Menos viajeros" onPress={pax > min ? () => onChange(pax - 1) : null} />
+      <MaterialIconButton variant="outlined" icon="remove_rounded" tooltip="Menos viajeros" onPress={pax > min ? () => onChange(pax - 1) : null} />
       <Text testID="travelers-count" style={{ width: 40, textAlign: 'center', fontSize: AppText.largeSubtitle, fontWeight: '800' }}>
         {String(pax)}
       </Text>
-      <IconButton variant="outlined" icon="add_rounded" tooltip="Más viajeros" onPress={pax < max ? () => onChange(pax + 1) : null} />
+      <MaterialIconButton variant="outlined" icon="add_rounded" tooltip="Más viajeros" onPress={pax < max ? () => onChange(pax + 1) : null} />
     </View>
   );
 }

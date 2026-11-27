@@ -3,7 +3,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebViewNavigation } from 'react-native-webview';
 
-import { DefaultTextStyle, IconButton, Text } from '@/ui/components';
+import { DefaultTextStyle, MaterialIconButton, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { decideNavigation, type WompiPaymentModalProps } from '../wompi-payment';
@@ -80,7 +80,7 @@ export function WompiPaymentPage({
       <View style={{ paddingTop: topInset, backgroundColor: appBar.backgroundColor }}>
         <View style={[styles.bar, { height: appBar.toolbarHeight }]}>
           <View style={styles.leading}>
-            <IconButton
+            <MaterialIconButton
               icon="close_rounded"
               tooltip="Cerrar"
               onPress={() => finish(null)}

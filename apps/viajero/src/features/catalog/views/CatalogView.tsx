@@ -6,7 +6,7 @@ import { useDependencies } from '@/composition';
 import { formatCOP, formatShortDate, valuesOf, ExperienceCategory } from '@/core';
 import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes } from '@/router';
-import { EmptyState, FilledButton, IconButton, InputChip, TextField, PageTitle } from '@/ui/components';
+import { EmptyState, FilledButton, MaterialIconButton, InputChip, TextField, PageTitle } from '@/ui/components';
 import { AppInsets, AppTheme, useTheme } from '@/ui/theme';
 
 import { AnimatedCompareTray } from '../components/CompareTray';
@@ -78,7 +78,7 @@ export function CatalogView() {
               testID="search-bar"
               suffix={
                 vm.text === '' ? undefined : (
-                  <IconButton
+                  <MaterialIconButton
                     icon="close_rounded"
                     iconSize={19}
                     tooltip="Borrar búsqueda"

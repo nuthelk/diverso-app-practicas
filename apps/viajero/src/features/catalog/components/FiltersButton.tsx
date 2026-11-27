@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { IconButton, Text } from '@/ui/components';
+import { MaterialIconButton, Text } from '@/ui/components';
 import { AppRadii, useTheme } from '@/ui/theme';
 
 import { FiltersSheet, type FiltersSheetModel } from './FiltersSheet';
@@ -16,7 +16,7 @@ export function FiltersButton({ vm }: { vm: FiltersSheetModel & { activeFilterCo
   const [isOpen, setIsOpen] = useState(false);
   return (
     <View>
-      <IconButton
+      <MaterialIconButton
         variant="filledTonal"
         icon="tune_rounded"
         tooltip="Filtros y orden"

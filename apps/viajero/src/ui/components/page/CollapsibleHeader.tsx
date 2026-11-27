@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, useTheme } from '@/ui/theme';
 
-import { IconButton } from '../material/Buttons';
+import { MaterialIconButton } from '../material/Buttons';
 import { Text } from '../Text';
 
 const BAR_HEIGHT = 56; // kToolbarHeight
@@ -188,7 +188,7 @@ export function CollapsibleHeader({
 
       {/* «Volver» fijo, sobre la foto o sobre la barra sólida. */}
       <View style={[styles.back, { top: insets.top + 8 }]}>
-        <IconButton
+        <MaterialIconButton
           variant="filled"
           icon="arrow_back_rounded"
           iconSize={20}

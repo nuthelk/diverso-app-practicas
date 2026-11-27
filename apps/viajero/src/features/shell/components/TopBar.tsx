@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DefaultTextStyle, IconButton, Text } from '@/ui/components';
+import { DefaultTextStyle, MaterialIconButton, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 /**
@@ -32,7 +32,7 @@ export function TopBar({
       <View style={[styles.row, { height: appBar.toolbarHeight }]}>
         {onBack ? (
           <View style={styles.leading}>
-            <IconButton icon="arrow_back_rounded" tooltip="Volver" onPress={onBack} iconColor={appBar.foregroundColor} />
+            <MaterialIconButton icon="arrow_back_rounded" tooltip="Volver" onPress={onBack} iconColor={appBar.foregroundColor} />
           </View>
         ) : null}
         <View style={[styles.title, { marginLeft: appBar.titleSpacing }]}>

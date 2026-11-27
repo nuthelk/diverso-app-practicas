@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { EMOJI_EXPERIENCE_CATEGORY, type Plan } from '@/core';
-import { FilledButton, Icon, IconButton, Text, TextButton } from '@/ui/components';
+import { FilledButton, Icon, MaterialIconButton, Text, TextButton } from '@/ui/components';
 import { AppRadii, AppText, withAlpha, Curves, Durations, Shadows, useTheme } from '@/ui/theme';
 
 /** Desde cuántos planes se puede comparar. */
@@ -141,7 +141,7 @@ function Thumbnail({ plan, onRemove }: { plan: Plan; onRemove: () => void }) {
           <Image source={{ uri: photo }} contentFit="cover" style={StyleSheet.absoluteFill} onError={() => setFailed(true)} accessible={false} />
         )}
         <View style={styles.remove}>
-          <IconButton
+          <MaterialIconButton
             variant="filled"
             icon="close_rounded"
             iconSize={14}

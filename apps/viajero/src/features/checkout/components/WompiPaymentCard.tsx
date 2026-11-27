@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Chip, Icon, Text, type IconName } from '@/ui/components';
+import { MaterialChip, Icon, Text, type IconName } from '@/ui/components';
 import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
 
 /** Datos de prueba del sandbox de Wompi (docs.wompi.co): con ellos se simula cada desenlace. */
@@ -51,7 +51,7 @@ export function WompiPaymentCard() {
         <View style={{ height: 10 }} />
         <View style={styles.chips}>
           {paymentMethods.map(([icon, name]) => (
-            <Chip
+            <MaterialChip
               key={name}
               label={name}
               icon={icon}

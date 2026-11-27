@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ConsentCheckboxes } from '@/features/legal/components/ConsentCheckboxes';
 import { ButtonSpinner } from '@/features/shell/components/ButtonSpinner';
 import { AppRoutes } from '@/router';
-import { FilledButton, Icon, IconButton, OutlinedButton, Text, TextButton, TextField } from '@/ui/components';
+import { FilledButton, Icon, MaterialIconButton, OutlinedButton, Text, TextButton, TextField } from '@/ui/components';
 import { AppText, useTheme } from '@/ui/theme';
 
 import type { LoginViewModel } from '../view-models/useLoginViewModel';
@@ -121,7 +121,7 @@ export function LoginForm({
         textContentType={vm.isSignUp ? 'newPassword' : 'password'}
         onSubmitEditing={onSubmit}
         suffix={
-          <IconButton
+          <MaterialIconButton
             icon={showPassword ? 'visibility_off_outlined' : 'visibility_outlined'}
             tooltip={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
             iconColor={cs.onSurfaceVariant}

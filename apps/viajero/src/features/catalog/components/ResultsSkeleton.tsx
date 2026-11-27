@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Card, Skeleton } from '@/ui/components';
+import { MaterialCard, Skeleton } from '@/ui/components';
 import { AppInsets } from '@/ui/theme';
 
 import { Grid } from './Grid';
@@ -9,7 +9,7 @@ import { PLAN_COVER_HEIGHT } from './PlanCard';
 /** Marcador con la forma de una `PlanCard` mientras carga el catálogo. */
 export function PlanCardSkeleton() {
   return (
-    <Card testID="plan-card-skeleton">
+    <MaterialCard testID="plan-card-skeleton">
       <Skeleton height={PLAN_COVER_HEIGHT} radius={0} />
       <View style={AppInsets.card}>
         <Skeleton width={200} height={16} />
@@ -18,7 +18,7 @@ export function PlanCardSkeleton() {
         <View style={{ height: 14 }} />
         <Skeleton width={150} height={20} />
       </View>
-    </Card>
+    </MaterialCard>
   );
 }
 

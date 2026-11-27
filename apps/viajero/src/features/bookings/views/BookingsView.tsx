@@ -6,7 +6,7 @@ import { BookingStatus, type Booking } from '@/core';
 import { useDependencies } from '@/composition';
 import { useOpenPayment } from '@/features/checkout/useOpenPayment';
 import { goTo } from '@/features/checkout/go-to';
-import { Snackbar } from '@/features/shared/snackbar';
+import { SnackbarHost } from '@/features/shared/snackbar';
 import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes } from '@/router';
 import { EmptyState, FilledButton, Text, PageTitle } from '@/ui/components';
@@ -139,7 +139,7 @@ export function BookingsView() {
         onChange={setTab}
       />
       <View style={styles.flex}>{body}</View>
-      <Snackbar aboveBottomBar />
+      <SnackbarHost aboveBottomBar />
       {dialog}
       {paymentModal}
     </View>

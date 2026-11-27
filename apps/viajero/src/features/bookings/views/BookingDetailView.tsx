@@ -6,7 +6,7 @@ import type { Booking } from '@/core';
 import { useDependencies } from '@/composition';
 import { goTo } from '@/features/checkout/go-to';
 import { useOpenPayment } from '@/features/checkout/useOpenPayment';
-import { Snackbar } from '@/features/shared/snackbar';
+import { SnackbarHost } from '@/features/shared/snackbar';
 import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
 import { EmptyState, FilledButton, Skeleton } from '@/ui/components';
@@ -88,7 +88,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
     <View testID="screen-BookingDetailView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
       <TopBar title={null} onBack={goBack} />
       <View style={styles.flex}>{body}</View>
-      <Snackbar />
+      <SnackbarHost />
     </View>
   );
 
@@ -107,7 +107,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
           onReview={() => openReview(b)}
           onSeePlan={(planId) => router.push(AppRoutes.plan(planId) as Href)}
         />
-        <Snackbar />
+        <SnackbarHost />
         {dialog}
         {paymentModal}
       </View>

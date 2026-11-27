@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react-native';
 
-import { Snackbar, SNACKBAR_DURATION_MS, showSnackbar, hideSnackbar } from '@/features/shared/snackbar';
+import { SnackbarHost, SNACKBAR_DURATION_MS, showSnackbar, hideSnackbar } from '@/features/shared/snackbar';
 
 import { renderWithTheme } from '../../ui/support/render-with-theme';
 import { rawText } from '../../support/raw-text';
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 test('sin aviso no pinta nada; con aviso lo anuncia como alerta', async () => {
-  await renderWithTheme(<Snackbar />);
+  await renderWithTheme(<SnackbarHost />);
   expect(screen.queryByTestId('snackbar')).toBeNull();
 
   await act(async () => showSnackbar('Hola'));
@@ -26,7 +26,7 @@ test('sin aviso no pinta nada; con aviso lo anuncia como alerta', async () => {
 });
 
 test('un monto o porcentaje del aviso no se separa de su signo al partirse la línea', async () => {
-  await renderWithTheme(<Snackbar />);
+  await renderWithTheme(<SnackbarHost />);
   await act(async () => showSnackbar('Reembolso de prueba aprobado: $ 190.000 (100 %).'));
 
   expect(rawText(screen.getByText(/Reembolso de prueba aprobado/))).toBe(
@@ -35,7 +35,7 @@ test('un monto o porcentaje del aviso no se separa de su signo al partirse la l�
 });
 
 test('dura 4 s', async () => {
-  await renderWithTheme(<Snackbar />);
+  await renderWithTheme(<SnackbarHost />);
   await act(async () => showSnackbar('Hola'));
 
   await act(async () => {
@@ -50,7 +50,7 @@ test('dura 4 s', async () => {
 });
 
 test('uno nuevo reemplaza al anterior y reinicia el tiempo', async () => {
-  await renderWithTheme(<Snackbar />);
+  await renderWithTheme(<SnackbarHost />);
   await act(async () => showSnackbar('Primero'));
   await act(async () => {
     jest.advanceTimersByTime(3000);
@@ -66,6 +66,6 @@ test('uno nuevo reemplaza al anterior y reinicia el tiempo', async () => {
 
 test('un aviso mostrado antes de montar la pantalla se ve al montarla (sobrevive a la navegación)', async () => {
   showSnackbar('¡Gracias!');
-  await renderWithTheme(<Snackbar />);
+  await renderWithTheme(<SnackbarHost />);
   expect(screen.getByText('¡Gracias!')).toBeOnTheScreen();
 });

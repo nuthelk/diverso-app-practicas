@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RefundStatus, formatCOP, type Booking } from '@/core';
-import { Card, Divider, FilledButton, Icon, Text, TextButton } from '@/ui/components';
+import { MaterialCard, Divider, FilledButton, Icon, Text, TextButton } from '@/ui/components';
 import { AppInsets, AppText, withAlpha, useTheme, type ColorScheme } from '@/ui/theme';
 
 import { countdown, travelersText, departureText } from '../booking-format';
@@ -52,7 +52,7 @@ export function BookingCard({
 
   return (
     <View style={AppInsets.betweenCards}>
-      <Card color={cs.surfaceContainerLow}>
+      <MaterialCard color={cs.surfaceContainerLow}>
         <Pressable
           onPress={onOpen}
           accessibilityRole="button"
@@ -173,7 +173,7 @@ export function BookingCard({
             ) : null}
           </View>
         ) : null}
-      </Card>
+      </MaterialCard>
     </View>
   );
 }

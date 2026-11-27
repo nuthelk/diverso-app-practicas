@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { AgencySummary } from '@/core';
 import { AppRoutes } from '@/router';
-import { AgencyAvatar, Card, agencyColor, Icon, NewBadge, Text, VerifiedBadge } from '@/ui/components';
+import { AgencyAvatar, MaterialCard, agencyColor, Icon, NewBadge, Text, VerifiedBadge } from '@/ui/components';
 import { AppText, withAlpha, useTheme } from '@/ui/theme';
 
 /**
@@ -16,7 +16,7 @@ export function AgencyCard({ agency }: { agency: AgencySummary }) {
   const cs = useTheme().colorScheme;
   const router = useRouter();
   return (
-    <Card
+    <MaterialCard
       testID={`agency-card-${agency.id}`}
       color={cs.surfaceContainerLow}
       accessibilityLabel={agency.name}
@@ -41,7 +41,7 @@ export function AgencyCard({ agency }: { agency: AgencySummary }) {
           <AgencyInfo agency={agency} />
         </View>
       </View>
-    </Card>
+    </MaterialCard>
   );
 }
 

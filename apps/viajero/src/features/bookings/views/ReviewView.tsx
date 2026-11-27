@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
 import { goTo } from '@/features/checkout/go-to';
-import { Snackbar, showSnackbar } from '@/features/shared/snackbar';
+import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
 import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
 import { CircularProgressIndicator, EmptyState, FilledButton, TextButton } from '@/ui/components';
@@ -90,7 +90,7 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
     <View testID="screen-ReviewView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
       <TopBar title="Tu reseña" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
       <View style={styles.flex}>{body}</View>
-      <Snackbar />
+      <SnackbarHost />
     </View>
   );
 }

@@ -5,7 +5,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { EMOJI_EXPERIENCE_CATEGORY, type Plan } from '@/core';
 import { AppRoutes } from '@/router';
-import { Card, Icon, IconButton, PriceText, PlanScore, Text, VerifiedBadge } from '@/ui/components';
+import { MaterialCard, Icon, MaterialIconButton, PriceText, PlanScore, Text, VerifiedBadge } from '@/ui/components';
 import { AppRadii, AppText, useTheme } from '@/ui/theme';
 
 /** Alto de la portada de la tarjeta (y de su esqueleto). */
@@ -39,7 +39,7 @@ export const PlanCard = memo(function PlanCard({
   // flexGrow: en la grilla la tarjeta llena la celda como en SliverGrid; en la lista no cambia nada.
   return (
     <View style={styles.wrapper}>
-      <Card
+      <MaterialCard
         testID={`plan-card-${plan.id}`}
         color={cs.surfaceContainerLow}
         onPress={() => router.push(AppRoutes.plan(plan.id) as Href)}
@@ -47,10 +47,10 @@ export const PlanCard = memo(function PlanCard({
         style={styles.wrapper}
       >
         <PlanCardContent plan={plan} />
-      </Card>
+      </MaterialCard>
       {onToggleCompare ? (
         <View style={styles.compare}>
-          <IconButton
+          <MaterialIconButton
             icon={isCompared ? 'check_rounded' : 'compare_arrows_rounded'}
             iconSize={19}
             tooltip={isCompared ? 'Quitar del comparador' : 'Agregar al comparador'}

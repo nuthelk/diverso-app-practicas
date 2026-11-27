@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { LONG_MONTH_NAMES, formatShortDate } from '@/core';
-import { IconButton, Text, TextButton } from '@/ui/components';
+import { MaterialIconButton, Text, TextButton } from '@/ui/components';
 import { AppText, withAlpha, useTheme } from '@/ui/theme';
 
 const WEEKDAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -66,9 +66,9 @@ export function DatePicker({
             </Text>
             {/* Sin `chevron_left` en el mapa de íconos: el mismo glifo girado. */}
             <View style={styles.rotated}>
-              <IconButton icon="chevron_right_rounded" tooltip="Mes anterior" onPress={canGoBack ? () => moveMonth(-1) : null} />
+              <MaterialIconButton icon="chevron_right_rounded" tooltip="Mes anterior" onPress={canGoBack ? () => moveMonth(-1) : null} />
             </View>
-            <IconButton icon="chevron_right_rounded" tooltip="Mes siguiente" onPress={canGoForward ? () => moveMonth(1) : null} />
+            <MaterialIconButton icon="chevron_right_rounded" tooltip="Mes siguiente" onPress={canGoForward ? () => moveMonth(1) : null} />
           </View>
           <View style={styles.week}>
             {WEEKDAYS.map((d, i) => (

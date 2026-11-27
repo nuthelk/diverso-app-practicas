@@ -11,7 +11,7 @@ import { AppText, useTheme } from '@/ui/theme';
  * `ScaffoldMessenger.showSnackBar` de Flutter: un aviso flotante (§3.7: `floating`, radio 14) que
  * vive a nivel de APP, no de pantalla. Por eso sobrevive a la navegación: la reseña dice «¡Gracias!»
  * y vuelve a «Mis reservas», que es donde se lee. Cada pantalla que muestra avisos pinta un
- * `<Snackbar />`; solo lo pinta la que tiene el foco (las de debajo en la pila no lo duplican).
+ * `<SnackbarHost />`; solo lo pinta la que tiene el foco (las de debajo en la pila no lo duplican).
  * Dura lo que el SnackBar por defecto (4 s); uno nuevo reemplaza al anterior.
  */
 
@@ -68,7 +68,7 @@ export function useCurrentSnackbar(): SnackbarMessage | null {
  * pestañas (la barra inferior ya respeta la zona segura); si no, se deja el margen de la zona
  * segura de abajo.
  */
-export function Snackbar({ aboveBottomBar = false }: { aboveBottomBar?: boolean }) {
+export function SnackbarHost({ aboveBottomBar = false }: { aboveBottomBar?: boolean }) {
   const theme = useTheme();
   const cs = theme.colorScheme;
   const bottom = useSafeAreaInsets().bottom;

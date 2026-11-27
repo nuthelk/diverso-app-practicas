@@ -15,7 +15,7 @@ import { Icon, type IconName } from '../Icon';
 import { DefaultTextStyle, Text } from '../Text';
 
 /** `Card` del tema: elevación 0, margen 0, radio 20; color por instancia (surfaceContainerLow). */
-export function Card({
+export function MaterialCard({
   children,
   color,
   onPress,
@@ -74,7 +74,7 @@ export function Divider({ color, style, testID = 'divider' }: { color?: string; 
   );
 }
 
-export interface ChipProps {
+export interface MaterialChipProps {
   label: ReactNode;
   /** `avatar` (ícono a la izquierda). */
   icon?: IconName;
@@ -98,7 +98,7 @@ export interface ChipProps {
  * táctil), relleno 8 | avatar 16 | 8 | etiqueta 13 w600 onSurface (altura natural, sin ls) | 8 |
  * ✕ 16 | 8.
  */
-export function Chip({
+export function MaterialChip({
   label,
   icon,
   iconSize = 18,
@@ -110,7 +110,7 @@ export function Chip({
   color,
   style,
   testID,
-}: ChipProps) {
+}: MaterialChipProps) {
   const theme = useTheme();
   const chip = theme.components.chip;
   return (
@@ -155,9 +155,9 @@ export function Chip({
  * Chip de filtro con ✕ (el `InputChip` de Material 3): la misma píldora transparente con borde de
  * 1 px `outlineVariant`. Sin borde, «Jericó ✕» o «Hasta $ 450.000 ✕» se leían como texto suelto.
  */
-export function InputChip({ style, ...props }: ChipProps) {
+export function InputChip({ style, ...props }: MaterialChipProps) {
   const cs = useTheme().colorScheme;
-  return <Chip {...props} style={[{ borderWidth: 1, borderColor: cs.outlineVariant }, style]} />;
+  return <MaterialChip {...props} style={[{ borderWidth: 1, borderColor: cs.outlineVariant }, style]} />;
 }
 
 export interface Segment<T extends string> {
