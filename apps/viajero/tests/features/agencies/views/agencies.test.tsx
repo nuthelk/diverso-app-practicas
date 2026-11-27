@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus } from '@/core';
 
@@ -153,6 +154,12 @@ describe('lista de agencias', () => {
     const refreshControl = screen.getByTestId('agencies-scroll').props.refreshControl;
     await act(async () => refreshControl.props.onRefresh());
     expect(catalog.agencyQueries).toBe(2);
+  });
+
+  test('la lista deja abajo la holgura de la barra flotante (112): la última agencia no queda tapada', async () => {
+    await openAt(testCatalog());
+    const content = StyleSheet.flatten(screen.getByTestId('agencies-scroll').props.contentContainerStyle);
+    expect(content.paddingBottom).toBe(112);
   });
 
   test('tocar una agencia abre su página', async () => {

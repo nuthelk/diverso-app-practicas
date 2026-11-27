@@ -90,6 +90,22 @@ test('si cerrar la sesión falla lo dice en un aviso', async () => {
   expect(await auth.currentUserId()).toBe('viajero-1');
 });
 
+test('la lista deja abajo la holgura de la barra flotante (112) y el aviso va sobre la barra, a esa altura', async () => {
+  const auth = new FakeAuth();
+  auth.signOutFailure = new Error('sin red');
+  await renderProfile(auth);
+
+  expect(StyleSheet.flatten(screen.getByTestId('profile-scroll').props.contentContainerStyle)).toMatchObject({
+    paddingLeft: 20,
+    paddingTop: 12,
+    paddingRight: 20,
+    paddingBottom: 112,
+  });
+
+  await tap('Cerrar sesión');
+  expect(StyleSheet.flatten(screen.getByTestId('snackbar-layer').props.style).bottom).toBe(112);
+});
+
 test('secciones: apariencia, confianza y documentos legales con la versión vigente', async () => {
   await renderProfile(new FakeAuth());
 

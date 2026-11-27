@@ -95,18 +95,25 @@ test('un aviso mostrado antes de montar la pantalla se ve al montarla (sobrevive
 const layerBottom = () =>
   (StyleSheet.flatten(screen.getByTestId('snackbar-layer').props.style) as { bottom: number }).bottom;
 
-test('pinta el aviso Niebla: 20 sobre la barra de pestañas; sin pestañas, además el inset de abajo', async () => {
+test('pinta el aviso Niebla a 20 del borde más la zona segura de abajo', async () => {
   showSnackbar('Hola');
-  await renderWithTheme(<SnackbarHost aboveBottomBar />);
-  expect((StyleSheet.flatten(screen.getByRole('alert').props.style) as { backgroundColor: string }).backgroundColor).toBe(
-    lightPalette.inverse,
-  );
-  expect(layerBottom()).toBe(20);
-
   await renderWithTheme(
     <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 34 }}>
       <SnackbarHost />
     </SafeAreaInsetsContext.Provider>,
   );
+  expect((StyleSheet.flatten(screen.getByRole('alert').props.style) as { backgroundColor: string }).backgroundColor).toBe(
+    lightPalette.inverse,
+  );
   expect(layerBottom()).toBe(20 + 34);
+});
+
+test('en las pestañas va donde se le diga: sobre la barra flotante, a su holgura (112 en `FinalPerfil`)', async () => {
+  showSnackbar('Hola');
+  await renderWithTheme(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 34 }}>
+      <SnackbarHost bottomOffset={112} />
+    </SafeAreaInsetsContext.Provider>,
+  );
+  expect(layerBottom()).toBe(112);
 });

@@ -17,12 +17,18 @@ interface CompareTrayProps {
   onRemove: (plan: Plan) => void;
   onClear: () => void;
   onCompare: () => void;
+  /**
+   * Lo que tapa abajo la barra de pestañas flotante (`useTabBarClearance(0)`): la bandeja se extiende
+   * por debajo de la barra y su contenido queda encima. 0 fuera de las pestañas.
+   */
+  barOverlap?: number;
 }
 
 /**
  * Bandeja de comparación con su animación (`AnimatedSwitcher` 220 ms: entra easeOutCubic, sale
  * easeInCubic, crece desde arriba + fundido). Sin selección no hay bandeja. Va DEBAJO de la lista
- * (no flota encima): la lista termina donde empieza la bandeja (gotcha 14).
+ * (no flota encima): la lista termina donde empieza la bandeja (gotcha 14). La barra flotante sí le
+ * pasa por encima, por eso [barOverlap] (T7 la rehace flotando sobre la barra).
  */
 export function AnimatedCompareTray(props: CompareTrayProps) {
   const hasSelection = props.selection.length > 0;
@@ -76,7 +82,7 @@ export function AnimatedCompareTray(props: CompareTrayProps) {
  * Bandeja de comparación (`bandeja_comparar.dart`): contador, pista, «Limpiar», una miniatura por
  * plan elegido (foto + título, con ✕), lugares libres y «Comparar (n)», habilitado desde 2.
  */
-export function CompareTray({ selection, max, onRemove, onClear, onCompare }: CompareTrayProps) {
+export function CompareTray({ selection, max, onRemove, onClear, onCompare, barOverlap = 0 }: CompareTrayProps) {
   const theme = useTheme();
   const cs = theme.colorScheme;
   const n = selection.length;
@@ -93,8 +99,8 @@ export function CompareTray({ selection, max, onRemove, onClear, onCompare }: Co
           backgroundColor: cs.surfaceContainerLowest,
           // Borde sutil además de la sombra: en oscuro la sombra casi no se ve.
           borderColor: withAlpha(cs.outlineVariant, 0.6),
-          // Sin inset inferior: la barra de pestañas va debajo y ya consume el de la barra de gestos.
-          paddingBottom: 14,
+          // Sin el inset del sistema: lo cubre la barra de pestañas, que se apoya sobre él.
+          paddingBottom: 14 + barOverlap,
         },
       ]}
     >

@@ -5,6 +5,7 @@ import { useDependencies } from '@/composition';
 import { LABEL_AGENCY_SORT, AgencySort, valuesOf } from '@/core';
 import { Grid } from '@/features/catalog/components/Grid';
 import { TopBar } from '@/features/shell/components/TopBar';
+import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { EmptyState, FilledButton, SegmentedButton, Skeleton, PageTitle } from '@/ui/components';
 import { AppInsets, AppRadii, AppTheme, useTheme } from '@/ui/theme';
 
@@ -26,6 +27,7 @@ export function AgenciesView() {
   const isGrid = width > AppTheme.bpCompact;
   const [refreshing, setRefreshing] = useState(false);
   const { load } = vm;
+  const tabBarClearance = useTabBarClearance();
 
   useEffect(() => {
     void load();
@@ -46,7 +48,7 @@ export function AgenciesView() {
       <ScrollView
         testID="agencies-scroll"
         style={styles.flex}
-        contentContainerStyle={styles.grow}
+        contentContainerStyle={[styles.grow, { paddingBottom: tabBarClearance }]}
         alwaysBounceVertical
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[theme.colorScheme.primary]} tintColor={theme.colorScheme.primary} />}
       >

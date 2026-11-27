@@ -7,6 +7,7 @@ import { useDependencies } from '@/composition';
 import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
 import { TopBar } from '@/features/shell/components/TopBar';
 import { ButtonSpinner } from '@/features/shell/components/ButtonSpinner';
+import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { AppRoutes } from '@/router';
 import { Divider, Icon, OutlinedButton, SectionLabel, Text, TextButton, PageTitle, type IconName } from '@/ui/components';
 import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
@@ -27,6 +28,7 @@ export function ProfileView() {
   const { auth } = useDependencies();
   const vm = useProfileViewModel({ auth });
   const { load } = vm;
+  const tabBarClearance = useTabBarClearance();
 
   useEffect(() => {
     void load();
@@ -39,7 +41,7 @@ export function ProfileView() {
   return (
     <View testID="screen-ProfileView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
       <TopBar title={<PageTitle text="Perfil" />} />
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView testID="profile-scroll" contentContainerStyle={[styles.list, { paddingBottom: tabBarClearance }]}>
         {/* En pantallas anchas (web) una columna centrada: líneas legibles; en celular no cambia. */}
         <View testID="profile-column" style={styles.column}>
           <Identity vm={vm} />
@@ -85,7 +87,7 @@ export function ProfileView() {
           </OutlinedButton>
         </View>
       </ScrollView>
-      <SnackbarHost aboveBottomBar />
+      <SnackbarHost bottomOffset={tabBarClearance} />
     </View>
   );
 }
@@ -151,7 +153,8 @@ const MAX_WIDTH = 720;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { paddingLeft: 20, paddingTop: 12, paddingRight: 20, paddingBottom: 24 },
+  // Abajo, la holgura de la barra flotante (`useTabBarClearance`).
+  list: { paddingLeft: 20, paddingTop: 12, paddingRight: 20 },
   column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   identity: { alignItems: 'center' },
   avatar: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },

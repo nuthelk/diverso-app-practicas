@@ -165,6 +165,24 @@ test('la bandeja queda debajo de la lista (no superpuesta): no tapa el final', a
   expect(StyleSheet.flatten(screen.getByTestId('compare-tray').props.style).position).toBeUndefined();
 });
 
+const scrollPaddingBottom = () =>
+  StyleSheet.flatten(screen.getByTestId('catalog-scroll').props.contentContainerStyle).paddingBottom;
+
+test('sin bandeja la lista deja abajo la holgura de la barra flotante (112): el último plan no queda tapado', async () => {
+  await renderCatalog();
+  expect(scrollPaddingBottom()).toBe(112);
+});
+
+test('con bandeja la lista termina en ella y la bandeja pasa por debajo de la barra: su contenido queda encima', async () => {
+  await renderCatalog();
+  await addToCompare();
+
+  // La bandeja ya separa la lista de la barra: no hace falta la holgura.
+  expect(scrollPaddingBottom()).toBe(0);
+  // 14 propios + lo que tapa la barra flotante (64 de alto + 16 de separación).
+  expect(StyleSheet.flatten(screen.getByTestId('compare-tray').props.style).paddingBottom).toBe(14 + 64 + 16);
+});
+
 test('los lugares libres miden lo mismo que una miniatura, con su «+» decorativo', async () => {
   await renderCatalog();
   await addToCompare();
@@ -193,7 +211,7 @@ test('accesible: cada ✕ y cada botón tienen etiqueta', async () => {
   expect(inTray().getByRole('button', { name: 'Comparar (1)' })).toBeOnTheScreen();
 });
 
-test('no suma el inset inferior del sistema: la barra de pestañas ya está debajo y lo consume', async () => {
+test('no suma el inset inferior del sistema: lo cubre la barra de pestañas, que se apoya sobre él', async () => {
   // Inset de la barra de gestos (~47 dp en el emulador): antes quedaba como franja vacía.
   const insets = { top: 24, left: 0, right: 0, bottom: 47 };
   await renderWithTheme(

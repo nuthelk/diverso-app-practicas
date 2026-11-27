@@ -16,7 +16,7 @@ import { SnackbarDurations } from '@/ui/theme';
 
 export const SNACKBAR_DURATION_MS: number = SnackbarDurations.long;
 
-/** Aire entre el aviso y la barra de abajo (`FinalPerfil`, `FinalReservaDetalle`). */
+/** Aire entre el aviso y el borde (o la barra de abajo de `FinalReservaDetalle`). */
 const ABOVE_BAR = 20;
 
 interface SnackbarMessage {
@@ -66,10 +66,11 @@ export function useCurrentSnackbar(): SnackbarMessage | null {
 }
 
 /**
- * Anfitrión del aviso en una pantalla. [aboveBottomBar]: la pantalla vive dentro de las
- * pestañas (la barra inferior ya respeta la zona segura); si no, se suma la zona segura de abajo.
+ * Anfitrión del aviso en una pantalla. [bottomOffset]: distancia del aviso al borde de abajo; las
+ * pestañas pasan `useTabBarClearance()` (sobre la barra flotante: 112 en `FinalPerfil`). Por
+ * defecto, 20 más la zona segura de abajo.
  */
-export function SnackbarHost({ aboveBottomBar = false }: { aboveBottomBar?: boolean }) {
+export function SnackbarHost({ bottomOffset }: { bottomOffset?: number }) {
   const bottom = useSafeAreaInsets().bottom;
   const snackbar = useCurrentSnackbar();
   const [focused, setFocused] = useState(false);
@@ -83,6 +84,6 @@ export function SnackbarHost({ aboveBottomBar = false }: { aboveBottomBar?: bool
 
   if (!snackbar || !focused) return null;
   return (
-    <Snackbar message={noLineBreaks(snackbar.text)} bottomOffset={ABOVE_BAR + (aboveBottomBar ? 0 : bottom)} />
+    <Snackbar message={noLineBreaks(snackbar.text)} bottomOffset={bottomOffset ?? ABOVE_BAR + bottom} />
   );
 }

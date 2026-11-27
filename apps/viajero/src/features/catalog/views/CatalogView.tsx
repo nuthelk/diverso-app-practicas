@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } fro
 import { useDependencies } from '@/composition';
 import { formatCOP, formatShortDate, valuesOf, ExperienceCategory } from '@/core';
 import { TopBar } from '@/features/shell/components/TopBar';
+import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { AppRoutes } from '@/router';
 import { EmptyState, FilledButton, MaterialIconButton, InputChip, TextField, PageTitle } from '@/ui/components';
 import { AppInsets, AppTheme, useTheme } from '@/ui/theme';
@@ -35,6 +36,10 @@ export function CatalogView() {
   const isGrid = width > AppTheme.bpCompact;
   const [refreshing, setRefreshing] = useState(false);
   const { load } = vm;
+  const tabBarClearance = useTabBarClearance();
+  const tabBarOverlap = useTabBarClearance(0);
+  // Con la bandeja abierta la lista termina en ella (la bandeja ya pasa por debajo de la barra).
+  const listBottom = vm.selection.length > 0 ? 0 : tabBarClearance;
 
   useEffect(() => {
     void load();
@@ -60,7 +65,7 @@ export function CatalogView() {
       <ScrollView
         testID="catalog-scroll"
         style={styles.flex}
-        contentContainerStyle={styles.grow}
+        contentContainerStyle={[styles.grow, { paddingBottom: listBottom }]}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[theme.colorScheme.primary]} tintColor={theme.colorScheme.primary} />}
       >
@@ -152,6 +157,7 @@ export function CatalogView() {
       {/* La bandeja va debajo de la lista, no encima: el último plan nunca queda tapado. */}
       <AnimatedCompareTray
         selection={vm.selection}
+        barOverlap={tabBarOverlap}
         max={MAX_COMPARE}
         onRemove={vm.toggleCompare}
         onClear={vm.clearCompare}

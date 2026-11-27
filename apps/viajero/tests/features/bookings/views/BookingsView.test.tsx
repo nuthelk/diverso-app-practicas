@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/core';
 import { BookingsView } from '@/features/bookings/views/BookingsView';
 import { withAlpha, lightTheme } from '@/ui/theme';
-import { hideSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar, showSnackbar } from '@/features/shared/snackbar';
 import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
 
 import { testDependencies, stub } from '../../../support/test-dependencies';
@@ -298,6 +298,24 @@ test('pendiente de pago: «Ya pagué, verificar» lleva a verificar el pago de e
   await tap('Ya pagué, verificar');
 
   expect(fakeRouter.replace).toHaveBeenCalledWith('/pago/resultado?reserva=PEN');
+});
+
+test('la lista deja abajo la holgura de la barra flotante (112): la última tarjeta no queda tapada', async () => {
+  await renderBookings([bookingIn('FUTURA', 5)]);
+
+  expect(StyleSheet.flatten(screen.getByTestId('bookings-list').props.contentContainerStyle)).toMatchObject({
+    paddingLeft: 20,
+    paddingTop: 12,
+    paddingRight: 20,
+    paddingBottom: 112,
+  });
+});
+
+test('los avisos van sobre la barra flotante, a su holgura', async () => {
+  await renderBookings([bookingIn('FUTURA', 5)]);
+  await act(async () => showSnackbar('Reserva cancelada.'));
+
+  expect(StyleSheet.flatten(screen.getByTestId('snackbar-layer').props.style).bottom).toBe(112);
 });
 
 test('tocar la tarjeta abre el detalle de esa reserva', async () => {

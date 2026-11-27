@@ -8,6 +8,7 @@ import { useOpenPayment } from '@/features/checkout/useOpenPayment';
 import { goTo } from '@/features/checkout/go-to';
 import { SnackbarHost } from '@/features/shared/snackbar';
 import { TopBar } from '@/features/shell/components/TopBar';
+import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { AppRoutes } from '@/router';
 import { EmptyState, FilledButton, Text, PageTitle } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
@@ -40,6 +41,7 @@ export function BookingsView() {
   const onReturn = useOnReturn();
   const [tab, setTab] = useState(0);
   const { load, refresh } = vm;
+  const tabBarClearance = useTabBarClearance();
 
   useEffect(() => {
     void load();
@@ -69,7 +71,7 @@ export function BookingsView() {
       testID="bookings-list"
       data={tabBookings}
       keyExtractor={(b) => b.id}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: tabBarClearance }]}
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} colors={[cs.primary]} tintColor={cs.primary} />}
       renderItem={({ item: b }) => {
         const isPending = b.status === BookingStatus.pendingPayment;
@@ -139,7 +141,7 @@ export function BookingsView() {
         onChange={setTab}
       />
       <View style={styles.flex}>{body}</View>
-      <SnackbarHost aboveBottomBar />
+      <SnackbarHost bottomOffset={tabBarClearance} />
       {dialog}
       {paymentModal}
     </View>
@@ -148,7 +150,8 @@ export function BookingsView() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { paddingLeft: 20, paddingTop: 12, paddingRight: 20, paddingBottom: 24 },
+  // Abajo, la holgura de la barra flotante (`useTabBarClearance`).
+  list: { paddingLeft: 20, paddingTop: 12, paddingRight: 20 },
   empty: { paddingTop: 120, paddingHorizontal: 20, alignItems: 'center' },
   action: { alignSelf: 'center' },
 });
