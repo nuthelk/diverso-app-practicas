@@ -16,10 +16,9 @@ import { CatalogResults } from '../components/CatalogResults';
 import { CatalogSections } from '../components/CatalogSections';
 import { CatalogSkeleton } from '../components/CatalogSkeleton';
 import { CategoryChips } from '../components/CategoryChips';
-import { AnimatedCompareTray, COMPARE_TRAY_GAP } from '../components/CompareTray';
+import { AnimatedCompareTray, COMPARE_TRAY_GAP, useCompareTray } from '../components/CompareTray';
 import { FiltersButton } from '../components/FiltersButton';
 import { SearchBar } from '../components/SearchBar';
-import { setPlansToCompare } from '../plans-to-compare';
 import { MAX_COMPARE, useCatalogViewModel } from '../view-models/useCatalogViewModel';
 
 /** Aire entre la barra de estado y la cabecera (el mockup la pone a 54 con la barra de un iPhone). */
@@ -49,9 +48,9 @@ export function CatalogView() {
   const tabBarClearance = useTabBarClearance();
   const tabBarOverlap = useTabBarClearance(0);
   const [refreshing, setRefreshing] = useState(false);
-  const [trayHeight, setTrayHeight] = useState(0);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { load, search, setText, toggleCategory, selectCategory, cycleSort, toggleCompare, selection } = vm;
+  const tray = useCompareTray(selection, router);
 
   useEffect(() => {
     void load();
@@ -84,14 +83,8 @@ export function CatalogView() {
 
   const onSeeAll = useCallback((section: PlanSectionKey) => router.push(AppRoutes.planSection(section) as Href), [router]);
 
-  const onCompare = useCallback(() => {
-    setPlansToCompare(selection);
-    router.push(AppRoutes.comparePlans(selection.map((plan) => plan.id)) as Href);
-  }, [router, selection]);
-
   const showSections = vm.mode === 'sections' && vm.sections.length > 0;
-  const trayVisible = selection.length > 0;
-  const listBottom = tabBarClearance + (trayVisible && trayHeight > 0 ? trayHeight + COMPARE_TRAY_GAP : 0);
+  const listBottom = tabBarClearance + tray.room;
   const gridWidth = width > AppTheme.bpCompact ? width - SIDE_PADDING : null;
 
   const content =
@@ -182,11 +175,11 @@ export function CatalogView() {
       <AnimatedCompareTray
         selection={selection}
         bottom={tabBarOverlap + COMPARE_TRAY_GAP}
-        onHeightChange={setTrayHeight}
+        onHeightChange={tray.onHeightChange}
         max={MAX_COMPARE}
         onRemove={toggleCompare}
         onClear={vm.clearCompare}
-        onCompare={onCompare}
+        onCompare={tray.onCompare}
       />
     </View>
   );

@@ -11,7 +11,7 @@ import {
 import { MAX_COMPARE } from '@/router';
 
 import { buildCatalogSections, type CatalogSection } from '../catalog-sections';
-import { clearCompared, keepComparedIn, toggleCompared, useCompareSelection } from '../compare-selection';
+import { keepComparedIn, useComparedPlans } from '../compare-selection';
 import { countActiveFilters } from '../plan-filters';
 
 export { MAX_COMPARE };
@@ -167,12 +167,7 @@ export function useCatalogViewModel({
     [updateAndLoad],
   );
 
-  const toggleCompare = useCallback((p: Plan) => {
-    toggleCompared(p);
-  }, []);
-
-  const selection = useCompareSelection();
-  const compareIds = useMemo(() => selection.map((p) => p.id), [selection]);
+  const compare = useComparedPlans();
 
   const sections = useMemo<readonly CatalogSection[]>(
     () => (state.loadedAt === null ? [] : buildCatalogSections(state.plans, state.loadedAt)),
@@ -198,11 +193,8 @@ export function useCatalogViewModel({
     /** Las secciones de Explorar de la última carga (misma referencia mientras no se recargue). */
     sections,
     mode,
-    /** Los planes elegidos para comparar (aquí o en la ficha), en el orden en que se eligieron. */
-    selection,
-    /** Los ids elegidos, en el orden en que se eligieron (misma referencia mientras no cambien). */
-    compareIds,
-    isComparing: (p: Plan) => compareIds.includes(p.id),
+    /** La selección para comparar (compartida con las listas y la ficha) y sus comandos. */
+    ...compare,
     /** Filtros de la hoja activos (destino, precio, fecha); categoría y texto no cuentan. */
     activeFilterCount,
     load,
@@ -219,8 +211,6 @@ export function useCatalogViewModel({
     applyFilters,
     clearFilters: () => applyFilters(),
     setSort: (sort: CatalogSort) => updateAndLoad({ sort }),
-    toggleCompare,
-    clearCompare: clearCompared,
   };
 }
 

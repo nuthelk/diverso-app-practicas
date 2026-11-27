@@ -2,6 +2,8 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { AgencySummary, ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate, type PlanData } from '@/core';
+import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
+import { forgetPlansToCompare, plansToCompare } from '@/features/catalog/plans-to-compare';
 import { PlanListView } from '@/features/catalog/views/PlanListView';
 import type { PlanListScope } from '@/features/catalog/view-models/usePlanListViewModel';
 import { darkPalette } from '@/ui/theme';
@@ -99,6 +101,9 @@ const chip = (label: string) => within(screen.getByTestId('category-chips')).get
 const searchField = () => screen.getByLabelText('Buscar en los planes de la agencia');
 
 beforeEach(() => {
+  // La selección para comparar es de la sesión: cada prueba arranca sin nada elegido.
+  clearCompared();
+  forgetPlansToCompare();
   jest.useFakeTimers({ now: THURSDAY });
   resetFakeRouter();
   jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -146,7 +151,6 @@ describe('planes de una agencia', () => {
     expect(cardIds()).toEqual(['parapente', 'finde', 'penol']);
     expect(within(screen.getByTestId('plan-list-card-finde')).getByText('2 días / 1 noche')).toBeOnTheScreen();
     expect(screen.queryByText(/^Guatapé, /)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
   });
 
   test('escribir filtra al momento (sin tildes) y la cantidad lo sigue', async () => {
@@ -309,5 +313,91 @@ describe('planes de una sección', () => {
     expect(screen.getByRole('header', { name: 'Sin planes por ahora' })).toBeOnTheScreen();
     expect(screen.queryByLabelText('Buscar en estos planes')).toBeNull();
     expect(screen.queryByTestId('category-chips')).toBeNull();
+  });
+});
+
+describe('comparar desde la lista (T11)', () => {
+  const tray = () => screen.queryByTestId('compare-tray');
+  const inTray = () => within(screen.getByTestId('compare-tray'));
+  const compareButtonOf = (id: string) =>
+    within(screen.getByTestId(`plan-list-item-${id}`)).getByRole('button', { name: /de comparar$|a comparar$/ });
+  const listPaddingBottom = () => StyleSheet.flatten(screen.getByTestId('plan-list-scroll').props.contentContainerStyle).paddingBottom;
+  /** Deja correr la entrada de la bandeja (220 ms). */
+  const settleTray = () => advanceTime(400);
+
+  test.each([
+    ['de una agencia', AGENCY],
+    ['de una sección', WEEKEND],
+  ])('cada tarjeta de la lista %s trae «Agregar a comparar», hermano de la tarjeta (no la abre)', async (_, scope) => {
+    await renderList(scope);
+
+    expect(screen.getAllByRole('button', { name: 'Agregar a comparar' })).toHaveLength(3);
+    await fireEvent.press(compareButtonOf('penol'));
+
+    expect(compareSelection().map((p) => p.id)).toEqual(['penol']);
+    expect(compareButtonOf('penol').props.accessibilityLabel).toBe('Quitar de comparar');
+    expect(fakeRouter.push).not.toHaveBeenCalled();
+  });
+
+  test('con un plan elegido aparece la bandeja de Explorar, a 16 del borde (sin barra de pestañas), fuera del scroll', async () => {
+    await renderList();
+    expect(tray()).toBeNull();
+
+    await fireEvent.press(compareButtonOf('finde'));
+    await settleTray();
+
+    expect(inTray().getByText('1 de 3 planes')).toBeOnTheScreen();
+    expect(inTray().getByText('Elige al menos 2 planes')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('plan-list-scroll')).queryByTestId('compare-tray')).toBeNull();
+    expect(styleOf(screen.getByTestId('compare-tray-float'))).toMatchObject({ position: 'absolute', left: 16, right: 16, bottom: 16 });
+  });
+
+  test('«Comparar (2)» abre el comparador con la selección, en el orden en que se eligió', async () => {
+    await renderList();
+    await fireEvent.press(compareButtonOf('penol'));
+    await fireEvent.press(compareButtonOf('parapente'));
+    await settleTray();
+
+    await fireEvent.press(inTray().getByRole('button', { name: 'Comparar (2)' }));
+
+    expect(fakeRouter.push).toHaveBeenCalledWith('/comparar?ids=penol,parapente');
+    expect(plansToCompare()!.map((p) => p.id)).toEqual(['penol', 'parapente']);
+  });
+
+  test('la lista suma el alto de la bandeja (y 12 de aire) a su holgura: la última tarjeta no queda tapada', async () => {
+    await renderList();
+    expect(listPaddingBottom()).toBe(40);
+
+    await fireEvent.press(compareButtonOf('finde'));
+    await settleTray();
+    await fireEvent(screen.getByTestId('compare-tray-float'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 150 } } });
+
+    expect(listPaddingBottom()).toBe(40 + 150 + 12);
+
+    await fireEvent.press(inTray().getByText('Limpiar'));
+    await settleTray();
+    expect(tray()).toBeNull();
+    expect(listPaddingBottom()).toBe(40);
+  });
+
+  test('lo elegido en Explorar o en la ficha ya viene marcado y en la bandeja (es la misma selección)', async () => {
+    const elsewhere = plan('otro', 'Café en Jardín');
+    toggleCompared(elsewhere);
+    toggleCompared(PLANS[2]!);
+
+    await renderList();
+    await settleTray();
+
+    expect(compareButtonOf('penol').props.accessibilityLabel).toBe('Quitar de comparar');
+    expect(inTray().getByText('2 de 3 planes')).toBeOnTheScreen();
+    // El que no es de esta lista también sigue elegido (con su foto y título en la bandeja).
+    expect(inTray().getByText('Café en Jardín')).toBeOnTheScreen();
+  });
+
+  test('sin planes no hay qué comparar: ni botones ni bandeja vacía', async () => {
+    await renderList(WEEKEND, { catalog: testCatalog([]) });
+
+    expect(screen.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+    expect(tray()).toBeNull();
   });
 });

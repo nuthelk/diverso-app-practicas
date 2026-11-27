@@ -1,5 +1,5 @@
 import { type Href, router } from 'expo-router';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus } from '@/core';
 import { clearCompared, compareSelection } from '@/features/catalog/compare-selection';
@@ -231,5 +231,57 @@ describe('selección para comparar (T11)', () => {
 
     expect(r.getPathname()).toBe('/login');
     expect(compareSelection()).toEqual([]);
+  });
+
+  test('se arma entre Explorar, una lista y la ficha y llega al comparador; ir y volver no la pierde ni la mezcla', async () => {
+    const plans = [reviewed('p1', 180000), reviewed('p2', 150000), reviewed('p3', 160000)];
+    const catalog = new FakeCatalogRepository({ plans, details: Object.fromEntries(plans.map((p) => [p.id, p])) });
+    const r = await startApp(AppRoutes.explore, testDependencies({ catalog, reviews: new FakeReviews() as never }));
+    const on = (name: string) => within(visibleScreen(name)!);
+    const back = async (name: string) => {
+      await fireEvent.press(on(name).getAllByRole('button', { name: 'Volver' })[0]!);
+      await settle();
+    };
+
+    // Explorar: «p1» desde la tarjeta ancha de «Lo más reservado».
+    await fireEvent.press(on('CatalogView').getAllByRole('button', { name: 'Agregar a comparar' })[0]!);
+    await fireEvent.press(on('CatalogView').getByRole('button', { name: 'Ver todos: Lo más reservado' }));
+    await settle();
+
+    // La lista de la sección ya lo trae elegido y suma «p2».
+    expect(r.getPathname()).toBe('/planes/mas-reservados');
+    const listItem = (id: string) => within(on('PlanListView').getByTestId(`plan-list-item-${id}`));
+    expect(listItem('p1').getByRole('button', { name: 'Quitar de comparar' })).toBeOnTheScreen();
+    await fireEvent.press(listItem('p2').getByRole('button', { name: 'Agregar a comparar' }));
+    await settle();
+    expect(on('PlanListView').getByText('2 de 3 planes')).toBeOnTheScreen();
+
+    // La ficha de «p3» (abierta desde la lista) suma el tercero con su botón de vidrio.
+    await fireEvent.press(on('PlanListView').getByRole('button', { name: 'Abrir Plan p3' }));
+    await settle();
+    expect(r.getPathname()).toBe('/plan/p3');
+    await fireEvent.press(on('PlanDetailView').getByRole('button', { name: 'Agregar a comparar' }));
+    await back('PlanDetailView');
+
+    // De vuelta en la lista: los tres, en el orden en que se eligieron, y de ahí al comparador.
+    expect(r.getPathname()).toBe('/planes/mas-reservados');
+    expect(on('PlanListView').getByText('3 de 3 planes')).toBeOnTheScreen();
+    await fireEvent.press(on('PlanListView').getByRole('button', { name: 'Comparar (3)' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/comparar');
+    expect(r.getSearchParams()).toMatchObject({ ids: 'p1,p2,p3' });
+    // Los planes viajan en memoria: el comparador no los vuelve a pedir (solo la ficha pidió «p3»).
+    expect(catalog.requestedPlanIds).toEqual(['p3']);
+    for (const id of ['p1', 'p2', 'p3']) expect(on('ComparatorView').getByText(`Plan ${id}`)).toBeOnTheScreen();
+
+    // Volver: la lista y Explorar siguen con la misma selección.
+    await back('ComparatorView');
+    expect(r.getPathname()).toBe('/planes/mas-reservados');
+    expect(on('PlanListView').getByText('3 de 3 planes')).toBeOnTheScreen();
+    await back('PlanListView');
+    expect(r.getPathname()).toBe('/');
+    expect(on('CatalogView').getByText('3 de 3 planes')).toBeOnTheScreen();
+    expect(compareSelection().map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
   });
 });

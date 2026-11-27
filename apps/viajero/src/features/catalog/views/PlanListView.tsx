@@ -4,13 +4,15 @@ import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
-import { AppRoutes, safeGoBack } from '@/router';
+import { tabBarBottomOffset } from '@/features/shell/use-tab-bar-clearance';
+import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { AppTheme, useTheme } from '@/ui/theme';
 
 import { ActiveFilterChips } from '../components/ActiveFilterChips';
 import { CatalogSkeleton } from '../components/CatalogSkeleton';
 import { CategoryChips } from '../components/CategoryChips';
+import { AnimatedCompareTray, useCompareTray } from '../components/CompareTray';
 import { FiltersButton } from '../components/FiltersButton';
 import { PlanCardList } from '../components/PlanCardList';
 import { ResultsToolbar } from '../components/ResultsToolbar';
@@ -36,7 +38,9 @@ export interface PlanListViewProps {
  * presentes y la cantidad con el orden cíclico; debajo scrollea la lista de `PlanListCard`, que
  * entra escalonada y vuelve a entrar al cambiar el chip, los filtros o el orden (escribir no la
  * re-anima). Sin coincidencias, «Sin resultados». «Volver» sin historial lleva a la agencia o a
- * Explorar. El estado vive en `usePlanListViewModel` (MVVM).
+ * Explorar. Cada tarjeta compara (T11) con la selección de Explorar y la ficha, y la bandeja de
+ * Explorar flota sobre el borde (aquí no hay barra de pestañas) con «Comparar (n)»; la lista suma su
+ * alto. El estado vive en `usePlanListViewModel` (MVVM).
  */
 export function PlanListView({ scope }: PlanListViewProps) {
   const p = useTheme().palette;
@@ -46,7 +50,8 @@ export function PlanListView({ scope }: PlanListViewProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [refreshing, setRefreshing] = useState(false);
-  const { load, setText, toggleCategory, cycleSort } = vm;
+  const { load, setText, toggleCategory, cycleSort, selection, toggleCompare } = vm;
+  const tray = useCompareTray(selection, router);
 
   useEffect(() => {
     void load();
@@ -115,7 +120,7 @@ export function PlanListView({ scope }: PlanListViewProps) {
         <ScrollView
           testID="plan-list-scroll"
           style={styles.scroll}
-          contentContainerStyle={[styles.list, { paddingBottom: LIST_BOTTOM + insets.bottom }]}
+          contentContainerStyle={[styles.list, { paddingBottom: LIST_BOTTOM + insets.bottom + tray.room }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={
@@ -134,6 +139,8 @@ export function PlanListView({ scope }: PlanListViewProps) {
             <PlanCardList
               entries={vm.entries}
               variant={isAgency ? 'agency' : 'catalog'}
+              compareIds={vm.compareIds}
+              onToggleCompare={toggleCompare}
               gridWidth={gridWidth}
               animationKey={animationKey}
             />
@@ -147,6 +154,16 @@ export function PlanListView({ scope }: PlanListViewProps) {
     <View testID="screen-PlanListView" style={[styles.flex, { backgroundColor: p.background }]}>
       <ScreenHeader title={vm.title} subtitle={vm.subtitle ?? undefined} onBack={goBack} />
       {body}
+      {/* Sin barra de pestañas: la bandeja va a la separación de los flotantes (16 o la zona segura). */}
+      <AnimatedCompareTray
+        selection={selection}
+        bottom={tabBarBottomOffset(insets.bottom)}
+        onHeightChange={tray.onHeightChange}
+        max={MAX_COMPARE}
+        onRemove={toggleCompare}
+        onClear={vm.clearCompare}
+        onCompare={tray.onCompare}
+      />
     </View>
   );
 }

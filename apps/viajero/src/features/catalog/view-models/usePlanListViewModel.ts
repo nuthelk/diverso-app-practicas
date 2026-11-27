@@ -4,6 +4,7 @@ import { ExperienceCategory, valuesOf, type CatalogRepository, type Public } fro
 import type { PlanSectionKey } from '@/router';
 
 import { buildCatalogSections, findPlanSection, sectionTitle, type SectionEntry } from '../catalog-sections';
+import { useComparedPlans } from '../compare-selection';
 import {
   countActiveFilters,
   matchesPlanQuery,
@@ -102,6 +103,8 @@ async function fetchScope(
  *   que no es sección la decide la ruta).
  * - Recargar conserva búsqueda, chip, filtros y orden; suelta el chip o el destino que ya no tengan
  *   planes. Un error al recargar conserva lo ya cargado.
+ * - Comparar (T11): la misma selección que Explorar y la ficha (`compare-selection`, de la sesión);
+ *   la lista no la recorta ni la vacía (sus planes son solo una parte del catálogo).
  *
  * Estado en `useState` + un ref espejo que leen los comandos, como los demás view models; el
  * `try/finally` de `load` hace desistir a React Compiler: lo estable va con `useCallback`/`useMemo`.
@@ -186,6 +189,8 @@ export function usePlanListViewModel({
   // Por unidades de código, como `CatalogRepository.destinations`.
   const destinations = useMemo(() => [...new Set(state.entries.map((e) => e.plan.destination))].sort(), [state.entries]);
 
+  const compare = useComparedPlans();
+
   const { entries, loadedAt, text, category, destination, maxPrice, date, sort } = state;
   const visible = useMemo(() => {
     if (loadedAt === null) return [];
@@ -231,6 +236,8 @@ export function usePlanListViewModel({
     setMaxPrice,
     setDate,
     clearFilters,
+    /** La selección para comparar (compartida con Explorar y la ficha) y sus comandos. */
+    ...compare,
   };
 }
 

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import type { Href } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -7,6 +8,8 @@ import type { Plan } from '@/core';
 import { Button, Icon, Text } from '@/ui/components';
 import { ON_PHOTO, PlanPhoto } from '@/ui/components/plan';
 import { manropeFamily, Radii, timingConfig, TypeScale, useReduceMotion, useTheme, type TimingToken, type TypeStyle } from '@/ui/theme';
+
+import { openComparator } from '../plans-to-compare';
 
 /** Desde cuántos planes se puede comparar. */
 export const MIN_COMPARE = 2;
@@ -30,14 +33,35 @@ interface CompareTrayProps {
 }
 
 export interface AnimatedCompareTrayProps extends CompareTrayProps {
-  /** Distancia al borde inferior: lo que ocupa la barra flotante (`useTabBarClearance(0)`) + 12. */
+  /**
+   * Distancia al borde inferior: en Explorar, lo que ocupa la barra flotante (`useTabBarClearance(0)`)
+   * + 12; en una lista sin pestañas, la separación de los flotantes (16 o la zona segura).
+   */
   bottom: number;
   /** El alto de la bandeja (0 al irse): la lista lo suma a su holgura para que el final no quede tapado. */
   onHeightChange?: (height: number) => void;
 }
 
 /**
- * Bandeja de comparación flotando sobre la barra de pestañas (T7): entra subiendo y fundiéndose
+ * Lo que una pantalla con bandeja necesita además de la selección (Explorar sobre la barra de
+ * pestañas, las listas de planes sobre el borde): cuánto sumar a la holgura de su lista mientras la
+ * bandeja se ve (su alto medido + 12; 0 sin selección o sin medir) y «Comparar (n)», que abre el
+ * comparador con [selection]. Recibe el router de la pantalla (un `useRouter` más por render
+ * contaría como trabajo extra por tecla en Explorar).
+ */
+export function useCompareTray(selection: readonly Plan[], router: { push: (href: Href) => void }) {
+  const [height, setHeight] = useState(0);
+  const onCompare = useCallback(() => openComparator(router, selection), [router, selection]);
+  return {
+    room: selection.length > 0 && height > 0 ? height + COMPARE_TRAY_GAP : 0,
+    onHeightChange: setHeight,
+    onCompare,
+  };
+}
+
+/**
+ * Bandeja de comparación flotante (T7 sobre la barra de pestañas de Explorar; T11 también sobre el
+ * borde de las listas de planes): entra subiendo y fundiéndose
  * (220 ms, enfática) cuando hay selección y sale igual al vaciarla; con reduce motion aparece y se va
  * de una. Mientras sale sigue pintando la última selección. Informa su alto para que la lista no
  * quede tapada.

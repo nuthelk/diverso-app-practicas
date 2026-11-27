@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import type { Plan } from '@/core';
 // De `routes` directo (no del índice de `@/router`, que trae el guard): la ficha importa este módulo.
@@ -85,4 +85,28 @@ export function useClearComparedOnSessionChange(userId: string | null): void {
 /** La selección como estado de React: re-pinta a quien la mira cuando cambia. */
 export function useCompareSelection(): readonly Plan[] {
   return useSyncExternalStore(subscribe, compareSelection, compareSelection);
+}
+
+/** Agrega o quita [plan] (el 4.º se ignora: la bandeja ya dice «Máximo 3 planes»). Estable. */
+function toggleCompare(plan: Plan): void {
+  toggleCompared(plan);
+}
+
+/**
+ * Lo que un view model con tarjetas comparables expone de la selección (Explorar y las listas de
+ * planes): la selección, sus ids, si un plan está elegido y los comandos de la bandeja. Los comandos
+ * son estables (las tarjetas son `memo`).
+ */
+export function useComparedPlans() {
+  const selection = useCompareSelection();
+  const compareIds = useMemo(() => selection.map((p) => p.id), [selection]);
+  return {
+    /** Los planes elegidos para comparar (en cualquier pantalla), en el orden en que se eligieron. */
+    selection,
+    /** Los ids elegidos, en el orden en que se eligieron (misma referencia mientras no cambien). */
+    compareIds,
+    isComparing: (p: Plan) => compareIds.includes(p.id),
+    toggleCompare,
+    clearCompare: clearCompared,
+  };
 }
