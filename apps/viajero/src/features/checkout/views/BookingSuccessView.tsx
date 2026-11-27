@@ -1,84 +1,101 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Booking } from '@/core';
+import { copyText } from '@/features/shared/clipboard';
+import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
 import { AppRoutes } from '@/router';
-import { FilledButton, Icon, Text, TextButton } from '@/ui/components';
-import { AppInsets, AppText, useTheme } from '@/ui/theme';
+import { BottomActionBar, Button, Text } from '@/ui/components';
+import { Appear } from '@/ui/components/motion';
+import { tracking, useTheme } from '@/ui/theme';
 
-import { Appear, ElasticScale } from '../components/Appear';
 import { BookingCode } from '../components/BookingCode';
-import { TripDetail } from '../components/TripDetail';
+import { font } from '../components/checkout-type';
+import { ConfirmationCheck } from '../components/ConfirmationCheck';
 import { ConfirmedItinerary } from '../components/ConfirmedItinerary';
+import { TripDetail } from '../components/TripDetail';
+import { itineraryPreview } from '../confirmation-text';
 import { goTo } from '../go-to';
 
 /** Ancho máximo de la columna en pantallas anchas. */
 const MAX_WIDTH = 460;
+/** Del borde de arriba al check: los 72 del mockup menos sus 47 de barra de estado. */
+const TOP_AIR = 25;
+/** Aire entre el aviso y la barra de abajo. */
+const SNACKBAR_ABOVE_BAR = 20;
+/**
+ * Demoras de cada bloque (`animation-delay` del mockup): el título y el subtítulo entran mientras
+ * termina el pop del check; luego el código, el detalle y el itinerario.
+ */
+const ENTRANCE_DELAYS = { title: 380, subtitle: 440, code: 520, detail: 600, itinerary: 680 } as const;
+
+const titleType = font(28, '800', 34, tracking(-0.02, 28));
+const subtitleType = font(15, '500', 22);
 
 /**
- * Confirmación inmediata con código e itinerario (Anexo 4: KPI < 5 min), cargada del backend por
- * id para sobrevivir a una recarga en web. Check con rebote y bloques que entran escalonados.
+ * Confirmación (`FinalConfirmacion`; Anexo 4: KPI < 5 min), cargada del backend por id para
+ * sobrevivir a una recarga en web: el check que hace pop, «¡Listo, nos vemos ahí!», el código con
+ * «Copiar código», el detalle con el pago y el itinerario, que entran escalonados (620 ms, 16 px), y
+ * la barra con «Ver mis reservas» / «Seguir explorando». Con reduce motion todo aparece de una.
  */
 export function BookingSuccessView({ booking }: { booking: Booking }) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
+  const p = useTheme().palette;
   const router = useRouter();
-  const itinerary = booking.plan?.itinerary ?? [];
+  const top = useSafeAreaInsets().top;
+  const [barHeight, setBarHeight] = useState<number | null>(null);
+  const itinerary = itineraryPreview(booking.plan?.itinerary ?? []);
+
+  const copyCode = () => {
+    copyText(booking.code);
+    showSnackbar('Código copiado.');
+  };
 
   return (
-    <SafeAreaView testID="booking-success" style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
-      <ScrollView contentContainerStyle={[styles.center, AppInsets.screen]}>
+    <View testID="booking-success" style={[styles.screen, { backgroundColor: p.background }]}>
+      <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: top + TOP_AIR }]}>
         <View style={styles.column}>
-          <ElasticScale>
-            <View style={[styles.circle, { backgroundColor: cs.primaryContainer }]}>
-              <Icon name="check_rounded" size={46} color={cs.primary} />
-            </View>
-          </ElasticScale>
-          <View style={{ height: 20 }} />
-          <Appear step={0}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.centered, { fontSize: AppText.heading3xl, fontWeight: '800', letterSpacing: -0.8, color: cs.onSurface }]}
-            >
-              ¡Listo, nos vemos ahí!
-            </Text>
-            <View style={{ height: 6 }} />
-            <Text style={[styles.centered, { fontSize: AppText.body, color: cs.onSurfaceVariant }]}>
-              Tu reserva está confirmada y el cupo es tuyo.
-            </Text>
+          <View style={styles.header}>
+            <ConfirmationCheck />
+            <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.title}>
+              <Text accessibilityRole="header" height={null} style={[titleType, styles.centered, { color: p.ink }]}>
+                ¡Listo, nos vemos ahí!
+              </Text>
+            </Appear>
+            <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.subtitle}>
+              <Text height={null} style={[subtitleType, styles.centered, { color: p.body }]}>
+                Tu reserva está confirmada y el cupo es tuyo.
+              </Text>
+            </Appear>
+          </View>
+          <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.code}>
+            <BookingCode code={booking.code} onCopy={copyCode} />
           </Appear>
-          <View style={{ height: 24 }} />
-          <Appear step={1}>
-            <BookingCode code={booking.code} />
-          </Appear>
-          <View style={{ height: 14 }} />
-          <Appear step={2}>
+          <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.detail}>
             <TripDetail booking={booking} />
           </Appear>
-          {itinerary.length > 0 ? (
-            <>
-              <View style={{ height: 14 }} />
-              <Appear step={3}>
-                <ConfirmedItinerary steps={itinerary} />
-              </Appear>
-            </>
+          {itinerary.steps.length > 0 ? (
+            <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.itinerary}>
+              <ConfirmedItinerary preview={itinerary} />
+            </Appear>
           ) : null}
-          <View style={{ height: 24 }} />
-          <FilledButton text="Ver mis reservas" onPress={() => goTo(router, AppRoutes.bookings)} />
-          <View style={{ height: 8 }} />
-          <TextButton text="Seguir explorando" onPress={() => goTo(router, AppRoutes.explore)} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+      <BottomActionBar testID="confirmation-bar" style={styles.bar} onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
+        <Button size="medium" label="Ver mis reservas" onPress={() => goTo(router, AppRoutes.bookings)} />
+        <Button variant="text" label="Seguir explorando" onPress={() => goTo(router, AppRoutes.explore)} />
+      </BottomActionBar>
+      <SnackbarHost bottomOffset={barHeight === null ? undefined : barHeight + SNACKBAR_ABOVE_BAR} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // `Center` + `SingleChildScrollView`: centrado si cabe, con scroll si no.
-  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  column: { width: '100%', maxWidth: MAX_WIDTH },
-  circle: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 16, paddingBottom: 24 },
+  column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', gap: 16 },
+  header: { alignItems: 'center', gap: 14, paddingBottom: 4 },
   centered: { textAlign: 'center' },
+  bar: { gap: 8 },
 });

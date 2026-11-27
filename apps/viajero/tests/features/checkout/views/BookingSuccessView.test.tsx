@@ -1,20 +1,40 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
-import { Booking, BookingStatus, ItineraryStep } from '@/core';
+import { Booking, BookingStatus, formatLongDate, ItineraryStep, Payment, PaymentMethodOption, PaymentStatus } from '@/core';
+import { hideSnackbar, useCurrentSnackbar } from '@/features/shared/snackbar';
 import { BookingSuccessView } from '@/features/checkout/views/BookingSuccessView';
 import { AppRoutes } from '@/router';
+import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
 
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
+import { advanceTime, animatedTransform, getAnimatedStyle } from '../../../support/reanimated';
+import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
 import { renderScreen } from '../../../support/render-screen';
+import { icons } from '../../../ui/support/render-with-theme';
 import { testPlan } from '../support/fake-catalog';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
-/** Confirmación: código seleccionable, detalle, hasta 5 pasos del itinerario y las dos salidas. */
+const mockCopyText = jest.fn();
+jest.mock('@/features/shared/clipboard', () => ({ copyText: (text: string) => mockCopyText(text) }));
 
-beforeEach(resetFakeRouter);
+/**
+ * Confirmación (`FinalConfirmacion`, T12): el check que hace pop con su anillo y el tick que se
+ * dibuja, el título y las tarjetas que entran escalonadas, la tarjeta `inverse` con el código y
+ * «Copiar código», el detalle con «Pagado con …, ref. … (prueba)», el itinerario cortado con «+ N
+ * pasos más en la app» y la barra con «Ver mis reservas» / «Seguir explorando».
+ */
 
-function bookingWithSteps(steps: number, pax = 1) {
+const styleOf = (el: { props: Record<string, unknown> }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+
+beforeEach(() => {
+  resetFakeRouter();
+  mockCopyText.mockClear();
+});
+afterEach(() => hideSnackbar());
+
+function confirmedBooking({ steps = 0, pax = 1, withPayment = true }: { steps?: number; pax?: number; withPayment?: boolean } = {}) {
   const plan = testPlan({
     meetingPoint: 'Parque Berrío',
     itinerary: Array.from({ length: steps }, (_, i) => new ItineraryStep({ time: `0${i}:00`, activity: `Paso ${i + 1}` })),
@@ -30,35 +50,189 @@ function bookingWithSteps(steps: number, pax = 1) {
     createdAt: new Date(),
     plan,
     planDate: plan.dates[0],
+    payments: withPayment
+      ? [
+          new Payment({
+            id: 'p-1',
+            bookingId: 'res-1',
+            method: PaymentMethodOption.nequi,
+            status: PaymentStatus.approved,
+            amount: 150000 * pax,
+            reference: 'SIM-DIV-ABC123',
+            provider: 'wompi',
+            simulated: false,
+          }),
+        ]
+      : [],
   });
 }
 
-test('título, código seleccionable y detalle del viaje', async () => {
-  await renderScreen(<BookingSuccessView booking={bookingWithSteps(0)} />);
-  expect(screen.getByText('¡Listo, nos vemos ahí!')).toBeOnTheScreen();
-  expect(screen.getByText('Tu reserva está confirmada y el cupo es tuyo.')).toBeOnTheScreen();
-  expect(screen.getByText('CÓDIGO DE RESERVA')).toBeOnTheScreen();
-  expect(screen.getByText('DIV-ABC123').props.selectable).toBe(true);
-  expect(screen.getByText('1 persona')).toBeOnTheScreen();
-  expect(screen.getByText('Parque Berrío')).toBeOnTheScreen();
-  expect(screen.getByText('$ 150.000')).toBeOnTheScreen();
-  // Sin itinerario no hay tarjeta de itinerario.
-  expect(screen.queryByText('ITINERARIO')).toBeNull();
+async function open(booking = confirmedBooking(), mode: ThemeMode = 'light') {
+  await renderScreen(<BookingSuccessView booking={booking} />, { mode });
+}
+
+describe('contenido', () => {
+  test('título 28/800 como encabezado y el subtítulo', async () => {
+    await open();
+    expect(styleOf(screen.getByRole('header', { name: '¡Listo, nos vemos ahí!' }))).toMatchObject({
+      fontSize: 28,
+      lineHeight: 34,
+      fontFamily: 'Manrope_800ExtraBold',
+      letterSpacing: -0.56,
+      color: lightPalette.ink,
+    });
+    expect(styleOf(screen.getByText('Tu reserva está confirmada y el cupo es tuyo.'))).toMatchObject({
+      fontSize: 15,
+      lineHeight: 22,
+      color: lightPalette.body,
+    });
+  });
+
+  test('tarjeta `inverse` con «Código de reserva» y el código 24/800 seleccionable', async () => {
+    await open();
+    const card = screen.getByTestId('booking-code');
+    expect(styleOf(card)).toMatchObject({ backgroundColor: lightPalette.inverse, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 18 });
+    expect(styleOf(within(card).getByText('Código de reserva'))).toMatchObject({ fontSize: 12, color: lightPalette.onInverseMuted });
+    const code = within(card).getByText('DIV-ABC123');
+    expect(code.props.selectable).toBe(true);
+    expect(styleOf(code)).toMatchObject({ fontSize: 24, fontFamily: 'Manrope_800ExtraBold', letterSpacing: 0.96, color: lightPalette.onInverse });
+  });
+
+  test('«Copiar código» copia el código y lo avisa', async () => {
+    let snackbar: ReturnType<typeof useCurrentSnackbar> = null;
+    function Probe() {
+      snackbar = useCurrentSnackbar();
+      return null;
+    }
+    await renderScreen(
+      <>
+        <BookingSuccessView booking={confirmedBooking()} />
+        <Probe />
+      </>,
+    );
+    const copy = screen.getByRole('button', { name: 'Copiar código' });
+    expect(styleOf(copy)).toMatchObject({ width: 44, height: 44 });
+    await fireEvent.press(copy);
+    expect(mockCopyText).toHaveBeenCalledWith('DIV-ABC123');
+    expect(snackbar).toMatchObject({ text: 'Código copiado.' });
+    expect(screen.getByText('Código copiado.')).toBeOnTheScreen();
+  });
+
+  test('detalle: título 17/800, fecha, personas y punto de encuentro con íconos de la marca, total pagado y el pago', async () => {
+    const booking = confirmedBooking({ pax: 2 });
+    await open(booking);
+    const detail = screen.getByTestId('trip-detail');
+    expect(styleOf(detail)).toMatchObject({ borderRadius: 22, padding: 16, backgroundColor: lightPalette.surface });
+    expect(styleOf(within(detail).getByText('Guatapé en un día'))).toMatchObject({ fontSize: 17, lineHeight: 22, fontFamily: 'Manrope_800ExtraBold' });
+    expect(styleOf(within(detail).getByText(formatLongDate(booking.planDate!.date)))).toMatchObject({
+      fontSize: 14,
+      fontFamily: 'Manrope_600SemiBold',
+      color: lightPalette.body,
+    });
+    expect(within(detail).getByText('2 personas')).toBeOnTheScreen();
+    expect(within(detail).getByText('Parque Berrío')).toBeOnTheScreen();
+    for (const name of ['calendar', 'users', 'map-pin']) {
+      expect(icons(name).map(({ size, color }) => ({ size, color }))).toEqual([{ size: 17, color: lightPalette.brand }]);
+    }
+    expect(styleOf(within(detail).getByText('Total pagado'))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_700Bold' });
+    expect(styleOf(within(detail).getByText('$ 300.000'))).toMatchObject({ fontSize: 20, fontFamily: 'Manrope_800ExtraBold' });
+    expect(styleOf(within(detail).getByText('Pagado con Nequi, ref. SIM-DIV-ABC123 (prueba)'))).toMatchObject({
+      fontSize: 13,
+      color: lightPalette.muted,
+    });
+    expect(styleOf(within(detail).getByText('Compra protegida: reembolso según la política de cancelación.'))).toMatchObject({
+      fontSize: 12,
+      lineHeight: 18,
+      fontFamily: 'Manrope_700Bold',
+      color: lightPalette.brand,
+    });
+  });
+
+  test('sin pago registrado no hay línea de pago; sin itinerario, sin tarjeta de itinerario', async () => {
+    await open(confirmedBooking({ withPayment: false }));
+    expect(screen.queryByText(/^Pagado con/)).toBeNull();
+    expect(screen.queryByText('Itinerario')).toBeNull();
+    expect(screen.getByText('1 persona')).toBeOnTheScreen();
+  });
+
+  test('itinerario: los primeros 5 pasos (hora 13/800 de la marca) y «+ 1 paso más en la app»', async () => {
+    await open(confirmedBooking({ steps: 6 }));
+    const itinerary = screen.getByTestId('confirmed-itinerary');
+    expect(within(itinerary).getByRole('header', { name: 'Itinerario' })).toBeOnTheScreen();
+    expect(within(itinerary).getByText('Paso 5')).toBeOnTheScreen();
+    expect(within(itinerary).queryByText('Paso 6')).toBeNull();
+    expect(styleOf(within(itinerary).getByText('00:00'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+    expect(styleOf(within(itinerary).getByText('Paso 1'))).toMatchObject({ fontSize: 14, lineHeight: 20, fontFamily: 'Manrope_600SemiBold' });
+    expect(styleOf(within(itinerary).getByText('+ 1 paso más en la app'))).toMatchObject({ fontSize: 13, color: lightPalette.muted });
+  });
+
+  test('con 7 pasos, «+ 2 pasos más en la app»', async () => {
+    await open(confirmedBooking({ steps: 7, pax: 2 }));
+    expect(screen.getByText('+ 2 pasos más en la app')).toBeOnTheScreen();
+  });
+
+  test('barra: «Ver mis reservas» primario de 54 y «Seguir explorando» de texto; las dos reemplazan la pila (como `go`)', async () => {
+    await open(confirmedBooking({ steps: 1 }));
+    const bar = screen.getByTestId('confirmation-bar');
+    expect(styleOf(within(bar).getByRole('button', { name: 'Ver mis reservas' }))).toMatchObject({ minHeight: 54, backgroundColor: lightPalette.brand });
+    expect(styleOf(within(bar).getByRole('button', { name: 'Seguir explorando' }))).toMatchObject({ minHeight: 46, backgroundColor: 'transparent' });
+    await fireEvent.press(screen.getByText('Ver mis reservas'));
+    expect(fakeRouter.replace).toHaveBeenLastCalledWith(AppRoutes.bookings);
+    await fireEvent.press(screen.getByText('Seguir explorando'));
+    expect(fakeRouter.replace).toHaveBeenLastCalledWith(AppRoutes.explore);
+  });
+
+  test('oscuro: la tarjeta del código sigue invertida', async () => {
+    await open(confirmedBooking(), 'dark');
+    expect(styleOf(screen.getByTestId('booking-code'))).toMatchObject({ backgroundColor: darkPalette.inverse });
+    expect(styleOf(screen.getByText('DIV-ABC123'))).toMatchObject({ color: darkPalette.onInverse });
+  });
 });
 
-test('itinerario: los primeros 5 pasos y cuántos faltan', async () => {
-  await renderScreen(<BookingSuccessView booking={bookingWithSteps(7, 2)} />);
-  expect(screen.getByText('ITINERARIO')).toBeOnTheScreen();
-  expect(screen.getByText('Paso 5')).toBeOnTheScreen();
-  expect(screen.queryByText('Paso 6')).toBeNull();
-  expect(screen.getByText('+ 2 pasos más en la app')).toBeOnTheScreen();
-  expect(screen.getByText('2 personas')).toBeOnTheScreen();
-});
+describe('check', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
 
-test('«Ver mis reservas» y «Seguir explorando» reemplazan la pila (como `go`)', async () => {
-  await renderScreen(<BookingSuccessView booking={bookingWithSteps(1)} />);
-  await fireEvent.press(screen.getByText('Ver mis reservas'));
-  expect(fakeRouter.replace).toHaveBeenLastCalledWith(AppRoutes.bookings);
-  await fireEvent.press(screen.getByText('Seguir explorando'));
-  expect(fakeRouter.replace).toHaveBeenLastCalledWith(AppRoutes.explore);
+  const pop = () => screen.getByTestId('confirmation-pop', { includeHiddenElements: true });
+  const ring = () => screen.getByTestId('confirmation-ring', { includeHiddenElements: true });
+  const tick = () => screen.getByTestId('confirmation-tick', { includeHiddenElements: true });
+
+  test('círculo de la marca de 84 con el tick claro, oculto al lector', async () => {
+    await open();
+    const check = screen.getByTestId('confirmation-check', { includeHiddenElements: true });
+    expect(check.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(styleOf(pop())).toMatchObject({ width: 84, height: 84, borderRadius: 42, backgroundColor: lightPalette.brand });
+    expect(styleOf(ring())).toMatchObject({ backgroundColor: lightPalette.brand });
+  });
+
+  test('pop de 620 ms tras 120, anillo que se expande y se apaga, y el tick que se dibuja tras 480', async () => {
+    await open();
+    expect(animatedTransform(pop(), 'scale')).toBe(0);
+    expect(getAnimatedStyle(ring()).opacity).toBeCloseTo(0.6, 5);
+    expect(animatedTransform(ring(), 'scale')).toBeCloseTo(0.8, 5);
+    expect(getAnimatedStyle(tick()).width).toBe(0);
+
+    await advanceTime(120 + 300);
+    // El resorte del pop (.3, 1.6, .5, 1) se pasa de 1 antes de volver.
+    expect(animatedTransform(pop(), 'scale')!).toBeGreaterThan(1);
+    expect(getAnimatedStyle(tick()).width).toBe(0);
+
+    await advanceTime(500);
+    expect(animatedTransform(pop(), 'scale')).toBeCloseTo(1, 3);
+    expect(getAnimatedStyle(tick()).width).toBeCloseTo(40, 0);
+
+    await advanceTime(400);
+    expect(getAnimatedStyle(ring()).opacity).toBe(0);
+    expect(animatedTransform(ring(), 'scale')).toBeCloseTo(1.6, 3);
+  });
+
+  test('con reduce motion el check no anima: ya está entero, con el tick y sin anillo', async () => {
+    enableReduceMotion();
+    await open();
+    await settleReduceMotion();
+    await advanceTime(16);
+    expect(animatedTransform(pop(), 'scale')).toBe(1);
+    expect(getAnimatedStyle(tick()).width).toBe(40);
+    expect(getAnimatedStyle(ring()).opacity).toBe(0);
+  });
 });

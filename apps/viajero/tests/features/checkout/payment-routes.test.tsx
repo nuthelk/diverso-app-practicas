@@ -115,7 +115,7 @@ test('/reserva/:bookingId muestra la confirmación cargada del backend', async (
   expect(bookings.bookingQueries).toEqual(['res-1']);
   expect(screen.getByText('DIV-ABC123')).toBeOnTheScreen();
   expect(screen.getByText('Guatapé en un día')).toBeOnTheScreen();
-  expect(screen.getByText(/Pagado con Tarjeta · ref\. DIV-ABC123-1 \(prueba\)/)).toBeOnTheScreen();
+  expect(screen.getByText(/Pagado con Tarjeta, ref\. DIV-ABC123-1 \(prueba\)/)).toBeOnTheScreen();
   expect(screen.getByText('Ver mis reservas')).toBeOnTheScreen();
 });
 
