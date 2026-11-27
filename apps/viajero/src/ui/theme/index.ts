@@ -13,7 +13,7 @@ export {
   type ColorScheme,
   type DiversoColorsTokens,
 } from './colors';
-export { AppInsets, AppRadii, AppTheme, Radii, pillRadius } from './metrics';
+export { AppInsets, AppRadii, AppTheme, MIN_TOUCH_TARGET, Radii, pillRadius, touchSlop } from './metrics';
 export {
   AppText,
   monospaceFamily,

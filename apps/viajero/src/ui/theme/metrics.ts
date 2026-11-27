@@ -82,3 +82,14 @@ export const Radii = {
 export function pillRadius(height: number): number {
   return height / 2;
 }
+
+/** Área táctil mínima de un control (WCAG 2.5.5, guías de iOS y Android): 44 × 44. */
+export const MIN_TOUCH_TARGET = 44;
+
+/**
+ * Cuánto agrandar por lado (`hitSlop`) un control de [size] px para llegar a 44 sin cambiar su
+ * dibujo ni el de lo que lo rodea (los pasos −/+ de 40, los chips de 38, la casilla de 22).
+ */
+export function touchSlop(size: number): number {
+  return Math.max(0, (MIN_TOUCH_TARGET - size) / 2);
+}

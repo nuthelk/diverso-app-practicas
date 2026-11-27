@@ -30,3 +30,7 @@ export { PlanScore } from './rating/PlanScore';
 export { PriceText } from './plan/PriceText';
 export { ItineraryStepRow, CancellationCard, VerifiedBadge, type ItineraryStepData } from './plan/Plan';
 export { DiversoLogo } from './DiversoLogo';
+// Primitivas Niebla (T2 del rediseño).
+export { Card, type CardProps, type CardVariant } from './Card';
+export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';

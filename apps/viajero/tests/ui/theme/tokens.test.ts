@@ -12,7 +12,9 @@ import {
   lightPalette,
   lightShadows,
   lightTheme,
+  MIN_TOUCH_TARGET,
   pillRadius,
+  touchSlop,
   withAlpha,
   type Palette,
   type Theme,
@@ -445,6 +447,15 @@ describe('radios Niebla (S2)', () => {
     expect(pillRadius(64)).toBe(32);
     expect(pillRadius(40)).toBe(20);
     expect(pillRadius(22)).toBe(11);
+  });
+
+  it('área táctil mínima de 44: cuánto agrandar un control más chico', () => {
+    expect(MIN_TOUCH_TARGET).toBe(44);
+    expect(touchSlop(40)).toBe(2);
+    expect(touchSlop(38)).toBe(3);
+    expect(touchSlop(22)).toBe(11);
+    expect(touchSlop(44)).toBe(0);
+    expect(touchSlop(56)).toBe(0);
   });
 });
 
