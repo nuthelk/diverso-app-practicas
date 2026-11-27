@@ -195,15 +195,15 @@ describe('tarjeta de «Mis reservas»', () => {
 
   test.each([
     [3, 'en 3 días'],
-    [1, 'Mañana'],
+    [1, 'mañana'],
   ])('cuenta regresiva: a %i días dice «%s»', async (days, text) => {
     await openApp('/reservas', [bookingWith({ departure: inDays(days) })]);
     expect(screen.getByText(text)).toBeOnTheScreen();
   });
 
-  test('cuenta regresiva: «Hoy»', async () => {
+  test('cuenta regresiva: «hoy»', async () => {
     await openApp('/reservas', [bookingWith({ departure: new Date(Date.now() + 5 * 60 * 1000) })]);
-    expect(screen.getByText('Hoy')).toBeOnTheScreen();
+    expect(screen.getByText('hoy')).toBeOnTheScreen();
   });
 
   test('el historial no muestra cuenta regresiva ni «Cancelar»', async () => {
@@ -211,7 +211,7 @@ describe('tarjeta de «Mis reservas»', () => {
     await tap('Historial (1)');
 
     expect(screen.queryByText(/en 5 días/)).toBeNull();
-    expect(screen.queryByText('Hoy')).toBeNull();
+    expect(screen.queryByText('hoy')).toBeNull();
     expect(screen.queryByText('Cancelar')).toBeNull();
   });
 
@@ -241,7 +241,7 @@ describe('detalle de la reserva', () => {
     expect(screen.getAllByText('Street food tour').length).toBeGreaterThan(0);
     expect(screen.getByText('Confirmada')).toBeOnTheScreen();
     expect(screen.getByText('DIV-CC70944A')).toBeOnTheScreen();
-    expect(screen.getByText(/· 06:00/)).toBeOnTheScreen();
+    expect(screen.getByText(/, 06:00/)).toBeOnTheScreen();
     expect(screen.getByText('Estación San Javier')).toBeOnTheScreen();
     expect(screen.getByText(/2 personas/)).toBeOnTheScreen();
     expect(screen.getByText(/\$ 190\.000/)).toBeOnTheScreen();

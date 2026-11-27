@@ -4,33 +4,37 @@ import {
   LABEL_REFUND_STATUS,
   RefundStatus,
   formatCOP,
+  noLineBreaks,
   SHORT_MONTH_NAMES,
   type Booking,
   type CancellationResult,
   type CancellationPreview,
 } from '@/core';
+import type { StatusTone } from '@/ui/components';
+import type { SegmentOption } from '@/ui/components/motion';
 
 /**
- * Textos de «Mis reservas» y del detalle (`reserva_formato.dart` y `textoPoliticaCancelacion` de
- * `cancel_dialog.dart`). Fechas en hora LOCAL del dispositivo, como el `toLocal()` de Flutter.
+ * Textos de «Mis reservas» y del detalle (`FinalReservas`, `FinalReservaDetalle`) y el de la política
+ * de la hoja de cancelar. Fechas en hora LOCAL del dispositivo, como el `toLocal()` de Flutter.
  */
 
 const twoDigits = (n: number) => String(n).padStart(2, '0');
 
 /**
- * «lun 27 oct · 06:00». Sin la hora si la reserva no tiene `departureAt` (solo se conoce el día de
- * la fecha del plan); null si no hay ninguna salida conocida.
+ * «mié 2 dic, 09:00». Sin la hora si la reserva no tiene `departureAt` (solo se conoce el día de la
+ * fecha del plan); null si no hay ninguna salida conocida.
  */
 export function departureText(b: Booking): string | null {
   const departure = b.departure;
   if (departure === null) return null;
   const day = `${SHORT_DAY_NAMES[departure.getDay()]} ${departure.getDate()} ${SHORT_MONTH_NAMES[departure.getMonth()]}`;
-  return b.departureAt === null ? day : `${day} · ${twoDigits(departure.getHours())}:${twoDigits(departure.getMinutes())}`;
+  return b.departureAt === null ? day : `${day}, ${twoDigits(departure.getHours())}:${twoDigits(departure.getMinutes())}`;
 }
 
 /**
- * Tiempo que falta para salir: «Hoy», «Mañana» o «en N días» (por día de CALENDARIO, no por
- * bloques de 24 h). Null si el viaje ya salió, no tiene salida o la reserva está cancelada.
+ * Tiempo que falta para salir: «hoy», «mañana» o «en N días» (por día de CALENDARIO, no por bloques
+ * de 24 h), en minúscula porque sigue a la salida en la misma línea («mié 2 dic, 09:00 en 6 días»).
+ * Null si el viaje ya salió, no tiene salida o la reserva está cancelada.
  */
 export function countdown(b: Booking, now: Date = new Date()): string | null {
   if (b.status === BookingStatus.cancelled || !b.isUpcoming(now)) return null;
@@ -41,13 +45,84 @@ export function countdown(b: Booking, now: Date = new Date()): string | null {
       Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
       (24 * 60 * 60 * 1000),
   );
-  if (days === 0) return 'Hoy';
-  if (days === 1) return 'Mañana';
+  if (days === 0) return 'hoy';
+  if (days === 1) return 'mañana';
   return `en ${days} días`;
 }
 
 export function travelersText(pax: number): string {
   return pax === 1 ? '1 persona' : `${pax} personas`;
+}
+
+/**
+ * La línea de reembolso de la tarjeta y del detalle: «Reembolso de prueba aprobado, 100 %,
+ * $ 330.000» (el más reciente; «%» y «$» pegados a su número) o «Sin reembolso» si se canceló una
+ * reserva pagada sin devolución. Null si no aplica (nunca se pagó o no está cancelada y sin reembolso).
+ */
+export function refundText(b: Booking): string | null {
+  const r = b.refund;
+  if (r !== null) {
+    if (r.status === RefundStatus.notApplicable) return LABEL_REFUND_STATUS[RefundStatus.notApplicable];
+    return noLineBreaks(`${LABEL_REFUND_STATUS[r.status]}, ${r.percentage} %, ${formatCOP(r.amount)}`);
+  }
+  if (b.status === BookingStatus.cancelled && b.payment !== null) return LABEL_REFUND_STATUS[RefundStatus.notApplicable];
+  return null;
+}
+
+/** Color de la línea de reembolso: la marca si se devuelve (aprobado o en curso), rojo si no. */
+export type RefundTone = 'positive' | 'negative';
+
+export function refundTone(b: Booking): RefundTone | null {
+  if (refundText(b) === null) return null;
+  const status = b.refund?.status ?? RefundStatus.notApplicable;
+  return status === RefundStatus.approved || status === RefundStatus.pending ? 'positive' : 'negative';
+}
+
+/** La píldora de estado de la reserva: su tono (`StatusPill`) y su texto. */
+export interface BookingStatusLabel {
+  tone: StatusTone;
+  label: string;
+}
+
+/**
+ * Estado que se muestra. Una confirmada que ya salió dice «Realizada» en el tono de «Completada»
+ * (solo la etiqueta: el estado no cambia). Se calcula con el reloj [now].
+ */
+export function bookingStatus(b: Booking, now: Date = new Date()): BookingStatusLabel {
+  switch (b.status) {
+    case BookingStatus.confirmed:
+      return b.departure !== null && !b.isUpcoming(now)
+        ? { tone: 'completed', label: 'Realizada' }
+        : { tone: 'confirmed', label: 'Confirmada' };
+    case BookingStatus.pendingPayment:
+      return { tone: 'pending', label: 'Pendiente' };
+    case BookingStatus.cancelled:
+      return { tone: 'cancelled', label: 'Cancelada' };
+    case BookingStatus.completed:
+      return { tone: 'completed', label: 'Completada' };
+  }
+}
+
+/**
+ * La caja día/MES de la foto de la tarjeta («2» / «DIC»), con el mes corto en mayúscula como la caja
+ * de «Elige la fecha» («SEPT» en septiembre, para coincidir con «vie 25 sept»). Manda la fecha del
+ * plan; si no está, la salida congelada; sin ninguna, null.
+ */
+export function dateBox(b: Booking): { day: string; month: string } | null {
+  const date = b.planDate?.date ?? b.departureAt;
+  if (date === null) return null;
+  return { day: String(date.getDate()), month: SHORT_MONTH_NAMES[date.getMonth()].toUpperCase() };
+}
+
+/** Las dos pestañas de «Mis reservas». */
+export type BookingTab = 'upcoming' | 'history';
+
+/** «Próximas (2)» / «Historial (16)»: las opciones del segmentado con sus contadores. */
+export function bookingTabOptions(upcomingCount: number, historyCount: number): SegmentOption<BookingTab>[] {
+  return [
+    { value: 'upcoming', label: `Próximas (${upcomingCount})` },
+    { value: 'history', label: `Historial (${historyCount})` },
+  ];
 }
 
 /**
@@ -61,9 +136,14 @@ export function cancellationMessage(r: CancellationResult): string {
   return `Reserva cancelada y cupos liberados. ${refund}.`;
 }
 
+/** Si cancelar AHORA devuelve algo: la hoja lo dice en menta; si no, en rojo. */
+export function previewRefunds(v: CancellationPreview): boolean {
+  return v.applies && v.percentage > 0;
+}
+
 /** Lo que la política del plan da si se cancela AHORA (viene de `vista_previa_cancelacion`). */
 export function cancellationPolicyText(v: CancellationPreview): string {
-  if (!v.applies || v.percentage <= 0) return `Si cancelas ahora no recibirás reembolso. ${v.reason}`;
+  if (!previewRefunds(v)) return `Si cancelas ahora no recibirás reembolso. ${v.reason}`;
   const howMuch = `${v.percentage} % (${formatCOP(v.amount)})`;
   const policy = v.percentage >= 100 ? '' : ' según la política del plan';
   return `Si cancelas ahora te devolvemos el ${howMuch}${policy}. Es un reembolso de prueba: no se mueve dinero real.`;
