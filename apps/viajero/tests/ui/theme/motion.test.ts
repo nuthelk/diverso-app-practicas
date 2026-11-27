@@ -9,6 +9,7 @@ import {
   Timings,
   easingFor,
   pressScaleFor,
+  pressTimingFor,
   staggerDelay,
   timingConfig,
 } from '@/ui/theme';
@@ -73,6 +74,7 @@ describe('duraciones', () => {
       chip: { duration: 220, easing: 'emphasized' },
       pressCard: { duration: 160, easing: 'emphasized' },
       pressCta: { duration: 140, easing: 'ease' },
+      pressChip: { duration: 120, easing: 'ease' },
       color: { duration: 200, easing: 'ease' },
       fieldFocus: { duration: 160, easing: 'ease' },
       reducedFade: { duration: 150, easing: 'ease' },
@@ -124,6 +126,13 @@ describe('presión', () => {
   it('con reduce motion no se escala (transformación → nada)', () => {
     expect(pressScaleFor('rail', true)).toBe(1);
     expect(pressScaleFor('cta', true)).toBe(1);
+  });
+
+  it('cada tipo con su tiempo: tarjetas 160 enfática, CTA 140 y chips 120 con `ease`', () => {
+    expect(pressTimingFor('rail')).toEqual({ duration: 160, easing: 'emphasized' });
+    expect(pressTimingFor('list')).toEqual({ duration: 160, easing: 'emphasized' });
+    expect(pressTimingFor('cta')).toEqual({ duration: 140, easing: 'ease' });
+    expect(pressTimingFor('chip')).toEqual({ duration: 120, easing: 'ease' });
   });
 });
 

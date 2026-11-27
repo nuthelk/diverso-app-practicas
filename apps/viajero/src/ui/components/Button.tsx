@@ -1,19 +1,18 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import {
   manropeFamily,
   pillRadius,
-  pressScaleFor,
   touchSlop,
   TypeScale,
-  useReduceMotion,
   useTheme,
   type Palette,
   type TypeStyle,
 } from '@/ui/theme';
 
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './motion/PressableScale';
 import { Text } from './Text';
 
 /**
@@ -97,8 +96,8 @@ export interface ButtonProps {
 }
 
 /**
- * Botón Niebla. Presionado: el CTA pasa a `brandPressed` y todos escalan a .98 (sin escala con
- * reduce motion). La escala es inmediata; T3 la anima con `PressableScale`.
+ * Botón Niebla. Presionado: el CTA pasa a `brandPressed` y todos se achican a .98 en 140 ms
+ * (`PressableScale` del CTA; sin escala con reduce motion).
  */
 export function Button({
   label,
@@ -114,7 +113,6 @@ export function Button({
   testID,
 }: ButtonProps) {
   const theme = useTheme();
-  const reduceMotion = useReduceMotion();
   const [pressed, setPressed] = useState(false);
   const spec = variant === 'text' ? textSizes[size] : sizes[size];
   const colors = colorsOf(variant, theme.palette, pressed);
@@ -123,7 +121,8 @@ export function Button({
   const opacity = disabled ? DISABLED_OPACITY : pressed && variant !== 'primary' ? PRESSED_OPACITY : 1;
   const hidden = loading ? { opacity: 0 } : null;
   return (
-    <Pressable
+    <PressableScale
+      scale="cta"
       testID={testID}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
@@ -142,7 +141,6 @@ export function Button({
           paddingHorizontal: spec.paddingHorizontal,
           backgroundColor: colors.background,
           opacity,
-          transform: [{ scale: pressed ? pressScaleFor('cta', reduceMotion) : 1 }],
         },
         colors.border ? { borderWidth: OUTLINE_WIDTH, borderColor: colors.border } : null,
         style,
@@ -157,7 +155,7 @@ export function Button({
           <ActivityIndicator testID="button-spinner" size="small" color={colors.content} />
         </View>
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 

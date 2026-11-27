@@ -1,8 +1,11 @@
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { pillRadius, touchSlop, TypeScale, useTheme } from '@/ui/theme';
+import { pillRadius, timingConfig, Timings, touchSlop, TypeScale, useReduceMotion, useTheme } from '@/ui/theme';
 
-import { Text } from './Text';
+import { mixColor } from './motion/mix-color';
+import { PressableScale } from './motion/PressableScale';
 
 /** `regular` 40 (Explorar), `small` 38 (listas de planes). */
 export type ChipSize = 'regular' | 'small';
@@ -24,37 +27,44 @@ export interface ChipProps {
 
 /**
  * Chip de filtro Niebla: píldora `surface` con borde 1 `borderStrong` y texto 14/700 `ink`; el
- * elegido se invierte (fondo y borde `ink`, texto `surface`) y lo anuncia como `selected`. La
- * presión (.96) y el fundido de color los agrega T3.
+ * elegido se invierte (fondo y borde `ink`, texto `surface`) y lo anuncia como `selected`. Al
+ * elegirlo los colores se funden en 220 ms (el mockup usa la enfática para el fondo y `ease` para
+ * texto y borde: va la enfática en los tres, la diferencia no se ve en 220 ms); presionado se achica
+ * a .96 en 120 ms. Con reduce motion, cambio inmediato y sin escala.
  */
 export function Chip({ label, selected = false, onPress, size = 'regular', accessibilityLabel, style, testID }: ChipProps) {
   const p = useTheme().palette;
+  const reduceMotion = useReduceMotion();
   const { height, paddingHorizontal } = sizes[size];
   const slop = touchSlop(height);
+  const selection = useSharedValue(selected ? 1 : 0);
+
+  useEffect(() => {
+    selection.set(withTiming(selected ? 1 : 0, timingConfig(Timings.chip, reduceMotion)));
+  }, [selected, reduceMotion, selection]);
+
+  const { surface, ink, borderStrong } = p;
+  const boxStyle = useAnimatedStyle(() => ({
+    backgroundColor: mixColor(selection.get(), surface, ink),
+    borderColor: mixColor(selection.get(), borderStrong, ink),
+  }));
+  const labelStyle = useAnimatedStyle(() => ({ color: mixColor(selection.get(), ink, surface) }));
+
   return (
-    <Pressable
+    <PressableScale
+      scale="chip"
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
       hitSlop={slop > 0 ? { top: slop, bottom: slop } : undefined}
-      style={[
-        styles.chip,
-        {
-          height,
-          paddingHorizontal,
-          borderRadius: pillRadius(height),
-          backgroundColor: selected ? p.ink : p.surface,
-          borderColor: selected ? p.ink : p.borderStrong,
-        },
-        style,
-      ]}
+      style={[styles.chip, { height, paddingHorizontal, borderRadius: pillRadius(height) }, boxStyle, style]}
     >
-      <Text height={null} numberOfLines={1} style={[TypeScale.chip, { color: selected ? p.surface : p.ink }]}>
+      <Animated.Text numberOfLines={1} style={[TypeScale.chip, labelStyle]}>
         {label}
-      </Text>
-    </Pressable>
+      </Animated.Text>
+    </PressableScale>
   );
 }
 

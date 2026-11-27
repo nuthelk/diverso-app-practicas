@@ -48,6 +48,8 @@ export {
   timingConfig,
   staggerDelay,
   pressScaleFor,
+  pressTimingFor,
+  type PressKind,
   type Curve,
   type TransitionFrame,
   type PageTransition,

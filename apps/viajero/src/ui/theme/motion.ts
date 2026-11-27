@@ -205,6 +205,8 @@ export const Timings = {
   chip: { duration: 220, easing: 'emphasized' },
   pressCard: { duration: 160, easing: 'emphasized' },
   pressCta: { duration: 140, easing: 'ease' },
+  /** Chips de categoría (`transform 120ms`, sin curva: `ease`). */
+  pressChip: { duration: 120, easing: 'ease' },
   /** Color del texto de un segmento. */
   color: { duration: 200, easing: 'ease' },
   /** Borde y halo de un campo enfocado. */
@@ -245,9 +247,24 @@ export function staggerDelay(index: number, reduceMotion: boolean, step: number 
 /** Escala al presionar, por tipo de control. */
 export const PressScale = { rail: 0.97, list: 0.985, chip: 0.96, cta: 0.98 } as const;
 
+export type PressKind = keyof typeof PressScale;
+
 /** Escala al presionar; 1 con reduce motion (las transformaciones no se animan). */
-export function pressScaleFor(kind: keyof typeof PressScale, reduceMotion: boolean): number {
+export function pressScaleFor(kind: PressKind, reduceMotion: boolean): number {
   return reduceMotion ? 1 : PressScale[kind];
+}
+
+/** Duración y curva de la presión de cada tipo: CTA 140 `ease`, chip 120 `ease`, tarjetas 160 enfática. */
+export function pressTimingFor(kind: PressKind): TimingToken {
+  switch (kind) {
+    case 'cta':
+      return Timings.pressCta;
+    case 'chip':
+      return Timings.pressChip;
+    case 'rail':
+    case 'list':
+      return Timings.pressCard;
+  }
 }
 
 /** Cuánto queda visible un snackbar (3,2 s el de perfil, 3,8 s el de cancelar una reserva). */

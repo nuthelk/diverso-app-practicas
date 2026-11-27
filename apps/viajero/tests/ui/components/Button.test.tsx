@@ -1,18 +1,18 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button, type ButtonVariant } from '@/ui/components';
 import { contrastRatio, darkPalette, lightPalette, type Palette } from '@/ui/theme';
 
+import { advanceTime, animatedTransform } from '../../support/reanimated';
+import { enableReduceMotion, settleReduceMotion } from '../../support/reduce-motion';
 import { icon, renderWithTheme } from '../support/render-with-theme';
 
 const styleOf = (el: { props: { style?: unknown } }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 
-const scaleOf = (el: { props: { style?: unknown } }) => {
-  const transform = (styleOf(el).transform ?? []) as { scale?: number }[];
-  return transform.find((t) => t.scale !== undefined)?.scale ?? 1;
-};
+/** La escala la anima `PressableScale` (Reanimated): se lee del estilo animado. */
+const scaleOf = (el: Parameters<typeof animatedTransform>[0]) => animatedTransform(el, 'scale') ?? 1;
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -36,28 +36,39 @@ describe('Button', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('presionado: `brandPressed` y escala .98; al soltar vuelve', async () => {
-    await renderWithTheme(<Button label="Entrar" onPress={() => {}} />);
-    const button = screen.getByRole('button', { name: 'Entrar' });
+  describe('presionado (`transform 140ms` del CTA del mockup)', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
 
-    await fireEvent(button, 'pressIn');
-    expect(styleOf(button).backgroundColor).toBe(lightPalette.brandPressed);
-    expect(scaleOf(button)).toBe(0.98);
+    it('pasa a `brandPressed` y la escala baja a .98 en 140 ms; al soltar vuelve', async () => {
+      await renderWithTheme(<Button label="Entrar" onPress={() => {}} />);
+      const button = screen.getByRole('button', { name: 'Entrar' });
 
-    await fireEvent(button, 'pressOut');
-    expect(styleOf(button).backgroundColor).toBe(lightPalette.brand);
-    expect(scaleOf(button)).toBe(1);
-  });
+      await fireEvent(button, 'pressIn');
+      expect(styleOf(button).backgroundColor).toBe(lightPalette.brandPressed);
+      await advanceTime(70);
+      expect(scaleOf(button)).toBeGreaterThan(0.98);
+      expect(scaleOf(button)).toBeLessThan(1);
+      await advanceTime(80);
+      expect(scaleOf(button)).toBeCloseTo(0.98, 5);
 
-  it('con reduce motion el presionado cambia el color pero no escala', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    await renderWithTheme(<Button label="Entrar" onPress={() => {}} />);
-    await act(async () => {});
-    const button = screen.getByRole('button', { name: 'Entrar' });
+      await fireEvent(button, 'pressOut');
+      expect(styleOf(button).backgroundColor).toBe(lightPalette.brand);
+      await advanceTime(150);
+      expect(scaleOf(button)).toBeCloseTo(1, 5);
+    });
 
-    await fireEvent(button, 'pressIn');
-    expect(styleOf(button).backgroundColor).toBe(lightPalette.brandPressed);
-    expect(scaleOf(button)).toBe(1);
+    it('con reduce motion cambia el color pero no escala', async () => {
+      enableReduceMotion();
+      await renderWithTheme(<Button label="Entrar" onPress={() => {}} />);
+      await settleReduceMotion();
+      const button = screen.getByRole('button', { name: 'Entrar' });
+
+      await fireEvent(button, 'pressIn');
+      await advanceTime(150);
+      expect(styleOf(button).backgroundColor).toBe(lightPalette.brandPressed);
+      expect(scaleOf(button)).toBe(1);
+    });
   });
 
   const variants: [ButtonVariant, (p: Palette) => { background: string; content: string; border?: string }][] = [
