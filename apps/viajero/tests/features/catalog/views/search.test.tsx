@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 
 import { useRouter } from 'expo-router';
 
-import { ExperienceCategory, LABEL_EXPERIENCE_CATEGORY, Plan, PlanStatus } from '@/core';
+import { ExperienceCategory, LABEL_EXPERIENCE_CATEGORY, Plan, PlanDate, PlanStatus } from '@/core';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
@@ -95,21 +95,39 @@ test('otro filtro conserva el texto buscado', async () => {
   expect(catalog.searches.at(-1)!.category).toBe(ExperienceCategory.adventure);
 });
 
-test('escribir no vuelve a pintar las tarjetas de la lista (trabajo por tecla acotado)', async () => {
+describe('escribir no vuelve a pintar las tarjetas (trabajo por tecla acotado)', () => {
   // En un emulador lento, re-pintar todo el catálogo por tecla desincronizaba el campo controlado
-  // («cafe» quedaba «ccafe»). La pantalla no pasa por React Compiler (try/finally lo hace desistir).
-  const plan = (i: number) =>
-    new Plan({ id: `p${i}`, agencyId: 'ag', title: `Plan ${i}`, destination: 'Guatapé', category: ExperienceCategory.culture, priceCop: 100000, status: PlanStatus.published, photos: [], averageRating: 4, reviewsCount: 1 });
-  await setWindowSize(600, 1000);
-  const catalog = new FakeCatalogRepository({ plans: [1, 2, 3, 4, 5].map(plan) });
-  await renderScreen(<CatalogView />, { dependencies: testDependencies({ catalog }) });
-  expect(screen.getAllByTestId(/^plan-card-/)).toHaveLength(5);
-  const routerCalls = jest.mocked(useRouter);
-  routerCalls.mockClear();
+  // («cafe» quedaba «ccafe»). Las tarjetas son `memo` y las listas de Explorar también (con props
+  // estables del view model): una tecla solo vuelve a pintar la vista. Cada tarjeta llama a
+  // `useRouter` (por `useOpenPlan`): así se cuenta cuántas se vuelven a pintar.
+  const plan = (i: number, dates: PlanDate[] = []) =>
+    new Plan({ id: `p${i}`, agencyId: 'ag', title: `Plan ${i}`, destination: 'Guatapé', category: ExperienceCategory.culture, priceCop: 100000, status: PlanStatus.published, photos: [], averageRating: 4, reviewsCount: 1, dates });
 
-  for (const text of ['c', 'ca', 'caf', 'cafe']) await fireEvent.changeText(searchField(), text);
+  async function typeFourKeys(plans: Plan[], cards: RegExp, count: number) {
+    await setWindowSize(600, 1000);
+    const catalog = new FakeCatalogRepository({ plans });
+    await renderScreen(<CatalogView />, { dependencies: testDependencies({ catalog }) });
+    expect(screen.getAllByTestId(cards)).toHaveLength(count);
+    const routerCalls = jest.mocked(useRouter);
+    routerCalls.mockClear();
 
-  expect(searchField().props.value).toBe('cafe');
-  // Solo la vista (1 llamada por tecla); antes, además, las 5 tarjetas en cada tecla.
-  expect(routerCalls.mock.calls.length).toBeLessThanOrEqual(4);
+    for (const text of ['c', 'ca', 'caf', 'cafe']) await fireEvent.changeText(searchField(), text);
+
+    expect(searchField().props.value).toBe('cafe');
+    // Solo la vista (1 llamada por tecla); antes, además, cada tarjeta en cada tecla.
+    expect(routerCalls.mock.calls.length).toBeLessThanOrEqual(4);
+  }
+
+  test('en la lista (planes sin salidas reservables: sin secciones)', async () => {
+    await typeFourKeys([1, 2, 3, 4, 5].map((i) => plan(i)), /^plan-list-card-p\d+$/, 5);
+  });
+
+  test('en los carriles de las secciones', async () => {
+    const inAWeek = new Date();
+    inAWeek.setDate(inAWeek.getDate() + 7);
+    const day = new Date(inAWeek.getFullYear(), inAWeek.getMonth(), inAWeek.getDate());
+    const withDate = (i: number) => plan(i, [new PlanDate({ id: `d${i}`, planId: `p${i}`, date: day, totalSpots: 10, availableSpots: 5 })]);
+    // «Lo más reservado» (todas tienen 1 reseña): 5 tarjetas anchas en su carril.
+    await typeFourKeys([1, 2, 3, 4, 5].map(withDate), /^plan-wide-card-p\d+$/, 5);
+  });
 });

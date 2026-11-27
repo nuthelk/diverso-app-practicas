@@ -25,7 +25,8 @@ async function renderCatalog() {
 }
 
 const sheet = () => within(screen.getByTestId('filters-sheet'));
-const chips = () => screen.queryAllByTestId('input-chip');
+/** Los filtros activos de Explorar, cada uno un chip que se quita. */
+const chips = () => screen.queryAllByTestId('active-filter-chip');
 
 /** Deja terminar la entrada o la salida de una hoja (520 ms; el calendario, 460). */
 const settle = () => advanceTime(600);

@@ -99,11 +99,23 @@ describe('ficha del plan', () => {
   });
 });
 
+describe('Explorar (Niebla): la cabecera scrollea como en el mockup, pero nada pasa bajo la barra de estado', () => {
+  test('el título es el encabezado grande de la pantalla y un velo fijo tapa la barra de estado', async () => {
+    await renderScreen(<CatalogView />, { dependencies: planDependencies() });
+
+    const title = within(screen.getByTestId('catalog-scroll')).getByRole('header', { name: 'Descubre Antioquia' });
+    const s = StyleSheet.flatten(title.props.style);
+    expect(s.fontSize).toBeGreaterThanOrEqual(24);
+    expect(s.fontFamily).toBe('Manrope_800ExtraBold');
+    // Fuera del scroll y encima de él: lo que sube no se ve bajo los íconos del sistema.
+    const backdrop = screen.getByTestId('status-bar-backdrop', { includeHiddenElements: true });
+    expect(within(screen.getByTestId('catalog-scroll')).queryByTestId('status-bar-backdrop', { includeHiddenElements: true })).toBeNull();
+    expect(StyleSheet.flatten(backdrop.props.style)).toMatchObject({ position: 'absolute', top: 0 });
+  });
+});
+
 describe('páginas con el título en la barra superior', () => {
-  const pages: [string, () => React.JSX.Element, string, string][] = [
-    ['Explorar', () => <CatalogView />, 'Descubre Antioquia', 'catalog-scroll'],
-    ['Agencias', () => <AgenciesView />, 'Agencias', 'agencies-scroll'],
-  ];
+  const pages: [string, () => React.JSX.Element, string, string][] = [['Agencias', () => <AgenciesView />, 'Agencias', 'agencies-scroll']];
   for (const [name, view, title, scroll] of pages) {
     test(`${name}: el título no está dentro del scroll y usa el título de página grande`, async () => {
       await renderScreen(view(), { dependencies: planDependencies() });

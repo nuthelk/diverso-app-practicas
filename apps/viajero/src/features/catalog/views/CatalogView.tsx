@@ -1,170 +1,192 @@
 import { useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
-import { formatCOP, formatShortDate, valuesOf, ExperienceCategory } from '@/core';
-import { TopBar } from '@/features/shell/components/TopBar';
+import type { ExperienceCategory } from '@/core';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
-import { AppRoutes } from '@/router';
-import { EmptyState, FilledButton, MaterialIconButton, InputChip, TextField, PageTitle } from '@/ui/components';
-import { AppInsets, AppTheme, useTheme } from '@/ui/theme';
+import { AppRoutes, type PlanSectionKey } from '@/router';
+import { Button, DiversoLogo, StatusMessage, Text } from '@/ui/components';
+import { Appear } from '@/ui/components/motion';
+import { AppTheme, TypeScale, useReduceMotion, useTheme } from '@/ui/theme';
 
-import { AnimatedCompareTray } from '../components/CompareTray';
+import { ActiveFilterChips } from '../components/ActiveFilterChips';
+import { CatalogResults } from '../components/CatalogResults';
+import { CatalogSections } from '../components/CatalogSections';
+import { CatalogSkeleton } from '../components/CatalogSkeleton';
+import { CategoryChips } from '../components/CategoryChips';
+import { AnimatedCompareTray, COMPARE_TRAY_GAP } from '../components/CompareTray';
 import { FiltersButton } from '../components/FiltersButton';
-import { CategoryChip } from '../components/CategoryChip';
-import { Grid } from '../components/Grid';
-import { PlanCard } from '../components/PlanCard';
-import { ResultsSkeleton } from '../components/ResultsSkeleton';
+import { SearchBar } from '../components/SearchBar';
 import { setPlansToCompare } from '../plans-to-compare';
 import { MAX_COMPARE, useCatalogViewModel } from '../view-models/useCatalogViewModel';
 
-/** Padding horizontal de la lista (20 + 20): el ancho útil de la rejilla sale de la ventana. */
-const LIST_SIDE_PADDING = 40;
+/** Aire entre la barra de estado y la cabecera (el mockup la pone a 54 con la barra de un iPhone). */
+const HEADER_TOP = 8;
+/** 16 a cada lado: el ancho útil de la rejilla de resultados sale de la ventana. */
+const SIDE_PADDING = 32;
 
 /**
- * Catálogo, pestaña «Explorar» (`catalog_view.dart`): buscador (solo busca al enviar o al
- * borrar), filtros, categorías, resultados en lista (< 640) o rejilla y bandeja de comparación
- * debajo de la lista. El estado vive en `useCatalogViewModel` (MVVM).
+ * Pestaña «Explorar» (`FinalExplorar`, D-e): colibrí + «Descubre Antioquia», buscador (solo busca al
+ * enviar o al borrar) y «Filtros», chips Todos + 6 categorías y, debajo:
+ * - sin texto, categoría ni filtros: las secciones en carriles con «Ver todos» (`/planes/{slug}`);
+ * - si no: los resultados (cantidad, orden cíclico, `PlanListCard`). Si hay planes pero ninguno
+ *   entra en una sección (ninguno reservable), también se listan, en vez de una pantalla vacía.
+ * La cabecera scrollea con el contenido como en el mockup; un velo fijo del color del fondo tapa la
+ * barra de estado (edge-to-edge) para que nada se lea debajo de ella. La bandeja de comparar flota
+ * sobre la barra de pestañas y la lista suma su alto. El estado vive en `useCatalogViewModel` (MVVM).
  */
 export function CatalogView() {
   const theme = useTheme();
+  const p = theme.palette;
   const router = useRouter();
   const { catalog } = useDependencies();
   const vm = useCatalogViewModel({ catalog });
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isGrid = width > AppTheme.bpCompact;
-  const [refreshing, setRefreshing] = useState(false);
-  const { load } = vm;
+  const reduceMotion = useReduceMotion();
   const tabBarClearance = useTabBarClearance();
   const tabBarOverlap = useTabBarClearance(0);
-  // Con la bandeja abierta la lista termina en ella (la bandeja ya pasa por debajo de la barra).
-  const listBottom = vm.selection.length > 0 ? 0 : tabBarClearance;
+  const [refreshing, setRefreshing] = useState(false);
+  const [trayHeight, setTrayHeight] = useState(0);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { load, search, setText, toggleCategory, selectCategory, cycleSort, toggleCompare, selection } = vm;
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const refresh = async () => {
+  // Sin `try/finally` (React Compiler desiste ante él): la promesa avisa al terminar.
+  const refresh = useCallback(() => {
     setRefreshing(true);
-    try {
-      await vm.load();
-    } finally {
-      setRefreshing(false);
-    }
-  };
+    return load().finally(() => setRefreshing(false));
+  }, [load]);
 
-  const renderCard = (plan: (typeof vm.plans)[number]) => (
-    <PlanCard plan={plan} isCompared={vm.isComparing(plan)} onToggleCompare={vm.toggleCompare} />
+  const clearSearch = useCallback(() => {
+    setText('');
+    void search();
+  }, [setText, search]);
+
+  const onChip = useCallback(
+    (category: ExperienceCategory | null) => void (category === null ? selectCategory(null) : toggleCategory(category)),
+    [selectCategory, toggleCategory],
   );
 
+  // Un mosaico elige su chip: los resultados se ven desde arriba, no a la altura del mosaico.
+  const onTile = useCallback(
+    (category: ExperienceCategory) => {
+      scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      void selectCategory(category);
+    },
+    [selectCategory, reduceMotion],
+  );
+
+  const onSeeAll = useCallback((section: PlanSectionKey) => router.push(AppRoutes.planSection(section) as Href), [router]);
+
+  const onCompare = useCallback(() => {
+    setPlansToCompare(selection);
+    router.push(AppRoutes.comparePlans(selection.map((plan) => plan.id)) as Href);
+  }, [router, selection]);
+
+  const showSections = vm.mode === 'sections' && vm.sections.length > 0;
+  const trayVisible = selection.length > 0;
+  const listBottom = tabBarClearance + (trayVisible && trayHeight > 0 ? trayHeight + COMPARE_TRAY_GAP : 0);
+  const gridWidth = width > AppTheme.bpCompact ? width - SIDE_PADDING : null;
+
+  const content =
+    vm.loading && !refreshing ? (
+      <CatalogSkeleton mode={vm.mode} />
+    ) : vm.error !== null ? (
+      <StatusMessage
+        icon="wifi-off"
+        title="Sin conexión"
+        message={vm.error}
+        details={vm.errorDetails}
+        action={<Button variant="tonal" size="medium" icon="rotate-ccw" label="Reintentar" onPress={() => void load()} />}
+      />
+    ) : showSections ? (
+      <CatalogSections
+        sections={vm.sections}
+        compareIds={vm.compareIds}
+        onToggleCompare={toggleCompare}
+        onSelectCategory={onTile}
+        onSeeAll={onSeeAll}
+      />
+    ) : (
+      <CatalogResults
+        plans={vm.plans}
+        compareIds={vm.compareIds}
+        onToggleCompare={toggleCompare}
+        sort={vm.sort}
+        onCycleSort={cycleSort}
+        gridWidth={gridWidth}
+      />
+    );
+
   return (
-    <View testID="screen-CatalogView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
-      {/* El título va en la barra, fuera del scroll: las tarjetas no pasan bajo la barra de estado. */}
-      <TopBar title={<PageTitle text="Descubre Antioquia" />} />
+    <View testID="screen-CatalogView" style={[styles.flex, { backgroundColor: p.background }]}>
       <ScrollView
+        ref={scrollRef}
         testID="catalog-scroll"
         style={styles.flex}
-        contentContainerStyle={[styles.grow, { paddingBottom: listBottom }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + HEADER_TOP, paddingBottom: listBottom }]}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[theme.colorScheme.primary]} tintColor={theme.colorScheme.primary} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            colors={[p.brand]}
+            tintColor={p.brand}
+            progressBackgroundColor={p.surface}
+            progressViewOffset={insets.top}
+          />
+        }
       >
-        <View style={styles.header}>
-          <View style={styles.row}>
-            <TextField
+        <Appear index={0} style={styles.header}>
+          <View style={styles.titleRow}>
+            <DiversoLogo color={p.brand} size={32} />
+            <Text height={null} accessibilityRole="header" numberOfLines={1} style={[TypeScale.screenTitle, styles.shrink, { color: p.ink }]}>
+              Descubre Antioquia
+            </Text>
+          </View>
+          <View style={styles.searchRow}>
+            <SearchBar
+              testID="search-bar"
               style={styles.flex}
               value={vm.text}
-              onChangeText={vm.setText}
-              onSubmitEditing={() => void vm.search()}
+              onChangeText={setText}
+              onSubmitEditing={() => void search()}
+              onClear={clearSearch}
               returnKeyType="search"
-              hint="Guatapé, café, parapente…"
+              placeholder="Guatapé, café, parapente…"
               accessibilityLabel="Buscar planes"
-              icon="search_rounded"
-              testID="search-bar"
-              suffix={
-                vm.text === '' ? undefined : (
-                  <MaterialIconButton
-                    icon="close_rounded"
-                    iconSize={19}
-                    tooltip="Borrar búsqueda"
-                    onPress={() => {
-                      vm.setText('');
-                      void vm.search();
-                    }}
-                  />
-                )
-              }
             />
-            <View style={{ width: 10 }} />
             <FiltersButton vm={vm} />
           </View>
-          <View style={{ height: 12 }} />
-          {vm.activeFilterCount > 0 ? (
-            <>
-              <View style={styles.chips}>
-                {vm.destination !== null ? (
-                  <InputChip icon="location_on_outlined" iconSize={15} label={vm.destination} onDelete={() => void vm.setDestination(null)} />
-                ) : null}
-                {vm.date !== null ? (
-                  <InputChip icon="event_outlined" iconSize={15} label={formatShortDate(vm.date)} onDelete={() => void vm.setDate(null)} />
-                ) : null}
-                {vm.maxPrice !== null ? (
-                  <InputChip
-                    icon="payments_outlined"
-                    iconSize={15}
-                    label={`Hasta ${formatCOP(vm.maxPrice)}`}
-                    onDelete={() => void vm.setMaxPrice(null)}
-                  />
-                ) : null}
-              </View>
-              <View style={{ height: 12 }} />
-            </>
-          ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 40 }} contentContainerStyle={styles.categories}>
-            {valuesOf(ExperienceCategory).map((c) => (
-              <CategoryChip key={c} category={c} selected={vm.category === c} onPress={() => void vm.toggleCategory(c)} />
-            ))}
-          </ScrollView>
-          <View style={{ height: 6 }} />
-        </View>
-
-        {vm.loading ? (
-          <ResultsSkeleton isGrid={isGrid} usableWidth={width - LIST_SIDE_PADDING} />
-        ) : vm.error !== null ? (
-          <EmptyState
-            icon="cloud_off_rounded"
-            title="Sin conexión"
-            message={vm.error}
-            details={vm.errorDetails}
-            action={<FilledButton variant="tonal" icon="refresh_rounded" text="Reintentar" onPress={() => void vm.load()} />}
-          />
-        ) : vm.plans.length === 0 ? (
-          <EmptyState icon="search_off_rounded" title="Sin resultados" message="Prueba con otro destino o quita algunos filtros." />
-        ) : (
-          <View testID="results" style={AppInsets.roomyList}>
-            {isGrid ? (
-              <Grid items={vm.plans} usableWidth={width - LIST_SIDE_PADDING} keyOf={(p) => p.id} render={renderCard} />
-            ) : (
-              vm.plans.map((p) => (
-                <View key={p.id} style={AppInsets.betweenCards}>
-                  {renderCard(p)}
-                </View>
-              ))
-            )}
-          </View>
-        )}
+          <ActiveFilterChips vm={vm} />
+        </Appear>
+        {/* El mockup sube los chips 12 sobre el espacio de 26 entre bloques (quedan a 14 del buscador). */}
+        <Appear index={1} style={styles.chips}>
+          <CategoryChips selected={vm.category} onSelect={onChip} />
+        </Appear>
+        {content}
       </ScrollView>
-      {/* La bandeja va debajo de la lista, no encima: el último plan nunca queda tapado. */}
+      <View
+        testID="status-bar-backdrop"
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.statusBar, { height: insets.top, backgroundColor: p.background }]}
+      />
       <AnimatedCompareTray
-        selection={vm.selection}
-        barOverlap={tabBarOverlap}
+        selection={selection}
+        bottom={tabBarOverlap + COMPARE_TRAY_GAP}
+        onHeightChange={setTrayHeight}
         max={MAX_COMPARE}
-        onRemove={vm.toggleCompare}
+        onRemove={toggleCompare}
         onClear={vm.clearCompare}
-        onCompare={() => {
-          setPlansToCompare(vm.selection);
-          router.push(AppRoutes.comparePlans(vm.selection.map((p) => p.id)) as Href);
-        }}
+        onCompare={onCompare}
       />
     </View>
   );
@@ -172,9 +194,11 @@ export function CatalogView() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  grow: { flexGrow: 1 },
-  header: { paddingLeft: 20, paddingTop: 4, paddingRight: 20 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  categories: { gap: 8, alignItems: 'center', paddingRight: 8 },
+  shrink: { flexShrink: 1 },
+  content: { flexGrow: 1, gap: 26 },
+  header: { gap: 14, paddingHorizontal: 16 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  chips: { marginTop: -12 },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

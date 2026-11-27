@@ -42,3 +42,4 @@ export { Stepper, type StepperProps } from './Stepper';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { BottomActionBar, type BottomActionBarProps } from './BottomActionBar';
 export { Snackbar, type SnackbarProps } from './Snackbar';
+export { StatusMessage, type StatusMessageProps } from './feedback/StatusMessage';
