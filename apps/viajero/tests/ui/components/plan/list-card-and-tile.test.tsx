@@ -1,0 +1,145 @@
+import { fireEvent, screen, within } from '@testing-library/react-native';
+
+import { EMOJI_EXPERIENCE_CATEGORY, ExperienceCategory } from '@/core';
+import { CategoryTile, PlanListCard } from '@/ui/components/plan';
+import { darkPalette, lightPalette } from '@/ui/theme';
+
+import { advanceTime, animatedTransform } from '../../../support/reanimated';
+import { renderWithTheme } from '../../support/render-with-theme';
+import { cardPlan, NBSP, styleOf, wednesday } from './plan-fixtures';
+
+const mockOpenPlan = jest.fn();
+jest.mock('@/features/plan/open-plan', () => ({
+  ...jest.requireActual('@/features/plan/open-plan'),
+  useOpenPlan: () => mockOpenPlan,
+}));
+
+beforeEach(() => mockOpenPlan.mockClear());
+
+const TITLE = 'Fin de semana en Guatapé — 2 días';
+const openButton = () => screen.getByRole('button', { name: `Abrir ${TITLE}` });
+
+const palettes = [
+  ['claro', 'light', lightPalette],
+  ['oscuro', 'dark', darkPalette],
+] as const;
+
+/** Tarjeta de lista de `FinalPlanesAgencia` (también la de los resultados de Explorar, T7). */
+describe('PlanListCard (ancho completo, foto 168)', () => {
+  it('muestra la próxima salida reservable con sus cupos, título, lugar y duración, puntaje y precio', async () => {
+    await renderWithTheme(<PlanListCard plan={cardPlan()} />);
+    expect(screen.getByText('dom, 29 nov: 22 cupos')).toBeTruthy();
+    expect(screen.getByText(TITLE)).toBeTruthy();
+    expect(screen.getByText('Guatapé, 2 días / 1 noche')).toBeTruthy();
+    expect(screen.getByText('4.5 (6)')).toBeTruthy();
+    expect(styleOf(screen.getByText(`$${NBSP}475.000`))).toMatchObject({ fontSize: 17, fontFamily: 'Manrope_800ExtraBold' });
+  });
+
+  it('en los planes de una agencia solo va la duración (el lugar es el de la agencia)', async () => {
+    await renderWithTheme(<PlanListCard plan={cardPlan()} variant="agency" />);
+    expect(screen.getByText('2 días / 1 noche')).toBeTruthy();
+    expect(screen.queryByText(/Guatapé,/)).toBeNull();
+  });
+
+  it('puede mostrar otra salida', async () => {
+    await renderWithTheme(<PlanListCard plan={cardPlan()} departure={wednesday} />);
+    expect(screen.getByText('mié, 2 dic: 23 cupos')).toBeTruthy();
+  });
+
+  it('sin reseñas: «Nueva»; sin salidas reservables: sin insignia', async () => {
+    await renderWithTheme(<PlanListCard plan={cardPlan({ reviewsCount: 0, dates: [] })} />);
+    expect(screen.getByText('Nueva')).toBeTruthy();
+    expect(screen.queryByTestId('spots-badge')).toBeNull();
+  });
+
+  it.each(palettes)('medidas y colores (%s): relleno 8, radio 26, borde `border`; foto de 168 con radio 20', async (_n, mode, p) => {
+    await renderWithTheme(<PlanListCard plan={cardPlan()} />, { mode });
+    const card = styleOf(screen.getByTestId('plan-list-card-plan-1'));
+    expect(card).toMatchObject({ padding: 8, borderRadius: 26, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface });
+    expect(card.width).toBeUndefined();
+    expect(styleOf(screen.getByTestId('plan-list-card-plan-1-photo'))).toMatchObject({ height: 168, borderRadius: 20, overflow: 'hidden' });
+    expect(styleOf(screen.getByText(TITLE))).toMatchObject({ fontSize: 16, lineHeight: 21, color: p.ink });
+    expect(styleOf(screen.getByText('4.5 (6)')).fontFamily).toBe('Manrope_800ExtraBold');
+  });
+
+  it('«Abrir {título}» abre la ficha desde la foto y se achica a .985 (lista)', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderWithTheme(<PlanListCard plan={cardPlan()} />);
+      await fireEvent(openButton(), 'pressIn');
+      await advanceTime(300);
+      expect(animatedTransform(openButton(), 'scale')).toBeCloseTo(0.985, 5);
+      await fireEvent.press(openButton());
+      const [planId, photoRef] = mockOpenPlan.mock.calls[0] as [string, { current: { props: { testID?: string } } | null }];
+      expect(planId).toBe('plan-1');
+      expect(photoRef.current?.props.testID).toBe('plan-list-card-plan-1-photo');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('comparar (resultados de Explorar): botón hermano que no abre la ficha', async () => {
+    const toggle = jest.fn();
+    const plan = cardPlan();
+    await renderWithTheme(<PlanListCard plan={plan} onToggleCompare={toggle} />);
+    expect(within(openButton()).queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+    expect(toggle).toHaveBeenCalledWith(plan);
+    expect(mockOpenPlan).not.toHaveBeenCalled();
+  });
+
+  it('sin `onToggleCompare` no hay botón de comparar (como el mockup de la agencia)', async () => {
+    await renderWithTheme(<PlanListCard plan={cardPlan()} variant="agency" />);
+    expect(screen.queryByRole('button', { name: /comparar/ })).toBeNull();
+  });
+});
+
+/** Mosaico de «Explorá por categoría» (`FinalExplorar`): 140 × 100, degradado y etiqueta. */
+describe('CategoryTile', () => {
+  it('botón con el nombre de la categoría: tocarlo la elige', async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(<CategoryTile category={ExperienceCategory.adventure} photo="https://fotos.test/parapente.jpg" onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Aventura' }));
+    expect(onPress).toHaveBeenCalledWith(ExperienceCategory.adventure);
+    expect(screen.getByTestId('plan-photo-image').props.source).toEqual([{ uri: 'https://fotos.test/parapente.jpg' }]);
+  });
+
+  it.each(palettes)('medidas (%s): 140 × 100, radio 20, degradado hacia `photoBadge` y etiqueta blanca 15/800', async (_n, mode, p) => {
+    await renderWithTheme(<CategoryTile category={ExperienceCategory.gastronomy} photo={null} onPress={() => {}} />, { mode });
+    expect(styleOf(screen.getByRole('button', { name: 'Gastronomía' }))).toMatchObject({
+      width: 140,
+      height: 100,
+      borderRadius: 20,
+      overflow: 'hidden',
+    });
+    expect(String(styleOf(screen.getByTestId('category-tile-scrim')).backgroundImage)).toBe(
+      `linear-gradient(180deg, rgba(16, 38, 29, 0) 30%, ${p.photoBadge} 100%)`,
+    );
+    expect(styleOf(screen.getByText('Gastronomía'))).toMatchObject({
+      fontSize: 15,
+      fontFamily: 'Manrope_800ExtraBold',
+      color: '#FFFFFF',
+      position: 'absolute',
+      left: 12,
+      bottom: 10,
+    });
+  });
+
+  it('sin foto: el emoji de la categoría', async () => {
+    await renderWithTheme(<CategoryTile category={ExperienceCategory.urban} photo={null} onPress={() => {}} />);
+    expect(screen.getByText(EMOJI_EXPERIENCE_CATEGORY.urbano, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('en un carril se achica a .97 al presionar', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderWithTheme(<CategoryTile category={ExperienceCategory.relax} photo={null} onPress={() => {}} />);
+      const tile = screen.getByRole('button', { name: 'Relax' });
+      await fireEvent(tile, 'pressIn');
+      await advanceTime(300);
+      expect(animatedTransform(tile, 'scale')).toBeCloseTo(0.97, 5);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

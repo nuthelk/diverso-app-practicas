@@ -20,14 +20,16 @@ export const PLAN_RAIL_PHOTO_HEIGHT = 260;
 export const AGENCY_RAIL_PHOTO_HEIGHT = 240;
 
 /**
- * - `catalog` (Explorar): foto 260 con la insignia de cupos y «{lugar}, {duración}».
- * - `agency` (página de la agencia): foto 240, sin insignia y solo la duración (todos son de ahí).
+ * Dónde va la tarjeta (de carril o de lista):
+ * - `catalog` (Explorar y sus listas): insignia de cupos y «{lugar}, {duración}».
+ * - `agency` (página y planes de una agencia): solo la duración (todos salen de la misma agencia);
+ *   en el carril, además, la foto mide 240 y no lleva insignia.
  */
-export type PlanRailCardVariant = 'catalog' | 'agency';
+export type PlanCardVariant = 'catalog' | 'agency';
 
 export interface PlanRailCardProps {
   plan: Plan;
-  variant?: PlanRailCardVariant;
+  variant?: PlanCardVariant;
   /**
    * La salida cuyos cupos muestra la insignia: en «Para este fin de semana», la del fin de semana.
    * Por defecto la próxima reservable (con cupos y sin salir).
