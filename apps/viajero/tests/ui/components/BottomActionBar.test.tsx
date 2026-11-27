@@ -47,6 +47,11 @@ describe('BottomActionBar', () => {
     expect(styleOf(screen.getByTestId('bar')).paddingBottom).toBe(26);
   });
 
+  it('con el teclado abierto sube por encima de él (el mayor entre el teclado y el inset)', async () => {
+    await renderWithTheme(withBottomInset(34, <BottomActionBar testID="bar" keyboardHeight={300} />));
+    expect(styleOf(screen.getByTestId('bar')).paddingBottom).toBe(14 + 300);
+  });
+
   it('elevada (sobre contenido que pasa por debajo, como en Filtros): sombra `barUp`', async () => {
     await renderWithTheme(<BottomActionBar testID="bar" elevated />);
     expect(styleOf(screen.getByTestId('bar')).boxShadow).toBe(lightShadows.barUp.boxShadow);

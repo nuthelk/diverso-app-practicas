@@ -16,18 +16,24 @@ export interface BottomActionBarProps {
   style?: StyleProp<ViewStyle>;
   /** Para quien necesita su alto (un aviso que va encima de la barra). */
   onLayout?: (event: LayoutChangeEvent) => void;
+  /**
+   * Alto del teclado abierto (la barra del checkout): con edge-to-edge (SDK 58) la ventana ya no
+   * se achica, así que la barra sube sola por encima de él.
+   */
+  keyboardHeight?: number;
   testID?: string;
 }
 
 /**
  * Barra inferior de acciones: `surface` con borde superior `border`, esquinas de 24 solo arriba y
  * relleno 14/16/26. Abajo, el inset de la barra de gestos (o el indicador de inicio) reemplaza los
- * 12 px de aire del mockup cuando es mayor: 14 + máx(12, inset).
+ * 12 px de aire del mockup cuando es mayor: 14 + máx(12, inset); con el teclado abierto, 14 + su alto
+ * si es mayor.
  */
-export function BottomActionBar({ children, elevated = false, style, onLayout, testID }: BottomActionBarProps) {
+export function BottomActionBar({ children, elevated = false, style, onLayout, keyboardHeight = 0, testID }: BottomActionBarProps) {
   const theme = useTheme();
   const p = theme.palette;
-  const bottom = useSafeAreaInsets().bottom;
+  const bottom = Math.max(useSafeAreaInsets().bottom, keyboardHeight);
   return (
     <View
       testID={testID}
