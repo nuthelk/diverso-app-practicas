@@ -25,7 +25,7 @@ export const MAX_COMPARE = 3;
 /**
  * Secciones de Explorar con «Ver todos» (D-e) y su slug en `/planes/[seccion]`: la clave es del
  * código (inglés) y el slug es URL pública (español, contrato con deep links y recargas en web).
- * «Explorá por categoría» no tiene «Ver todos» (sus mosaicos eligen el chip).
+ * «Explora por categoría» no tiene «Ver todos» (sus mosaicos eligen el chip).
  */
 export const PLAN_SECTION_SLUGS = {
   weekend: 'fin-de-semana',

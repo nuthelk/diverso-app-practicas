@@ -181,7 +181,7 @@ Necesidades de datos:
   | «Para este fin de semana» | tiene salida el sábado o domingo de esta semana (lun–vie: los próximos; sáb: hoy y mañana; dom: hoy) | primera salida del finde ↑, calificación ↓ | `PlanRailCard`, insignia «N cupos» de esa salida |
   | «Lo más reservado» | con reseñas (proxy, ver OK-6) | `reviewsCount` ↓, calificación ↓ | `PlanWideCard` + «Verificada RNT» + comparar |
   | «En pocas horas» | `durationHours <= 6 && !includesLodging` | calificación ↓, horas ↑ | `PlanCompactCard` |
-  | «Explorá por categoría» | categorías con al menos un plan; foto = la del mejor calificado de esa categoría | orden de `ExperienceCategory` | `CategoryTile`: toca = elige el chip |
+  | «Explora por categoría» | categorías con al menos un plan; foto = la del mejor calificado de esa categoría | orden de `ExperienceCategory` | `CategoryTile`: toca = elige el chip |
   | «Mejor calificados» | `reviewsCount >= 3 && averageRating >= 4.8` | calificación ↓, reseñas ↓ | `PlanWideCard` + insignia de puntaje + comparar |
 
   Subtítulos calculados: finde «Salen el domingo 29 de noviembre» si todas salen el mismo día, si no «Salen el sábado
@@ -601,7 +601,7 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   de la foto vencen (1 h) y la caché usa `foto_path`.
 - R8 Rutas tipadas: las rutas nuevas regeneran `.expo/types` y pueden aparecer errores de `tsc` en tests (L12 de
   `migracion-expo.md`); seguir con `AppRoutes.x(...) as Href`.
-- R9 Copy: el mockup usa voseo en «Explorá por categoría» y tuteo en el resto; se respeta el mockup salvo indicación.
+- R9 Copy: el mockup usaba voseo en «Explorá por categoría» y tuteo en el resto. Resuelto el 2026-11-27 al revisar Explorar en el emulador: pasa a «Explora por categoría» (tuteo, como el resto de la app y el español de Colombia).
 - R10 ~~La carpeta de los mockups es temporal (OK-5).~~ Resuelto: copiados a `odd/diseno/niebla/`.
 - R11 Versión legal desfasada: si la app con `LEGAL_VERSION` nueva habla con una base sin 0019 (nube antes de OK-1),
   `registrar_consentimiento` falla con `VERSION_DESACTUALIZADA` y nadie puede aceptar ni registrarse con

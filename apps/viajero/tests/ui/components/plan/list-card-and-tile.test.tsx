@@ -94,7 +94,7 @@ describe('PlanListCard (ancho completo, foto 168)', () => {
   });
 });
 
-/** Mosaico de «Explorá por categoría» (`FinalExplorar`): 140 × 100, degradado y etiqueta. */
+/** Mosaico de «Explora por categoría» (`FinalExplorar`): 140 × 100, degradado y etiqueta. */
 describe('CategoryTile', () => {
   it('botón con el nombre de la categoría: tocarlo la elige', async () => {
     const onPress = jest.fn();

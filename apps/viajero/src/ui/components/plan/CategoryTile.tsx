@@ -32,7 +32,7 @@ export interface CategoryTileProps {
 }
 
 /**
- * Mosaico de «Explorá por categoría» (140 × 100, radio 20): foto, velo degradado y el nombre en
+ * Mosaico de «Explora por categoría» (140 × 100, radio 20): foto, velo degradado y el nombre en
  * blanco 15/800 abajo a la izquierda. Es un botón con el nombre de la categoría; .97 al presionar.
  */
 export const CategoryTile = memo(function CategoryTile({ category, photo, onPress }: CategoryTileProps) {

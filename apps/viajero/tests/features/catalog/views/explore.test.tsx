@@ -101,7 +101,7 @@ const TITLES: Record<string, string> = {
   weekend: 'Para este fin de semana',
   mostBooked: 'Lo más reservado',
   shortTrips: 'En pocas horas',
-  categories: 'Explorá por categoría',
+  categories: 'Explora por categoría',
   topRated: 'Mejor calificados',
 };
 /** Títulos de las secciones pintadas, en orden (cada una con su encabezado). */
@@ -167,7 +167,7 @@ describe('secciones', () => {
       'Para este fin de semana',
       'Lo más reservado',
       'En pocas horas',
-      'Explorá por categoría',
+      'Explora por categoría',
       'Mejor calificados',
     ]);
     expect(section('weekend').getByText('Salen el domingo 29 de noviembre')).toBeOnTheScreen();
@@ -177,7 +177,7 @@ describe('secciones', () => {
   test('sin planes cortos ni de 4.8 con 3 reseñas, esas secciones no se pintan', async () => {
     await renderExplore({ plans: [PLANS[0]!, PLANS[3]!] });
 
-    expect(sectionTitles()).toEqual(['Para este fin de semana', 'Lo más reservado', 'Explorá por categoría']);
+    expect(sectionTitles()).toEqual(['Para este fin de semana', 'Lo más reservado', 'Explora por categoría']);
     expect(screen.queryByTestId('section-shortTrips')).toBeNull();
     expect(screen.queryByTestId('section-topRated')).toBeNull();
   });
@@ -291,7 +291,7 @@ describe('chips de categoría', () => {
     expect(chip('Todos').props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  test('un mosaico de «Explorá por categoría» elige su chip y muestra los resultados', async () => {
+  test('un mosaico de «Explora por categoría» elige su chip y muestra los resultados', async () => {
     const catalog = await renderExplore();
 
     await fireEvent.press(section('categories').getByRole('button', { name: LABEL_EXPERIENCE_CATEGORY[ExperienceCategory.nature] }));

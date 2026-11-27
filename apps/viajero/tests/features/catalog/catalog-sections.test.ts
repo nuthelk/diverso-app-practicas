@@ -253,7 +253,7 @@ describe('«Mejor calificados»', () => {
   });
 });
 
-describe('«Explorá por categoría»', () => {
+describe('«Explora por categoría»', () => {
   test('solo las categorías con planes, en el orden de ExperienceCategory, con la foto del mejor calificado', () => {
     const sections = buildCatalogSections(
       [
@@ -265,7 +265,7 @@ describe('«Explorá por categoría»', () => {
     );
 
     const categories = categoriesSection(sections)!;
-    expect(categories.title).toBe('Explorá por categoría');
+    expect(categories.title).toBe('Explora por categoría');
     expect(categories.tiles).toEqual([
       { category: ExperienceCategory.adventure, photo: 'https://fotos.test/adventure.jpg' },
       { category: ExperienceCategory.culture, photo: 'https://fotos.test/culture-best.jpg' },

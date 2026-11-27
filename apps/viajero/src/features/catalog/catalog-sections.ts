@@ -41,7 +41,7 @@ export interface CategoryTileEntry {
   readonly photo: string | null;
 }
 
-/** «Explorá por categoría»: un mosaico por categoría con planes; tocarlo elige el chip. */
+/** «Explora por categoría»: un mosaico por categoría con planes; tocarlo elige el chip. */
 export interface CategoriesSection {
   readonly key: 'categories';
   readonly title: string;
@@ -55,7 +55,7 @@ const TITLES: Record<CatalogSectionKey, string> = {
   weekend: 'Para este fin de semana',
   mostBooked: 'Lo más reservado',
   shortTrips: 'En pocas horas',
-  categories: 'Explorá por categoría',
+  categories: 'Explora por categoría',
   topRated: 'Mejor calificados',
 };
 
@@ -162,7 +162,7 @@ function pick(plans: readonly Plan[], rule: (p: Plan) => boolean, order: (a: Pla
  *   la primera de esas salidas y luego calificación. Cada plan lleva esa salida (su insignia).
  * - «Lo más reservado»: con reseñas (proxy de reservas, OK-6); por reseñas y luego calificación.
  * - «En pocas horas»: `durationHours <= 6` y sin hospedaje; por calificación y luego las más cortas.
- * - «Explorá por categoría»: las categorías con planes, en el orden de `ExperienceCategory`, con la
+ * - «Explora por categoría»: las categorías con planes, en el orden de `ExperienceCategory`, con la
  *   foto del mejor calificado que tenga una.
  * - «Mejor calificados»: `reviewsCount >= 3` y `averageRating >= 4.8`; por calificación y reseñas.
  */

@@ -41,7 +41,7 @@ const entryKey = (e: SectionEntry) => e.plan.id;
 
 /**
  * Las secciones de Explorar (D-e, `FinalExplorar`): título 19/800 + subtítulo 13/600 y «Ver todos»
- * (abre `/planes/{slug}`) sobre un carril con snap de su tarjeta; «Explorá por categoría» con
+ * (abre `/planes/{slug}`) sobre un carril con snap de su tarjeta; «Explora por categoría» con
  * mosaicos que eligen el chip. Cada sección entra escalonada (640 ms, 18 px, 60 ms; con reduce motion
  * de una); los ítems de un carril no (es una lista virtualizada).
  *
