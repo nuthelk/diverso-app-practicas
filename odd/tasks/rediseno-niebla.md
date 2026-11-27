@@ -590,7 +590,9 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
 
 - R1 iOS: empujar checkout sobre un `transparentModal` puede presentarse como modal o romper el atrás → spike al
   inicio de T10 con plan B (fundido en iOS). T10: sin Mac ni dispositivo iOS para el spike, iOS quedó con el plan B
-  por defecto (card con fundido, sin transform); pendiente de validar en iOS real (L13).
+  por defecto (card con fundido, sin transform); pendiente de validar en iOS real (L13). Al habilitarlo: la vuelta
+  animada ya no usa `usePreventRemove` (regresión de L13), solo el botón y el `BackHandler` de Android; en iOS el
+  gesto atrás no pasa por ahí (con transform la ficha tiene `gestureEnabled: false`), así que solo el botón anima.
 - R2 `measureInWindow` con edge-to-edge en Android (SDK 58): la ficha también es pantalla completa, pero se verifica
   que el offset de la barra de estado coincida; recorte por layout puede dar tirones en gama baja (alternativa en D-a).
 - R3 Jest con Reanimated 4/worklets y RNGH 3: la app hoy no usa Reanimated en tests; si `setUpTests()` no alcanza para
@@ -1304,6 +1306,30 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   `t10-13-slow-open-a.png` (abriendo), `t10-14-slow-back-a.png` (volviendo) y `t10-crop-corner.png` (el radio del
   recorte). Sin avisos de JS en logcat después del cambio de `presentation`. Sin verificar: iOS (plan B sin validar), web,
   reduce motion y TalkBack en el dispositivo, modo oscuro, enlace directo en frío y el rendimiento en un teléfono real.
+  **Regresión (encontrada en el pago de prueba de punta a punta; commits fdd13fd, 02d5224)**: ficha → «Reservar» →
+  checkout → Wompi aprobado → «Volver al comercio» dejaba la reserva `confirmada` pero la app en Explorar en vez de
+  `/pago/resultado` → `/reserva/:id`. Causa: `goTo()` hace `dismissAll()` + `replace(ruta)`; la ficha seguía en la pila
+  debajo de checkout y su `usePreventRemove` frenaba el `dismissAll` (bloquea TODA acción que la saque de la pila, no solo
+  «atrás», y avisa después del commit), así que el `replace` entraba primero y el `dismissAll` despachado al final de la
+  vuelta (`repeat`) lo pisaba. Arreglo: sin `usePreventRemove`. La vuelta animada es SOLO del «atrás» del usuario sobre la
+  ficha enfocada: el botón («Volver», «Ver otros planes») llama a `back()` del hook y el back de Android lo atiende un
+  `BackHandler` que la ficha escucha mientras tiene el foco (`useFocusEffect`; se suscribe después que el del navegador y
+  devuelve true, también mientras vuelve para no salir dos veces). Al terminar la animación navega (`safeGoBack`).
+  Cualquier otra salida de la pila (`dismissAll`, `replace`, `reset`, el guard) o un back con checkout encima pasa en el
+  acto, sin animación. Prueba de integración con navegación real, `tests/app/plan-transition-routes.test.tsx`
+  (`renderRouter`): pestañas → ficha → checkout → `goTo(router, '/reserva/abc')` termina en `/reserva/abc` (antes del
+  arreglo, en rojo: «Expected "/reserva/abc", Received "/"»); con checkout encima el back de Android vuelve a la ficha sin
+  animar; «Volver» y el back de Android desde la ficha esperan la animación (los `withTiming` de salida quedan en pausa
+  hasta soltarlos) y vuelven a Explorar; la ficha abierta en frío vuelve a Explorar. El doble `fake-expo-router` perdió
+  `usePreventRemove`. **Aviso de la ficha abierta en frío** («uses presentation "transparentModal" but is the first screen
+  in its native stack»): se probó el ancla del Stack raíz (`unstable_settings.anchor: '(tabs)'`) y se descartó: aplica a
+  TODA URL abierta en frío, así que la agencia, la reseña y el detalle de reserva abiertos en frío pasaban a volver a
+  Explorar en vez de a Agencias o Mis reservas (6 pruebas de rutas en rojo) y Explorar consultaba el catálogo debajo de
+  cualquier enlace directo. En su lugar, `rootScreenOptions` sabe si la pantalla es la primera de su pila y la ficha
+  primera es una card sin animación nativa con el fondo de la página (`planScreenOptions(os, { first })`): sin aviso;
+  entra con la entrada por defecto y «atrás» lleva a Explorar con `safeGoBack`, pero sin Explorar visible debajo.
+  Verificación: tsc limpio y jest 151 suites + 1 omitida, 1931 pasan, 6 omitidos (antes 150 / 1924). No se tocó el
+  emulador.
 - L14 (T11, 2026-11-27; commits 01a0262 mejor precio con empate + tope de personas, b516874 la sesión como dueña de la
   selección y filtros que no la recortan, 8c86064 comparar desde las listas de T8 con la bandeja de Explorar, a81474f
   view model de la comparación, b85ac18 el comparador como `FinalComparar`). Qué quedó: en
