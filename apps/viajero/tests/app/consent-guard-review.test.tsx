@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import { DiversoError, Profile, UserRole, type Booking, type BookingRepository, type Public } from '@/core';
 import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
@@ -102,7 +102,7 @@ describe('V1: mientras se verifica el consentimiento', () => {
     await respond(auth.openQueries[1], []);
 
     expect(r.getPathname()).toBe('/perfil');
-    expect(screen.getByText('Santiago')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('profile-card')).getByText('Santiago')).toBeOnTheScreen();
     expect(screen.getByText('viajero@demo.com')).toBeOnTheScreen();
   });
 });

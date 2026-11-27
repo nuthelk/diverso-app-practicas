@@ -134,4 +134,24 @@ describe('registro y «Completa tus datos»', () => {
     expect(r.getPathname()).toBe('/');
     expect(visibleScreen('CatalogView')).toBeOnTheScreen();
   });
+
+  test('Perfil → aviso «Completa tus datos» → guardar vuelve a Perfil, que se recarga y ya no lo muestra (T18)', async () => {
+    const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails: false }) });
+    const r = await startApp(AppRoutes.profile, testDependencies({ profiles }));
+    await fireEvent.press(within(visibleScreen('ProfileView')!).getByRole('button', { name: 'Completa tus datos' }));
+    await settle();
+    expect(r.getPathnameWithParams()).toBe('/registro/datos?desde=%2Fperfil');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+
+    const details = within(visibleScreen('TravelerDetailsView')!);
+    await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
+    await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
+    await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/perfil');
+    expect(visibleScreen('ProfileView')).toBeOnTheScreen();
+    expect(within(visibleScreen('ProfileView')!).queryByTestId('traveler-details-notice')).toBeNull();
+  });
 });
