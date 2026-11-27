@@ -1,17 +1,26 @@
 import { useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { BookingStatus, VerifiedPaymentStatus, type DiversoError, type VerifiedPayment } from '@/core';
-import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
-import { CircularProgressIndicator, EmptyState, FilledButton, Text, TextButton } from '@/ui/components';
-import { useTheme } from '@/ui/theme';
+import { Button, ScreenHeader, StatusMessage, Text } from '@/ui/components';
+import { TypeScale, useTheme } from '@/ui/theme';
 
+import { font } from '../components/checkout-type';
+import { PaymentSpinner } from '../components/PaymentSpinner';
+import { PaymentStepList } from '../components/PaymentStepList';
 import { goTo } from '../go-to';
+import { activePaymentStep, paymentSteps, type PaymentStep } from '../payment-steps';
 import { useOpenPayment } from '../useOpenPayment';
 import { usePaymentResultViewModel, type PaymentResultViewModel } from '../view-models/usePaymentResultViewModel';
+
+const messageType = font(15, '500', 22);
+const noteType = font(13, '600', 19);
+/** Aire bajo la nota del mockup (`bottom: 44px`), más la zona segura. */
+const BOTTOM_AIR = 44;
 
 export interface PaymentResultViewProps {
   /** `?id=`: transacción de Wompi (vuelta del checkout). */
@@ -21,13 +30,16 @@ export interface PaymentResultViewProps {
 }
 
 /**
- * `/pago/resultado`: destino de la redirección de Wompi (`?id=<transacción>`) o del «Ya pagué,
- * verificar» (`?reserva=<id>`). Verifica en el servidor (nunca da por pagado por la redirección) y
- * lleva a la confirmación (`/reserva/:id`) si el pago fue aprobado. Sin datos, a Mis reservas.
+ * `/pago/resultado` (`FinalPago`): destino de la redirección de Wompi (`?id=<transacción>`) o del
+ * «Ya pagué, verificar» (`?reserva=<id>`). Verifica en el servidor (nunca da por pagado por la
+ * redirección) y lleva a la confirmación (`/reserva/:id`) si el pago fue aprobado. Sin datos, a Mis
+ * reservas. Mientras verifica: el arco que gira, «Confirmando tu pago» y los tres pasos con el
+ * activo según el estado del pago (`activePaymentStep`).
  */
 export function PaymentResultView({ transactionId, bookingId }: PaymentResultViewProps) {
-  const theme = useTheme();
+  const p = useTheme().palette;
   const router = useRouter();
+  const bottom = useSafeAreaInsets().bottom;
   const { gateway } = useDependencies();
   const vm = usePaymentResultViewModel({ gateway }, { transactionId, bookingId });
   const { openPayment, paymentModal } = useOpenPayment(gateway);
@@ -45,9 +57,11 @@ export function PaymentResultView({ transactionId, bookingId }: PaymentResultVie
   }, [approvedBookingId, router]);
 
   return (
-    <View testID="screen-PaymentResultView" style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
-      <TopBar title="Resultado del pago" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
-      <Content vm={vm} goToBookings={() => goTo(router, AppRoutes.bookings)} retry={(id) => void vm.retryPayment(id, openPayment)} />
+    <View testID="screen-PaymentResultView" style={[styles.screen, { backgroundColor: p.background }]}>
+      <ScreenHeader title="Resultado del pago" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
+      <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: BOTTOM_AIR + bottom }]}>
+        <Content vm={vm} goToBookings={() => goTo(router, AppRoutes.bookings)} retry={(id) => void vm.retryPayment(id, openPayment)} />
+      </ScrollView>
       {paymentModal}
     </View>
   );
@@ -62,27 +76,52 @@ function Content({
   goToBookings: () => void;
   retry: (bookingId: string) => void;
 }) {
+  const active = activePaymentStep(vm);
+  const steps = active === null ? null : paymentSteps(active);
   if (vm.noData || vm.loading || vm.result?.status === VerifiedPaymentStatus.approved) {
     return (
-      <View style={styles.center}>
-        <CircularProgressIndicator />
-        <View style={{ height: 16 }} />
-        <Text style={styles.centered}>
-          {vm.attempts > 1
+      <Confirming
+        message={
+          vm.attempts > 1
             ? `Esperando a que Wompi confirme tu pago de prueba… (intento ${vm.attempts})`
-            : 'Confirmando tu pago de prueba con Wompi…'}
-        </Text>
-      </View>
+            : 'Confirmando tu pago de prueba con Wompi…'
+        }
+        steps={steps ?? paymentSteps(1)}
+      />
     );
   }
   if (vm.failure !== null) return <VerificationError failure={vm.failure} verify={() => void vm.verify()} goToBookings={goToBookings} />;
+  return <NotApprovedResult r={vm.result!} vm={vm} steps={steps} goToBookings={goToBookings} retry={retry} />;
+}
+
+/**
+ * «Confirmando tu pago» del mockup: el arco, el título y el mensaje arriba, los pasos y la nota de
+ * abajo. Los huecos crecen hasta los del mockup (80 arriba, 96 entre el mensaje y los pasos) y se
+ * achican en un teléfono bajo, donde la pantalla scrollea.
+ */
+function Confirming({ message, steps }: { message: string; steps: readonly PaymentStep[] }) {
+  const p = useTheme().palette;
   return (
-    <NotApprovedResult
-      r={vm.result!}
-      vm={vm}
-      goToBookings={goToBookings}
-      retry={retry}
-    />
+    <>
+      <View style={styles.topSpace} />
+      <View style={styles.hero}>
+        <PaymentSpinner />
+        <View style={styles.texts}>
+          <Text accessibilityRole="header" height={null} style={[TypeScale.headline, styles.centered, { color: p.ink }]}>
+            Confirmando tu pago
+          </Text>
+          <Text accessibilityLiveRegion="polite" height={null} style={[messageType, styles.centered, { color: p.body }]}>
+            {message}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.middleSpace} />
+      <PaymentStepList steps={steps} />
+      <View style={styles.bottomSpace} />
+      <Text height={null} style={[noteType, styles.centered, styles.note, { color: p.muted }]}>
+        Cuando Wompi apruebe el pago pasas solo a la confirmación de tu reserva.
+      </Text>
+    </>
   );
 }
 
@@ -97,28 +136,32 @@ function VerificationError({
 }) {
   const isFinal = failure.approvedLate || failure.code === 'MONTO_NO_COINCIDE';
   return (
-    <EmptyState
-      icon={failure.approvedLate ? 'history_toggle_off_rounded' : 'error_outline_rounded'}
-      title={failure.approvedLate ? 'Tu reserva había vencido' : 'No pudimos verificar el pago'}
-      message={failure.userMessage}
-      action={
-        <Actions>
-          {!isFinal ? <FilledButton text="Reintentar" onPress={verify} /> : null}
-          <SeeBookingsButton primary={isFinal} onPress={goToBookings} />
-        </Actions>
-      }
-    />
+    <View style={styles.result}>
+      <StatusMessage
+        icon={failure.approvedLate ? 'clock' : 'alert-circle'}
+        title={failure.approvedLate ? 'Tu reserva había vencido' : 'No pudimos verificar el pago'}
+        message={failure.userMessage}
+        action={
+          <Actions>
+            {!isFinal ? <Button size="medium" icon="rotate-ccw" label="Reintentar" onPress={verify} /> : null}
+            <SeeBookingsButton primary={isFinal} onPress={goToBookings} />
+          </Actions>
+        }
+      />
+    </View>
   );
 }
 
 function NotApprovedResult({
   r,
   vm,
+  steps,
   goToBookings,
   retry,
 }: {
   r: VerifiedPayment;
   vm: PaymentResultViewModel;
+  steps: readonly PaymentStep[] | null;
   goToBookings: () => void;
   retry: (bookingId: string) => void;
 }) {
@@ -130,52 +173,46 @@ function NotApprovedResult({
       ? r.userMessage
       : `${r.userMessage} Tu reserva ya no está vigente; vuelve a reservar.`;
   return (
-    <EmptyState
-      icon={isPending ? 'hourglass_top_rounded' : 'credit_card_off_rounded'}
-      title={isPending ? 'Pago pendiente' : 'El pago no se completó'}
-      message={message}
-      details={vm.retryError}
-      action={
-        <Actions>
-          {canRetry ? (
-            <FilledButton
-              text="Intentar de nuevo"
-              onPress={vm.retryingPayment ? null : () => retry(r.bookingId)}
-            />
-          ) : null}
-          {isPending ? <FilledButton text="Verificar de nuevo" onPress={() => void vm.verify()} /> : null}
-          <SeeBookingsButton primary={!canRetry && !isPending} onPress={goToBookings} />
-        </Actions>
-      }
-    />
-  );
-}
-
-function SeeBookingsButton({ primary, onPress }: { primary: boolean; onPress: () => void }) {
-  return primary ? (
-    <FilledButton text="Ver mis reservas" onPress={onPress} />
-  ) : (
-    <TextButton text="Ver mis reservas" onPress={onPress} />
-  );
-}
-
-/** Botones apilados con 8 de separación (cada uno con su ancho propio, centrados). */
-function Actions({ children }: { children: ReactNode }) {
-  const buttons = (Array.isArray(children) ? children : [children]).filter(Boolean);
-  return (
-    <View style={styles.actions}>
-      {buttons.map((b, i) => (
-        <View key={i} style={{ paddingBottom: 8 }}>
-          {b}
-        </View>
-      ))}
+    <View style={styles.result}>
+      <StatusMessage
+        icon={isPending ? 'clock' : 'credit-card'}
+        title={isPending ? 'Pago pendiente' : 'El pago no se completó'}
+        message={message}
+        details={vm.retryError}
+        action={
+          <Actions>
+            {canRetry ? (
+              <Button size="medium" label="Intentar de nuevo" loading={vm.retryingPayment} onPress={() => retry(r.bookingId)} />
+            ) : null}
+            {isPending ? <Button size="medium" icon="rotate-ccw" label="Verificar de nuevo" onPress={() => void vm.verify()} /> : null}
+            <SeeBookingsButton primary={!canRetry && !isPending} onPress={goToBookings} />
+          </Actions>
+        }
+      />
+      {steps !== null ? <PaymentStepList steps={steps} /> : null}
     </View>
   );
 }
 
+function SeeBookingsButton({ primary, onPress }: { primary: boolean; onPress: () => void }) {
+  return <Button size="medium" variant={primary ? 'primary' : 'text'} label="Ver mis reservas" onPress={onPress} />;
+}
+
+/** Botones apilados y centrados, cada uno con su ancho propio. */
+function Actions({ children }: { children: ReactNode }) {
+  return <View style={styles.actions}>{children}</View>;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { flexGrow: 1, paddingHorizontal: 16 },
+  topSpace: { flexGrow: 1, minHeight: 24, maxHeight: 80 },
+  middleSpace: { flexGrow: 1, minHeight: 28, maxHeight: 96 },
+  bottomSpace: { flexGrow: 1, minHeight: 24 },
+  hero: { alignItems: 'center', gap: 22, paddingHorizontal: 8 },
+  texts: { gap: 8 },
   centered: { textAlign: 'center' },
-  actions: { alignItems: 'center' },
+  note: { paddingHorizontal: 8 },
+  result: { flexGrow: 1, justifyContent: 'center', paddingVertical: 16, gap: 8 },
+  actions: { alignItems: 'center', gap: 4 },
 });
