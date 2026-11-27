@@ -1,0 +1,579 @@
+# Rediseño «Niebla» de la app del viajero (apps/viajero)
+
+Rediseño visual y de movimiento de toda la app del viajero según los mockups «Final*», sin perder funcionalidad.
+Rama `feat/viajero-rediseno` (worktree `.worktrees/migracion-expo`, sale de 8d34402). Una tarea = un commit revisable
+(conventional commits en inglés, sin líneas de atribución). TDD estricto: cada tarea escribe primero los tests que lista.
+
+Referencia de diseño (fuente de verdad; estilos inline = especificación exacta, el script de cada archivo = datos e
+interacciones):
+`C:\Users\omega\AppData\Local\Temp\claude\fb6912bfbc274cb5\2d93ef8d-eb7a-49a2-8820-bf8240643cac\scratchpad\canvas-diverso\project\Final*.dc.html`
+(FinalLogin, FinalRegistro, FinalDatos, FinalConsentimiento, FinalExplorar, FinalPlan, FinalFiltros, FinalCheckout,
+FinalPago, FinalConfirmacion, FinalResena, FinalReservas, FinalReservaDetalle, FinalAgencias, FinalAgencia,
+FinalPlanesAgencia, FinalPerfil, FinalComparar, FinalTabBar). `Escena.dc.html` es solo un marcador de foto: la app usa
+las fotos reales de cada plan. Los textos en español de los mockups son el texto de la interfaz.
+**Ojo:** es una carpeta temporal (se puede borrar con una limpieza o un reinicio); ver OK-5.
+
+## Specs
+
+- S1 Pedido: rediseño completo de la UI con el sistema «Niebla» (tokens, tipografía Manrope, barra de pestañas
+  flotante, hojas inferiores, movimiento) en claro y oscuro, conservando MVVM + repositorios + DI por Context.
+- S2 Tokens «Niebla» (claro = mockup; oscuro = derivado, ver tabla). Fuente Manrope 400–800.
+
+  | Token (`theme.palette.*`) | Claro | Oscuro | Uso |
+  |---|---|---|---|
+  | `background` | #F2F5F2 | #0E1613 | fondo de pantalla, relleno de campos en tarjetas blancas |
+  | `surface` | #FFFFFF | #16211C | tarjetas, barras inferiores, hojas |
+  | `tonal` | #E3EAE5 | #22312A | botón ícono redondo, pista del segmentado, tarjeta de política |
+  | `border` | #DDE5DF | #273630 | borde 1 px de tarjetas |
+  | `borderStrong` | #D5E0D9 | #2F4038 | borde de buscador, chips, pasos −/+ |
+  | `outline` | #B9C9BF | #4A5E55 | botón contorneado («Limpiar», «Mantener», «Ver plan») |
+  | `divider` | #E8EEEA | #22302A | separadores internos |
+  | `ink` | #10261D | #E7EFEA | texto principal, chip activo (fondo) |
+  | `inkSecondary` | #2C4037 | #CBD8D1 | texto sobre `tonal` |
+  | `body` | #3E5048 | #B9C8C0 | párrafos |
+  | `muted` | #4F5F57 | #9DAFA6 | metadatos, etiquetas de campo, ícono inactivo |
+  | `brand` / `onBrand` | #0E6E4F / #FFFFFF | #5CC79E / #05261B | CTA, acentos, enlaces |
+  | `brandPressed` | #0A5039 | #47B088 | CTA presionado |
+  | `mint` / `onMint` | #CFEBDD / #0A4A37 | #1E4536 / #BDE9D3 | píldora activa, estado «Confirmada», íconos de confianza |
+  | `selectedTint` | #EEF7F2 | #18332A | opción elegida (fecha, columna «Mejor precio») |
+  | `warning` / `onWarning` | #FDEBC8 / #7A4A00 | #3D2F10 / #F3D08A | «Últimos N cupos» |
+  | `danger` / `dangerBorder` | #B3261E / #F1C9C4 | #FFB4AB / #6B2A24 | «Cancelar», «Cerrar sesión» |
+  | `dangerContainer` / `onDangerContainer` | #FBE3E0 / #8C1D18 | #4A1D19 / #FFDAD5 | estado «Cancelada» |
+  | `inverse` / `onInverse` / `onInverseMuted` | #10261D / #FFFFFF / #B7CFC3 | #E7EFEA / #10261D / #3E5048 | snackbar, tarjeta del código |
+  | `handle`, `starOff` | #CBD5CF | #3A4B43 | asa de la hoja, estrella apagada |
+  | `checkboxBorder` | #8A9A92 | #6F827A | casilla sin marcar |
+  | `scrim` | rgba(16,38,29,.45) | rgba(0,0,0,.60) | velo de hojas |
+  | `photoBadge` | rgba(16,38,29,.72) | igual | insignias sobre foto («Verificada RNT», código) |
+  | `glassButton` | rgba(255,255,255,.94) | rgba(22,33,28,.92) | botones sobre foto (volver, comparar) |
+
+  Radios: 28 tarjetas/hojas/CTA 56 px · 26 tarjetas de lista · 24 barras inferiores (solo esquinas de arriba), tarjeta
+  compacta · 22 tarjetas internas y fotos de carril · 20 fotos dentro de tarjeta · 18 campos · 16 snackbar · 14
+  insignias · 12 chips de «Incluye» · 7 casilla · píldoras = alto/2.
+  Sombras (`boxShadow` de RN, solo en flotantes): `floating` = `0 1px 2px rgba(16,38,29,.06), 0 8px 24px
+  rgba(16,38,29,.09), 0 24px 48px rgba(16,38,29,.09)`; `tabBar` = `…06, 0 8px 24px …12, 0 20px 40px …10`; `thumb`
+  (segmentado) = `0 1px 2px …08, 0 4px 10px …08`; `menu` = `0 1px 2px …08, 0 12px 32px …16`; `barUp` = `0 -8px 24px
+  …06`. En oscuro: `0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35)` + el borde.
+  Tipografía (px, peso, interlínea, tracking): 30/800/36/−2 % «Crea tu cuenta» · 28/800/36/−2 % título de pestaña ·
+  26/800/31 título del plan · 24/800/30 · 22/800 título de hoja · 19/800/24/−1 % título de sección y de barra ·
+  17/800 subtítulo de ficha · 16/800/21 título de tarjeta · 15/500/23 párrafo · 15/700 etiqueta · 13/600 meta ·
+  12/600–800 caption · 10–11/800 caja de fecha. Tracking en RN = em × tamaño.
+  Movimiento: curva enfática `cubic-bezier(.2,0,0,1)`; resortes CSS con rebase: segmentado `(.3,1.25,.5,1)` 420 ms,
+  hojas `(.3,1.2,.5,1)` 520 ms, «Elige la fecha» `(.3,1.12,.5,1)` 460 ms, pop del check y estrellas `(.3,1.6,.5,1)`
+  620/260 ms, abanico del login `(.3,1.3,.5,1)`; entradas escalonadas opacidad + translateY 12–18 px, 420–760 ms,
+  50–60 ms por ítem (máx. 5); presión: carriles .97, listas .985, chips .96, CTA .98; snackbar 3,2–3,8 s.
+  Reduce motion: duraciones ~0, sin demoras, transformaciones → fundido.
+- S3 Pestañas: barra flotante (píldora blanca 64 px, inset 16, radio 32, sombra `tabBar`); la activa es una píldora
+  menta con ícono + etiqueta 14/800, las demás solo ícono (21 px, trazo 2). Orden Explorar · Agencias · Reservas · Perfil.
+- S4 Movimiento a reproducir: abanico de fotos del login que se reúne al entrar; carriles horizontales con snap;
+  tarjeta de plan → ficha como *container transform* desde CUALQUIER tarjeta y posición de scroll, y vuelta inversa;
+  entradas escalonadas; segmentados con thumb deslizante; hojas con resorte («Elige la fecha», cancelar reserva,
+  editar perfil, filtros); pop del check de confirmación; calificación con estrellas; reduce motion respetado.
+- S5 Datos nuevos del perfil: foto, fecha de nacimiento, tipo de documento (CC, CE, TI, Pasaporte, PPT) y número.
+  Hoy `profiles` = `id, rol, nombre, telefono, created_at`. Nombres de BD en español snake_case (contrato externo).
+
+## Inventario (mockup → código actual → qué cambia)
+
+| Mockup | Ruta | Vista / ViewModel | Componentes de hoy | Cambio |
+|---|---|---|---|---|
+| FinalTabBar | `(tabs)/_layout` | `AppShell` | `BottomBar` | `FloatingTabBar` nuevo (T4) |
+| FinalLogin | `/login` | `LoginView` / `useLoginViewModel` | `LoginForm`, `BrandPanel`, `WelcomeHummingbird` | `LoginPhotoFan` nuevo; el modo «crear cuenta» sale a `/registro`; el guard espera la animación (T16) |
+| FinalRegistro | **`/registro` (nueva)** | `SignUpView` / `useSignUpViewModel` (nuevos, salen del modo registro de `useLoginViewModel`) | `ConsentCheckboxes` | T17 |
+| FinalDatos | **`/registro/datos` (nueva)** | `TravelerDetailsView` / `useTravelerDetailsViewModel` (nuevos) | — | `ProfileRepository` nuevo (T17, T19) |
+| FinalConsentimiento | `/consentimiento` | `ConsentView` / `consent-view-model` | `ConsentCheckboxes` | restilo (T16) |
+| FinalExplorar | `/` | `CatalogView` / `useCatalogViewModel` | `PlanCard`, `Grid`, `CategoryChip`, `CompareTray`, `FiltersButton`, `ResultsSkeleton` | secciones + carriles + modo resultados; `Grid` sale (T6, T7) |
+| FinalFiltros | hoja en `/` y en las listas | `FiltersSheet` | `DatePicker`, `PriceSlider` | sobre `BottomSheet`, destino con buscador (T7) |
+| FinalPlanesAgencia | **`/agencia/[id]/planes` y `/planes/[seccion]` (nuevas)** | `PlanListView` / `usePlanListViewModel` (nuevos) | — | lista genérica con búsqueda, chips, filtros y orden (T8) |
+| FinalPlan | `/plan/[id]` | `PlanDetailView` / `usePlanDetailViewModel` | `PlanGallery`, `PlanDetailParts`, `PlanAgencyCard`, `BookingBar`, `ReviewItem`, `CollapsibleHeader` | hoja sobre foto, `DateSheet` nuevo (T9), presentación `transparentModal` + transform (T10); `CollapsibleHeader` sale |
+| FinalComparar | `/comparar` | `ComparatorView` / `useComparatorViewModel` | `PlanComparator`, `ComparisonTable` | personas, fila «Total para N», «Mejor precio» (T11) |
+| FinalCheckout | `/checkout/[planId]/[fechaId]`, `/checkout` | `CheckoutWithPlanView`, `CheckoutView` / `useCheckoutViewModel`, `useCheckoutPlanViewModel` | `PlanSummary`, `TravelersPicker`, `WompiPaymentCard`, `PaymentSummary`, `PayBar`, `PendingBookingNotice` | restilo (T12) |
+| FinalPago | `/pago/resultado` | `PaymentResultView` / `usePaymentResultViewModel` | `PaymentErrorNotice` | pasos + spinner (T12) |
+| FinalConfirmacion | `/reserva/[bookingId]`, `/exito` | `BookingConfirmationView`, `BookingSuccessView` / `useBookingConfirmationViewModel` | `BookingCode`, `ConfirmedItinerary`, `Appear` | pop del check (T12) |
+| FinalReservas | `/reservas` | `BookingsView` / `useBookingsViewModel` | `BookingTabs`, `BookingCard`, `Badges`, `BookingPhoto`, `BookingsSkeleton` | segmentado + tarjeta nueva (T13) |
+| FinalReservaDetalle | `/reservas/[bookingId]` | `BookingDetailView` / `useBookingDetailViewModel`, `useBookingActionsViewModel` | `BookingHeader`, `BookingDetail`, `InfoRow`, `CancellationDialog` | `CancelBookingSheet` reemplaza al diálogo (T13, T14) |
+| FinalResena | `/resena/[bookingId]` | `ReviewView` / `useReviewViewModel` | `ReviewForm`, `Rating` | estrellas con resorte (T14) |
+| FinalAgencias | `/agencias` | `AgenciesView` / `useAgenciesViewModel` | `AgencyCard` | segmentado + tarjeta con portada (T15) |
+| FinalAgencia | `/agencia/[id]` | `AgencyView` / `useAgencyViewModel` | `AgencyContent`, `AgencyAvatar` | carril + «Ver todos» (T15) |
+| FinalPerfil | `/perfil` | `ProfileView` / `useProfileViewModel` | `InfoCard`, `AppearancePicker` | avatar + `EditProfileSheet` (T18) |
+| (sin mockup) | `/legal/[doc]`, `+not-found`, `/resena`, avisos de checkout | `LegalView`, `NotFoundView`… | — | solo tokens y `ScreenHeader` (en la tarea de su flujo) |
+
+Componentes compartidos nuevos (`src/ui/components/`): `Card`, `Button` (primary · outline · tonal · dangerOutline ·
+text), `IconButton` (tonal 44 · glass 48), `Field` (relleno 58–60 con etiqueta y anillo de foco), `Checkbox`, `Chip`,
+`StatusPill`, `Stepper`, `ScreenHeader`, `BottomActionBar`, `Snackbar` (restilo de `features/shared/snackbar`),
+`PressableScale`, `Appear`/`Stagger` (se mueve desde `features/checkout`), `SegmentedControl`, `BottomSheet`, `Rail`;
+de plan: `PlanRailCard` (220×260), `PlanWideCard` (296, foto 278×156), `PlanCompactCard` (296×104), `PlanListCard`
+(ancho completo, foto 168 + próxima salida), `CategoryTile` (140×100 con degradado), `CompareToggle`.
+
+Necesidades de datos:
+- Perfil: `created_at` («Viajero desde noviembre de 2026») ya existe, falta en `Profile`; foto, nacimiento y documento
+  son columnas nuevas (D-f, T19).
+- Agencia: el RNT («Registro Nacional de Turismo 71932») no viene en `agencias_publicas`; se toma de
+  `plans[0].agency.rntNumber` (la agencia solo aparece si tiene planes publicados, así que siempre hay uno). Sin backend.
+- Secciones de Explorar: todo sale de `catalog.search({})` (D-e). Comparador: personas y total, en cliente.
+- Reservas y confirmación: método y referencia de pago, reembolso e itinerario ya vienen en `Booking`.
+- Fotos del login: el login no tiene sesión y `plans_select_published` es solo `to authenticated`: no se pueden pedir
+  fotos del catálogo. Van 3 fotos locales en `assets/login/` (OK-4).
+
+## Decisiones (investigadas; versiones verificadas en `node_modules` y en las fuentes)
+
+- D-a **Tarjeta → ficha: overlay medido, no Shared Element Transitions.** La ficha `plan/[id]` se presenta como
+  `presentation: 'transparentModal'`, `animation: 'none'`, `gestureEnabled: false`. Al tocar la tarjeta se mide la foto
+  con `measureInWindow` (hilo JS, sin saltos a worklet) y el rectángulo se guarda en un almacén en memoria por `planId`
+  (mismo patrón que `features/bookings/between-screens.ts`). La ficha monta a pantalla completa y Reanimated anima
+  480 ms `cubic-bezier(.2,0,0,1)`: un contenedor con `overflow: hidden` va del rectángulo de la tarjeta (radio 20) a la
+  ventana (radio 0) y el contenido escala/traslada como el mockup (`s = max(w/W, h/340)`, centro de la foto sobre el
+  de la tarjeta); un velo color `background` 0 → .65 «apaga» la lista de abajo (equivale a su opacidad .35); la hoja,
+  la barra y los botones entran después (200/280/300 ms). La vuelta: `usePreventRemove` (exportado por expo-router 58)
+  intercepta atrás, botón y back de Android, corre la animación inversa y recién entonces despacha la acción. Sin
+  origen (deep link, recarga web, comparador) entra con fundido + subida de 24 px. Reduce motion: fundido de 150 ms.
+  - Por qué no `sharedTransitionTag`: en Reanimated 4.7.1 sigue «experimental, no recomendado para producción»
+    (docs 4.7, release 4.7.0 del 2026-09-18), está apagado por la bandera estática `ENABLE_SHARED_ELEMENT_TRANSITIONS:
+    false` (`react-native-reanimated/src/featureFlags/staticFlags.json`; con la bandera apagada el tag se ignora sin
+    aviso) y prenderla exige rebuild nativo; necesita `SharedTransitionBoundary` por pantalla vía `screenLayout`, que
+    nuestro Stack raíz ya usa para el guard y que no debe envolver navegadores (la raíz contiene `(tabs)`); no soporta
+    pestañas y `transparentModal` falla en iOS. 4.8.0 (2026-11-19) lo arregla y lo prende por defecto, pero pide
+    worklets 0.14 y SDK 58 fija 4.7.1 / 0.13.0 (`npm view react-native-reanimated@4.8.0 peerDependencies`,
+    `node_modules/expo/bundledNativeModules.json`). Se revisa al pasar a SDK 59.
+  - Por qué no un overlay dentro de Explorar (como el mockup): a la ficha se llega desde 7 lugares (carriles,
+    resultados, listas, agencia, comparador, reservas, deep link); duplicaría URL, atrás, guard y la barra de pestañas.
+  - Costo: animar `top/left/width/height` del recorte hace layout por cuadro (si en Android gama baja se nota, se
+    pasa a recorte solo con `transform` + `borderRadius`); y el empuje de checkout sobre un `transparentModal` en iOS
+    se valida primero (spike de T10, R1).
+  - Fuentes: docs.swmansion.com/react-native-reanimated/docs/shared-element-transitions/{overview,screens-and-boundaries,limitations};
+    `react-native-screens/src/types.tsx:585` (transparentModal deja montada la pantalla anterior, Android e iOS);
+    `expo-router/build/exports.d.ts:33` (`usePreventRemove`); Reanimated `measure` funciona en Fabric
+    (`src/platformFunctions/measure.native.ts`) pero no hace falta.
+- D-b **Pestañas: `Tabs` de `expo-router/tabs` (= `expo-router/js-tabs`) con `tabBar` propio flotante.** El
+  `Tabs` de `'expo-router'` está `@deprecated` (`build/exports.d.ts:53`); el import actual (`expo-router/tabs`) es el
+  correcto. La barra se posiciona `absolute` (left/right 16, bottom `max(16, insets.bottom)`); como en
+  `BottomTabView.js:196-299` las escenas son `absoluteFill` y la barra es hermana, una barra absoluta no ocupa lugar y
+  el contenido pasa por debajo. La barra informa su alto con `BottomTabBarHeightCallbackContext` en `onLayout` (como
+  `BottomTabBar.js:211`) y las pantallas usan `useTabBarClearance()` = `useBottomTabBarHeight()` + offset inferior +
+  32 de aire (≈112 del mockup). Ojo: las props son `{state, descriptors, emitter, navigateToTab, insets}` del fork de
+  expo-router, no las de React Navigation. Descartadas: `NativeTabs` (`expo-router/native-tabs`: barra del sistema, no
+  admite la píldora ni se puede medir) y `expo-router/ui` (headless, «experimental» en docs.expo.dev/router/advanced/custom-tabs).
+- D-c **Hojas inferiores: componente propio `BottomSheet`, sin librería.** RN `Modal` (`transparent`,
+  `statusBarTranslucent`, `navigationBarTranslucent`; `onRequestClose` = back de Android) + Reanimated (entrada con la
+  curva del mockup, velo en fundido) + arrastre para cerrar con la API de hooks de RNGH 3.3 (`usePanGesture`; el
+  builder `Gesture.*` está `@deprecated`, `handlers/gestures/gestureObjects.ts:19-60`), con su propio
+  `GestureHandlerRootView` dentro del Modal; al soltar, `withSpring` con la velocidad del gesto. Rol `dialog`,
+  `accessibilityViewIsModal`, foco al título. Descartadas: `@gorhom/bottom-sheet` 5.2.14 (peers RNGH ≥2.16.1 y
+  reanimated ≥4 sobre el papel, sin declaración para RNGH 3 ni worklets; bugs abiertos en este stack exacto: #2781 el
+  back de Android cierra la pantalla y no la hoja, #2793) y `presentation: 'formSheet'` (una ruta por hoja, resorte
+  del sistema sin el velo ni la curva del mockup, y «Elige la fecha» devuelve un valor a la pantalla). Cero
+  dependencias nuevas.
+- D-d **Fuentes: `@expo-google-fonts/manrope@^0.4.3`** (última; exporta 200–800, sin 900 ni itálicas) cargada con
+  `useFonts` en `useDiversoFonts` (solo JS, sin rebuild), en TODAS las plataformas (hoy iOS usa SF). Cada peso es su
+  propia familia (`Manrope_800ExtraBold`): Android no elige archivo por `fontWeight` salvo que se embeban con el plugin
+  de expo-font (`android.fonts[].fontDefinitions`), que pide rebuild y queda como mejora opcional. Íconos: `Feather` de
+  `@expo/vector-icons` (ya instalado; trazo 2 redondeado como el mockup: compass, file-text, user, sliders, search,
+  map-pin, clock, calendar, shield, copy, camera, log-out…) + `MaterialCommunityIcons` para `storefront-outline` y la
+  estrella llena. Sin `react-native-svg`: el «tick» del check se dibuja con un recorte que crece y el arco del pago es
+  un borde que rota. Degradados y sombras con `backgroundImage: 'linear-gradient(…)'` y `boxShadow` de RN 0.88
+  (`Libraries/StyleSheet/StyleSheetTypes.js:891-895`): sin `expo-linear-gradient`.
+- D-e **Secciones de Explorar: en cliente**, con una función pura `buildCatalogSections(plans, now)` sobre lo que ya
+  trae `catalog.search({})` (60 planes por calificación con `rating_promedio`, `reviews_count`, `duracion_horas`,
+  `incluye_hospedaje` y `plan_dates` desde hoy con `cupo_disponible`). Solo cuentan las salidas reservables
+  (`plan.availableDatesAt(now)`: con cupos y aún no salió, hora de Bogotá). Una sección vacía no se pinta. Máx. 10 por
+  carril; «Ver todos» abre `/planes/[seccion]` con todas.
+
+  | Sección | Regla | Orden | Tarjeta |
+  |---|---|---|---|
+  | «Para este fin de semana» | tiene salida el sábado o domingo de esta semana (lun–vie: los próximos; sáb: hoy y mañana; dom: hoy) | primera salida del finde ↑, calificación ↓ | `PlanRailCard`, insignia «N cupos» de esa salida |
+  | «Lo más reservado» | con reseñas (proxy, ver OK-6) | `reviewsCount` ↓, calificación ↓ | `PlanWideCard` + «Verificada RNT» + comparar |
+  | «En pocas horas» | `durationHours <= 6 && !includesLodging` | calificación ↓, horas ↑ | `PlanCompactCard` |
+  | «Explorá por categoría» | categorías con al menos un plan; foto = la del mejor calificado de esa categoría | orden de `ExperienceCategory` | `CategoryTile`: toca = elige el chip |
+  | «Mejor calificados» | `reviewsCount >= 3 && averageRating >= 4.8` | calificación ↓, reseñas ↓ | `PlanWideCard` + insignia de puntaje + comparar |
+
+  Subtítulos calculados: finde «Salen el domingo 29 de noviembre» si todas salen el mismo día, si no «Salen el sábado
+  28 y el domingo 29 de noviembre» (con cambio de mes, los dos meses); mejor calificados «5 estrellas en reseñas
+  verificadas» solo si todos redondean a 5.0, si no «4.8 estrellas o más en reseñas verificadas». Con texto, chip de
+  categoría o filtros activos Explorar pasa a «modo resultados» (`PlanListCard` + cantidad + orden). No hace falta RPC
+  ni vista. «Lo más reservado» con reservas reales sí la necesita: las reservas ajenas están ocultas por RLS, haría
+  falta una función `security definer` que solo devuelva conteos (OK-6).
+- D-f **Backend: migración `0019_datos_viajero.sql` + bucket privado `profile-photos`.** Tipo
+  `public.document_type as enum ('cc', 'ce', 'ti', 'pasaporte', 'ppt')` (tipos en inglés y valores en español, como
+  `payment_status`); en `profiles`: `fecha_nacimiento date`, `tipo_documento public.document_type`, `numero_documento
+  text`, `foto_path text`; checks `profiles_documento_completo` (tipo y número van juntos),
+  `profiles_numero_documento_formato` (`^[A-Z0-9]{4,20}$`, se guarda sin puntos y en mayúsculas) y fecha ≥ 1900-01-01;
+  trigger `guard_profile_datos` (fecha de nacimiento no futura en hora de Bogotá; `foto_path` null o un objeto que
+  existe en `profile-photos/<id>/…` con extensión de imagen; mismo patrón que `guard_agency_logo_url` de 0010). Bucket
+  `profile-photos` (sigue a `plan-photos`/`agency-logos`) **privado**, 5 MB, png/jpeg/webp; políticas `select/insert/
+  update/delete` `to authenticated` con `(storage.foldername(name))[1] = auth.uid()::text` y extensión de imagen: cada
+  quien lee y escribe solo su carpeta. Privado porque la foto es dato personal (Ley 1581) y nadie más la necesita hoy;
+  costo: URL firmada (`createSignedUrl`, 1 h) y `expo-image` con `cacheKey = foto_path` para no re-descargar. Cada
+  subida usa un nombre nuevo (`<uid>/<timestamp>.jpg`) y borra la anterior al guardar. La política `profiles_update_own`
+  existente ya permite editar las columnas nuevas; `profiles_select_own` deja el documento visible solo al titular y al
+  admin. Los datos del paso 2 se escriben con `update` de `profiles` después del `signUp`, **no** en los metadatos del
+  `signUp`: `user_metadata` viaja dentro del JWT y el número de documento iría en cada token.
+  Foto: **`expo-image-picker@~58.0.10`** (la de SDK 58 en `bundledNativeModules.json`; `latest` en npm). Módulo nativo:
+  pide rebuild del dev build de Android (y de iOS). Plugin con `photosPermission` y `cameraPermission` en español
+  («Desde la cámara o tu galería»). API: `launchImageLibraryAsync` / `launchCameraAsync` con `mediaTypes: ['images']`
+  (`MediaTypeOptions` está deprecado), `allowsEditing: true`, `aspect: [1, 1]` (solo Android; iOS recorta cuadrado),
+  `quality: 0.5`. Subida: `await new File(asset.uri).arrayBuffer()` de **`expo-file-system`** (API nueva `File`; la vieja
+  lanza salvo desde `expo-file-system/legacy`) → `storage.from('profile-photos').upload(path, buf, { contentType })`.
+  `expo-file-system ~58.0.15` ya está en `node_modules` y enlazado, pero no es dependencia directa: se declara (OK-2).
+  Fuente: docs.expo.dev/versions/latest/sdk/imagepicker/.
+- D-g **Curvas exactas**: las animaciones de tiempo usan `withTiming` + `Easing.bezier` con los mismos puntos del CSS
+  (incluido el rebase, y > 1); `withSpring` solo al soltar un gesto (necesita velocidad). Con React Compiler, los
+  shared values se leen y escriben con `.get()` / `.set()`.
+- D-h **Reduce motion reactivo**: `useReduceMotion()` propio sobre `AccessibilityInfo` (+ listener), porque
+  `useReducedMotion()` de Reanimated lee el valor al arrancar y no reacciona; los builders de layout animations quedan
+  con `ReduceMotion.System` (default, `BaseAnimationBuilder.ts:14,95`).
+- D-i **Fecha de nacimiento: campo con máscara `DD/MM/AAAA`** y teclado numérico + `parseBirthDate` puro; sin
+  `@react-native-community/datetimepicker` (otra dependencia nativa) ni el calendario por meses (inservible para
+  décadas).
+- D-j **Registro en dos rutas**: `/registro` crea la cuenta (igual que hoy: `signUpTraveler` + consentimiento por el
+  trigger) y `/registro/datos` completa el perfil. Si alguien abandona en el paso 2, la cuenta existe sin datos:
+  Perfil muestra «Completa tus datos» que lleva a la misma ruta. Alternativa descartada: crear la cuenta al final con
+  todo en los metadatos (ver D-f: el documento iría en el JWT).
+- D-k **Migración del tema por capas**: T1 agrega `theme.palette` (Niebla claro/oscuro) y deriva temporalmente el
+  `colorScheme` Material de hoy desde ella, así las pantallas aún no migradas compilan y se ven coherentes; T20 borra
+  la capa vieja.
+- D-l **Guard con pausa para las animaciones de acceso**: `sessionRedirect` recibe `holdAuthScreen`; mientras es true
+  no saca a nadie de `/login` ni `/registro`. El login lo prende antes de `signIn` y lo apaga al terminar la reunión
+  del abanico (o al fallar, o a los 2 s como tope, o al instante con reduce motion). Con sesión, `/registro` →
+  `/registro/datos`. Sigue siendo función pura y testeable.
+
+## Tasks
+
+- T1 [ ] Tokens Niebla claro/oscuro, Manrope, íconos Feather, base de movimiento, Jest con Reanimated/RNGH y `GestureHandlerRootView` — S2, D-d, D-g, D-h, D-k — worker — commit: pendiente
+- T2 [ ] Primitivas compartidas (Card, Button, IconButton, Field, Checkbox, Chip, StatusPill, Stepper, ScreenHeader, BottomActionBar, Snackbar) — S2 — worker — commit: pendiente
+- T3 [ ] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: pendiente
+- T4 [ ] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: pendiente
+- T5 [ ] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: pendiente
+- T6 [ ] Reglas puras de las secciones de Explorar — D-e — worker — commit: pendiente
+- T7 [ ] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: pendiente
+- T8 [ ] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: pendiente
+- T9 [ ] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: pendiente
+- T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
+- T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
+- T12 [ ] Checkout, resultado del pago y confirmación (pop del check) — S4 — worker — commit: pendiente
+- T13 [ ] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: pendiente
+- T14 [ ] Detalle de reserva + reseña con estrellas — S4 — worker — commit: pendiente
+- T15 [ ] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: pendiente
+- T16 [ ] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: pendiente
+- T17 [ ] Registro `/registro` + «Completa tus datos» `/registro/datos` — S5, D-i, D-j — worker — commit: pendiente
+- T18 [ ] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: pendiente (requiere OK-2 y OK-3)
+- T19 [ ] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, aplicado en local — S5, D-f — worker — commit: pendiente (push a la nube: OK-1)
+- T20 [ ] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: pendiente
+- T21 [ ] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: —
+
+## Detalle de tareas
+
+Comunes a todas: archivos nuevos y código en inglés, textos y comentarios en español; ningún texto de la interfaz
+cambia salvo lo que dicta el mockup; `npm run typecheck` limpio y `npm test` verde; la pantalla se compara contra su
+mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en `tests/` espejando `src/`.
+
+### T1 Tokens, fuentes, íconos y base de movimiento
+- Alcance: `theme.palette` (tabla S2) claro/oscuro; radios, sombras, tipografía (tamaños, pesos → familia Manrope,
+  tracking en px) y movimiento (curvas, duraciones, presiones, escalonado) como tokens; `colorScheme` Material derivado
+  de la paleta (D-k); Manrope 400–800 + `Feather.font` en `appFonts`; `Icon` con familias `FE`/`MCI`/`MI` y nombres nuevos
+  (`compass`, `storefront`, `file-text`, `user`, `sliders`…); `useReduceMotion()`; `GestureHandlerRootView` en
+  `AppProviders`; Jest: `setupFiles` con `setUpTests()` de Reanimated y `react-native-gesture-handler/jestSetup`.
+- Archivos: `src/ui/theme/{colors,theme,typography,fonts,shadows,metrics,motion}.ts`, `src/ui/theme/reduce-motion.ts`,
+  `src/ui/components/Icon.tsx`, `src/composition/AppRoot.tsx`, `package.json` (jest + dependencia, OK-2),
+  `tests/support/jest-setup.ts`.
+- Tests primero: `tests/ui/theme/tokens.test.ts` (valores exactos del mockup; cada par texto/fondo de claro y oscuro
+  con contraste ≥ 4,5:1, ≥ 3:1 para íconos y bordes de control, con una función `contrastRatio` pura);
+  `typography.test.ts` (peso → `Manrope_700Bold`, tracking −0,02 em × 28 = −0,56); `fonts.test.ts` (Manrope 400–800 y
+  Feather en `appFonts`, en iOS también); `motion.test.ts` (curvas y duraciones del mockup); `reduce-motion.test.tsx`
+  (lee `AccessibilityInfo` y reacciona al cambio); `Icon` resuelve cada nombre a una familia y glifo existentes.
+- Hecho: la app arranca con Manrope en Android y web; las pantallas viejas se ven con la paleta nueva sin errores.
+
+### T2 Primitivas compartidas
+- Alcance: `Card` (28/26/22, borde 1, sombra solo si `floating`), `Button` (primary 56 · outline · tonal · dangerOutline ·
+  text; presionado `brandPressed` + escala .98; `loading` con spinner), `IconButton` (tonal 44 · glass 48), `Field`
+  (etiqueta 12/600 arriba, valor 16/600, 58–60 px, foco = borde `brand` + halo 3 px al 16 %, prefijo «+57», acción a la
+  derecha), `Checkbox` (22, radio 7), `Chip` (40 o 38; activo = `ink` con texto `surface`), `StatusPill` (confirmada,
+  pendiente, cancelada, completada, últimos cupos, agotado), `Stepper` (− contorneado / + `brand`, límites y
+  `aria-label` «Quitar una persona»/«Agregar una persona»), `ScreenHeader` (volver tonal 44 + título 19/800), `BottomActionBar`
+  (blanca, borde superior, esquinas 24 arriba, padding 14/16/26 + inset), `Snackbar` (fondo `inverse`, radio 16, sobre
+  la barra).
+- Archivos: `src/ui/components/{Card,Button,IconButton,Field,Checkbox,Chip,StatusPill,Stepper,ScreenHeader,BottomActionBar,Snackbar}.tsx`,
+  `src/features/shared/snackbar.tsx`, `src/ui/components/index.ts`.
+- Tests primero (`tests/ui/components/*.test.tsx`): rol y estado accesible (`button`, `checkbox` checked, `switch`/`radio`),
+  `onPress`, deshabilitado, `Stepper` no baja de 1 ni pasa del máximo, `Field` muestra error y prefijo, colores salen
+  de la paleta en claro y oscuro (render con `initialThemeMode`).
+- Hecho: catálogo de primitivas usado por al menos una pantalla vieja sin romper sus tests.
+
+### T3 Componentes con movimiento
+- Alcance: `PressableScale` (escala configurable, 140–160 ms); `Appear`/`Stagger` (entering de Reanimated, opacidad +
+  translateY, demora por índice con tope 5; se mueve desde `features/checkout/components/Appear.tsx`); `SegmentedControl`
+  (pista `tonal` 48, thumb blanco con sombra `thumb` que se desliza 420 ms `(.3,1.25,.5,1)`, `radiogroup`/`tablist`);
+  `BottomSheet` (D-c: velo, asa, título, arrastre para cerrar, back de Android, `maxHeight`, teclado, inset inferior);
+  `Rail` (FlatList horizontal, `snapToInterval` = ancho + 12, `decelerationRate="fast"`, padding 16, sin indicador).
+- Archivos: `src/ui/components/motion/{PressableScale,Appear,SegmentedControl,BottomSheet,Rail}.tsx`.
+- Tests primero: `SegmentedControl` cambia `accessibilityState.selected` y llama `onChange`; el thumb termina en la x del
+  segmento (con `advanceAnimationByTime`); `BottomSheet` cierra con el velo, con back (`onRequestClose`) y al soltar el
+  arrastre pasado el umbral, y no se cierra si se suelta antes; con reduce motion la hoja aparece sin traslación;
+  `Stagger` no demora con reduce motion; `Rail` calcula el snap.
+- Hecho: las hojas se abren y cierran con el resorte del mockup en Android e iOS.
+
+### T4 Barra de pestañas flotante
+- Alcance: `FloatingTabBar` (S3) en `AppShell` (import de `expo-router/tabs`), informa su alto
+  (`BottomTabBarHeightCallbackContext`), píldora activa que crece con `LinearTransition` (sin movimiento con reduce
+  motion), `tabPress` como hoy (tocar la activa no hace nada); `useTabBarClearance()` para el padding inferior de las
+  listas de las 4 pestañas. Se mantiene `NAVIGATOR_ORDER` (L16 de `migracion-expo.md`).
+- Archivos: `src/features/shell/components/FloatingTabBar.tsx` (reemplaza `BottomBar.tsx`),
+  `src/features/shell/views/AppShell.tsx`, `src/features/shell/use-tab-bar-clearance.ts`.
+- Tests primero: orden Explorar/Agencias/Reservas/Perfil; solo la activa muestra etiqueta y tiene `selected`; tocar otra
+  emite `tabPress` y navega; la callback de alto se llama con el alto medido; `useTabBarClearance` = alto + offset + 32.
+- Hecho: ninguna lista queda tapada por la barra (último ítem visible por encima).
+
+### T5 Tarjetas de plan
+- Alcance: `PlanRailCard`, `PlanWideCard` (insignia «Verificada RNT» o puntaje; `CompareToggle` 40 glass), `PlanCompactCard`,
+  `PlanListCard` (insignia «dom, 29 nov: 22 cupos»), `CategoryTile` (degradado `backgroundImage`); textos «{destino},
+  {duración en minúscula}», precio «$ 475.000», «4.5 (6)» o «Nueva»; cada tarjeta expone el ref de su foto y llama
+  `openPlan(planId, photoRef)` (en T5 solo navega; T10 le agrega el origen). Reemplazan `features/catalog/components/PlanCard.tsx`
+  y `ui/components/plan/Plan.tsx`.
+- Archivos: `src/ui/components/plan/*.tsx`, `src/features/plan/open-plan.ts`.
+- Tests primero: contenido de cada variante con un `Plan` de prueba (título, lugar, precio formateado, «Nueva» sin
+  reseñas, cupos de la próxima salida); `accessibilityLabel` «Abrir {título}»; el toggle de comparar no dispara la
+  apertura (hermanos, no anidados: L16 de la migración); `openPlan` navega a `AppRoutes.plan(id)`.
+- Hecho: medidas idénticas al mockup (220×260, 296/278×156, 296×104, 140×100).
+
+### T6 Reglas de las secciones
+- Alcance: `buildCatalogSections(plans, now)` y `sectionSubtitle` según D-e; tipo `CatalogSection` (claves en inglés)
+  y su slug de URL en `AppRoutes` (`fin-de-semana`, `mas-reservados`, `pocas-horas`, `mejor-calificados`).
+- Archivos: `src/features/catalog/catalog-sections.ts`, `src/router/routes.ts`.
+- Tests primero (`tests/features/catalog/catalog-sections.test.ts`, reloj fijo en Bogotá): jueves → sábado y domingo
+  siguientes; sábado 20:00 con salida de hoy a las 07:00 → excluida; domingo → solo hoy; plan agotado excluido;
+  subtítulo de un día, de dos días y con cambio de mes; regla de horas (6 sí, 6,5 no, con hospedaje no); umbral de
+  mejor calificados (4.8 con 3 reseñas sí, con 2 no) y su subtítulo; categorías sin planes ocultas; tope 10; secciones
+  vacías omitidas; slugs ida y vuelta.
+- Hecho: ninguna regla depende del reloj del dispositivo fuera de `now`.
+
+### T7 Explorar y Filtros
+- Alcance: `useCatalogViewModel` suma `sections` (memo de T6) y `mode: 'sections' | 'results'`; `CatalogView` nuevo:
+  logo + «Descubre Antioquia», buscador píldora 52 + botón Filtros (marca si hay filtros), chips Todos + 6 categorías
+  (seleccionar = modo resultados; «Todos» limpia), secciones escalonadas (60 ms) en carriles, «Ver todos» → `/planes/[seccion]`,
+  resultados con `PlanListCard` + cantidad + botón de orden cíclico, skeleton y error con los primitivos, bandeja de
+  comparar flotando sobre la barra. `FiltersSheet` sobre `BottomSheet`: fecha (abre `DatePicker` restilado en otra
+  hoja), «Precio máximo por persona» con `PriceSlider` restilado, «Destino» con buscador local y lista con check,
+  «Limpiar» / «Aplicar filtros». Sale `Grid.tsx` y `CategoryChip.tsx`.
+- Archivos: `src/features/catalog/{views/CatalogView.tsx,view-models/useCatalogViewModel.ts,components/*}`.
+- Tests primero: VM (modo según texto/categoría/filtros; secciones recalculadas al recargar; comparar sigue igual);
+  vista (con fakes del catálogo: pinta solo secciones con planes, el chip activo tiene `selected`, tocar una categoría
+  pasa a resultados, «Ver todos» navega al slug); filtros (destino filtrado sin tildes, «Limpiar» vacía, «Aplicar»
+  llama `applyFilters` y cierra).
+- Hecho: los tests viejos de catálogo reescritos para la vista nueva, sin perder casos de comportamiento.
+
+### T8 Lista de planes genérica
+- Alcance: `PlanListView` / `usePlanListViewModel({ scope })` con `scope = { kind: 'agency', agencyId } | { kind:
+  'section', section }`: título y subtítulo («Planes publicados» + nombre de la agencia, o el título de la sección),
+  buscador «Buscar en sus planes…» sin tildes, chips solo de las categorías presentes, filtros (misma hoja de T7),
+  cantidad «3 planes», orden cíclico Mejor calificados → Menor precio → Mayor precio, lista escalonada que se re-anima
+  al cambiar, vacío «Sin resultados». Rutas: `src/app/planes/[seccion].tsx` y `src/app/agencia/[id]/planes.tsx`
+  (`agencia/[id].tsx` pasa a `agencia/[id]/index.tsx`, misma URL); los dos en el guard como el resto.
+- Tests primero: VM (filtra por texto normalizado, categoría y filtros; orden; vacío; sección inexistente → 404);
+  rutas (`tests/app/catalog-routes.test.tsx`: `/agencia/a1/planes` y `/planes/fin-de-semana` montan, `/planes/x` no).
+- Hecho: «Ver todos» de Explorar y de la agencia llegan aquí y atrás vuelve a la posición del carril.
+
+### T9 Ficha del plan y «Elige la fecha»
+- Alcance: foto 340 (galería paginada con las fotos reales; degradado superior), botones glass volver/comparar, hoja
+  desde y=312 con radio 28: chips categoría (menta) · duración · lugar, título 26, «★ 4.5 · 6 reseñas verificadas»,
+  tarjeta de agencia (avatar, «Verificada RNT {n}», chevron), La experiencia, Incluye (chips con check de `includes`),
+  Itinerario (línea de tiempo), Punto de encuentro, Política de cancelación (tarjeta `tonal`), reseñas al final (OK-7).
+  Barra: botón «Fecha elegida» (caja MES/día, «Domingo 29 de noviembre», cupos en `brand` o `warning`, «Cambiar»;
+  destello menta 600 ms al cambiar) + precio «por persona, precio final» + «Reservar». `DateSheet`: agrupado por mes,
+  radios con caja día, píldora de cupos (Agotado deshabilitada con opacidad .5, «Últimos N cupos» ≤ 8), botón
+  «Mantener esta fecha» / «Elegir {fecha}».
+- Archivos: `src/features/plan/{views/PlanDetailView.tsx,components/*,date-options.ts}`.
+- Tests primero: `date-options.test.ts` (agrupado por mes, etiquetas de cupos, etiqueta del botón, salidas pasadas
+  fuera); vista (abre la hoja, elegir una agotada no cambia, confirmar actualiza la barra y `dateId`, «Reservar» navega
+  a checkout con la fecha elegida, reseñas visibles).
+- Hecho: paridad de comportamiento con la ficha actual (reservar, comparar, agencia, reintentar).
+
+### T10 Container transform
+- Spike primero (sin commit de UI): ruta de prueba `transparentModal` que empuja checkout en iOS y Android; criterios:
+  checkout se ve como pantalla normal, atrás vuelve a la ficha y luego a la lista. Si iOS falla → plan B: en iOS la
+  ficha entra con fundido como card y el transform queda solo en Android y web (se anota en el Log).
+- Alcance: `plan-transition.ts` (`rememberOrigin`, `takeOrigin`), `openPlan` mide con `measureInWindow`,
+  `containerTransformFrame(origin, window, heroHeight, progress)` pura, `useContainerTransform` (Reanimated, D-a),
+  `usePreventRemove` para la vuelta, opciones de la ruta `plan/[id]` en `OPTIONS_BY_ROUTE` de `AppNavigation`.
+- Archivos: `src/features/plan/{plan-transition.ts,open-plan.ts,use-container-transform.ts}`, `src/router/AppNavigation.tsx`,
+  `src/features/plan/views/PlanDetailView.tsx`.
+- Tests primero: `containerTransformFrame` (progreso 0 = rect de la tarjeta con radio 20; 1 = ventana con radio 0;
+  escala y traslación del mockup para 220×260 en (16, 300)); almacén (se consume una vez, solo el mismo `planId`); la
+  ficha sin origen usa la entrada por defecto; con reduce motion no hay escala; atrás espera la animación y luego navega
+  (`usePreventRemove` mockeado en `tests/support/fake-expo-router.ts`).
+- Hecho: desde los 5 carriles, los resultados, la lista de T8 y la agencia (T15), con cualquier scroll, la foto crece
+  hasta la ficha y vuelve a su lugar; el back de Android hace la vuelta.
+
+### T11 Comparador
+- Alcance: «Elige con toda la información», `Stepper` «¿Cuántos viajan?», cabeceras con foto y «Mejor precio» (menor
+  `priceCop`; columna con `selectedTint`), filas de `comparison-row.ts` + «Total para N personas» (en `brand` el mejor),
+  ✓ Incluido / —, botones «Ver plan».
+- Archivos: `src/core/comparison/comparison-row.ts`, `src/features/catalog/{views/ComparatorView.tsx,view-models/useComparatorViewModel.ts,components/*}`.
+- Tests primero: fila de total por personas; mejor precio con empate (los dos); stepper entre 1 y el mínimo de cupos.
+- Hecho: los tests del comparador actual siguen verdes con el texto nuevo.
+
+### T12 Checkout, pago y confirmación
+- Alcance: checkout (resumen con foto 84, Personas con `Stepper` + «16 cupos disponibles para esta fecha», tarjeta
+  «Pagar con Wompi» con medios, desplegable «Modo de prueba…», aviso de 30 minutos, Resumen con total, barra con total
+  y «Pagar con Wompi»); resultado (arco que rota, «Confirmando tu pago», lista de 3 pasos con pulso en el activo);
+  confirmación (check que hace pop 620 ms + anillo + tick que se dibuja, entradas escalonadas, tarjeta `inverse` con
+  código y copiar, detalle con «Pagado con Nequi, ref. …», itinerario con «+ N pasos más en la app», barra «Ver mis
+  reservas» / «Seguir explorando»). `/exito` y avisos (`PendingBookingNotice`, `PaymentErrorNotice`) con los primitivos.
+- Archivos: `src/features/checkout/{views,components}/*`.
+- Tests primero: etiqueta de método y referencia; corte del itinerario y texto «+ 1 paso más»; paso activo según el
+  estado del pago; el check no anima con reduce motion; copiar código. Los tests de flujo de checkout existentes no
+  cambian de comportamiento.
+- Hecho: pago de prueba de punta a punta en el emulador (Wompi sandbox) con la UI nueva.
+
+### T13 Mis reservas
+- Alcance: «Mis reservas», `SegmentedControl` «Próximas (2)» / «Historial (16)», lista que entra desde la derecha o la
+  izquierda según el sentido, tarjeta (foto 118, caja día/MES, estado, código, agencia, «mié 2 dic, 09:00 · en 6 días»,
+  reembolso, personas y total, «Reseñar» menta / «Ya dejaste tu reseña» / «Cancelar» contorno rojo; historial al
+  85 %). `CancelBookingSheet` (reemplaza `CancellationDialog`, reusa el cálculo de reembolso actual) + snackbar.
+- Archivos: `src/features/bookings/{views/BookingsView.tsx,components/*,booking-format.ts}`.
+- Tests primero: `booking-format` («hoy», «mañana», «en 6 días»; etiqueta de reembolso); contadores de pestañas;
+  acciones por estado; la hoja muestra el reembolso y confirma/mantiene.
+- Hecho: cancelar desde la lista y desde el detalle usan la misma hoja.
+
+### T14 Detalle de reserva y reseña
+- Alcance: detalle (foto 240, hoja −28, estado que cambia de color 300 ms al cancelar, código, agencia, tarjeta de
+  datos con pago y reembolso, itinerario, política, barra «Ver plan» / «Cancelar»); reseña (resumen del plan, «¿Cómo
+  estuvo tu experiencia?», 5 estrellas 56 con resorte 260 ms y `radiogroup`, etiqueta «¡Excelente!» que entra de
+  abajo, textarea 500 con contador, «Publicar reseña», «Reseña verificada…»).
+- Archivos: `src/features/bookings/{views/BookingDetailView.tsx,views/ReviewView.tsx,components/*}`, `src/ui/components/rating/Rating.tsx`.
+- Tests primero: cada estrella con `accessibilityLabel` «4 de 5: Buena» y `checked`; contador; detalle cancelado sin
+  barra y con línea de reembolso.
+- Hecho: comportamiento idéntico al actual (resultado de vuelta con `returnResult`).
+
+### T15 Agencias y agencia
+- Alcance: lista («11 verificadas», segmentado Puntaje / Más planes / Nombre con lista que se re-escalona, tarjeta con
+  portada 112, «Verificada RNT», avatar 52 superpuesto, «★ 4.7 (17) · Fredonia · 3 planes»); página (portada 220,
+  avatar 68 con borde, nombre 26, meta, tarjeta «Agencia verificada · Registro Nacional de Turismo {rnt}» con el RNT de
+  `plans[0].agency`, descripción, «Planes publicados (3)» + «Ver todos» → T8, carril de `PlanRailCard` 220×240).
+- Archivos: `src/features/agencies/{views,components,view-models}/*`.
+- Tests primero: VM expone `rntNumber`; el segmentado ordena (reusa `sortAgencies`); «Ver todos» navega a
+  `/agencia/{id}/planes`.
+- Hecho: tocar un plan del carril abre la ficha con el transform (T10).
+
+### T16 Login y consentimiento
+- Alcance: `LoginPhotoFan` (3 fotos 150×200 de `assets/login/`, OK-4: entran en abanico −9°/0°/9° con resorte;
+  «cargando» las separa a ±12°; «listo» las reúne al centro, el abanico sube y se desvanece y el formulario baja),
+  título «Entra para seguir explorando Antioquia.», tarjeta flotante con Correo, Contraseña (mostrar/ocultar), «Entrar»
+  con spinner, «Crear cuenta nueva» (→ `/registro`), «Cuenta demo» (solo `__DEV__`, como hoy), enlaces legales, botón
+  Apariencia (cicla Sistema → Claro → Oscuro y lo anuncia). Pausa del guard (D-l) en `SessionProvider` +
+  `sessionRedirect`. Consentimiento restilado (ícono, «Antes de continuar», tarjeta con las dos casillas, «Aceptar y
+  continuar», «Cerrar sesión»). Salen `BrandPanel` y `WelcomeHummingbird` si nadie más los usa.
+- Archivos: `src/features/auth/*`, `src/features/legal/views/ConsentView.tsx`, `src/router/session-redirect.ts`,
+  `src/router/AppNavigation.tsx`.
+- Tests primero: `session-redirect.test.ts` (con `holdAuthScreen` se queda en `/login` y `/registro`; sin pausa
+  redirige; tope de 2 s en el VM); VM (fases form → loading → done; error vuelve a form y suelta la pausa; reduce
+  motion suelta al instante); `startup.test.tsx` sigue verde.
+- Hecho: entrar con la cuenta demo muestra la reunión del abanico y luego Explorar, sin pasar por pantallas vacías.
+
+### T17 Registro y «Completa tus datos»
+- Alcance: `/registro` (volver, «Crea tu cuenta», nombre, correo, contraseña ≥ 6, las dos casillas Ley 1581 con
+  enlaces, «Crear cuenta», «Ya tengo cuenta — entrar»); `/registro/datos` (barra de progreso «Paso 2 de 2», fecha de
+  nacimiento con máscara (D-i), celular con +57, tipo de documento con menú desplegable que entra con resorte
+  (Cédula de ciudadanía, Cédula de extranjería, Tarjeta de identidad, Pasaporte, Permiso por Protección Temporal (PPT))
+  y teclado/placeholder según el tipo, número, aviso Ley 1581, «Guardar y continuar»). Modelo y contrato:
+  `Profile` suma `createdAt`, `birthDate`, `documentType`, `documentNumber`, `photoPath`, `hasTravelerDetails`;
+  `DocumentType` (`as const`, valores de la BD) con su etiqueta; `ProfileRepository` (`current`, `updateTravelerDetails`,
+  `updateBasics`, `uploadPhoto`, `removePhoto`, `photoUrl`) sobre una interfaz `ProfileApi`, inyectado en
+  `Dependencies` como `profiles`; en esta tarea solo con fakes (la API real va en T19). Guard: sin sesión, `/registro`
+  visible; con sesión, `/registro` → `/registro/datos`. `useLoginViewModel` pierde el modo registro.
+- Archivos: `src/app/registro/{index,datos}.tsx`, `src/features/auth/{views,view-models}/*`, `src/core/models/{profile,enums}.ts`,
+  `src/core/data/repositories/profile-repository.ts`, `src/composition/*`, `src/router/*`, `tests/support/fake-profile-repository.ts`.
+- Tests primero: `parseBirthDate` (31/02 inválida, futura inválida, < 1900 inválida); `normalizeDocumentNumber` y
+  validación por tipo (CC/TI/CE/PPT solo dígitos, pasaporte alfanumérico); `Profile.fromMap` con y sin columnas
+  nuevas; VM de datos (no envía si falta algo, guarda y navega, error amable sin mostrar el número en `console.warn`);
+  guard; rutas en `route-names.test.tsx`.
+- Hecho: crear una cuenta lleva a «Completa tus datos» y luego a Explorar (de punta a punta tras T19).
+
+### T18 Perfil y foto
+- Alcance: «Perfil», tarjeta con avatar 92 (foto o inicial; pop al guardar) + botón cámara, nombre, «Viajero desde
+  {mes} de {año}», «Editar perfil»; aviso «Completa tus datos» si `!hasTravelerDetails`; «Información básica»
+  (Nombre, Correo, Teléfono «+57 310 456 7890»); «Apariencia» con `SegmentedControl` (reemplaza `AppearancePicker`);
+  «Confianza»; «Documentos legales» con «Versión {LEGAL_VERSION}»; «Cerrar sesión». `EditProfileSheet`: avatar 72,
+  «Cambiar foto» / «Quitar foto» (menú: Tomar foto, Elegir de la galería), Nombre, Teléfono, Correo de solo lectura,
+  «Cancelar» / «Guardar cambios», snackbar «Perfil actualizado.». `expo-image-picker` (OK-2) con su plugin en
+  `app.json` y permisos en español; `useProfileViewModel` suma `save`, `pickPhoto`, `removePhoto`.
+- Archivos: `src/features/profile/*`, `app.json`, `package.json`.
+- Tests primero: VM (borrador no toca el perfil hasta guardar; nombre vacío conserva el anterior; foto cancelada no
+  cambia nada; error de subida no borra la foto anterior; permiso de cámara denegado → mensaje); vista (aviso de datos
+  incompletos; «Viajero desde» formateado en hora de Bogotá). `expo-image-picker` mockeado en Jest.
+- Hecho: cambiar y quitar la foto funciona en el dev build reconstruido (OK-3).
+
+### T19 Backend
+- Alcance: `supabase/migrations/0019_datos_viajero.sql` (D-f) y `supabase/tests/0019_datos_viajero.sql` (estilo de
+  `0010_logos_agencia.sql`: transacción con rollback, `pg_temp.como`, `ok`, `falla_con`, `filas`); `ProfileApiSupabase`
+  (select/update de `profiles`, `storage.upload/remove/createSignedUrl`); aplicar en el Supabase local
+  (`supabase db reset` o `migration up`) y correr las pruebas SQL. El `seed.sql` le pone datos completos a la cuenta demo.
+- Tests primero: SQL (el viajero escribe y lee solo `profile-photos/<su id>/…`; otro usuario no lee ni escribe ahí;
+  `.svg`/`.html` rechazados; `foto_path` ajeno o inexistente → `FOTO_PATH_INVALIDO`; tipo sin número →
+  `profiles_documento_completo`; nacimiento futuro → `FECHA_NACIMIENTO_INVALIDA`; otro usuario no ve el documento;
+  el `rol` sigue sin poder cambiarse); TS (`profile-repository.test.ts` con `fake-supabase`: mapeo fila ↔ modelo,
+  ruta del archivo, borrado de la foto anterior solo después de guardar).
+- Hecho: pruebas SQL en verde en local; registro + datos + foto de punta a punta contra el Supabase local. El push a la
+  nube espera OK-1.
+
+### T20 Limpieza
+- Alcance: borrar el `colorScheme` Material derivado y los componentes sin uso (`material/*`, `CollapsibleHeader`,
+  `PageTitle`, `BrandPanel`, `WelcomeHummingbird`, `BookingBar` viejo, `Grid`…) tras verificar con el servicio de
+  lenguaje que no tienen referencias; quitar `@expo-google-fonts/roboto` (OK-2); mover `Tabs` a `expo-router/js-tabs`
+  si se prefiere el nombre no deprecado.
+- Tests primero: ninguno nuevo; los de tokens fallan si queda un color fuera de la paleta (lista blanca).
+- Hecho: `rg` no encuentra `colorScheme.` ni `Roboto` en `src`.
+
+### T21 Verificación final
+- `npm run typecheck`, `npm test` (varias corridas seguidas), dev build de Android reconstruido (OK-3), recorrido
+  pantalla por pantalla contra los mockups en claro y oscuro, con reduce motion, TalkBack/VoiceOver (roles, etiquetas,
+  foco de hojas), web; se anota todo en el Log.
+
+## Decisiones que necesitan OK del usuario
+
+- OK-1 Push de la migración 0019 a la base en la nube (`supabase db push`): columnas nuevas con datos personales y
+  bucket privado `profile-photos`. Hasta entonces todo se prueba en el Supabase local.
+- OK-2 Dependencias: agregar `@expo-google-fonts/manrope@^0.4.3` (JS), `expo-image-picker@~58.0.10` (nativa) y
+  declarar `expo-file-system@~58.0.15` (ya enlazada); quitar `@expo-google-fonts/roboto` en T20. Se instalan con
+  `npx expo install`. No se suma librería de hojas, SVG, degradados ni selector de fecha.
+- OK-3 Reconstruir el dev build de Android (y de iOS si se usa) por `expo-image-picker` y sus permisos de cámara y
+  galería en `app.json`.
+- OK-4 Fotos del abanico del login: 3 fotos reales de Antioquia con licencia de uso para `assets/login/` (las del seed
+  son de picsum).
+- OK-5 Copiar los mockups `Final*.dc.html` (y `Escena`, `FinalTabBar`) al repo, p. ej. `docs/rediseno-niebla/mockups/`:
+  hoy viven en una carpeta temporal.
+- OK-6 «Lo más reservado»: proxy por cantidad de reseñas (sin backend, propuesta) o conteo real de reservas con una RPC
+  nueva `security definer` que solo devuelva conteos.
+- OK-7 Reseñas en la ficha: el mockup no las muestra; propuesta conservarlas al final de la hoja para no perder
+  funcionalidad.
+- OK-8 ¿Pedir «Completa tus datos» antes de pagar si faltan? Propuesta: no en este rediseño (solo el aviso en Perfil).
+- OK-9 Texto legal: la política de datos debería nombrar fecha de nacimiento, documento y foto. Cambiarla sube
+  `LEGAL_VERSION` y pide el consentimiento de nuevo a todos los usuarios.
+
+## Riesgos
+
+- R1 iOS: empujar checkout sobre un `transparentModal` puede presentarse como modal o romper el atrás → spike al
+  inicio de T10 con plan B (fundido en iOS).
+- R2 `measureInWindow` con edge-to-edge en Android (SDK 58): la ficha también es pantalla completa, pero se verifica
+  que el offset de la barra de estado coincida; recorte por layout puede dar tirones en gama baja (alternativa en D-a).
+- R3 Jest con Reanimated 4/worklets y RNGH 3: la app hoy no usa Reanimated en tests; si `setUpTests()` no alcanza para
+  las layout animations, los tests de movimiento se limitan a estado final + funciones puras.
+- R4 El catálogo trae como mucho 60 planes ordenados por calificación: con más planes, las secciones se calculan sobre
+  esos 60 (hoy el seed tiene 30). Si crece, subir el límite o pedir las secciones al servidor.
+- R5 Datos incoherentes de las agencias: en el seed hay «1 día» de 5–6 h y un «Medio día» de 7 h; «En pocas horas» usa
+  `duracion_horas` y muestra el `duracion_texto` tal cual.
+- R6 Manrope en iOS cambia métricas respecto a SF: revisar textos de una línea con `numberOfLines` y elipsis.
+- R7 Datos sensibles: el número de documento no puede salir en `console.warn`, errores ni analítica; las URLs firmadas
+  de la foto vencen (1 h) y la caché usa `foto_path`.
+- R8 Rutas tipadas: las rutas nuevas regeneran `.expo/types` y pueden aparecer errores de `tsc` en tests (L12 de
+  `migracion-expo.md`); seguir con `AppRoutes.x(...) as Href`.
+- R9 Copy: el mockup usa voseo en «Explorá por categoría» y tuteo en el resto; se respeta el mockup salvo indicación.
+- R10 La carpeta de los mockups es temporal (OK-5).
+
+## Log
+
+- L1 (usuario): plan del rediseño «Niebla» de `apps/viajero` desde los mockups Final*, con decisiones investigadas,
+  tareas T1…Tn con TDD estricto y backend al final; sin tocar código ni instalar nada.
+- L2 (evidencia de versiones, `node_modules`): expo 58.1, expo-router 58.0.33 (fork propio de React Navigation; no hay
+  `@react-navigation/*`), RN 0.88.1, Reanimated 4.7.1 + worklets 0.13.0, RNGH 3.3, react-native-screens 4.30.1; nada
+  en `src` usa Reanimated ni RNGH todavía (todo es `Animated` de RN) y no hay `GestureHandlerRootView`.
+- L3 (evidencia de datos): `catalog.search` ya trae calificación, reseñas, horas, hospedaje y fechas con cupos → las
+  secciones no necesitan backend; `agencias_publicas` no trae el RNT pero los planes embebidos sí; `plans` solo es
+  legible con sesión (por eso el login usa fotos locales); `profiles_update_own` ya permite editar columnas nuevas sin
+  cambiar el `rol`; el último número de migración es 0018 (0014 y 0017 solo tienen pruebas).
