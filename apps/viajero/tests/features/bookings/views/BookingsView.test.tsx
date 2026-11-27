@@ -6,28 +6,37 @@ import {
   Booking,
   BookingStatus,
   ExperienceCategory,
+  Payment,
+  PaymentMethodOption,
+  PaymentStatus,
   Plan,
   PlanStatus,
+  SHORT_DAY_NAMES,
+  SHORT_MONTH_NAMES,
   VerificationStatus,
   type BookingRepository,
   type Public,
 } from '@/core';
 import { BookingsView } from '@/features/bookings/views/BookingsView';
-import { withAlpha, lightTheme } from '@/ui/theme';
+import { lightPalette } from '@/ui/theme';
 import { hideSnackbar, showSnackbar } from '@/features/shared/snackbar';
 import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
 
 import { testDependencies, stub } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
+import { advanceTime, animatedTransform } from '../../../support/reanimated';
+import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
+import { icons } from '../../../ui/support/render-with-theme';
 import { settleScreen } from '../support';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
- * «Mis reservas» con salidas reales (relativas a hoy): «Cancelar» solo antes de salir, «Reseñar»
- * solo después, los viajes que ya salieron viven en «Historial» y la lista nunca pasa por encima
- * del título ni de las pestañas. Sin red ni Supabase. Port 1:1 de `bookings_view_test.dart`.
+ * «Mis reservas» (`FinalReservas`) con salidas reales (relativas a hoy): «Cancelar» solo antes de
+ * salir, «Reseñar» solo después, los viajes que ya salieron viven en «Historial» y la lista nunca pasa
+ * por encima del título ni del segmentado. Sin red ni Supabase. Port de `bookings_view_test.dart` +
+ * el diseño Niebla de la tarjeta.
  */
 
 afterEach(() => {
@@ -37,11 +46,17 @@ afterEach(() => {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function bookingIn(
-  code: string,
-  days: number,
-  { status = BookingStatus.confirmed, plan = null }: { status?: BookingStatus; plan?: Plan | null } = {},
-) {
+const styleOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+
+interface BookingOptions {
+  status?: BookingStatus;
+  plan?: Plan | null;
+  hasReview?: boolean;
+  /** Con un pago aprobado (una cancelada pagada sin reembolso dice «Sin reembolso»). */
+  paid?: boolean;
+}
+
+function bookingAt(code: string, departureAt: Date, { status = BookingStatus.confirmed, plan = null, hasReview = false, paid = false }: BookingOptions = {}) {
   return new Booking({
     id: code,
     code,
@@ -51,9 +66,28 @@ function bookingIn(
     totalAmount: 190000,
     status,
     createdAt: new Date(Date.now() - 40 * DAY_MS),
-    departureAt: new Date(Date.now() + days * DAY_MS),
+    departureAt,
     plan,
+    hasReview,
+    payments: paid
+      ? [
+          new Payment({
+            id: `pay-${code}`,
+            bookingId: code,
+            method: PaymentMethodOption.nequi,
+            status: PaymentStatus.approved,
+            amount: 190000,
+            reference: 'SIM-1',
+            provider: 'wompi',
+            simulated: true,
+          }),
+        ]
+      : [],
   });
+}
+
+function bookingIn(code: string, days: number, options: BookingOptions = {}) {
+  return bookingAt(code, new Date(Date.now() + days * DAY_MS), options);
 }
 
 function plan({ photos = [], withAgency = true }: { photos?: string[]; withAgency?: boolean } = {}) {
@@ -181,17 +215,184 @@ describe('tarjeta con la foto del plan', () => {
     expect(screen.getByTestId('booking-no-photo')).toBeOnTheScreen();
   });
 
-  test('el historial se ve más apagado que las próximas', async () => {
+  test('el historial se ve al 85 % (la tarjeta entera, como el mockup)', async () => {
     await renderBookings([
       bookingIn('PASADA', -5, { plan: plan({ photos: ['https://fotos.test/a.jpg'] }) }),
       bookingIn('FUTURA', 5, { plan: plan({ photos: ['https://fotos.test/a.jpg'] }) }),
     ]);
-    const colorOf = () => StyleSheet.flatten(screen.getByText('Comuna 13 y memoria').props.style).color;
-    expect(colorOf()).toBe(lightTheme.colorScheme.onSurface);
+    expect(styleOf(screen.getByTestId('booking-card-FUTURA')).opacity).toBe(1);
 
     await tap('Historial (1)');
 
-    expect(colorOf()).toBe(withAlpha(lightTheme.colorScheme.onSurface, 0.72));
+    expect(styleOf(screen.getByTestId('booking-card-PASADA')).opacity).toBe(0.85);
+  });
+});
+
+describe('tarjeta como `FinalReservas`', () => {
+  const NOW = new Date();
+  const inDays = (days: number, hour = 9) => new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + days, hour, 0);
+
+  test('tarjeta de lista: `surface`, borde 1 `border`, radio 26; foto de 118', async () => {
+    await renderBookings([bookingIn('FUT', 5, { plan: plan() })]);
+
+    expect(styleOf(screen.getByTestId('booking-card-FUT'))).toMatchObject({
+      backgroundColor: lightPalette.surface,
+      borderWidth: 1,
+      borderColor: lightPalette.border,
+      borderRadius: 26,
+      overflow: 'hidden',
+    });
+    expect(styleOf(screen.getByTestId('booking-header')).height).toBe(118);
+  });
+
+  test('sobre la foto: caja día/MES, estado y código; los tres del mockup', async () => {
+    const departure = inDays(6);
+    await renderBookings([bookingAt('DIV-FUT02', departure, { plan: plan() })]);
+
+    const header = within(screen.getByTestId('booking-header'));
+    const box = screen.getByTestId('date-badge');
+    expect(styleOf(box)).toMatchObject({ width: 48, height: 52, borderRadius: 14, backgroundColor: lightPalette.surface });
+    expect(header.getByText(String(departure.getDate()))).toBeOnTheScreen();
+    expect(styleOf(header.getByText(String(departure.getDate())))).toMatchObject({ fontSize: 19, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
+    const month = header.getByText(SHORT_MONTH_NAMES[departure.getMonth()].toUpperCase());
+    expect(styleOf(month)).toMatchObject({ fontSize: 11, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+    expect(styleOf(screen.getByTestId('booking-status'))).toMatchObject({ height: 28, backgroundColor: lightPalette.mint });
+    expect(header.getByText('Confirmada')).toBeOnTheScreen();
+    expect(styleOf(screen.getByTestId('booking-code'))).toMatchObject({ height: 26, borderRadius: 13, backgroundColor: lightPalette.photoBadge });
+    expect(styleOf(header.getByText('DIV-FUT02'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_700Bold', color: '#FFFFFF' });
+  });
+
+  test('cuerpo: título 16/800, agencia, «salida en N días» con la cuenta en la marca', async () => {
+    const departure = inDays(6, 9);
+    await renderBookings([bookingAt('FUT', departure, { plan: plan() })]);
+
+    expect(styleOf(screen.getByText('Comuna 13 y memoria'))).toMatchObject({ fontSize: 16, lineHeight: 21, fontFamily: 'Manrope_800ExtraBold' });
+    expect(styleOf(screen.getByText('EcoAndes Viajes'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
+    expect(icons('storefront')).toHaveLength(1);
+    const departureLine = screen.getByText(new RegExp(`^${SHORT_DAY_NAMES[departure.getDay()]} ${departure.getDate()} .+, 09:00$`));
+    expect(styleOf(departureLine)).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_700Bold', color: lightPalette.ink });
+    expect(styleOf(screen.getByText('en 6 días')).color).toBe(lightPalette.brand);
+    expect(icons('clock')[0]!.color).toBe(lightPalette.brand);
+  });
+
+  test('pie: personas y total a la izquierda, sobre un divisor', async () => {
+    await renderBookings([bookingIn('FUT', 5, { plan: plan() })]);
+
+    const footer = screen.getByTestId('booking-footer-FUT');
+    expect(styleOf(footer)).toMatchObject({ borderTopWidth: 1, borderTopColor: lightPalette.divider });
+    expect(styleOf(within(footer).getByText('2 personas'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
+    expect(styleOf(within(footer).getByText('$ 190.000'))).toMatchObject({ fontSize: 16, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
+  });
+
+  test('cancelada y pagada sin reembolso: «Sin reembolso» en rojo', async () => {
+    await renderBookings([bookingIn('CAN', -5, { status: BookingStatus.cancelled, plan: plan(), paid: true })]);
+    await tap('Historial (1)');
+
+    expect(styleOf(screen.getByText('Sin reembolso'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_700Bold', color: lightPalette.danger });
+    expect(styleOf(screen.getByTestId('booking-status')).backgroundColor).toBe(lightPalette.dangerContainer);
+  });
+
+  test('presionar la tarjeta la achica a .985 en 160 ms (toda la tarjeta, con su pie)', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderBookings([bookingIn('FUT', 5)]);
+      const open = screen.getByLabelText('Ver detalle de la reserva FUT');
+      await fireEvent(open, 'pressIn');
+      await advanceTime(200);
+      expect(animatedTransform(screen.getByTestId('booking-card-FUT'), 'scale')).toBeCloseTo(0.985, 5);
+      await fireEvent(open, 'pressOut');
+      await advanceTime(200);
+      expect(animatedTransform(screen.getByTestId('booking-card-FUT'), 'scale')).toBeCloseTo(1, 5);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('acciones por estado', () => {
+  const actionsOf = (code: string) => within(screen.getByTestId(`booking-footer-${code}`));
+
+  test('confirmada próxima: solo «Cancelar», contorno rojo de 40', async () => {
+    await renderBookings([bookingIn('FUT', 5)]);
+
+    const cancel = actionsOf('FUT').getByRole('button', { name: 'Cancelar' });
+    expect(styleOf(cancel)).toMatchObject({ minHeight: 40, borderColor: lightPalette.dangerBorder, backgroundColor: lightPalette.surface });
+    expect(actionsOf('FUT').queryByRole('button', { name: 'Reseñar' })).toBeNull();
+    expect(actionsOf('FUT').queryByText('Ya dejaste tu reseña')).toBeNull();
+  });
+
+  test('ya viajó y sin reseña: «Reseñar» menta con la estrella; sin «Cancelar»', async () => {
+    await renderBookings([bookingIn('PAS', -5)]);
+    await tap('Historial (1)');
+
+    const review = actionsOf('PAS').getByRole('button', { name: 'Reseñar' });
+    expect(styleOf(review)).toMatchObject({ minHeight: 40, backgroundColor: lightPalette.mint });
+    expect(icons('star')[0]!.color).toBe(lightPalette.onMint);
+    expect(actionsOf('PAS').queryByRole('button', { name: 'Cancelar' })).toBeNull();
+  });
+
+  test('ya reseñada: «Ya dejaste tu reseña» en texto, sin botones', async () => {
+    await renderBookings([bookingIn('PAS', -5, { hasReview: true })]);
+    await tap('Historial (1)');
+
+    expect(styleOf(actionsOf('PAS').getByText('Ya dejaste tu reseña'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_700Bold', color: lightPalette.muted });
+    expect(actionsOf('PAS').queryAllByRole('button')).toHaveLength(0);
+  });
+
+  test('pendiente próxima: «Completar pago», «Ya pagué, verificar» y «Cancelar»', async () => {
+    await renderBookings([bookingIn('PEN', 4, { status: BookingStatus.pendingPayment })]);
+
+    expect(actionsOf('PEN').getByRole('button', { name: 'Completar pago' })).toBeOnTheScreen();
+    expect(actionsOf('PEN').getByRole('button', { name: 'Ya pagué, verificar' })).toBeOnTheScreen();
+    expect(actionsOf('PEN').getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
+    expect(styleOf(actionsOf('PEN').getByRole('button', { name: 'Completar pago' })).backgroundColor).toBe(lightPalette.brand);
+  });
+
+  test('cancelada: ninguna acción', async () => {
+    await renderBookings([bookingIn('CAN', -5, { status: BookingStatus.cancelled })]);
+    await tap('Historial (1)');
+
+    expect(actionsOf('CAN').queryAllByRole('button')).toHaveLength(0);
+    expect(actionsOf('CAN').queryByText('Ya dejaste tu reseña')).toBeNull();
+  });
+
+  test('las acciones son hermanas del botón de la tarjeta, no van dentro (el lector las alcanza)', async () => {
+    await renderBookings([bookingIn('FUT', 5)]);
+
+    const open = screen.getByLabelText('Ver detalle de la reserva FUT');
+    expect(within(open).queryByRole('button', { name: 'Cancelar' })).toBeNull();
+  });
+});
+
+describe('cabecera y pestañas', () => {
+  test('«Mis reservas» 28/800 arriba y el segmentado con los contadores de cada pestaña', async () => {
+    await renderBookings([bookingIn('A', 5), bookingIn('B', 9), bookingIn('C', -2), bookingIn('D', -9), bookingIn('E', -20)]);
+
+    expect(styleOf(screen.getByRole('header', { name: 'Mis reservas' }))).toMatchObject({ fontSize: 28, fontFamily: 'Manrope_800ExtraBold' });
+    const [upcoming, history] = screen.getAllByRole('tab');
+    expect(upcoming).toHaveAccessibleName('Próximas (2)');
+    expect(history).toHaveAccessibleName('Historial (3)');
+    expect(styleOf(screen.getByTestId('bookings-tabs'))).toMatchObject({ height: 48, backgroundColor: lightPalette.tonal });
+  });
+
+  test('cambiar de pestaña: la lista entra desde la derecha (Próximas) o la izquierda (Historial), como el thumb', async () => {
+    await renderBookings([bookingIn('FUT', 5), bookingIn('PAS', -5)]);
+    const values = { targetOriginX: 0, targetOriginY: 0, targetWidth: 100, targetHeight: 40 } as never;
+    const from = () => screen.getByTestId('bookings-list-entrance').props.entering(values).initialValues;
+
+    expect(from()).toEqual({ opacity: 0, transform: [{ translateX: 18 }] });
+    await tap('Historial (1)');
+    expect(from()).toEqual({ opacity: 0, transform: [{ translateX: -18 }] });
+    await tap('Próximas (1)');
+    expect(from()).toEqual({ opacity: 0, transform: [{ translateX: 18 }] });
+  });
+
+  test('con reduce motion la lista no entra con movimiento', async () => {
+    enableReduceMotion();
+    await renderBookings([bookingIn('FUT', 5)]);
+    await settleReduceMotion();
+
+    expect(screen.getByTestId('bookings-list-entrance').props.entering).toBeUndefined();
   });
 });
 
@@ -243,7 +444,7 @@ test('PRESERVE: sin reservas muestra el estado vacío', async () => {
 test('«Próximas» vacía: estado vacío (ícono, «Sin viajes próximos», «¡Hora de explorar!») con «Explorar planes»', async () => {
   await renderBookings([bookingIn('PASADA', -5)]);
 
-  expect(screen.queryByTestId('empty-state-icon', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(icons('compass')).toHaveLength(1);
   expect(screen.queryByText('Sin viajes próximos')).toBeOnTheScreen();
   expect(screen.queryByText('¡Hora de explorar!')).toBeOnTheScreen();
 
@@ -300,13 +501,13 @@ test('pendiente de pago: «Ya pagué, verificar» lleva a verificar el pago de e
   expect(fakeRouter.replace).toHaveBeenCalledWith('/pago/resultado?reserva=PEN');
 });
 
-test('la lista deja abajo la holgura de la barra flotante (112): la última tarjeta no queda tapada', async () => {
+test('la lista: 16 a los lados, 2 arriba y abajo la holgura de la barra flotante (112): la última tarjeta no queda tapada', async () => {
   await renderBookings([bookingIn('FUTURA', 5)]);
 
   expect(StyleSheet.flatten(screen.getByTestId('bookings-list').props.contentContainerStyle)).toMatchObject({
-    paddingLeft: 20,
-    paddingTop: 12,
-    paddingRight: 20,
+    paddingLeft: 16,
+    paddingTop: 2,
+    paddingRight: 16,
     paddingBottom: 112,
   });
 });

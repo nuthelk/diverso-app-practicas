@@ -1,197 +1,223 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { RefundStatus, formatCOP, type Booking } from '@/core';
-import { MaterialCard, Divider, FilledButton, Icon, Text, TextButton } from '@/ui/components';
-import { AppInsets, AppText, withAlpha, useTheme, type ColorScheme } from '@/ui/theme';
+import { formatCOP, noLineBreaks, type Booking } from '@/core';
+import { Button, Icon, StatusPill, Text } from '@/ui/components';
+import { ON_PHOTO } from '@/ui/components/plan';
+import {
+  manropeFamily,
+  pressScaleFor,
+  Radii,
+  timingConfig,
+  Timings,
+  tracking,
+  TypeScale,
+  useReduceMotion,
+  useTheme,
+  type Palette,
+  type TypeStyle,
+} from '@/ui/theme';
 
-import { countdown, travelersText, departureText } from '../booking-format';
-import { BookingHeader } from './BookingHeader';
-import { InfoRow } from './InfoRow';
+import { bookingStatus, countdown, dateBox, departureText, refundText, refundTone, travelersText, type RefundTone } from '../booking-format';
+import { BookingPhoto } from './BookingPhoto';
 
-/** Color de la etiqueta de reembolso: rojo si fue rechazado, el primario en los demás casos. */
-export function refundColor(b: Booking, cs: ColorScheme): string {
-  return b.refund?.status === RefundStatus.rejected ? cs.error : cs.primary;
+/** Alto de la foto (`FinalReservas`). */
+const PHOTO_HEIGHT = 118;
+/** El historial se ve al 85 % (`opacity: .85` del mockup). */
+const HISTORY_OPACITY = 0.85;
+
+const type = (fontSize: number, weight: '600' | '700' | '800', lineHeight?: number, letterSpacing = 0): TypeStyle => ({
+  fontSize,
+  fontFamily: manropeFamily(weight),
+  ...(lineHeight === undefined ? null : { lineHeight }),
+  letterSpacing,
+});
+const dayType = type(19, '800', 20);
+const monthType = type(11, '800');
+const codeType = type(12, '700', undefined, tracking(0.02, 12));
+const departureType = type(13, '700');
+const refundType = type(12, '700');
+const paxType = type(12, '600');
+const totalType = type(16, '800');
+const reviewedType = type(13, '700');
+
+/** Color de la línea de reembolso: la marca si se devuelve, rojo si no. */
+export function refundColor(tone: RefundTone, p: Palette): string {
+  return tone === 'positive' ? p.brand : p.danger;
 }
 
-/**
- * Tarjeta de una reserva (`TarjetaReserva`), tocable (abre el detalle): foto del plan como
- * cabecera con la fecha de salida, el estado y el código encima; debajo el título y la agencia,
- * los datos que importan (salida con su cuenta regresiva y punto de encuentro), el reembolso, un
- * pie con personas y total, y las acciones. El historial se ve más apagado.
- *
- * Accesibilidad: la parte tocable se anuncia como botón «Ver detalle de la reserva {codigo}»; las
- * acciones quedan FUERA de ella (en RN un botón dentro de otro elemento accesible no se puede
- * enfocar con el lector de pantalla).
- */
-export function BookingCard({
-  booking,
-  onOpen,
-  isHistory = false,
-  onReview,
-  onCancel,
-  onPay,
-  onVerify,
-}: {
+export interface BookingCardProps {
   booking: Booking;
   onOpen: () => void;
+  /** Historial: la tarjeta entera al 85 %. */
   isHistory?: boolean;
   onReview?: (() => void) | null;
   onCancel?: (() => void) | null;
   onPay?: (() => void) | null;
   onVerify?: (() => void) | null;
-}) {
+}
+
+/**
+ * Tarjeta de una reserva (`FinalReservas`): foto de 118 con la caja día/MES, el estado y el código;
+ * el título, la agencia, «mié 2 dic, 09:00 en 6 días» y el reembolso; un pie con personas y total y
+ * las acciones («Reseñar» menta, «Ya dejaste tu reseña», «Cancelar» con contorno rojo; si falta
+ * pagar, «Ya pagué, verificar» y «Completar pago» debajo). El historial va al 85 %.
+ *
+ * La parte de arriba es UN botón «Ver detalle de la reserva {código}» que, al presionarlo, achica la
+ * tarjeta ENTERA a .985 (como el `:active` del mockup). Las acciones quedan FUERA de él: en RN un
+ * botón dentro de otro elemento accesible no se puede enfocar con el lector de pantalla.
+ */
+export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCancel, onPay, onVerify }: BookingCardProps) {
   const theme = useTheme();
-  const cs = theme.colorScheme;
+  const p = theme.palette;
+  const reduceMotion = useReduceMotion();
+  const scale = useSharedValue(1);
+  const pressConfig = timingConfig(Timings.pressCard, reduceMotion);
+  const pressedScale = pressScaleFor('list', reduceMotion);
+  const scaleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+
+  const id = booking.id;
   const agency = booking.plan?.agency?.name ?? null;
   const departure = departureText(booking);
-  const meetingPoint = booking.plan?.meetingPoint ?? '';
-  const textColor = isHistory ? withAlpha(cs.onSurface, 0.72) : cs.onSurface;
-  const refundLabel = booking.refundLabel;
+  const remaining = countdown(booking);
+  const refund = refundText(booking);
+  const tone = refundTone(booking);
+  const status = bookingStatus(booking);
+  const box = dateBox(booking);
   const hasPayment = !!onPay || !!onVerify;
-  const hasActions = !!onReview || !!onCancel;
 
   return (
-    <View style={AppInsets.betweenCards}>
-      <MaterialCard color={cs.surfaceContainerLow}>
-        <Pressable
-          onPress={onOpen}
-          accessibilityRole="button"
-          accessibilityLabel={`Ver detalle de la reserva ${booking.code}`}
-        >
-          {({ pressed }) => (
-            <>
-              <BookingHeader booking={booking} dimmed={isHistory} />
-              <View style={styles.body}>
-                <Text
-                  numberOfLines={2}
-                  ellipsizeMode="tail"
-                  height={1.25}
-                  style={{ fontWeight: '700', fontSize: AppText.subtitle, color: textColor }}
-                >
-                  {booking.plan?.title ?? 'Plan'}
+    <Animated.View
+      testID={`booking-card-${id}`}
+      style={[
+        styles.card,
+        { backgroundColor: p.surface, borderColor: p.border, opacity: isHistory ? HISTORY_OPACITY : 1 },
+        scaleStyle,
+      ]}
+    >
+      <Pressable
+        onPress={onOpen}
+        onPressIn={() => scale.set(withTiming(pressedScale, pressConfig))}
+        onPressOut={() => scale.set(withTiming(1, pressConfig))}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver detalle de la reserva ${booking.code}`}
+      >
+        <View testID="booking-header" style={styles.photo}>
+          <BookingPhoto booking={booking} />
+          {box !== null ? (
+            <View testID="date-badge" style={[styles.dateBox, { backgroundColor: p.surface }]}>
+              <Text height={null} style={[dayType, { color: p.ink }]}>
+                {box.day}
+              </Text>
+              <Text height={null} style={[monthType, { color: p.brand }]}>
+                {box.month}
+              </Text>
+            </View>
+          ) : null}
+          <StatusPill testID="booking-status" tone={status.tone} label={status.label} style={styles.status} />
+          <View testID="booking-code" style={[styles.code, { backgroundColor: p.photoBadge }]}>
+            <Text height={null} numberOfLines={1} style={[codeType, { color: ON_PHOTO }]}>
+              {booking.code}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.body}>
+          <Text numberOfLines={2} ellipsizeMode="tail" style={[TypeScale.cardTitle, { color: p.ink }]}>
+            {booking.plan?.title ?? 'Plan'}
+          </Text>
+          {agency !== null ? (
+            <View style={styles.row}>
+              <Icon name="storefront" size={14} color={p.muted} />
+              <Text height={null} numberOfLines={1} ellipsizeMode="tail" style={[TypeScale.meta, styles.shrink, { color: p.muted }]}>
+                {agency}
+              </Text>
+            </View>
+          ) : null}
+          {departure !== null ? (
+            <View testID={`booking-departure-${id}`} style={[styles.row, styles.departure]}>
+              <Icon name="clock" size={14} color={p.brand} />
+              <Text height={null} style={[departureType, { color: p.ink }]}>
+                {departure}
+              </Text>
+              {remaining !== null ? (
+                <Text height={null} style={[departureType, { color: p.brand }]}>
+                  {remaining}
                 </Text>
-                {agency !== null ? (
-                  <>
-                    <View style={{ height: 4 }} />
-                    <View style={styles.row}>
-                      <Icon name="storefront_outlined" size={14} color={cs.onSurfaceVariant} />
-                      <View style={{ width: 5 }} />
-                      <Text
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                        style={[styles.flex, { fontSize: AppText.largeCaption, fontWeight: '600', color: cs.onSurfaceVariant }]}
-                      >
-                        {agency}
-                      </Text>
-                    </View>
-                  </>
-                ) : null}
-                <View style={{ height: 12 }} />
-                {departure !== null ? (
-                  <InfoRow icon="event_rounded" text={departure} accent={countdown(booking)} compact />
-                ) : null}
-                {meetingPoint.length > 0 ? (
-                  <>
-                    <View style={{ height: 6 }} />
-                    <InfoRow icon="place_outlined" text={meetingPoint} compact />
-                  </>
-                ) : null}
-                {refundLabel !== null ? (
-                  <>
-                    <View style={{ height: 6 }} />
-                    <InfoRow
-                      icon="currency_exchange_rounded"
-                      text={refundLabel}
-                      color={refundColor(booking, cs)}
-                      compact
-                    />
-                  </>
-                ) : null}
-                <View style={{ height: 12 }} />
-                <Divider color={cs.outlineVariant} />
-                <View style={{ height: 12 }} />
-                {/* Se parte en dos líneas con letra muy grande en vez de desbordar. */}
-                <View style={styles.footer}>
-                  <View style={styles.row}>
-                    <Icon name="group_outlined" size={16} color={cs.onSurfaceVariant} />
-                    <View style={{ width: 6 }} />
-                    <Text style={{ fontSize: AppText.detail, color: cs.onSurfaceVariant }}>
-                      {travelersText(booking.pax)}
-                    </Text>
-                  </View>
-                  <Text
-                    style={{ fontSize: AppText.largeSubtitle, fontWeight: '800', letterSpacing: -0.3, color: textColor }}
-                  >
-                    {formatCOP(booking.totalAmount)}
-                  </Text>
-                </View>
-              </View>
-              {pressed ? (
-                <View
-                  pointerEvents="none"
-                  style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(cs.onSurface, theme.components.pressedOpacity) }]}
-                />
               ) : null}
-            </>
-          )}
-        </Pressable>
-        {hasPayment || hasActions || booking.hasReview ? (
+            </View>
+          ) : null}
+          {refund !== null && tone !== null ? (
+            <Text height={null} style={[refundType, { color: refundColor(tone, p) }]}>
+              {refund}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+      <View testID={`booking-footer-${id}`} style={[styles.footer, { borderTopColor: p.divider }]}>
+        <View testID={`booking-footer-row-${id}`} style={styles.footerRow}>
+          <View style={styles.amount}>
+            <Text height={null} style={[paxType, { color: p.muted }]}>
+              {travelersText(booking.pax)}
+            </Text>
+            <Text height={null} style={[totalType, { color: p.ink }]}>
+              {noLineBreaks(formatCOP(booking.totalAmount))}
+            </Text>
+          </View>
           <View style={styles.actions}>
-            {hasPayment ? (
-              <View style={[styles.wrap, { marginTop: 10 }]}>
-                {onVerify ? <TextButton text="Ya pagué, verificar" onPress={onVerify} /> : null}
-                {onPay ? (
-                  <FilledButton variant="tonal" text="Completar pago" onPress={onPay} style={styles.button38} />
-                ) : null}
-              </View>
+            {onReview ? <Button variant="tonal" size="small" icon="star" label="Reseñar" onPress={onReview} /> : null}
+            {!onReview && booking.hasReview ? (
+              <Text height={null} style={[reviewedType, styles.reviewed, { color: p.muted }]}>
+                Ya dejaste tu reseña
+              </Text>
             ) : null}
-            {hasActions ? (
-              <View style={[styles.wrap, { marginTop: 10 }]}>
-                {onReview ? (
-                  <FilledButton
-                    variant="tonal"
-                    onPress={onReview}
-                    accessibilityLabel="Reseñar"
-                    style={[styles.button38, { paddingHorizontal: 14 }]}
-                  >
-                    <Icon name="star_outline_rounded" size={16} color={cs.onSecondaryContainer} />
-                    <Text>Reseñar</Text>
-                  </FilledButton>
-                ) : null}
-                {onCancel ? (
-                  <TextButton onPress={onCancel} accessibilityLabel="Cancelar" style={styles.button38}>
-                    <Text style={{ color: cs.error }}>Cancelar</Text>
-                  </TextButton>
-                ) : null}
-              </View>
-            ) : booking.hasReview ? (
-              <View style={[styles.row, { marginTop: 8 }]}>
-                <Icon name="rate_review_rounded" size={13} color={cs.primary} />
-                <View style={{ width: 4 }} />
-                <Text style={{ fontSize: AppText.caption, color: cs.primary }}>Ya dejaste tu reseña</Text>
-              </View>
-            ) : null}
+            {onCancel ? <Button variant="dangerOutline" size="small" label="Cancelar" onPress={onCancel} /> : null}
+          </View>
+        </View>
+        {hasPayment ? (
+          <View style={styles.paymentRow}>
+            {onVerify ? <Button variant="text" size="small" label="Ya pagué, verificar" onPress={onVerify} /> : null}
+            {onPay ? <Button size="small" label="Completar pago" onPress={onPay} /> : null}
           </View>
         ) : null}
-      </MaterialCard>
-    </View>
+      </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  body: { paddingLeft: 16, paddingRight: 16, paddingTop: 14, paddingBottom: 14 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+  card: { borderWidth: 1, borderRadius: Radii.listCard, overflow: 'hidden' },
+  photo: { height: PHOTO_HEIGHT, overflow: 'hidden' },
+  dateBox: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    width: 48,
+    height: 52,
+    borderRadius: Radii.badge,
     alignItems: 'center',
-    columnGap: 12,
-    rowGap: 4,
+    justifyContent: 'center',
   },
-  // Las acciones siguen el cuerpo (14 abajo en Flutter van tras el pie: aquí debajo, mismo aire).
-  actions: { paddingLeft: 16, paddingRight: 16, paddingBottom: 14, marginTop: -14 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: 8, rowGap: 4 },
-  button38: { minHeight: 38 },
+  status: { position: 'absolute', top: 10, right: 10 },
+  code: {
+    position: 'absolute',
+    left: 10,
+    bottom: 10,
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: '70%',
+  },
+  body: { gap: 6, paddingTop: 14, paddingHorizontal: 16, paddingBottom: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Se parte en dos líneas con letra muy grande en vez de desbordar.
+  departure: { gap: 8, flexWrap: 'wrap', rowGap: 2 },
+  shrink: { flexShrink: 1 },
+  footer: { borderTopWidth: 1, paddingTop: 10, paddingRight: 10, paddingBottom: 10, paddingLeft: 16, gap: 6 },
+  footerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 6 },
+  amount: { flexShrink: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginLeft: 'auto' },
+  reviewed: { paddingHorizontal: 8, lineHeight: 40 },
+  paymentRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
 });

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
-import { BackHandler } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 
 import {
   Agency,
@@ -39,6 +39,8 @@ afterEach(() => {
   hideSnackbar();
   forgetPreloadedBooking();
 });
+
+const styleOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 
 function inDays(days: number, hour = 6) {
   const today = new Date();
@@ -175,12 +177,13 @@ describe('tarjeta de «Mis reservas»', () => {
     expect(card).toHaveProp('accessibilityRole', 'button');
   });
 
-  test('jerarquía: código en la cabecera, hora, punto de encuentro, personas y precio; sin referencia de pago', async () => {
+  test('jerarquía: código en la cabecera, hora, personas y precio; sin punto de encuentro ni referencia de pago (van en el detalle)', async () => {
     await openApp('/reservas', [bookingWith({ departure: inDays(3, 6) })]);
 
     expect(within(screen.getByTestId('booking-header')).getByText('DIV-CC70944A')).toBeOnTheScreen();
     expect(screen.getByText(/06:00/)).toBeOnTheScreen();
-    expect(screen.getByText('Estación San Javier')).toBeOnTheScreen();
+    // `FinalReservas` no lo trae en la tarjeta.
+    expect(screen.queryByText('Estación San Javier')).toBeNull();
     expect(screen.getByText('2 personas')).toBeOnTheScreen();
     expect(screen.getByText('$ 190.000')).toBeOnTheScreen();
     // La línea suelta «código · pax · precio» y la referencia del pago ya no están en la tarjeta.
@@ -230,7 +233,9 @@ describe('tarjeta de «Mis reservas»', () => {
 
     for (const title of screen.getAllByText(longPlan.title)) expect(title).toHaveProp('numberOfLines', 2);
     for (const agency of screen.getAllByText(longPlan.agency!.name)) expect(agency).toHaveProp('numberOfLines', 1);
-    for (const place of screen.getAllByText(longPlan.meetingPoint)) expect(place.props.numberOfLines).toBeUndefined();
+    // La fila de la salida y la del pie se parten en vez de desbordar.
+    for (const row of screen.getAllByTestId(/^booking-departure-/)) expect(styleOf(row).flexWrap).toBe('wrap');
+    for (const footer of screen.getAllByTestId(/^booking-footer-row-/)) expect(styleOf(footer).flexWrap).toBe('wrap');
   });
 });
 

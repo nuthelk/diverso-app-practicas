@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BookingStatus, formatCOP, type Booking } from '@/core';
+import { BookingStatus, RefundStatus, formatCOP, type Booking } from '@/core';
 import {
   CollapsibleHeader,
   FilledButton,
@@ -13,13 +13,17 @@ import {
   Text,
   TextButton,
 } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { AppInsets, AppRadii, AppText, withAlpha, useTheme, type ColorScheme } from '@/ui/theme';
 
 import { countdown, travelersText, departureText } from '../booking-format';
 import { InfoRow } from './InfoRow';
 import { BookingPhoto } from './BookingPhoto';
 import { CodeChip, BookingStatusPill } from './Badges';
-import { refundColor } from './BookingCard';
+
+/** Color de la etiqueta de reembolso: rojo si fue rechazado, el primario en los demás casos. */
+function refundColor(b: Booking, cs: ColorScheme): string {
+  return b.refund?.status === RefundStatus.rejected ? cs.error : cs.primary;
+}
 
 interface ActionsProps {
   booking: Booking;
