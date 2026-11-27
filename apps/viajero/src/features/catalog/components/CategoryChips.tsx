@@ -16,9 +16,12 @@ export interface CategoryChipsProps {
   size?: ChipSize;
 }
 
+/** Espacio entre chips: 12 en Explorar (`FinalExplorar`), 8 en las listas (`FinalPlanesAgencia`). */
+const GAPS: Record<ChipSize, number> = { regular: 12, small: 8 };
+
 /**
  * Fila de chips «Todos» + categorías (`FinalExplorar`: 40 de alto, 12 entre chips y 16 a los lados,
- * con scroll horizontal). El elegido se invierte y anuncia `selected`.
+ * con scroll horizontal; en las listas de planes, 38 y 8). El elegido se invierte y anuncia `selected`.
  */
 export const CategoryChips = memo(function CategoryChips({
   selected,
@@ -32,7 +35,7 @@ export const CategoryChips = memo(function CategoryChips({
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.row}
+      contentContainerStyle={[styles.row, { gap: GAPS[size] }]}
     >
       <Chip label="Todos" size={size} selected={selected === null} onPress={() => onSelect(null)} />
       {categories.map((c) => (
@@ -43,5 +46,5 @@ export const CategoryChips = memo(function CategoryChips({
 });
 
 const styles = StyleSheet.create({
-  row: { gap: 12, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4 },
+  row: { paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4 },
 });
