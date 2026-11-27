@@ -19,6 +19,34 @@ export class ComparisonRow {
 
 const included = (value: boolean) => (value ? '✓ Incluido' : '—');
 
+/** Lo más que se reserva de una vez (el mismo tope de personas del checkout). */
+export const MAX_GROUP_SIZE = 20;
+
+/**
+ * «Mejor precio» del comparador: los ids de los planes con el menor precio final por persona, en el
+ * orden de [plans]. Si hay empate en el menor, son todos los que empatan.
+ */
+export function bestPriceIds(plans: readonly Plan[]): string[] {
+  if (plans.length === 0) return [];
+  const lowest = Math.min(...plans.map((p) => p.priceCop));
+  return plans.filter((p) => p.priceCop === lowest).map((p) => p.id);
+}
+
+/**
+ * Tope de «¿Cuántos viajan?»: el mínimo, entre los planes comparados, de los cupos de su salida
+ * reservable con más cupos (con cupos y aún sin partir en [now], hora de Bogotá): ese grupo cabe en
+ * todos, eligiendo la fecha. Un plan sin salidas reservables no limita a los demás (no se puede
+ * reservar igual). Nunca pasa de [MAX_GROUP_SIZE]; sin cupos que mirar, es ese tope. Como cada
+ * salida reservable tiene al menos un cupo, el resultado nunca baja de 1.
+ */
+export function travelersLimit(plans: readonly Plan[], now: Date = new Date()): number {
+  const spots = plans.flatMap((p) => {
+    const dates = p.availableDatesAt(now);
+    return dates.length === 0 ? [] : [Math.max(...dates.map((d) => d.availableSpots))];
+  });
+  return Math.min(MAX_GROUP_SIZE, ...spots);
+}
+
 /**
  * Construye las filas comparables de 2-3 planes: precio final, duración, rating,
  * transporte/comida/hospedaje, próximos cupos y política. El total se calcula para [pax] viajeros
