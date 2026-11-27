@@ -1,16 +1,22 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 import type { Plan } from '@/core';
 // De `routes` directo (no del índice de `@/router`, que trae el guard): la ficha importa este módulo.
 import { MAX_COMPARE } from '@/router/routes';
 
 /**
- * Selección para comparar, compartida entre Explorar (tarjetas y bandeja) y la ficha del plan (el
- * botón de vidrio «Agregar a comparar» de `FinalPlan`): la ficha se apila encima de las pestañas,
- * así que lo que se elige allí aparece en la bandeja al volver. Vive en memoria, en el orden en que
- * se eligió y con el máximo del comparador; Explorar es su dueña y la vacía al desmontarse (salir
- * de la sesión), como antes hacía su estado local. Guarda los `Plan` (no solo los ids) para que la
- * bandeja tenga foto y título aunque Explorar esté mostrando otros resultados.
+ * Selección para comparar, compartida entre Explorar (tarjetas y bandeja), las listas de planes
+ * (`/planes/[seccion]` y `/agencia/[id]/planes`, con su propia bandeja) y la ficha del plan (el botón
+ * de vidrio «Agregar a comparar» de `FinalPlan`): esas pantallas se apilan encima de las pestañas, así
+ * que lo que se elige en una aparece en la bandeja de la otra al volver, y el comparador se abre
+ * desde cualquiera de las dos bandejas. Vive en memoria, en el orden en que se eligió y con el máximo
+ * del comparador. Guarda los `Plan` (no solo los ids) para que la bandeja tenga foto y título aunque
+ * la pantalla esté mostrando otros planes.
+ *
+ * Dueña única: la SESIÓN (`useClearComparedOnSessionChange`, en la navegación raíz). Se vacía al
+ * salir o al cambiar de usuario; ninguna pantalla la vacía al desmontarse (una lista abierta en frío
+ * no tiene a Explorar debajo, y cerrar la sesión desde Perfil puede no haber montado nunca Explorar).
+ * Solo la vacían, además, «Limpiar» y quitar el último plan.
  */
 let selected: readonly Plan[] = Object.freeze([]);
 const listeners = new Set<() => void>();
@@ -46,18 +52,34 @@ export function toggleCompared(plan: Plan): boolean {
 }
 
 /**
- * Tras una carga de Explorar: se queda con los elegidos que siguen en [plans] (con sus datos
- * nuevos) y suelta los que ya no aparecen.
+ * Tras una carga de Explorar: los elegidos que vienen en [plans] toman sus datos nuevos. Si [plans]
+ * es el catálogo completo ([complete], una consulta sin texto, categoría ni filtros), además se
+ * sueltan los que ya no aparecen (se despublicaron); tras una búsqueda o un filtro, un plan que no
+ * aparece solo quedó fuera de la consulta y se conserva (lo pudieron elegir en una lista o en la ficha).
  */
-export function keepComparedIn(plans: readonly Plan[]): void {
+export function keepComparedIn(plans: readonly Plan[], { complete = true }: { complete?: boolean } = {}): void {
   if (selected.length === 0) return;
-  const next = selected.flatMap((p) => plans.find((fresh) => fresh.id === p.id) ?? []);
+  const next = selected.flatMap((p) => plans.find((fresh) => fresh.id === p.id) ?? (complete ? [] : [p]));
   if (next.length === selected.length && next.every((p, i) => p === selected[i])) return;
   publish(next);
 }
 
 export function clearCompared(): void {
   if (selected.length > 0) publish([]);
+}
+
+/**
+ * La sesión como dueña de la selección: la vacía cuando cambia [userId] (sale el usuario o entra
+ * otro), nunca al montar ni con el mismo usuario (un refresco del token no la toca). Se usa una sola
+ * vez, en la navegación raíz, que es la que vive toda la app y conoce la sesión.
+ */
+export function useClearComparedOnSessionChange(userId: string | null): void {
+  const owner = useRef(userId);
+  useEffect(() => {
+    if (owner.current === userId) return;
+    owner.current = userId;
+    clearCompared();
+  }, [userId]);
 }
 
 /** La selección como estado de React: re-pinta a quien la mira cuando cambia. */

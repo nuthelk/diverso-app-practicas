@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { ExperienceCategory, CatalogSort, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
-import { compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
+import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
 import { MAX_COMPARE, useCatalogViewModel } from '@/features/catalog/view-models/useCatalogViewModel';
 
 import { FakeCatalogRepository, testPlan } from '../../../support/fake-catalog-repository';
@@ -16,6 +16,8 @@ import { createGate } from '../../../support/gate';
 let catalog: FakeCatalogRepository;
 
 beforeEach(() => {
+  // La selección para comparar vive toda la sesión (no se vacía al desmontar Explorar).
+  clearCompared();
   catalog = new FakeCatalogRepository({
     plans: [testPlan({ id: 'a' }), testPlan({ id: 'b' }), testPlan({ id: 'c' })],
     availableDestinations: ['Guatapé', 'Jardín'],
@@ -272,14 +274,31 @@ describe('selección para comparar', () => {
     expect(compareSelection()).toEqual(result.current.selection);
   });
 
-  test('Explorar es la dueña: al desmontarse (salir de la sesión) se vacía', async () => {
+  test('Explorar no la vacía al desmontarse: la dueña es la sesión (T11)', async () => {
     const { result, unmount } = await setup();
     await act(() => result.current.load());
     await act(() => result.current.toggleCompare(result.current.plans[0]!));
 
     await unmount();
 
-    expect(compareSelection()).toEqual([]);
+    expect(ids(compareSelection())).toEqual(['a']);
+  });
+
+  test('una consulta con categoría no suelta los elegidos que quedan fuera de los resultados (T11)', async () => {
+    catalog.plans = [testPlan({ id: 'a' }), testPlan({ id: 'b' })];
+    const { result } = await setup();
+    await act(() => result.current.load());
+    await act(() => {
+      result.current.toggleCompare(result.current.plans[0]!);
+      result.current.toggleCompare(result.current.plans[1]!);
+    });
+    // Con el chip, el servidor devuelve solo «b» (con datos nuevos): «a» no se despublicó, quedó afuera.
+    catalog.plans = [testPlan({ id: 'b', title: 'Título nuevo' })];
+
+    await act(() => result.current.toggleCategory(ExperienceCategory.relax));
+
+    expect(ids(result.current.selection)).toEqual(['a', 'b']);
+    expect(result.current.selection[1]!.title).toBe('Título nuevo');
   });
 });
 

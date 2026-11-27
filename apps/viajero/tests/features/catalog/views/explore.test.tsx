@@ -14,6 +14,7 @@ import {
   VerificationStatus,
   type PlanData,
 } from '@/core';
+import { clearCompared } from '@/features/catalog/compare-selection';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 import { darkPalette, lightPalette } from '@/ui/theme';
 
@@ -121,6 +122,8 @@ async function typeAndSearch(text: string) {
 }
 
 beforeEach(() => {
+  // La selección para comparar vive toda la sesión (no se vacía al desmontar Explorar).
+  clearCompared();
   jest.useFakeTimers({ now: THURSDAY });
   resetFakeRouter();
   jest.spyOn(console, 'warn').mockImplementation(() => {});

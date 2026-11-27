@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useSession } from '@/features/auth/view-models/SessionProvider';
+import { useClearComparedOnSessionChange } from '@/features/catalog/compare-selection';
 import { useConsent } from '@/features/legal/view-models/ConsentProvider';
 import type { ConsentState } from '@/features/legal/view-models/consent-view-model';
 import { planScreenOptions } from '@/features/plan/plan-transition';
@@ -94,6 +95,8 @@ export function AppNavigation({ ready }: { ready: boolean }) {
   const hasSession = session.userId !== null;
 
   useGuard({ appReady, hasSession, consent: consentState });
+  // La selección para comparar dura lo que la sesión (su única dueña): se vacía al salir o cambiar de usuario.
+  useClearComparedOnSessionChange(session.userId);
 
   return (
     <>

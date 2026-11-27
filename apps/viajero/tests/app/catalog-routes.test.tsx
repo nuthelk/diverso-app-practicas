@@ -2,6 +2,7 @@ import { type Href, router } from 'expo-router';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus } from '@/core';
+import { clearCompared, compareSelection } from '@/features/catalog/compare-selection';
 import { setPlansToCompare, forgetPlansToCompare } from '@/features/catalog/plans-to-compare';
 import { AppRoutes } from '@/router';
 
@@ -41,6 +42,7 @@ async function openApp(url: string, catalog = testCatalog()) {
 
 beforeEach(() => {
   forgetPlansToCompare();
+  clearCompared();
   jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -197,5 +199,37 @@ describe('/comparar?ids=…', () => {
     expect(screen.getByText('Elige con toda la información')).toBeOnTheScreen();
     expect(catalog.requestedPlanIds).toEqual([]);
     expect(r.getPathname()).toBe('/comparar');
+  });
+});
+
+describe('selección para comparar (T11)', () => {
+  /** Reservable y con reseñas: entra en «Lo más reservado», que es una tarjeta ancha con comparar. */
+  const reviewed = (id: string, priceCop = 150000) =>
+    new Plan({
+      id,
+      agencyId: 'a1',
+      title: `Plan ${id}`,
+      destination: 'Guatapé',
+      category: ExperienceCategory.adventure,
+      priceCop,
+      status: PlanStatus.published,
+      averageRating: 4.6,
+      reviewsCount: 4,
+      dates: [testPlanDate(`${id}-d`, { days: 3 })],
+    });
+
+  test('la dueña es la sesión: al salir se vacía (aunque Explorar ya no la vacíe al desmontarse)', async () => {
+    const auth = new FakeAuth();
+    const catalog = new FakeCatalogRepository({ plans: [reviewed('p1'), reviewed('p2')] });
+    const r = await startApp(AppRoutes.explore, testDependencies({ auth, catalog, reviews: new FakeReviews() as never }));
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Agregar a comparar' })[0]!);
+    expect(compareSelection().map((p) => p.id)).toEqual(['p1']);
+
+    await act(async () => auth.changeSession(null));
+    await settle();
+
+    expect(r.getPathname()).toBe('/login');
+    expect(compareSelection()).toEqual([]);
   });
 });

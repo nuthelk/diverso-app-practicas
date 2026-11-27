@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
   CatalogSort,
@@ -76,8 +76,9 @@ const initialState: CatalogState = {
  * - `applyFilters` fija destino, precio y fecha con UNA consulta.
  * - `search` y `destinations` se piden en serie: si falla cualquiera, falla la carga (y se conserva
  *   lo anterior).
- * - La selección para comparar se purga de los planes que ya no aparecen; el 4.º se ignora. Es la
- *   compartida con la ficha (`compare-selection`): Explorar la vacía al desmontarse.
+ * - La selección para comparar es la compartida con las listas y la ficha (`compare-selection`, su
+ *   dueña es la sesión): una carga del catálogo completo suelta los elegidos que ya no aparecen; una
+ *   con texto, categoría o filtros, no. El 4.º se ignora.
  *
  * - Explorar (D-e): `sections` se calculan sobre los planes de la última carga con el reloj de esa
  *   carga ([clock]); `mode` es `results` si la consulta lleva texto, categoría o filtros de la hoja.
@@ -115,8 +116,9 @@ export function useCatalogViewModel({
         sort: e.sort,
       });
       const destinations = await catalog.destinations();
-      // La selección puede referenciar planes que ya no aparecen.
-      keepComparedIn(results);
+      // Solo el catálogo completo dice qué se despublicó: con texto, categoría o filtros, un plan
+      // elegido que no aparece quedó fuera de la consulta y se conserva.
+      keepComparedIn(results, { complete: normalizeSearch(e.text) === '' && e.category === null && countActiveFilters(e) === 0 });
       update({
         plans: Object.freeze([...results]),
         destinations: Object.freeze([...destinations]),
@@ -171,8 +173,6 @@ export function useCatalogViewModel({
 
   const selection = useCompareSelection();
   const compareIds = useMemo(() => selection.map((p) => p.id), [selection]);
-  // Explorar es la dueña de la selección compartida: vive mientras la sesión de pestañas.
-  useEffect(() => clearCompared, []);
 
   const sections = useMemo<readonly CatalogSection[]>(
     () => (state.loadedAt === null ? [] : buildCatalogSections(state.plans, state.loadedAt)),
