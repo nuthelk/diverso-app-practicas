@@ -43,3 +43,42 @@ export const AppRadii = {
   sheet: 28,
   pill: 999,
 } as const;
+
+/**
+ * Radios Niebla (S2). Los de la misma medida van por separado para que cada sitio diga qué es.
+ * Las píldoras no tienen token: `pillRadius(alto)`.
+ */
+export const Radii = {
+  /** Tarjetas grandes. */
+  card: 28,
+  /** Hojas inferiores (esquinas de arriba). */
+  sheet: 28,
+  /** CTA de 56 px. */
+  cta: 28,
+  /** Tarjetas de lista. */
+  listCard: 26,
+  /** Barras inferiores (solo esquinas de arriba). */
+  bar: 24,
+  /** Tarjeta compacta de plan. */
+  compactCard: 24,
+  /** Tarjetas internas. */
+  innerCard: 22,
+  /** Fotos de carril. */
+  railPhoto: 22,
+  /** Fotos dentro de una tarjeta. */
+  photo: 20,
+  /** Campos de formulario. */
+  field: 18,
+  snackbar: 16,
+  /** Insignias. */
+  badge: 14,
+  /** Chips de «Incluye». */
+  includeChip: 12,
+  /** Casilla de verificación. */
+  checkbox: 7,
+} as const;
+
+/** Radio de una píldora: la mitad de su alto. */
+export function pillRadius(height: number): number {
+  return height / 2;
+}

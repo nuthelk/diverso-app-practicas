@@ -1,11 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import {
-  Platform,
-  StyleSheet,
-  Text as RNText,
-  type TextProps as RNTextProps,
-  type TextStyle,
-} from 'react-native';
+import { StyleSheet, Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 
 import {
   resolveTextStyle,
@@ -13,7 +7,6 @@ import {
   useTheme,
   type BaseTextStyle,
   type TypographyStyleName,
-  type PlatformName,
 } from '@/ui/theme';
 
 /** Estilo heredable (como `DefaultTextStyle` de Flutter). */
@@ -56,12 +49,11 @@ export interface TextProps extends RNTextProps {
   height?: number | null;
 }
 
-const platform = Platform.OS as PlatformName;
-
 /**
- * Texto base de la app (gotcha 1). Aplica lo que Flutter hereda a TODO texto: color
- * #1D1B20/#E6E0E9, Roboto 14, lineHeight ×1.43 y letterSpacing 0.25; un tamaño propio sigue
- * heredando la altura y el interletraje. Un `Text` anidado hereda del padre, como un TextSpan.
+ * Texto base de la app (gotcha 1). Aplica lo que Flutter hereda a TODO texto: color `ink` del tema,
+ * Manrope 14 (el peso elige el archivo, ver `resolveTextStyle`), lineHeight ×1.43 y letterSpacing
+ * 0.25; un tamaño propio sigue heredando la altura y el interletraje. Un `Text` anidado hereda del
+ * padre, como un TextSpan.
  */
 export function Text({ variant, height, style, children, ...rest }: TextProps) {
   const theme = useTheme();
@@ -71,7 +63,7 @@ export function Text({ variant, height, style, children, ...rest }: TextProps) {
     color: theme.textColor,
   };
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
-  const resolved = resolveTextStyle({ base, variant, style: flat, height, platform });
+  const resolved = resolveTextStyle({ base, variant, style: flat, height });
   const forChildren: BaseTextStyle = {
     fontSize: resolved.fontSize,
     fontWeight: flat.fontWeight ?? (variant ? textTheme[variant].fontWeight : base.fontWeight),

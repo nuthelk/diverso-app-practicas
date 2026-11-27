@@ -79,7 +79,7 @@ describe('ItineraryStepRow', () => {
     await renderWithTheme(<ItineraryStepRow step={{ time: '8:00', activity: 'Desayuno típico' }} />);
     const time = styleOf(screen.getByText('8:00'));
     expect(time.color).toBe(lightTheme.colorScheme.primary);
-    expect(time.fontWeight).toBe('800');
+    expect(time.fontFamily).toBe('Manrope_800ExtraBold');
     expect(time.fontSize).toBe(13);
     expect(time.lineHeight).toBeCloseTo(13 * 1.35, 5);
     const act = styleOf(screen.getByText('Desayuno típico'));

@@ -74,7 +74,11 @@ describe('ConsentCheckboxes', () => {
   test('los enlaces en primary, w700 y subrayados', async () => {
     await renderScreen(<Checkboxes />);
     const s = screen.getByText('términos y condiciones').props.style;
-    expect(s).toMatchObject({ color: lightTheme.colorScheme.primary, fontWeight: '700', textDecorationLine: 'underline' });
+    expect(s).toMatchObject({
+      color: lightTheme.colorScheme.primary,
+      fontFamily: 'Manrope_700Bold',
+      textDecorationLine: 'underline',
+    });
   });
 
   test('con showError y alguna sin marcar avisa (y deja de avisar al marcar las dos)', async () => {

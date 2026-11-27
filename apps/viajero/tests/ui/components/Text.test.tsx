@@ -33,7 +33,7 @@ describe('Text base', () => {
     expect(s.fontSize).toBe(13);
     expect(s.lineHeight).toBeCloseTo(18.59, 5);
     expect(s.letterSpacing).toBe(0.25);
-    expect(s.fontWeight).toBe('700');
+    expect(s.fontFamily).toBe('Manrope_700Bold');
   });
 
   it('variante de la escala M3', async () => {
@@ -44,7 +44,7 @@ describe('Text base', () => {
     );
     const s = styleOf('t');
     expect(s.fontSize).toBe(11);
-    expect(s.fontWeight).toBe('500');
+    expect(s.fontFamily).toBe('Manrope_500Medium');
     expect(s.lineHeight).toBeCloseTo(15.95, 5);
     expect(s.letterSpacing).toBe(0.5);
   });

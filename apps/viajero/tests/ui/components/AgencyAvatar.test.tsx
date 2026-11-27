@@ -38,7 +38,7 @@ describe('AgencyAvatar', () => {
     const initials = screen.getByText('RA');
     const s = styleOf(initials);
     expect(s.color).toBe('#FFFFFF');
-    expect(s.fontWeight).toBe('800');
+    expect(s.fontFamily).toBe('Manrope_800ExtraBold');
     expect(s.fontSize).toBeCloseTo(46 * 0.38, 5);
     expect(s.letterSpacing).toBe(0.5);
     const circle = styleOf(screen.getByTestId('agency-avatar'));

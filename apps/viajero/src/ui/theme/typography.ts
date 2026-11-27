@@ -1,9 +1,14 @@
 import type { TextStyle } from 'react-native';
 
 /**
- * Tipografía (§3.4). Flutter no trae fuentes propias: Roboto en Android y web, la del sistema en
- * iOS. Aquí se replica igual: en Android/web cada peso es un archivo de Roboto (cargado con
- * expo-font, ver `fonts.ts`), en iOS la fuente del sistema con `fontWeight`.
+ * Tipografía. Niebla usa Manrope 400–800 en TODAS las plataformas (D-d; antes Roboto en Android y
+ * web y la fuente del sistema en iOS). Cada peso es su propio archivo y su propia familia
+ * (`Manrope_800ExtraBold`, cargada con expo-font en `fonts.ts`): Android no elige archivo por
+ * `fontWeight`, y en web un `fontWeight` sobre un archivo de un solo peso sintetiza negritas. Por
+ * eso el peso SIEMPRE se resuelve a una familia y nunca se manda `fontWeight` con Manrope.
+ *
+ * `textTheme` y `AppText` son la escala M3 de las pantallas viejas (T20 la borra); `TypeScale` es la
+ * del mockup.
  */
 
 export type FontWeight = NonNullable<TextStyle['fontWeight']>;
@@ -110,10 +115,101 @@ export function numericWeight(weight: FontWeight | undefined): number {
   return Number.isFinite(n) ? Math.min(900, Math.max(100, Math.round(n / 100) * 100)) : 400;
 }
 
-/** Familia de Roboto (expo-google-fonts) que corresponde a un peso. */
+/** Familia de Roboto (expo-google-fonts) que corresponde a un peso. Solo lo viejo; T20 la borra. */
 export function robotoFamily(weight: FontWeight | undefined): string {
   return robotoFiles[numericWeight(weight)];
 }
+
+/** Los archivos de Manrope que carga la app (`@expo-google-fonts/manrope`, sin 200/300). */
+export type ManropeFamily =
+  | 'Manrope_400Regular'
+  | 'Manrope_500Medium'
+  | 'Manrope_600SemiBold'
+  | 'Manrope_700Bold'
+  | 'Manrope_800ExtraBold';
+
+type ManropeWeight = 400 | 500 | 600 | 700 | 800;
+
+const manropeFiles: Record<ManropeWeight, ManropeFamily> = {
+  400: 'Manrope_400Regular',
+  500: 'Manrope_500Medium',
+  600: 'Manrope_600SemiBold',
+  700: 'Manrope_700Bold',
+  800: 'Manrope_800ExtraBold',
+};
+
+/**
+ * Familia de Manrope que corresponde a un peso. Solo se cargan 400–800 (S2): lo más fino cae a 400
+ * y el 900 de las pantallas viejas a 800 (Manrope no tiene 900).
+ */
+export function manropeFamily(weight: FontWeight | undefined): ManropeFamily {
+  const n = Math.min(800, Math.max(400, numericWeight(weight))) as ManropeWeight;
+  return manropeFiles[n];
+}
+
+function isManrope(family: string | undefined): boolean {
+  return family?.startsWith('Manrope_') ?? false;
+}
+
+/** `letter-spacing` de CSS en `em` a los px de RN, a centésimas (−0,02 em × 28 = −0,56). */
+export function tracking(em: number, fontSize: number): number {
+  // `|| 0` evita el −0 de 0 × un tamaño.
+  return Math.round(em * fontSize * 100) / 100 || 0;
+}
+
+/** Un estilo de `TypeScale`, listo para esparcir en `style` (sin `fontWeight`: ver arriba). */
+export interface TypeStyle {
+  fontSize: number;
+  fontFamily: ManropeFamily;
+  /** Sin definir = interlínea natural de la fuente (el `line-height: normal` del mockup). */
+  lineHeight?: number;
+  letterSpacing: number;
+}
+
+function typeStyle(fontSize: number, weight: ManropeWeight, lineHeight?: number, em = 0): TypeStyle {
+  return {
+    fontSize,
+    fontFamily: manropeFiles[weight],
+    ...(lineHeight === undefined ? null : { lineHeight }),
+    letterSpacing: tracking(em, fontSize),
+  };
+}
+
+/** Escala tipográfica del mockup (S2): tamaño/peso/interlínea/tracking. */
+export const TypeScale = {
+  /** 30/800/36/−2 %: «Crea tu cuenta». */
+  display: typeStyle(30, 800, 36, -0.02),
+  /** 28/800/36/−2 %: título de cada pestaña. */
+  screenTitle: typeStyle(28, 800, 36, -0.02),
+  /** 26/800/31/−2 %: título del plan. */
+  planTitle: typeStyle(26, 800, 31, -0.02),
+  /** 24/800/30/−2 %: títulos del login y de la confirmación. */
+  headline: typeStyle(24, 800, 30, -0.02),
+  /** 22/800: título de hoja. */
+  sheetTitle: typeStyle(22, 800),
+  /** 19/800/24/−1 %: título de sección y de barra. */
+  sectionTitle: typeStyle(19, 800, 24, -0.01),
+  /** 17/800: subtítulo de ficha y texto del CTA. */
+  subtitle: typeStyle(17, 800),
+  /** 16/800/21: título de tarjeta. */
+  cardTitle: typeStyle(16, 800, 21),
+  /** 15/500/23: párrafo. */
+  body: typeStyle(15, 500, 23),
+  /** 15/700: etiqueta. */
+  label: typeStyle(15, 700),
+  /** 14/700: chips y segmentos. */
+  chip: typeStyle(14, 700),
+  /** 14/800: etiqueta de la pestaña activa. */
+  tabLabel: typeStyle(14, 800),
+  /** 13/600: metadatos. */
+  meta: typeStyle(13, 600),
+  /** 12/600 (las insignias del mockup lo suben a 700–800). */
+  caption: typeStyle(12, 600),
+  /** 11/800: caja de fecha. */
+  dateBox: typeStyle(11, 800),
+  /** 10/800/12: mes de la caja de fecha. */
+  dateBoxSmall: typeStyle(10, 800, 12),
+} as const satisfies Record<string, TypeStyle>;
 
 /** Monospace de `EmptyState.details` (`fontFamily: 'monospace'`). */
 export const monospaceFamily = { ios: 'Menlo', others: 'monospace' } as const;
@@ -128,8 +224,6 @@ export interface BaseTextStyle {
   fontFamily?: string;
 }
 
-export type PlatformName = 'ios' | 'android' | 'web' | 'windows' | 'macos';
-
 export interface TextStyleInput {
   base: BaseTextStyle;
   variant?: TypographyStyleName;
@@ -137,7 +231,25 @@ export interface TextStyleInput {
   style?: TextStyle;
   /** `TextStyle.height`: multiplicador; `null` = natural; sin definir = el heredado. */
   height?: number | null;
-  platform: PlatformName;
+}
+
+/**
+ * Familia (y peso, solo si la familia no es Manrope) de un texto. Manda la familia propia del sitio;
+ * si el sitio pide un peso (o una variante), el archivo de Manrope de ese peso; si no, la familia
+ * heredada del padre (un `Text` anidado se ve como su padre).
+ */
+function familyFor(
+  style: TextStyle,
+  base: BaseTextStyle,
+  fontWeight: FontWeight,
+  hasVariant: boolean,
+): Pick<TextStyle, 'fontFamily' | 'fontWeight'> {
+  const own = style.fontFamily;
+  if (own) return isManrope(own) ? { fontFamily: own } : { fontFamily: own, fontWeight };
+  const inherited = base.fontFamily;
+  if (inherited && !isManrope(inherited)) return { fontFamily: inherited, fontWeight };
+  if (inherited && style.fontWeight === undefined && !hasVariant) return { fontFamily: inherited };
+  return { fontFamily: manropeFamily(fontWeight) };
 }
 
 /**
@@ -150,7 +262,6 @@ export function resolveTextStyle({
   variant,
   style = {},
   height,
-  platform,
 }: TextStyleInput): TextStyle & { fontSize: number } {
   const v = variant ? textTheme[variant] : undefined;
   const fontSize = style.fontSize ?? v?.fontSize ?? base.fontSize;
@@ -158,18 +269,10 @@ export function resolveTextStyle({
   const letterSpacing = style.letterSpacing ?? v?.letterSpacing ?? base.letterSpacing;
   const factor = height !== undefined ? height : (v?.height ?? base.height);
   const lineHeight = style.lineHeight ?? (factor === null ? undefined : fontSize * factor);
-  const explicitFamily = style.fontFamily ?? base.fontFamily;
-  const usesRoboto = platform === 'android' || platform === 'web';
 
   // Sin `lineHeight`, `fontFamily` ni `fontWeight` del sitio: se ponen solo si corresponden.
   const { lineHeight: _lh, fontFamily: _ff, fontWeight: _fw, ...rest } = style;
-  const family: Pick<TextStyle, 'fontFamily' | 'fontWeight'> = explicitFamily
-    ? { fontFamily: explicitFamily, fontWeight }
-    : usesRoboto
-      ? // En Android un fontWeight sobre una fuente cargada busca otra variante o sintetiza
-        // negritas: el peso lo da el archivo.
-        { fontFamily: robotoFamily(fontWeight) }
-      : { fontWeight };
+  const family = familyFor(style, base, fontWeight, v !== undefined);
   return {
     ...rest,
     fontSize,

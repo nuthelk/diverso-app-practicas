@@ -12,6 +12,7 @@ import {
   type Palette,
 } from './colors';
 import { AppRadii } from './metrics';
+import { darkShadows, lightShadows, type ShadowTokens } from './shadows';
 import { AppText, textTheme, type FontWeight } from './typography';
 
 export type Brightness = 'light' | 'dark';
@@ -75,6 +76,8 @@ export interface Theme {
   brightness: Brightness;
   /** Paleta «Niebla» del modo (S2): la fuente de todo color nuevo. */
   palette: Palette;
+  /** Sombras de los elementos flotantes (en oscuro, sombra + borde). */
+  shadows: ShadowTokens;
   /** Capa Material de las pantallas viejas, derivada de `palette` (D-k; T20 la borra). */
   colorScheme: ColorScheme;
   diverso: DiversoColorsTokens;
@@ -93,6 +96,7 @@ function buildTheme(brightness: Brightness): Theme {
   return {
     brightness,
     palette: isLight ? lightPalette : darkPalette,
+    shadows: isLight ? lightShadows : darkShadows,
     colorScheme: cs,
     diverso: isLight ? DiversoColors.light : DiversoColors.dark,
     pageBackground: page,

@@ -113,7 +113,7 @@ describe('páginas con el título en la barra superior', () => {
       expect(within(screen.getByTestId(scroll)).queryByText(title)).toBeNull();
       const s = StyleSheet.flatten(text.props.style);
       expect(s.fontSize).toBeGreaterThanOrEqual(24);
-      expect(s.fontWeight).toBe('800');
+      expect(s.fontFamily).toBe('Manrope_800ExtraBold');
     });
   }
 

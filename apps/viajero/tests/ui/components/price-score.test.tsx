@@ -37,9 +37,9 @@ describe('PriceText', () => {
   it('monto con formatCOP, 21 w800 ls -0.5 onSurface; unidad 10.5', async () => {
     await renderWithTheme(<PriceText amount={190000} />);
     const amount = styleOf(screen.getByText('$ 190.000'));
-    expect([amount.fontSize, amount.fontWeight, amount.letterSpacing, amount.color]).toEqual([
+    expect([amount.fontSize, amount.fontFamily, amount.letterSpacing, amount.color]).toEqual([
       21,
-      '800',
+      'Manrope_800ExtraBold',
       -0.5,
       lightTheme.colorScheme.onSurface,
     ]);

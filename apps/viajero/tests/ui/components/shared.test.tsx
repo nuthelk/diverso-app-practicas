@@ -21,7 +21,7 @@ describe('SectionLabel', () => {
     await renderWithTheme(<SectionLabel text="Itinerario" />);
     const s = styleOf(screen.getByText('ITINERARIO'));
     expect(s.fontSize).toBe(11.5);
-    expect(s.fontWeight).toBe('700');
+    expect(s.fontFamily).toBe('Manrope_700Bold');
     expect(s.letterSpacing).toBe(1.2);
     expect(s.color).toBe(lightTheme.colorScheme.onSurfaceVariant);
     expect(styleOf(screen.getByTestId('section-label')).paddingBottom).toBe(10);
@@ -39,7 +39,7 @@ describe('PageTitle', () => {
     const title = screen.getByRole('header', { name: 'Agencias' });
     const s = styleOf(title);
     expect(s.fontSize).toBe(28);
-    expect(s.fontWeight).toBe('800');
+    expect(s.fontFamily).toBe('Manrope_800ExtraBold');
     expect(s.letterSpacing).toBe(-1);
     expect(s.lineHeight).toBeCloseTo(30.8, 5);
     // Port de cabeceras_test: en oscuro el título se lee (onSurface del tema oscuro).
@@ -69,7 +69,7 @@ describe('EmptyState', () => {
 
     const title = styleOf(screen.getByText('Sin conexión'));
     expect(title.fontSize).toBe(17);
-    expect(title.fontWeight).toBe('700');
+    expect(title.fontFamily).toBe('Manrope_700Bold');
     expect(title.letterSpacing).toBe(-0.3);
     // El título no fija color: hereda el del texto por defecto, como en Flutter.
     expect(title.color).toBe(lightTheme.textColor);

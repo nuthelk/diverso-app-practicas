@@ -24,7 +24,7 @@ describe('RatingStars', () => {
     expect(ic.color).toBe('#E8A33D');
     const s = styleOf(screen.getByText('4.0'));
     expect(s.fontSize).toBe(14);
-    expect(s.fontWeight).toBe('700');
+    expect(s.fontFamily).toBe('Manrope_700Bold');
     expect(s.color).toBe(lightTheme.colorScheme.onSurface);
   });
 
@@ -69,7 +69,7 @@ describe('NewBadge', () => {
     const s = styleOf(text);
     expect(s.color).toBe(lightTheme.colorScheme.primary);
     expect(s.fontSize).toBe(11.5);
-    expect(s.fontWeight).toBe('700');
+    expect(s.fontFamily).toBe('Manrope_700Bold');
     const box = styleOf(screen.getByTestId('new-badge'));
     expect(box.backgroundColor).toBe(withAlpha(lightTheme.colorScheme.primary, 0.1));
     expect(box.paddingHorizontal).toBe(8);

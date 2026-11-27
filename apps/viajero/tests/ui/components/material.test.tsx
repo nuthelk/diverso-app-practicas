@@ -36,7 +36,7 @@ describe('FilledButton', () => {
     expect(s.paddingHorizontal).toBe(24);
     const t = styleOf(screen.getByText('Pagar'));
     expect(t.fontSize).toBe(15);
-    expect(t.fontWeight).toBe('700');
+    expect(t.fontFamily).toBe('Manrope_700Bold');
     expect(t.letterSpacing).toBe(-0.2);
     expect(t.lineHeight).toBeUndefined();
     expect(t.color).toBe(cs.onPrimary);
@@ -78,9 +78,9 @@ describe('OutlinedButton y TextButton', () => {
     expect(s.borderColor).toBe(darkTheme.colorScheme.outlineVariant);
     expect(s.borderWidth).toBe(1);
     const t = styleOf(screen.getByText('Ver plan'));
-    expect([t.fontSize, t.fontWeight, t.letterSpacing, t.color]).toEqual([
+    expect([t.fontSize, t.fontFamily, t.letterSpacing, t.color]).toEqual([
       14.5,
-      '600',
+      'Manrope_600SemiBold',
       0,
       darkTheme.colorScheme.primary,
     ]);
@@ -92,7 +92,7 @@ describe('OutlinedButton y TextButton', () => {
     expect(s.minHeight).toBe(40);
     expect(s.paddingHorizontal).toBe(12);
     const t = styleOf(screen.getByText('Cerrar sesión'));
-    expect([t.fontSize, t.fontWeight, t.color]).toEqual([14, '600', cs.primary]);
+    expect([t.fontSize, t.fontFamily, t.color]).toEqual([14, 'Manrope_600SemiBold', cs.primary]);
     expect(screen.getByRole('button', { name: 'Cerrar sesión' }).props.hitSlop).toEqual({
       top: 4,
       bottom: 4,
@@ -194,7 +194,7 @@ describe('InputChip', () => {
     expect(chip.borderRadius).toBe(999);
     expect(chip.height).toBe(32);
     const t = styleOf(screen.getByText('Guatapé'));
-    expect([t.fontSize, t.fontWeight, t.color]).toEqual([13, '600', cs.onSurface]);
+    expect([t.fontSize, t.fontFamily, t.color]).toEqual([13, 'Manrope_600SemiBold', cs.onSurface]);
     expect(icon('location_on_outlined').color).toBe(cs.onSurfaceVariant);
     await fireEvent.press(screen.getByRole('button', { name: 'Quitar destino' }));
     expect(onDelete).toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe('Card, Divider y SegmentedButton', () => {
     expect(styleOf(systemButton).backgroundColor).toBe(cs.secondaryContainer);
     expect(icons('check_rounded')).toHaveLength(1);
     const t = styleOf(screen.getByText('Claro'));
-    expect([t.fontSize, t.fontWeight, t.color]).toEqual([13.5, '600', cs.onSurface]);
+    expect([t.fontSize, t.fontFamily, t.color]).toEqual([13.5, 'Manrope_600SemiBold', cs.onSurface]);
     await fireEvent.press(screen.getByRole('button', { name: 'Oscuro' }));
     expect(onChange).toHaveBeenCalledWith('dark');
   });

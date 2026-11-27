@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated,
-  Platform,
   Pressable,
   StyleSheet,
   TextInput,
@@ -11,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Curves, Durations, robotoFamily, textTheme, useTheme } from '@/ui/theme';
+import { Curves, Durations, manropeFamily, textTheme, useTheme } from '@/ui/theme';
 
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
@@ -123,7 +122,8 @@ export function TextField({
   });
 
   const labelColor = hasError ? cs.error : focused ? cs.primary : cs.onSurfaceVariant;
-  const font = Platform.OS === 'android' || Platform.OS === 'web' ? robotoFamily('400') : undefined;
+  // El TextInput no pasa por `Text`: la familia se pone a mano (Manrope en todas, D-d).
+  const font = manropeFamily('400');
   const bodyStyle = textTheme.bodyLarge;
 
   return (

@@ -4,11 +4,15 @@ import {
   AppText,
   AppTheme,
   DiversoColors,
+  Radii,
   contrastRatio,
   darkPalette,
+  darkShadows,
   darkTheme,
   lightPalette,
+  lightShadows,
   lightTheme,
+  pillRadius,
   withAlpha,
   type Palette,
   type Theme,
@@ -414,5 +418,73 @@ describe('escala de tamaños, espaciados y radios', () => {
 
   it('AppRadii', () => {
     expect(AppRadii).toEqual({ field: 14, control: 12, card: 20, sheet: 28, pill: 999 });
+  });
+});
+
+describe('radios Niebla (S2)', () => {
+  it('cada radio del mockup con su uso', () => {
+    expect(Radii).toEqual({
+      card: 28,
+      sheet: 28,
+      cta: 28,
+      listCard: 26,
+      bar: 24,
+      compactCard: 24,
+      innerCard: 22,
+      railPhoto: 22,
+      photo: 20,
+      field: 18,
+      snackbar: 16,
+      badge: 14,
+      includeChip: 12,
+      checkbox: 7,
+    });
+  });
+
+  it('las píldoras tienen radio = alto / 2', () => {
+    expect(pillRadius(64)).toBe(32);
+    expect(pillRadius(40)).toBe(20);
+    expect(pillRadius(22)).toBe(11);
+  });
+});
+
+describe('sombras Niebla (solo flotantes)', () => {
+  it('claro: las sombras del mockup, sin borde', () => {
+    expect(lightShadows).toEqual({
+      floating: {
+        boxShadow:
+          '0 1px 2px rgba(16, 38, 29, 0.06), 0 8px 24px rgba(16, 38, 29, 0.09), 0 24px 48px rgba(16, 38, 29, 0.09)',
+      },
+      tabBar: {
+        boxShadow:
+          '0 1px 2px rgba(16, 38, 29, 0.06), 0 8px 24px rgba(16, 38, 29, 0.12), 0 20px 40px rgba(16, 38, 29, 0.1)',
+      },
+      thumb: { boxShadow: '0 1px 2px rgba(16, 38, 29, 0.08), 0 4px 10px rgba(16, 38, 29, 0.08)' },
+      menu: { boxShadow: '0 1px 2px rgba(16, 38, 29, 0.08), 0 12px 32px rgba(16, 38, 29, 0.16)' },
+      barUp: { boxShadow: '0 -8px 24px rgba(16, 38, 29, 0.06)' },
+      focusRing: { boxShadow: '0 0 0 3px rgba(14, 110, 79, 0.16)' },
+    });
+  });
+
+  it('oscuro: sombra negra más el borde de 1 px (la sombra sola no se ve sobre fondo oscuro)', () => {
+    const lifted = {
+      boxShadow: '0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35)',
+      borderWidth: 1,
+      borderColor: '#273630',
+    };
+    expect(darkShadows).toEqual({
+      floating: lifted,
+      tabBar: lifted,
+      thumb: lifted,
+      menu: lifted,
+      // Las barras inferiores ya tienen su borde superior: solo cambia la sombra.
+      barUp: { boxShadow: '0 -8px 24px rgba(0, 0, 0, 0.35)' },
+      focusRing: { boxShadow: '0 0 0 3px rgba(92, 199, 158, 0.16)' },
+    });
+  });
+
+  it('cada tema expone las sombras de su modo', () => {
+    expect(lightTheme.shadows).toBe(lightShadows);
+    expect(darkTheme.shadows).toBe(darkShadows);
   });
 });
