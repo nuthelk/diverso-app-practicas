@@ -119,7 +119,8 @@ function ChosenDateButton({ date, onPress }: { date: PlanDate; onPress: () => vo
         <Text height={null} style={[labelType, { color: p.muted }]}>
           Fecha elegida
         </Text>
-        <Text height={null} numberOfLines={1} style={[extraBold(15), { color: p.ink }]}>
+        {/* Hasta 2 líneas: a 360 de ancho «Domingo 29 de noviembre» no cabe en una. */}
+        <Text height={null} numberOfLines={2} style={[extraBold(15), { color: p.ink }]}>
           {option.longLabel}
         </Text>
         <Text height={null} style={[extraBold(12), { color: option.tone === 'fewSpots' ? p.onWarning : p.brand }]}>

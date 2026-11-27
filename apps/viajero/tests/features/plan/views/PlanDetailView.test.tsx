@@ -106,6 +106,12 @@ describe('barra de reserva (FinalPlan)', () => {
     expect(chosenDate().props.accessibilityLabel).toBe('Fecha elegida: Domingo 29 de noviembre, 22 cupos');
   });
 
+  test('la fecha larga puede ocupar 2 líneas (a 360 de ancho «Domingo 29 de noviembre» no cabe en una)', async () => {
+    await renderPlanDetail(catalogWithDates(), new FakeReviews(), 360);
+
+    expect(bar().getByText('Domingo 29 de noviembre').props.numberOfLines).toBe(2);
+  });
+
   test('precio por persona y precio final', async () => {
     await renderPlanDetail(catalogWithDates());
 
