@@ -70,14 +70,17 @@ export function takeOrigin(planId: string): PlanOrigin | null {
 export interface PlanTransitionSupport {
   /** La ficha es un `transparentModal` y crece desde la tarjeta. */
   transform: boolean;
-  /** Atrás espera la animación de vuelta (`usePreventRemove`) y recién entonces navega. */
+  /**
+   * El «atrás» del usuario sobre la ficha (botón y back de Android) espera la animación de vuelta y
+   * recién entonces navega. Nada más se frena (ver `useContainerTransform`).
+   */
   animatedReturn: boolean;
 }
 
 /**
  * - Android: todo (spike de T10: checkout sobre el `transparentModal` y el back con la hoja abierta).
- * - web: crece al entrar; la vuelta no se intercepta porque `usePreventRemove` en web también
- *   bloquea `beforeunload` (recargar la ficha pediría confirmación) y es instantánea.
+ * - web: crece al entrar; la vuelta es instantánea: el atrás del navegador no puede esperar a una
+ *   animación (y el botón de la ficha haría distinto que él).
  * - iOS: plan B de R1, pendiente de validar en un iOS real: card normal con la entrada por defecto.
  *   Habilitarlo es cambiar la línea de `'ios'`.
  */

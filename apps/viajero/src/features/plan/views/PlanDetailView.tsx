@@ -77,7 +77,6 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     }, []),
   );
   const { load } = vm;
-  const goBack = () => safeGoBack(router, AppRoutes.explore);
   const reduceMotion = useReduceMotion();
   const topBar = planTopBarMetrics(insets.top);
   const { glassTop, threshold } = topBar;
@@ -106,7 +105,16 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   });
   const galleryX = useSharedValue(0);
   // La foto de la tarjeta crece hasta la de la ficha y vuelve (D-a); la barra de arriba tapa la foto.
-  const transition = useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop: topBar.height });
+  // «Atrás» del usuario («Volver», «Ver otros planes», back de Android): la vuelta y después navega.
+  const transition = useContainerTransform({
+    planId,
+    heroRef,
+    scrollY,
+    galleryX,
+    coveredTop: topBar.height,
+    onBack: () => safeGoBack(router, AppRoutes.explore),
+  });
+  const goBack = transition.back;
 
   useEffect(() => {
     void load();

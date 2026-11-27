@@ -1,6 +1,6 @@
-import { usePreventRemove } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -43,9 +43,6 @@ const SHEET_DELAY = 200;
 const BAR_DELAY = 280;
 const GLASS_DELAY = 300;
 
-/** Las acciones de «atrás» que hacen la vuelta; cualquier otra (el guard que reemplaza la pila) sale ya. */
-const BACK_ACTIONS = new Set(['GO_BACK', 'POP']);
-
 /** Cómo vuelve la ficha a la lista. */
 export type PlanReturn = { kind: 'transform'; card: Rect; hero: HeroBox } | { kind: 'rise' };
 
@@ -83,6 +80,8 @@ export interface ContainerTransformOptions {
   galleryX: SharedValue<number>;
   /** Hasta dónde tapa la barra de arriba de la ficha cuando aparece. */
   coveredTop: number;
+  /** El «atrás» de la ficha (navegar); `back()` lo llama cuando termina la vuelta. */
+  onBack: () => void;
 }
 
 /**
@@ -91,14 +90,18 @@ export interface ContainerTransformOptions {
  * apaga la lista de abajo (la ficha es un `transparentModal`) y la hoja, la barra y los botones
  * entrando después. Sin origen, la entrada por defecto; con reduce motion, fundido de 150 ms.
  *
- * La vuelta: `usePreventRemove` intercepta atrás (botón y back de Android), corre la animación
- * inversa (`planReturn`) y recién entonces deja salir (`repeat`). Solo donde `planTransitionSupport`
- * lo dice: en web la vuelta no se intercepta y en iOS (plan B) no hay transform.
+ * La vuelta es SOLO del «atrás» del usuario sobre la ficha enfocada: el botón (la vista llama a
+ * `back()`) y el back de Android (un `BackHandler` que la ficha escucha mientras tiene el foco). Corre
+ * la animación inversa (`planReturn`) y recién entonces llama a [onBack], que navega. Nada más se
+ * intercepta: `dismissAll`, `replace`, `reset` o un back con checkout encima pasan en el acto (antes,
+ * con `usePreventRemove`, la vuelta frenaba el `dismissAll` de `goTo` y lo despachaba DESPUÉS del
+ * `replace`: el pago terminaba en Explorar). Solo donde `planTransitionSupport` lo dice: en web e iOS
+ * (plan B) atrás navega en el acto.
  *
  * Devuelve los estilos animados para la vista (que arma el recorte y sus capas), la foto de la
  * tarjeta para pintarla mientras carga y la copia de la foto para la vuelta desde la ficha scrolleada.
  */
-export function useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop }: ContainerTransformOptions) {
+export function useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop, onBack }: ContainerTransformOptions) {
   const support = planTransitionSupport();
   const reduceMotion = useReduceMotion();
   const windowSize = useWindowDimensions();
@@ -114,8 +117,7 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
   // la entrada se recalcula y el efecto la retoma desde donde va.
   const entry: PlanMotion = reduceMotion ? 'fade' : origin !== null ? 'transform' : 'rise';
   const [standIn, setStandIn] = useState<HeroStandIn | null>(null);
-  /** Ya terminó la vuelta: deja de bloquear la salida. */
-  const [released, setReleased] = useState(false);
+  /** Ya está volviendo: otro «atrás» no navega dos veces. */
   const leaving = useRef(false);
 
   const progress = useSharedValue(0);
@@ -149,37 +151,55 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
     }
   }, [entry, motion, progress, veil, sheet, bar, glass]);
 
-  usePreventRemove(support.animatedReturn && !released, ({ data, repeat }) => {
-    if (leaving.current) return; // ya está volviendo: esa salida es la que va a navegar
-    leaving.current = true;
-    const finish = () => {
-      setReleased(true);
-      repeat();
-    };
-    if (!BACK_ACTIONS.has(data.action.type)) {
-      finish();
+  /**
+   * «Atrás» del usuario sobre la ficha: la vuelta y, al terminar, [onBack]. Una segunda vez mientras
+   * vuelve no hace nada (sale una sola vez). Sin vuelta animada (web, iOS), navega en el acto.
+   */
+  const back = () => {
+    if (leaving.current) return;
+    if (!support.animatedReturn) {
+      onBack();
       return;
     }
-
-    const back = exitFor();
-    if (back.kind === 'transform') {
-      if (back.hero.top < 0) setStandIn({ top: back.hero.top, page: Math.max(0, Math.round(galleryX.get() / Math.max(1, size.width))) });
-      spec.set(back);
+    leaving.current = true;
+    const exit = exitFor();
+    if (exit.kind === 'transform') {
+      if (exit.hero.top < 0) setStandIn({ top: exit.hero.top, page: Math.max(0, Math.round(galleryX.get() / Math.max(1, size.width))) });
+      spec.set(exit);
       motion.set('transform');
       sheet.set(withTiming(0, timingConfig(RISE_OUT, false)));
       bar.set(withTiming(0, timingConfig(RISE_OUT, false)));
       glass.set(withTiming(0, timingConfig(GLASS_OUT, false)));
     } else {
-      motion.set(back.kind);
+      motion.set(exit.kind);
     }
-    const main = back.kind === 'transform' ? Timings.containerTransform : back.kind === 'fade' ? Timings.reducedFade : RISE_OUT;
-    veil.set(withTiming(0, timingConfig(back.kind === 'transform' ? Timings.dim : main, false)));
+    const main = exit.kind === 'transform' ? Timings.containerTransform : exit.kind === 'fade' ? Timings.reducedFade : RISE_OUT;
+    veil.set(withTiming(0, timingConfig(exit.kind === 'transform' ? Timings.dim : main, false)));
     progress.set(
       withTiming(0, timingConfig(main, false), () => {
-        scheduleOnRN(finish);
+        scheduleOnRN(onBack);
       }),
     );
+  };
+
+  // El back de Android, SOLO con la ficha enfocada (con checkout encima lo atiende el navegador). Se
+  // suscribe después que el del navegador, así `BackHandler` la llama primero; devolver true lo
+  // detiene ahí (también mientras vuelve, para no salir dos veces).
+  const latestBack = useRef(back);
+  useEffect(() => {
+    latestBack.current = back;
   });
+  const { animatedReturn } = support;
+  useFocusEffect(
+    useCallback(() => {
+      if (!animatedReturn) return undefined;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        latestBack.current();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [animatedReturn]),
+  );
 
   /** Cómo volver ahora (reduce motion manda; sin origen, el espejo de la entrada por defecto). */
   function exitFor(): PlanReturn | { kind: 'fade' } {
@@ -225,6 +245,8 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
   };
 
   return {
+    /** «Atrás» del usuario (botón «Volver», «Ver otros planes»): la vuelta y después `onBack`. */
+    back,
     /** El tamaño de la ficha (la ventana): el contenido mide esto dentro del recorte. */
     size,
     onLayout,

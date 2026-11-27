@@ -142,11 +142,11 @@ describe('measureNow', () => {
 });
 
 describe('corte por plataforma (un solo lugar)', () => {
-  it('Android: transform y vuelta animada (`usePreventRemove`)', () => {
+  it('Android: transform y vuelta animada del «atrás» del usuario (botón y back de Android)', () => {
     expect(planTransitionSupport('android')).toEqual({ transform: true, animatedReturn: true });
   });
 
-  it('web: transform al entrar; la vuelta no se intercepta (usePreventRemove pediría confirmar al recargar)', () => {
+  it('web: transform al entrar; la vuelta es instantánea (el atrás del navegador no espera animaciones)', () => {
     expect(planTransitionSupport('web')).toEqual({ transform: true, animatedReturn: false });
   });
 

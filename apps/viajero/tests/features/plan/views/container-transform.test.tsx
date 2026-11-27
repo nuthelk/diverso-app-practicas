@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import type { ComponentRef } from 'react';
-import { StyleSheet, type View } from 'react-native';
+import { BackHandler, StyleSheet, type View } from 'react-native';
 
 import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
 import {
@@ -14,7 +14,7 @@ import {
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
 
 import { FakeCatalogRepository, FakeReviews } from '../../../support/fake-catalog-repository';
-import { fakeRemoval, fakeRouter, leaveScreen, resetFakeRouter } from '../../../support/fake-expo-router';
+import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
 import { createGate } from '../../../support/gate';
 import { advanceTime, getAnimatedStyle } from '../../../support/reanimated';
 import { enableReduceMotion } from '../../../support/reduce-motion';
@@ -86,8 +86,7 @@ function openedFromCard(photo = cardPhoto()) {
 
 async function renderPlan(catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } })) {
   await setWindowSize(WINDOW.width, WINDOW.height);
-  await renderScreen(<PlanDetailView planId="plan-1" />, { dependencies: testDependencies({ catalog, reviews: new FakeReviews() as never }) });
-  return catalog;
+  return renderScreen(<PlanDetailView planId="plan-1" />, { dependencies: testDependencies({ catalog, reviews: new FakeReviews() as never }) });
 }
 
 type Numbers = Record<string, number | undefined>;
@@ -126,9 +125,29 @@ async function scrollTo(y: number) {
   await advanceTime(16);
 }
 
+/** «Volver» con historial: la navegación de verdad es `fakeRouter.back`. */
 async function pressBack() {
   fakeRouter.canGoBack.mockImplementation(() => true);
   await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+}
+
+type BackListener = Parameters<typeof BackHandler.addEventListener>[1];
+/** Los que escuchan el back de Android (`BackHandler`), en el orden en que se suscribieron. */
+const backListeners: BackListener[] = [];
+
+/** El back de Android: del último que escucha al primero, hasta que uno lo atienda. */
+async function pressAndroidBack(): Promise<boolean> {
+  fakeRouter.canGoBack.mockImplementation(() => true);
+  let handled = false;
+  await act(async () => {
+    for (const listener of [...backListeners].reverse()) {
+      if (listener({} as Parameters<BackListener>[0])) {
+        handled = true;
+        break;
+      }
+    }
+  });
+  return handled;
 }
 
 beforeEach(() => {
@@ -136,6 +155,11 @@ beforeEach(() => {
   jest.useFakeTimers({ now: utcDate(2026, 11, 26, 17) });
   resetFakeRouter();
   jest.spyOn(console, 'warn').mockImplementation(() => {});
+  backListeners.length = 0;
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+    backListeners.push(listener);
+    return { remove: () => void backListeners.splice(backListeners.indexOf(listener), 1) };
+  });
 });
 afterEach(async () => {
   forgetOrigin();
@@ -245,9 +269,9 @@ describe('sin origen (comparador, reservas, enlace directo)', () => {
     await advanceTime(600);
 
     await pressBack();
-    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    expect(fakeRouter.back).not.toHaveBeenCalled();
     await advanceTime(300);
-    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expect(content()).toMatchObject({ opacity: 0, translateY: 24, scale: 1 });
   });
 });
@@ -271,8 +295,9 @@ describe('con reduce motion', () => {
     await pressBack();
     await advanceTime(60);
     expect(content().scale).toBe(1);
+    expect(fakeRouter.back).not.toHaveBeenCalled();
     await advanceTime(150);
-    expect(fakeRemoval.performed).toHaveBeenCalled();
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -288,15 +313,13 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     await openAndSettle();
 
     await pressBack();
-    expect(fakeRouter.back).toHaveBeenCalled();
-    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    expect(fakeRouter.back).not.toHaveBeenCalled();
     await advanceTime(300);
-    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    expect(fakeRouter.back).not.toHaveBeenCalled();
     expect(content().scale).toBeLessThan(1);
 
     await advanceTime(300);
-    expect(fakeRemoval.performed).toHaveBeenCalledTimes(1);
-    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expectFrame(0);
   });
 
@@ -311,30 +334,33 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     expect(content().scale).toBeLessThan(1);
   });
 
-  test('el back de Android hace la misma vuelta', async () => {
+  test('el back de Android lo atiende la ficha (no el navegador) y hace la misma vuelta', async () => {
     await openAndSettle();
 
-    await act(async () => leaveScreen());
-    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    expect(await pressAndroidBack()).toBe(true);
+    expect(fakeRouter.back).not.toHaveBeenCalled();
     await advanceTime(600);
-    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expectFrame(0);
   });
 
-  test('un segundo atrás mientras vuelve no navega dos veces', async () => {
+  test('un segundo atrás mientras vuelve no navega dos veces (y el back de Android no se escapa al navegador)', async () => {
     await openAndSettle();
 
-    await act(async () => leaveScreen());
-    await act(async () => leaveScreen());
+    await pressBack();
+    expect(await pressAndroidBack()).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
     await advanceTime(600);
-    expect(fakeRemoval.performed).toHaveBeenCalledTimes(1);
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  test('lo que no es atrás (el guard que reemplaza la pila) sale en el acto', async () => {
-    await openAndSettle();
+  test('solo escucha el back de Android mientras está montada y enfocada', async () => {
+    openedFromCard();
+    const { unmount } = await renderPlan();
+    expect(backListeners).toHaveLength(1);
 
-    await act(async () => leaveScreen({ type: 'REPLACE' }));
-    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'REPLACE' });
+    await act(async () => unmount());
+    expect(backListeners).toHaveLength(0);
   });
 
   test('vuelve a medir la tarjeta: si la lista se movió debajo, la foto vuelve a su lugar de ahora', async () => {
@@ -359,7 +385,7 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     expect(JSON.stringify(within(standIn).getByTestId('plan-photo-image', { includeHiddenElements: true }).props.source)).toContain(PHOTOS[0]);
 
     await advanceTime(600);
-    expect(fakeRemoval.performed).toHaveBeenCalled();
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expectFrame(0, CARD, { top: -150, height: 340 });
   });
 
@@ -385,7 +411,7 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     expect(content().scale).toBe(1);
     expect(clip()).toEqual({ left: 0, top: 0, width: 400, height: 800, borderRadius: 0 });
     await advanceTime(200);
-    expect(fakeRemoval.performed).toHaveBeenCalled();
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expect(content()).toMatchObject({ opacity: 0, scale: 1 });
     expect(screen.queryByTestId('plan-hero-stand-in', { includeHiddenElements: true })).toBeNull();
   });
@@ -398,7 +424,7 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     await advanceTime(100);
     expect(content().scale).toBe(1);
     await advanceTime(200);
-    expect(fakeRemoval.performed).toHaveBeenCalled();
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
   });
 
   test('si la tarjeta quedó fuera de la ventana, vuelve con fundido', async () => {
@@ -409,7 +435,7 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     await advanceTime(100);
     expect(content().scale).toBe(1);
     await advanceTime(200);
-    expect(fakeRemoval.performed).toHaveBeenCalled();
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -422,10 +448,12 @@ describe('corte por plataforma', () => {
     expect(content()).toMatchObject({ opacity: 0, translateY: 24, scale: 1 });
     await advanceTime(600);
     await pressBack();
-    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
+    // El back de Android no aplica, pero tampoco se escucha: atrás es el del sistema.
+    expect(backListeners).toHaveLength(0);
   });
 
-  test('web: crece desde la tarjeta, pero atrás no se intercepta', async () => {
+  test('web: crece desde la tarjeta, pero atrás no espera', async () => {
     mockSupport = jest.requireActual('@/features/plan/plan-transition').planTransitionSupport('web');
     openedFromCard();
     await renderPlan();
@@ -433,6 +461,7 @@ describe('corte por plataforma', () => {
     expectFrame(0);
     await advanceTime(600);
     await pressBack();
-    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
+    expect(backListeners).toHaveLength(0);
   });
 });
