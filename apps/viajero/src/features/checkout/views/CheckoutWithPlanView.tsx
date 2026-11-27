@@ -4,9 +4,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
 import type { Plan, PlanDate } from '@/core';
-import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
-import { OutlinedButton, SectionLabel } from '@/ui/components';
+import { Button, ScreenHeader } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { PaymentErrorNotice } from '../components/PaymentErrorNotice';
@@ -18,15 +17,16 @@ import { PlanSummary } from '../components/PlanSummary';
 import { TravelersPicker } from '../components/TravelersPicker';
 import { goTo } from '../go-to';
 import { useOpenPayment } from '../useOpenPayment';
-import { PENDING_BOOKING, useCheckoutViewModel } from '../view-models/useCheckoutViewModel';
+import { MAX_TRAVELERS, PENDING_BOOKING, useCheckoutViewModel } from '../view-models/useCheckoutViewModel';
 
 /**
- * Checkout (`CheckoutView` de Flutter): resumen claro, personas, pago con Wompi (modo prueba) y
- * total final, todo en una pantalla, sin pasos innecesarios. El estado vive en
- * `useCheckoutViewModel` (MVVM). La barra de pago va debajo del scroll.
+ * Checkout (`FinalCheckout`): «Volver» + «Confirmar y pagar» y, en el scroll, el resumen del plan,
+ * «Personas», «Pago» con Wompi (modo prueba) y «Resumen»; la barra con el total y «Pagar con Wompi»
+ * va debajo del scroll. El estado vive en `useCheckoutViewModel` (MVVM): todo pago, también
+ * «Completar pago» del aviso de la pendiente, entra por `vm.pay` (OK-8).
  */
 export function CheckoutWithPlanView({ plan, planDate }: { plan: Plan; planDate: PlanDate }) {
-  const theme = useTheme();
+  const p = useTheme().palette;
   const router = useRouter();
   const { bookings, gateway } = useDependencies();
   const vm = useCheckoutViewModel({ bookings });
@@ -42,52 +42,40 @@ export function CheckoutWithPlanView({ plan, planDate }: { plan: Plan; planDate:
 
   const { pending, error, bookingId } = vm;
   return (
-    <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
-      <TopBar title="Confirmar y pagar" onBack={() => safeGoBack(router, AppRoutes.plan(plan.id))} />
-      <ScrollView testID="checkout-scroll" style={styles.screen} contentContainerStyle={styles.list}>
+    <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: p.background }]}>
+      <ScreenHeader title="Confirmar y pagar" onBack={() => safeGoBack(router, AppRoutes.plan(plan.id))} />
+      <ScrollView testID="checkout-scroll" style={styles.screen} contentContainerStyle={styles.content}>
         {/* Reserva pendiente de esta fecha (p. ej. volvió atrás desde Wompi). */}
         {pending !== null ? (
-          <>
-            <PendingBookingNotice
-              booking={pending}
-              busy={vm.processing}
-              onComplete={() => void vm.pay(PENDING_BOOKING, openPayment)}
-              onVerify={() => alreadyPaid(pending.id)}
-              onCancel={() => void vm.cancelPending()}
-            />
-            <View style={{ height: 16 }} />
-          </>
+          <PendingBookingNotice
+            booking={pending}
+            busy={vm.processing}
+            onComplete={() => void vm.pay(PENDING_BOOKING, openPayment)}
+            onVerify={() => alreadyPaid(pending.id)}
+            onCancel={() => void vm.cancelPending()}
+          />
         ) : null}
         <PlanSummary plan={plan} planDate={planDate} />
-        <View style={{ height: 22 }} />
         <TravelersPicker
           pax={vm.pax}
           availableSpots={planDate.availableSpots}
+          maxTravelers={MAX_TRAVELERS}
           canRemove={vm.canRemoveTraveler}
           canAdd={vm.canAddTraveler(planDate.availableSpots)}
           onChange={vm.setPax}
         />
-        <View style={{ height: 22 }} />
-        {/* Pago con Wompi (modo prueba). */}
-        <SectionLabel text="Pago" />
         <WompiPaymentCard />
-        <View style={{ height: 22 }} />
         <PaymentSummary pricePerPerson={plan.priceCop} pax={vm.pax} total={vm.total(plan)} />
-        {error !== null ? (
-          <>
-            <View style={{ height: 16 }} />
-            <PaymentErrorNotice message={error} />
-          </>
-        ) : null}
+        {error !== null ? <PaymentErrorNotice message={error} /> : null}
         {bookingId !== null ? (
-          <>
-            <View style={{ height: 10 }} />
-            <OutlinedButton
-              icon="refresh_rounded"
-              text="Ya pagué, verificar"
-              onPress={vm.processing ? null : () => alreadyPaid(bookingId)}
-            />
-          </>
+          <Button
+            variant="outline"
+            size="medium"
+            icon="rotate-ccw"
+            label="Ya pagué, verificar"
+            disabled={vm.processing}
+            onPress={() => alreadyPaid(bookingId)}
+          />
         ) : null}
       </ScrollView>
       <PayBar
@@ -103,6 +91,6 @@ export function CheckoutWithPlanView({ plan, planDate }: { plan: Plan; planDate:
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // `ListView(padding: 20, 8, 20, …)`: abajo basta el aire de una lista (la barra ya no tapa nada).
-  list: { paddingLeft: 20, paddingTop: 8, paddingRight: 20, paddingBottom: 24 },
+  // `padding: 4px 16px 24px` y `gap: 16px` del mockup, que empieza 8 debajo de la cabecera.
+  content: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 24, gap: 16 },
 });

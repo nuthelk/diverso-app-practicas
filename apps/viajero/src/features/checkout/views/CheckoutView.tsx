@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
-import { CircularProgressIndicator, EmptyState, FilledButton } from '@/ui/components';
+import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { goTo } from '../go-to';
@@ -23,6 +22,7 @@ export interface CheckoutViewProps {
  * Con el plan y una fecha reservable pinta `CheckoutWithPlanView`.
  */
 export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
+  const p = useTheme().palette;
   const { catalog } = useDependencies();
   const router = useRouter();
   const vm = useCheckoutPlanViewModel({ catalog }, { planId, dateId });
@@ -36,7 +36,7 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
     return (
       <CheckoutFrame backTo={AppRoutes.plan(planId)}>
         <View style={styles.center}>
-          <CircularProgressIndicator />
+          <ActivityIndicator testID="checkout-loading" size="large" color={p.brand} />
         </View>
       </CheckoutFrame>
     );
@@ -45,11 +45,11 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   if (vm.error !== null || plan === null) {
     return (
       <CheckoutFrame backTo={AppRoutes.plan(planId)}>
-        <EmptyState
-          icon="cloud_off_rounded"
+        <StatusMessage
+          icon="wifi-off"
           title="No pudimos cargar el plan"
           message="Revisa tu conexión e intenta de nuevo."
-          action={<FilledButton variant="tonal" text="Reintentar" onPress={() => void vm.load()} />}
+          action={<Button variant="tonal" size="medium" icon="rotate-ccw" label="Reintentar" onPress={() => void vm.load()} />}
         />
       </CheckoutFrame>
     );
@@ -58,12 +58,17 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   if (planDate === null) {
     return (
       <CheckoutFrame backTo={AppRoutes.plan(planId)}>
-        <EmptyState
-          icon="event_busy_rounded"
+        <StatusMessage
+          icon="calendar"
           title="Fecha no disponible"
           message="Esa fecha ya no está disponible. Elige otra salida de este plan."
           action={
-            <FilledButton variant="tonal" text="Ver fechas del plan" onPress={() => goTo(router, AppRoutes.plan(plan.id))} />
+            <Button
+              variant="tonal"
+              size="medium"
+              label="Ver fechas del plan"
+              onPress={() => goTo(router, AppRoutes.plan(plan.id))}
+            />
           }
         />
       </CheckoutFrame>
@@ -72,13 +77,13 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   return <CheckoutWithPlanView plan={plan} planDate={planDate} />;
 }
 
-/** `Scaffold(AppBar('Confirmar y pagar'))` de los estados de carga. */
+/** «Volver» + «Confirmar y pagar» de los estados de carga y de error. */
 function CheckoutFrame({ children, backTo }: { children: ReactNode; backTo: string }) {
-  const theme = useTheme();
+  const p = useTheme().palette;
   const router = useRouter();
   return (
-    <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
-      <TopBar title="Confirmar y pagar" onBack={() => safeGoBack(router, backTo)} />
+    <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: p.background }]}>
+      <ScreenHeader title="Confirmar y pagar" onBack={() => safeGoBack(router, backTo)} />
       {children}
     </View>
   );

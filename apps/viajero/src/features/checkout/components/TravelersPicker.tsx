@@ -1,75 +1,63 @@
 import { StyleSheet, View } from 'react-native';
 
-import { MaterialIconButton, SectionLabel, Text } from '@/ui/components';
-import { AppRadii, AppText, useTheme } from '@/ui/theme';
+import { Card, Stepper, Text } from '@/ui/components';
+import { useTheme } from '@/ui/theme';
 
-const SIDE = 38;
+import { CheckoutSection } from './CheckoutSection';
+import { font } from './checkout-type';
+
+const questionType = font(15, '700');
+const spotsType = font(13, '600');
+
+/** «16 cupos disponibles para esta fecha» («1 cupo disponible…» en singular). */
+export function availableSpotsLabel(spots: number): string {
+  return spots === 1 ? '1 cupo disponible para esta fecha' : `${spots} cupos disponibles para esta fecha`;
+}
 
 /**
- * «¿Cuántos viajan?»: botones − / + con el número de personas y los cupos de la fecha. Qué botones
- * se habilitan lo decide el view model (`canRemoveTraveler` / `canAddTraveler`).
+ * «Personas» (`FinalCheckout`): «¿Cuántos viajan?» con el `Stepper` (− contorneado, + de la marca) y
+ * los cupos de la fecha. Qué pasos se habilitan lo decide el view model (`canRemoveTraveler` /
+ * `canAddTraveler`): aquí solo se traduce a los límites del `Stepper` (un paso que no se puede dar
+ * deja su límite en el valor actual, así con la reserva ya creada los dos quedan deshabilitados).
  */
 export function TravelersPicker({
   pax,
   availableSpots,
+  maxTravelers,
   canRemove,
   canAdd,
   onChange,
 }: {
   pax: number;
   availableSpots: number;
+  /** Tope de personas por reserva (`MAX_TRAVELERS`). */
+  maxTravelers: number;
   canRemove: boolean;
   canAdd: boolean;
   onChange: (value: number) => void;
 }) {
-  const cs = useTheme().colorScheme;
+  const p = useTheme().palette;
+  const min = canRemove ? 1 : pax;
+  const max = canAdd ? Math.max(pax + 1, Math.min(availableSpots, maxTravelers)) : pax;
   return (
-    <View>
-      <SectionLabel text="Personas" />
-      <View style={[styles.box, { backgroundColor: cs.surfaceContainerLow }]}>
-        <View style={styles.question}>
-          <Text style={{ fontWeight: '600' }}>¿Cuántos viajan?</Text>
+    <CheckoutSection title="Personas">
+      <Card testID="checkout-travelers" variant="inner" style={styles.card}>
+        <View style={styles.row}>
+          <Text height={null} style={[questionType, styles.question, { color: p.ink }]}>
+            ¿Cuántos viajan?
+          </Text>
+          <Stepper value={pax} min={min} max={max} onChange={onChange} />
         </View>
-        <TravelerButton remove enabled={canRemove} onTap={() => onChange(pax - 1)} />
-        <View style={styles.number}>
-          <Text style={{ fontSize: AppText.headingXs, fontWeight: '800', textAlign: 'center' }}>{String(pax)}</Text>
-        </View>
-        <TravelerButton enabled={canAdd} onTap={() => onChange(pax + 1)} />
-      </View>
-      <View style={{ height: 6 }} />
-      <Text style={{ fontSize: AppText.caption, color: cs.onSurfaceVariant }}>
-        {`${availableSpots} cupos disponibles para esta fecha`}
-      </Text>
-    </View>
-  );
-}
-
-/** `IconButton.outlined` 38×38: borde e ícono primary si está habilitado; si no, outlineVariant/outline. */
-function TravelerButton({ remove = false, enabled, onTap }: { remove?: boolean; enabled: boolean; onTap: () => void }) {
-  const cs = useTheme().colorScheme;
-  return (
-    <MaterialIconButton
-      variant="outlined"
-      icon={remove ? 'remove_rounded' : 'add_rounded'}
-      tooltip={remove ? 'Quitar una persona' : 'Agregar una persona'}
-      iconSize={18}
-      iconColor={enabled ? cs.primary : cs.outline}
-      onPress={enabled ? onTap : null}
-      style={[styles.button, { borderColor: enabled ? cs.primary : cs.outlineVariant }]}
-    />
+        <Text height={null} style={[spotsType, { color: p.muted }]}>
+          {availableSpotsLabel(availableSpots)}
+        </Text>
+      </Card>
+    </CheckoutSection>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: AppRadii.card,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  question: { flex: 1, minWidth: 0 },
-  number: { width: 52 },
-  // `minimumSize`/`maximumSize` 38 de Flutter; el área táctil «padded» de 48 ocupa 5 a cada lado.
-  button: { width: SIDE, height: SIDE, borderRadius: SIDE / 2, margin: 5 },
+  card: { paddingVertical: 14, paddingHorizontal: 16, gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  question: { flexShrink: 1 },
 });

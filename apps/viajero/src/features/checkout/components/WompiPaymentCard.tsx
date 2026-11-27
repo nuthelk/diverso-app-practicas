@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { MaterialChip, Icon, Text, type IconName } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { Icon, Text } from '@/ui/components';
+import { Radii, useTheme } from '@/ui/theme';
+
+import { CheckoutSection } from './CheckoutSection';
+import { font } from './checkout-type';
 
 /** Datos de prueba del sandbox de Wompi (docs.wompi.co): con ellos se simula cada desenlace. */
 export const wompiTestData = [
@@ -14,113 +17,97 @@ export const wompiTestData = [
   'Bancolombia: el estado final se elige en la pantalla de prueba de Wompi',
 ] as const;
 
-const paymentMethods: readonly [IconName, string][] = [
-  ['credit_card_rounded', 'Tarjeta'],
-  ['account_balance_rounded', 'PSE'],
-  ['smartphone_rounded', 'Nequi'],
-  ['phone_iphone_rounded', 'Daviplata'],
-  ['account_balance_wallet_rounded', 'Bancolombia'],
-];
+/** Medios que acepta Wompi, en el orden del mockup. */
+const paymentMethods = ['Tarjeta', 'PSE', 'Nequi', 'Daviplata', 'Bancolombia'] as const;
+
+const LOCK = 36;
+const PILL = 28;
+const titleType = font(15, '800');
+const paragraphType = font(13, '500', 20);
+const pillType = font(12, '700');
+const testTitleType = font(14, '800');
+const testHintType = font(12, '600');
+const smallType = font(12, '600', 18);
 
 /**
- * Pago con Wompi: el medio se elige en la página de Wompi; aquí solo se informa cuáles acepta y que
- * es un entorno de prueba (con los datos de prueba en un `ExpansionTile`).
+ * «Pago» (`FinalCheckout`): la tarjeta «Pagar con Wompi» (borde 1,5 de la marca, candado sobre menta)
+ * con el texto de seguridad y los medios en píldoras; debajo, el desplegable «Modo de prueba…» con
+ * los datos de prueba y el aviso de los 30 minutos. El medio se elige en la página de Wompi: aquí
+ * solo se informa cuáles acepta.
  */
 export function WompiPaymentCard() {
-  const cs = useTheme().colorScheme;
+  const p = useTheme().palette;
   return (
-    <View>
-      <View
-        style={[
-          AppInsets.wideCard,
-          styles.card,
-          { backgroundColor: cs.primaryContainer, borderColor: cs.primary },
-        ]}
-      >
-        <View style={styles.row}>
-          <Icon name="lock_rounded" size={20} color={cs.primary} />
-          <View style={{ width: 10 }} />
-          <Text style={[styles.flexible, { fontSize: AppText.largeEmphasis, fontWeight: '700', color: cs.onPrimaryContainer }]}>
+    <CheckoutSection title="Pago">
+      <View testID="wompi-card" style={[styles.card, { backgroundColor: p.surface, borderColor: p.brand }]}>
+        <View style={styles.titleRow}>
+          <View testID="wompi-lock" style={[styles.lock, { backgroundColor: p.mint }]}>
+            <Icon name="lock" size={18} color={p.onMint} />
+          </View>
+          <Text height={null} style={[titleType, styles.flexible, { color: p.ink }]}>
             Pagar con Wompi
           </Text>
         </View>
-        <View style={{ height: 8 }} />
-        <Text height={1.35} style={{ fontSize: AppText.largeCaption, color: cs.onPrimaryContainer }}>
-          Eliges el medio en la página segura de Wompi; nosotros nunca vemos los datos de tu tarjeta o cuenta. Medios aceptados:
+        <Text height={null} style={[paragraphType, { color: p.body }]}>
+          Eliges el medio en la página segura de Wompi; nosotros nunca vemos los datos de tu tarjeta o cuenta. Medios
+          aceptados:
         </Text>
-        <View style={{ height: 10 }} />
-        <View style={styles.chips}>
-          {paymentMethods.map(([icon, name]) => (
-            <MaterialChip
-              key={name}
-              label={name}
-              icon={icon}
-              iconSize={16}
-              iconColor={cs.primary}
-              labelStyle={{ fontSize: AppText.caption }}
-              dense
-            />
+        <View style={styles.methods}>
+          {paymentMethods.map((name) => (
+            <View key={name} testID="payment-method" style={[styles.method, { backgroundColor: p.background }]}>
+              <Text height={null} style={[pillType, { color: p.ink }]}>
+                {name}
+              </Text>
+            </View>
           ))}
         </View>
       </View>
-      <View style={{ height: 10 }} />
-      <TestData />
-      <View style={{ height: 8 }} />
-      <View style={[styles.row, { paddingLeft: 4 }]}>
-        <Icon name="shield_outlined" size={14} color={cs.tertiary} />
-        <View style={{ width: 6 }} />
-        <Text style={[styles.flexible, { fontSize: AppText.caption, color: cs.onSurfaceVariant }]}>
+      <TestMode />
+      <View style={styles.hold}>
+        <Icon name="clock" size={16} color={p.muted} style={styles.holdIcon} />
+        <Text height={null} style={[smallType, styles.flexible, { color: p.muted }]}>
           Retenemos tus cupos 30 minutos mientras pagas. Reembolso según la política de cancelación.
         </Text>
       </View>
-    </View>
+    </CheckoutSection>
   );
 }
 
 /**
- * `ExpansionTile` sin divisores sobre tertiaryContainer al 55 %: «Modo de prueba» y, al tocar, las
- * viñetas de [wompiTestData]. La flecha (`expand_more`) gira media vuelta al abrir.
+ * «Modo de prueba — no se cobra dinero real» (botón `tonal` de radio 18 con `aria-expanded`): al tocarlo
+ * se despliegan las viñetas de [wompiTestData] y la flecha da media vuelta.
  */
-function TestData() {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
+function TestMode() {
+  const p = useTheme().palette;
   const [open, setOpen] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
-    <View style={[styles.expansion, { backgroundColor: withAlpha(cs.tertiaryContainer, 0.55) }]}>
+    <View testID="test-mode" style={[styles.testMode, { backgroundColor: p.tonal }]}>
       <Pressable
-        onPress={() => setOpen((a) => !a)}
+        onPress={() => setOpen((o) => !o)}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        style={styles.header}
+        style={[styles.testHeader, pressed ? styles.pressed : null]}
       >
-        {({ pressed }) => (
-          <>
-            {pressed ? (
-              <View
-                pointerEvents="none"
-                style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(cs.onSurface, theme.components.pressedOpacity) }]}
-              />
-            ) : null}
-            <Icon name="science_outlined" color={cs.onTertiaryContainer} />
-            <View style={{ width: 16 }} />
-            <View style={styles.flexible}>
-              <Text style={{ fontSize: AppText.smallBody, fontWeight: '700', color: cs.onTertiaryContainer }}>
-                Modo de prueba — no se cobra dinero real
-              </Text>
-              <Text style={{ fontSize: AppText.label, color: cs.onTertiaryContainer }}>Toca para ver los datos de prueba</Text>
-            </View>
-            <View style={{ width: 16 }} />
-            {/* `expand_more` = chevron a la derecha girado un cuarto de vuelta; abierto, tres cuartos. */}
-            <View style={{ transform: [{ rotate: open ? '270deg' : '90deg' }] }}>
-              <Icon name="chevron_right_rounded" color={open ? cs.primary : cs.onSurfaceVariant} />
-            </View>
-          </>
-        )}
+        <Icon name="flask" size={20} color={p.onMint} />
+        <View style={styles.testTexts}>
+          <Text height={null} style={[testTitleType, { color: p.ink }]}>
+            Modo de prueba — no se cobra dinero real
+          </Text>
+          <Text height={null} style={[testHintType, { color: p.muted }]}>
+            Toca para ver los datos de prueba
+          </Text>
+        </View>
+        <View testID="test-mode-chevron" style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+          <Icon name="chevron-down" size={18} color={p.ink} />
+        </View>
       </Pressable>
       {open ? (
-        <View style={styles.data}>
+        <View style={styles.testData}>
           {wompiTestData.map((item) => (
-            <Text key={item} height={1.35} style={{ fontSize: AppText.caption, color: cs.onTertiaryContainer, marginBottom: 6 }}>
+            <Text key={item} height={null} style={[smallType, { color: p.inkSecondary }]}>
               {`• ${item}`}
             </Text>
           ))}
@@ -131,12 +118,17 @@ function TestData() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: AppRadii.card, borderWidth: 1.5 },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  card: { borderWidth: 1.5, borderRadius: Radii.innerCard, padding: 16, gap: 10 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lock: { width: LOCK, height: LOCK, borderRadius: LOCK / 2, alignItems: 'center', justifyContent: 'center' },
   flexible: { flex: 1, minWidth: 0 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 6 },
-  expansion: { borderRadius: AppRadii.card, overflow: 'hidden' },
-  // ListTile de dos líneas (M3): alto mínimo 72, 16 a los lados.
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingHorizontal: 16, paddingVertical: 8 },
-  data: { paddingLeft: 16, paddingRight: 16, paddingBottom: 14 },
+  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  method: { height: PILL, borderRadius: PILL / 2, paddingHorizontal: 10, justifyContent: 'center' },
+  testMode: { borderRadius: Radii.field, overflow: 'hidden' },
+  testHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  pressed: { opacity: 0.8 },
+  testTexts: { flex: 1, minWidth: 0, gap: 1 },
+  testData: { gap: 6, paddingHorizontal: 14, paddingBottom: 14 },
+  hold: { flexDirection: 'row', gap: 8, paddingHorizontal: 4 },
+  holdIcon: { marginTop: 1 },
 });
