@@ -1,5 +1,5 @@
 export { DefaultTextStyle, Text, type TextProps } from './Text';
-export { glyphOf, Icon, type IconName, type IconProps } from './Icon';
+export { glyphOf, Icon, iconNames, type IconName, type IconProps } from './Icon';
 export {
   FilledButton,
   IconButton,
