@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Crear cuenta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0E6E4F}a:hover{color:#0A5039}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <a href="FinalLogin.dc.html" aria-label="Volver" style="position: absolute; top: 52px; left: 16px; width: 44px; height: 44px; border-radius: 22px; background: #E3EAE5; color: #10261D; display: flex; align-items: center; justify-content: center">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"></path></svg>
+  </a>
+
+  <div style="position: absolute; top: 112px; left: 24px; right: 24px; display: flex; align-items: flex-start; gap: 14px">
+    <div style="display: flex; flex-direction: column; gap: 6px; flex: 1">
+      <h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em">Crea tu cuenta</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; color: #4F5F57">Explora y reserva planes de agencias verificadas.</p>
+    </div>
+    <img src="/_blob/6c11c5b93112e0197e0bf30a54e1190f" alt="" style="width: 52px; height: auto; margin-top: 2px">
+  </div>
+
+  <div style="position: absolute; top: 224px; left: 16px; width: 358px; box-sizing: border-box; padding: 18px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,38,29,0.06), 0 8px 24px rgba(16,38,29,0.09), 0 24px 48px rgba(16,38,29,0.09); display: flex; flex-direction: column; gap: 10px">
+    <label style="display: flex; align-items: center; gap: 12px; height: 58px; box-sizing: border-box; padding: 0 16px; border-radius: 18px; background: #F2F5F2">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#4F5F57" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0">
+        <span style="font-size: 12px; font-weight: 600; color: #4F5F57">Nombre completo</span>
+        <input type="text" autocomplete="name" placeholder="Nombres y apellidos" style="border: 0; outline: none; background: transparent; padding: 0; font: inherit; font-size: 16px; font-weight: 600; color: #10261D">
+      </span>
+    </label>
+    <label style="display: flex; align-items: center; gap: 12px; height: 58px; box-sizing: border-box; padding: 0 16px; border-radius: 18px; background: #F2F5F2">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#4F5F57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0">
+        <span style="font-size: 12px; font-weight: 600; color: #4F5F57">Correo</span>
+        <input type="email" placeholder="tu@correo.com" style="border: 0; outline: none; background: transparent; padding: 0; font: inherit; font-size: 16px; font-weight: 600; color: #10261D">
+      </span>
+    </label>
+    <label style="display: flex; align-items: center; gap: 12px; height: 58px; box-sizing: border-box; padding: 0 6px 0 16px; border-radius: 18px; background: #F2F5F2">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#4F5F57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0">
+        <span style="font-size: 12px; font-weight: 600; color: #4F5F57">Contraseña</span>
+        <input type="password" placeholder="Mínimo 6 caracteres" style="border: 0; outline: none; background: transparent; padding: 0; font: inherit; font-size: 16px; font-weight: 600; color: #10261D">
+      </span>
+      <button aria-label="Mostrar contraseña" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #4F5F57; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+      </button>
+    </label>
+
+    <label style="display: flex; gap: 12px; align-items: flex-start; padding: 8px 4px 0; font-size: 13px; line-height: 19px; font-weight: 500; color: #3E5048; cursor: pointer">
+      <input type="checkbox" style="appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 2px solid #8A9A92; border-radius: 7px; background: #FFFFFF; cursor: pointer">
+      <span>Autorizo de manera previa, expresa e informada el tratamiento de mis datos personales según la <a href="#" style="font-weight: 700">política de tratamiento de datos</a> (Ley 1581 de 2012).</span>
+    </label>
+    <label style="display: flex; gap: 12px; align-items: center; padding: 2px 4px 6px; font-size: 13px; line-height: 19px; font-weight: 500; color: #3E5048; cursor: pointer">
+      <input type="checkbox" style="appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 2px solid #8A9A92; border-radius: 7px; background: #FFFFFF; cursor: pointer">
+      <span>Acepto los <a href="#" style="font-weight: 700">términos y condiciones</a>.</span>
+    </label>
+
+    <a href="FinalDatos.dc.html" style="height: 56px; border-radius: 28px; background: #0E6E4F; color: #FFFFFF; font-size: 17px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Crear cuenta</a>
+    <a href="FinalLogin.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; text-decoration: none">Ya tengo cuenta — entrar</a>
+  </div>
+
+  <div style="position: absolute; top: 776px; left: 0; width: 390px; display: flex; justify-content: center; gap: 24px; font-size: 13px; font-weight: 600">
+    <a href="#" style="color: #4F5F57">Política de datos</a>
+    <a href="#" style="color: #4F5F57">Términos y condiciones</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

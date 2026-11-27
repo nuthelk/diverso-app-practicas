@@ -6,12 +6,12 @@ Rama `feat/viajero-rediseno` (worktree `.worktrees/migracion-expo`, sale de 8d34
 
 Referencia de diseño (fuente de verdad; estilos inline = especificación exacta, el script de cada archivo = datos e
 interacciones):
-`C:\Users\omega\AppData\Local\Temp\claude\fb6912bfbc274cb5\2d93ef8d-eb7a-49a2-8820-bf8240643cac\scratchpad\canvas-diverso\project\Final*.dc.html`
+`odd/diseno/niebla/Final*.dc.html`
 (FinalLogin, FinalRegistro, FinalDatos, FinalConsentimiento, FinalExplorar, FinalPlan, FinalFiltros, FinalCheckout,
 FinalPago, FinalConfirmacion, FinalResena, FinalReservas, FinalReservaDetalle, FinalAgencias, FinalAgencia,
 FinalPlanesAgencia, FinalPerfil, FinalComparar, FinalTabBar). `Escena.dc.html` es solo un marcador de foto: la app usa
-las fotos reales de cada plan. Los textos en español de los mockups son el texto de la interfaz.
-**Ojo:** es una carpeta temporal (se puede borrar con una limpieza o un reinicio); ver OK-5.
+las fotos reales de cada plan. Los textos en español de los mockups son el texto de la interfaz. Ver
+`odd/diseno/niebla/README.md` (copiados al repo desde la carpeta temporal del canvas, OK-5).
 
 ## Specs
 
@@ -224,7 +224,8 @@ Necesidades de datos:
   décadas).
 - D-j **Registro en dos rutas**: `/registro` crea la cuenta (igual que hoy: `signUpTraveler` + consentimiento por el
   trigger) y `/registro/datos` completa el perfil. Si alguien abandona en el paso 2, la cuenta existe sin datos:
-  Perfil muestra «Completa tus datos» que lleva a la misma ruta. Alternativa descartada: crear la cuenta al final con
+  Perfil muestra «Completa tus datos» que lleva a la misma ruta, y el checkout la exige antes de pagar (OK-8, T17).
+  Alternativa descartada: crear la cuenta al final con
   todo en los metadatos (ver D-f: el documento iría en el JWT).
 - D-k **Migración del tema por capas**: T1 agrega `theme.palette` (Niebla claro/oscuro) y deriva temporalmente el
   `colorScheme` Material de hoy desde ella, así las pantallas aún no migradas compilan y se ven coherentes; T20 borra
@@ -247,14 +248,14 @@ Necesidades de datos:
 - T9 [ ] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: pendiente
 - T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
 - T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
-- T12 [ ] Checkout, resultado del pago y confirmación (pop del check) — S4 — worker — commit: pendiente
+- T12 [ ] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: pendiente
 - T13 [ ] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: pendiente
 - T14 [ ] Detalle de reserva + reseña con estrellas — S4 — worker — commit: pendiente
 - T15 [ ] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: pendiente
 - T16 [ ] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: pendiente
-- T17 [ ] Registro `/registro` + «Completa tus datos» `/registro/datos` — S5, D-i, D-j — worker — commit: pendiente
-- T18 [ ] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: pendiente (requiere OK-2 y OK-3)
-- T19 [ ] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, aplicado en local — S5, D-f — worker — commit: pendiente (push a la nube: OK-1)
+- T17 [ ] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: pendiente
+- T18 [ ] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: pendiente (OK-2 y OK-3 aprobados: instala `expo-image-picker` + `expo-file-system` y reconstruye el dev build de Android)
+- T19 [ ] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: pendiente (push a la nube: OK-1)
 - T20 [ ] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: pendiente
 - T21 [ ] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: —
 
@@ -415,6 +416,9 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
   confirmación (check que hace pop 620 ms + anillo + tick que se dibuja, entradas escalonadas, tarjeta `inverse` con
   código y copiar, detalle con «Pagado con Nequi, ref. …», itinerario con «+ N pasos más en la app», barra «Ver mis
   reservas» / «Seguir explorando»). `/exito` y avisos (`PendingBookingNotice`, `PaymentErrorNotice`) con los primitivos.
+  Datos del viajero obligatorios para pagar (OK-8): la verificación NO va en T12 porque `ProfileRepository` y
+  `/registro/datos` nacen en T17; T12 deja un único punto de entrada al pago en el VM (`pay()`) para que T17 enganche
+  ahí el «faltan datos» sin tocar la vista de nuevo.
 - Archivos: `src/features/checkout/{views,components}/*`.
 - Tests primero: etiqueta de método y referencia; corte del itinerario y texto «+ 1 paso más»; paso activo según el
   estado del pago; el check no anima con reduce motion; copiar código. Los tests de flujo de checkout existentes no
@@ -477,13 +481,23 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
   `updateBasics`, `uploadPhoto`, `removePhoto`, `photoUrl`) sobre una interfaz `ProfileApi`, inyectado en
   `Dependencies` como `profiles`; en esta tarea solo con fakes (la API real va en T19). Guard: sin sesión, `/registro`
   visible; con sesión, `/registro` → `/registro/datos`. `useLoginViewModel` pierde el modo registro.
+  OK-8 (2026-11-27): en el registro el paso 2 **se puede saltar** (botón de texto «Completar después» bajo «Guardar y
+  continuar» → Explorar; el mockup no lo trae, es el mínimo para cumplir OK-8), pero los datos son **obligatorios para
+  pagar**: en `useCheckoutViewModel.pay()` (punto de entrada que deja T12), si `!profile.hasTravelerDetails`, en vez de
+  ir a Wompi navega a `/registro/datos?desde=<ubicación del checkout>` con el texto «Antes de pagar, completa tus datos:
+  las agencias los necesitan para el seguro y la lista de viajeros.»; al guardar vuelve a `desde` (misma validación
+  `safeDestination` del guard) y el pago sigue donde estaba. Si el perfil no se pudo leer, no se bloquea el pago (error
+  de red ≠ faltan datos) y se vuelve a consultar al pagar.
 - Archivos: `src/app/registro/{index,datos}.tsx`, `src/features/auth/{views,view-models}/*`, `src/core/models/{profile,enums}.ts`,
   `src/core/data/repositories/profile-repository.ts`, `src/composition/*`, `src/router/*`, `tests/support/fake-profile-repository.ts`.
 - Tests primero: `parseBirthDate` (31/02 inválida, futura inválida, < 1900 inválida); `normalizeDocumentNumber` y
   validación por tipo (CC/TI/CE/PPT solo dígitos, pasaporte alfanumérico); `Profile.fromMap` con y sin columnas
-  nuevas; VM de datos (no envía si falta algo, guarda y navega, error amable sin mostrar el número en `console.warn`);
+  nuevas; VM de datos (no envía si falta algo, guarda y navega, error amable sin mostrar el número en `console.warn`;
+  «Completar después» navega sin guardar; con `desde` vuelve ahí al guardar); checkout (`pay()` sin datos navega a
+  `/registro/datos?desde=…` y no crea la reserva ni abre Wompi; con datos sigue igual; perfil ilegible no bloquea);
   guard; rutas en `route-names.test.tsx`.
-- Hecho: crear una cuenta lleva a «Completa tus datos» y luego a Explorar (de punta a punta tras T19).
+- Hecho: crear una cuenta lleva a «Completa tus datos» y luego a Explorar (de punta a punta tras T19); quien la saltó
+  no puede pagar sin completarla y vuelve al mismo checkout al guardar.
 
 ### T18 Perfil y foto
 - Alcance: «Perfil», tarjeta con avatar 92 (foto o inicial; pop al guardar) + botón cámara, nombre, «Viajero desde
@@ -504,13 +518,24 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
   `0010_logos_agencia.sql`: transacción con rollback, `pg_temp.como`, `ok`, `falla_con`, `filas`); `ProfileApiSupabase`
   (select/update de `profiles`, `storage.upload/remove/createSignedUrl`); aplicar en el Supabase local
   (`supabase db reset` o `migration up`) y correr las pruebas SQL. El `seed.sql` le pone datos completos a la cuenta demo.
+  Textos legales (OK-9, 2026-11-27): la política de privacidad pasa a nombrar fecha de nacimiento, tipo y número de
+  documento y foto de perfil (finalidad: seguro y lista de viajeros de la salida; quién los ve: el titular, y la agencia
+  solo los de sus viajeros cuando se implemente; conservación; derechos Ley 1581) y se sube la versión (p. ej.
+  `v3-2026-11`) en los TRES lugares que deben coincidir: `apps/viajero/src/core/legal/legal-document.ts`
+  (`LEGAL_VERSION`), `apps/panel/src/features/legal/model/legal.ts` (`VERSION_LEGAL`, mismo texto) y
+  `version_documentos_legales()` redefinida dentro de 0019. Todos vuelven a consentir: `consentimientos_pendientes()`
+  (0002) compara contra `version_documentos_legales()`, así que el guard ya manda a `/consentimiento` a los viajeros y
+  el panel pide lo mismo a las agencias (efecto buscado, avisarle al usuario).
 - Tests primero: SQL (el viajero escribe y lee solo `profile-photos/<su id>/…`; otro usuario no lee ni escribe ahí;
   `.svg`/`.html` rechazados; `foto_path` ajeno o inexistente → `FOTO_PATH_INVALIDO`; tipo sin número →
   `profiles_documento_completo`; nacimiento futuro → `FECHA_NACIMIENTO_INVALIDA`; otro usuario no ve el documento;
-  el `rol` sigue sin poder cambiarse); TS (`profile-repository.test.ts` con `fake-supabase`: mapeo fila ↔ modelo,
-  ruta del archivo, borrado de la foto anterior solo después de guardar).
-- Hecho: pruebas SQL en verde en local; registro + datos + foto de punta a punta contra el Supabase local. El push a la
-  nube espera OK-1.
+  el `rol` sigue sin poder cambiarse; `registrar_consentimiento` con la versión vieja → `VERSION_DESACTUALIZADA`);
+  TS (`profile-repository.test.ts` con `fake-supabase`: mapeo fila ↔ modelo, ruta del archivo, borrado de la foto
+  anterior solo después de guardar; `legal-document.test.ts` con la versión nueva y los textos que nombran documento,
+  nacimiento y foto); panel (`apps/panel/tests/unit/features/legal/model/legal.test.ts`: las tres versiones coinciden).
+- Hecho: pruebas SQL en verde en local; registro + datos + foto de punta a punta contra el Supabase local; con la
+  versión legal nueva, una cuenta vieja vuelve a pasar por `/consentimiento`. El push a la nube espera OK-1 (y la
+  versión nueva de la app no debe llegar a la nube antes que 0019: ver R11).
 
 ### T20 Limpieza
 - Alcance: borrar el `colorScheme` Material derivado y los componentes sin uso (`material/*`, `CollapsibleHeader`,
@@ -527,24 +552,37 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
 
 ## Decisiones que necesitan OK del usuario
 
+Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y OK-4 (se pregunta en T16).
+
 - OK-1 Push de la migración 0019 a la base en la nube (`supabase db push`): columnas nuevas con datos personales y
   bucket privado `profile-photos`. Hasta entonces todo se prueba en el Supabase local.
+  → **PENDIENTE** (2026-11-27): se le pregunta al usuario al llegar a T19.
 - OK-2 Dependencias: agregar `@expo-google-fonts/manrope@^0.4.3` (JS), `expo-image-picker@~58.0.10` (nativa) y
   declarar `expo-file-system@~58.0.15` (ya enlazada); quitar `@expo-google-fonts/roboto` en T20. Se instalan con
   `npx expo install`. No se suma librería de hojas, SVG, degradados ni selector de fecha.
+  → **APROBADO** (2026-11-27): Manrope ya (T1); `expo-image-picker` y `expo-file-system` en T18.
 - OK-3 Reconstruir el dev build de Android (y de iOS si se usa) por `expo-image-picker` y sus permisos de cámara y
   galería en `app.json`.
+  → **APROBADO** (2026-11-27): el rebuild del dev build de Android se hace en T18.
 - OK-4 Fotos del abanico del login: 3 fotos reales de Antioquia con licencia de uso para `assets/login/` (las del seed
   son de picsum).
+  → **PENDIENTE** (2026-11-27): se le piden las 3 fotos al usuario al llegar a T16.
 - OK-5 Copiar los mockups `Final*.dc.html` (y `Escena`, `FinalTabBar`) al repo, p. ej. `docs/rediseno-niebla/mockups/`:
   hoy viven en una carpeta temporal.
+  → **HECHO** (2026-11-27): copiados a `odd/diseno/niebla/` (los 19 `Final*` + `Escena`, con `README.md`).
 - OK-6 «Lo más reservado»: proxy por cantidad de reseñas (sin backend, propuesta) o conteo real de reservas con una RPC
   nueva `security definer` que solo devuelva conteos.
+  → **PROXY** (2026-11-27): por `reviews_count`, sin RPC (D-e queda como está).
 - OK-7 Reseñas en la ficha: el mockup no las muestra; propuesta conservarlas al final de la hoja para no perder
   funcionalidad.
+  → **SÍ** (2026-11-27): se conservan al final de la hoja (T9), sin pérdida de funcionalidad.
 - OK-8 ¿Pedir «Completa tus datos» antes de pagar si faltan? Propuesta: no en este rediseño (solo el aviso en Perfil).
+  → **CAMBIA** (2026-11-27): en el registro el paso 2 se puede **saltar**, pero los datos son **obligatorios para
+  pagar**: si faltan, el checkout los pide antes de ir a Wompi. Ver T12 y T17.
 - OK-9 Texto legal: la política de datos debería nombrar fecha de nacimiento, documento y foto. Cambiarla sube
   `LEGAL_VERSION` y pide el consentimiento de nuevo a todos los usuarios.
+  → **SÍ** (2026-11-27): se actualiza la política para cubrir documento, fecha de nacimiento y foto y se sube
+  `LEGAL_VERSION`, así todos vuelven a consentir. Lo hace T19 (dueña de los textos legales en este plan).
 
 ## Riesgos
 
@@ -564,7 +602,10 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
 - R8 Rutas tipadas: las rutas nuevas regeneran `.expo/types` y pueden aparecer errores de `tsc` en tests (L12 de
   `migracion-expo.md`); seguir con `AppRoutes.x(...) as Href`.
 - R9 Copy: el mockup usa voseo en «Explorá por categoría» y tuteo en el resto; se respeta el mockup salvo indicación.
-- R10 La carpeta de los mockups es temporal (OK-5).
+- R10 ~~La carpeta de los mockups es temporal (OK-5).~~ Resuelto: copiados a `odd/diseno/niebla/`.
+- R11 Versión legal desfasada: si la app con `LEGAL_VERSION` nueva habla con una base sin 0019 (nube antes de OK-1),
+  `registrar_consentimiento` falla con `VERSION_DESACTUALIZADA` y nadie puede aceptar ni registrarse con
+  consentimiento. La versión nueva de la app y el push de 0019 salen juntos.
 
 ## Log
 

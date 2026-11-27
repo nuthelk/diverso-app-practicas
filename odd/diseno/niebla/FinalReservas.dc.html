@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Mis reservas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.frs{--e:cubic-bezier(.2,0,0,1);--spring:cubic-bezier(.3,1.25,.5,1)}
+.frs-thumb{position:absolute;top:4px;width:175px;height:40px;border-radius:20px;background:#FFFFFF;box-shadow:0 1px 2px rgba(16,38,29,.08),0 4px 10px rgba(16,38,29,.08);transition:left 420ms var(--spring)}
+.frs-thumb.t0{left:4px}.frs-thumb.t1{left:179px}
+.frs-tab{position:absolute;top:4px;width:175px;height:40px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#4F5F57;cursor:pointer;transition:color 200ms}
+.frs-tab.is-on{color:#10261D;font-weight:800}
+.frs-list{animation:frsIn 420ms var(--e) backwards}
+.frs-list.alt{animation-name:frsIn2}
+@keyframes frsIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes frsIn2{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.frs-card{transition:transform 160ms var(--e)}
+.frs-card:active{transform:scale(.985)}
+@media (prefers-reduced-motion: reduce){.frs *{animation-duration:1ms!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div class="frs" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <h1 style="position: absolute; top: 54px; left: 16px; margin: 0; font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em">Mis reservas</h1>
+
+  <div role="tablist" style="position: absolute; top: 106px; left: 16px; width: 358px; height: 48px; border-radius: 24px; background: #E3EAE5">
+    <span class="frs-thumb t{{ tab }}" aria-hidden="true"></span>
+    <button role="tab" class="{{ tab0Cls }}" aria-selected="{{ tab0Sel }}" onClick="{{ pick0 }}" style="left: 4px">Próximas (2)</button>
+    <button role="tab" class="{{ tab1Cls }}" aria-selected="{{ tab1Sel }}" onClick="{{ pick1 }}" style="left: 179px">Historial (16)</button>
+  </div>
+
+  <div style="position: absolute; top: 168px; left: 0; right: 0; bottom: 0; overflow-y: auto; scrollbar-width: none">
+    <div class="{{ listCls }}" style="display: flex; flex-direction: column; gap: 14px; padding: 2px 16px 112px">
+      <sc-for list="{{ items }}" as="b" hint-placeholder-count="2">
+        <div class="frs-card" style="background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 26px; overflow: hidden; opacity: {{ b.opacity }}">
+          <a href="FinalReservaDetalle.dc.html" style="display: block; color: inherit; text-decoration: none">
+            <span style="position: relative; display: block; height: 118px">
+              <dc-import name="Escena" kind="{{ b.scene }}" tone="real" finish="foto" w="{{ 358 }}" h="{{ 118 }}" hint-size="358px,118px"></dc-import>
+              <span style="position: absolute; top: 10px; left: 10px; width: 48px; height: 52px; border-radius: 14px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                <span style="font-size: 19px; line-height: 20px; font-weight: 800">{{ b.day }}</span>
+                <span style="font-size: 11px; font-weight: 800; color: #0E6E4F">{{ b.month }}</span>
+              </span>
+              <span style="position: absolute; top: 10px; right: 10px; height: 28px; padding: 0 10px; border-radius: 14px; background: {{ b.statusBg }}; color: {{ b.statusFg }}; font-size: 12px; font-weight: 800; display: flex; align-items: center">{{ b.status }}</span>
+              <span style="position: absolute; left: 10px; bottom: 10px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(16,38,29,0.72); color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; letter-spacing: 0.02em">{{ b.code }}</span>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px">
+              <span style="font-size: 16px; line-height: 21px; font-weight: 800">{{ b.title }}</span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #4F5F57">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v9h16v-9M3 10l2-5h14l2 5"></path></svg>
+                {{ b.agency }}
+              </span>
+              <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0E6E4F" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                {{ b.departure }}
+                <span style="color: {{ b.accent }}">{{ b.countdown }}</span>
+              </span>
+              <span style="font-size: 12px; font-weight: 700; color: {{ b.refundColor }}">{{ b.refund }}</span>
+            </span>
+          </a>
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 16px; border-top: 1px solid #E8EEEA">
+            <span style="display: flex; flex-direction: column">
+              <span style="font-size: 12px; font-weight: 600; color: #4F5F57">{{ b.pax }}</span>
+              <span style="font-size: 16px; font-weight: 800">{{ b.total }}</span>
+            </span>
+            <span style="display: flex; gap: 6px">
+              <sc-if value="{{ b.canReview }}" hint-placeholder-val="{{ false }}">
+                <a href="FinalResena.dc.html" style="height: 40px; padding: 0 14px; border-radius: 20px; background: #CFEBDD; color: #0A4A37; font-size: 14px; font-weight: 800; text-decoration: none; display: flex; align-items: center; gap: 6px">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>
+                  Reseñar
+                </a>
+              </sc-if>
+              <sc-if value="{{ b.reviewed }}" hint-placeholder-val="{{ false }}">
+                <span style="height: 40px; padding: 0 8px; font-size: 13px; font-weight: 700; color: #4F5F57; display: flex; align-items: center">Ya dejaste tu reseña</span>
+              </sc-if>
+              <sc-if value="{{ b.canCancel }}" hint-placeholder-val="{{ true }}">
+                <button style="height: 40px; padding: 0 14px; border: 1.5px solid #F1C9C4; border-radius: 20px; background: #FFFFFF; color: #B3261E; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Cancelar</button>
+              </sc-if>
+            </span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0; z-index: 2">
+    <dc-import name="FinalTabBar" active="reservas" hint-size="390px,92px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 0 };
+  }
+  renderVals() {
+    const confirmed = { status: 'Confirmada', statusBg: '#CFEBDD', statusFg: '#0A4A37' };
+    const upcoming = [
+      Object.assign({ scene: 'ciudad', day: '2', month: 'DIC', code: 'DIV-FUT02', title: 'Graffiti tour Comuna 13 con guía local', agency: 'Comuna 13 Graffiti Tours', departure: 'mié 2 dic, 09:00', countdown: 'en 6 días', accent: '#0E6E4F', refund: '', refundColor: '#4F5F57', pax: '1 persona', total: '$ 75.000', canCancel: true, canReview: false, reviewed: false, opacity: 1 }, confirmed),
+      Object.assign({ scene: 'penol', day: '8', month: 'DIC', code: 'DIV-FUT01', title: 'Guatapé y Piedra del Peñol — día completo', agency: 'EcoAndes Viajes', departure: 'mar 8 dic, 07:00', countdown: 'en 12 días', accent: '#0E6E4F', refund: '', refundColor: '#4F5F57', pax: '2 personas', total: '$ 330.000', canCancel: true, canReview: false, reviewed: false, opacity: 1 }, confirmed),
+    ];
+    const history = [
+      { scene: 'rio', day: '14', month: 'DIC', code: 'DIV-786B6EAF', title: 'Puente de Occidente y tubing por el Cauca', agency: 'Oeste Antioqueño Expediciones', departure: 'lun 14 dic, 07:00', countdown: '', accent: '#4F5F57', refund: 'Sin reembolso', refundColor: '#B3261E', pax: '1 persona', total: '$ 155.000', status: 'Cancelada', statusBg: '#FBE3E0', statusFg: '#8C1D18', canCancel: false, canReview: false, reviewed: false, opacity: 0.85 },
+      { scene: 'penol', day: '20', month: 'NOV', code: 'DIV-OPIN0059', title: 'Guatapé y Piedra del Peñol — día completo', agency: 'EcoAndes Viajes', departure: 'vie 20 nov, 07:00', countdown: '', accent: '#4F5F57', refund: '', refundColor: '#4F5F57', pax: '4 personas', total: '$ 660.000', status: 'Completada', statusBg: '#E3EAE5', statusFg: '#2C4037', canCancel: false, canReview: false, reviewed: true, opacity: 0.85 },
+      { scene: 'pueblo', day: '25', month: 'SEP', code: 'DIV-SEED0002', title: 'Santa Fe termal: pueblo + aguas termales', agency: 'Rutas de Antioquia Cultural', departure: 'vie 25 sep, 07:30', countdown: '', accent: '#4F5F57', refund: '', refundColor: '#4F5F57', pax: '2 personas', total: '$ 356.000', status: 'Completada', statusBg: '#E3EAE5', statusFg: '#2C4037', canCancel: false, canReview: true, reviewed: false, opacity: 0.85 },
+    ];
+    const t = this.state.tab;
+    return {
+      tab: t,
+      items: t === 0 ? upcoming : history,
+      listCls: t === 0 ? 'frs-list' : 'frs-list alt',
+      tab0Cls: t === 0 ? 'frs-tab is-on' : 'frs-tab',
+      tab1Cls: t === 1 ? 'frs-tab is-on' : 'frs-tab',
+      tab0Sel: t === 0 ? 'true' : 'false',
+      tab1Sel: t === 1 ? 'true' : 'false',
+      pick0: () => this.setState({ tab: 0 }),
+      pick1: () => this.setState({ tab: 1 }),
+    };
+  }
+}
+</script>
+</body>
+</html>
