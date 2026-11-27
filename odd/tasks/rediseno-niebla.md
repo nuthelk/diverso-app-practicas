@@ -244,7 +244,7 @@ Necesidades de datos:
 - T5 [x] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: bd3ae33, 15f838b, 27474ad, d6446b7 (ver L8)
 - T6 [x] Reglas puras de las secciones de Explorar — D-e — worker — commit: cdf1d25 (ver L9)
 - T7 [x] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: 1d225f0, 502ee17, 9b0d9af (ver L10)
-- T8 [ ] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: pendiente
+- T8 [x] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: e25a3e0, 3ce2182, 2565502, 04edb86, 72aec9e (ver L11)
 - T9 [ ] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: pendiente
 - T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
 - T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
@@ -1012,3 +1012,79 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   avisos de `act`. Sin emulador ni web: el snap real de los carriles, el corte de títulos con Manrope, la bandeja
   sobre la barra con zona segura, la hoja anidada en iOS, teclado + barra y TalkBack/VoiceOver en Explorar y Filtros
   quedan para T21.
+- L11 (T8, 2026-11-27; commits e25a3e0 filtros y orden en cliente compartidos, 3ce2182 `PlanCardList` compartida, 2565502
+  view model, 04edb86 vista, 72aec9e rutas). Qué quedó: `src/features/catalog/plan-filters.ts` con `SheetFilters`,
+  `PlanQuery` + `NO_PLAN_QUERY`, `countActiveFilters` (ahora también la usa el VM de Explorar), `matchesPlanQuery(plan,
+  query, now)` (el mismo criterio que `catalog.search` en el servidor: texto con `normalizeSearch` sobre título, destino y
+  resumen como `plans.busqueda` de 0011; categoría; destino exacto; precio máximo inclusive; fecha = una salida
+  reservable ese día con `hasDepartureOn(día, now)`), `SORT_LABELS` (se mudó desde `ResultsToolbar`), `PlanListSort`
+  (`featured | priceAsc | priceDesc`), `nextPlanListSort` y `sortEntries` (estable, no muta). `components/PlanCardList`
+  (`entries: SectionEntry[]`, `variant`, comparar opcional, `gridWidth`, `animationKey`; las 6 primeras en `Appear`
+  `list`, `testID` `plan-list-item-{id}`); `CatalogResults` la usa y `ResultsToolbar` recibe `sortLabel` en vez de
+  `sort`. `sectionTitle(key)` en `catalog-sections.ts`. `view-models/usePlanListViewModel({ catalog, scope, clock? })`
+  con `PlanListScope = { kind: 'agency', agencyId } | { kind: 'section', section }`: `title` («Planes publicados» o el
+  de la sección), `subtitle` (nombre de la agencia o subtítulo calculado; null mientras no se sabe), `entries` (filtradas
+  y ordenadas), `total`, `categories` (solo las presentes, en el orden de `ExperienceCategory`), `destinations` (los de
+  la lista), `sortLabel`, `activeFilterCount`, `notFound`, `load`, `setText`, `toggleCategory`, `cycleSort`,
+  `applyFilters`, `setDestination`/`setMaxPrice`/`setDate`, `clearFilters`. `views/PlanListView({ scope })`
+  (`screen-PlanListView`). Rutas: `src/app/planes/[seccion].tsx`, `src/app/agencia/[id]/planes.tsx` y
+  `agencia/[id].tsx` → `agencia/[id]/index.tsx` (misma URL, `git mv`); `AppRoutes.agencyPlans(id)` +
+  `agencyPlansPattern`. Las dos rutas pasan por el guard sin tocar nada (`routeLocation` ya quita `index`).
+  Decisiones y desvíos: (a) **Primer orden = el de origen** (`featured`), no siempre «Mejor calificados»: la agencia
+  llega por calificación (se reordena en el cliente, estable, para que el botón no mienta si el servidor cambia),
+  «En pocas horas» y «Mejor calificados» ya están por calificación y se llaman así; «Para este fin de semana» se llama
+  «Próxima salida» y «Lo más reservado» «Más reservados», en el orden de su carril. Después, Menor precio → Mayor
+  precio → vuelta. Así «Ver todos» sigue donde termina el carril (mismos primeros planes); reordenar esas dos por
+  calificación perdía el criterio de la sección (mezclaba sábado y domingo, o los más reseñados). Agencia y 2 de 4
+  secciones quedan idénticas al plan. (b) **El buscador filtra al escribir** (como el script del mockup) porque los
+  planes ya están en memoria; en Explorar sigue «al enviar» (va al servidor). Busca en título, destino y resumen (como
+  la columna del servidor), no solo en el título como el script del mockup, para que dé lo mismo que Explorar.
+  Placeholder «Buscar en sus planes…» y etiqueta «Buscar en los planes de la agencia» (mockup); en una sección,
+  «Buscar en estos planes…» / «Buscar en estos planes» («sus» no tiene a quién referirse). (c) Filtros: la misma hoja de
+  T7, pero los destinos son los de la lista (sin otra consulta a `destinations()`, que ofrecería destinos que dejan la
+  lista vacía). Los chips de filtros activos de T7 también van aquí. Nada de esto vuelve a consultar. (d) Se re-anima
+  (re-escalona) al cambiar el chip, los filtros o el orden (el `flip` del mockup: chip y orden), NO al escribir: un
+  `animationKey` explícito en vez de los ids (Explorar sigue con orden + ids). (e) Vacíos: sin coincidencias, «Sin
+  resultados» / «Prueba con otro nombre o quita algunos filtros.» con la cantidad en «0 planes» (mockup); una sección
+  válida que hoy no tiene planes NO es 404 (L9): «Sin planes por ahora» / «Cuando haya planes disponibles, los verás
+  aquí.», sin buscador, chips ni cantidad (no hay qué filtrar), con el título de la sección y sin subtítulo (el
+  calculado no tiene sentido vacío: «5 estrellas…» con `every` de una lista vacía); una agencia que no existe, «Agencia
+  no disponible» (el texto de su página). Error: «Sin conexión» + «Reintentar», como Explorar. (f) `/planes/x`: la
+  ruta `[seccion]` coincide igual, así que la 404 la pinta la propia ruta con `NotFoundView` (mismo texto y ubicación
+  que `+not-found`) antes de montar la vista: no consulta nada. Por eso «sección inexistente → 404» se prueba en las
+  rutas y no en el VM (el VM recibe una `PlanSectionKey`, nunca un slug). (g) **Sin comparar en las listas** (L8 decía
+  «`/planes/[seccion]` con comparar»): el mockup no lo trae y sin bandeja no sirve; con bandeja, la selección tendría
+  que ser la MISMA de Explorar (si no, al volver se pierde) y la bandeja vive sobre la barra de pestañas, que aquí no
+  hay. Queda para T11 (comparador): una selección compartida entre pantallas, como `plans-to-compare.ts`.
+  `PlanCardList` ya acepta `compareIds`/`onToggleCompare`. (h) Al recargar se sueltan el chip y el destino que ya no
+  tengan planes (dejarían la lista vacía sin chip para quitarlo); texto, precio, fecha y orden se conservan. El reloj
+  del filtro de fecha es el de la última carga (`loadedAt`), igual que las secciones. (i) Cabecera FIJA (como el mockup,
+  que solo scrollea la lista desde y = 264): `ScreenHeader` con subtítulo, buscador a 12 del renglón de 52 (16 del
+  botón), chips 38 a 14 del buscador con 8 entre chips (`CategoryChips` ahora pone 8 en `small` y 12 en `regular`),
+  cantidad + orden a 12, la lista 6 más abajo con 14 entre tarjetas y 40 + zona segura al final; sin barra de pestañas
+  (no usa `useTabBarClearance`, lanzaría). Tirar para actualizar en la lista; rejilla en pantallas > 640 como Explorar.
+  `keyboardDismissMode="on-drag"`. (j) Lo compartido con Explorar, en vez de copiarlo: `countActiveFilters`,
+  `SORT_LABELS`, la hoja y el botón de filtros, los chips, la barra de cantidad/orden, el esqueleto de resultados,
+  `StatusMessage` y `PlanCardList`. El `NEXT_SORT` de Explorar NO se unificó: allá el orden es un `CatalogSort` que va
+  al servidor y aquí es local con el `featured`. (k) **El link desde la página de la agencia queda para T15**: hoy
+  `AgencyView` es la página vieja (`AgencyContent` con `Grid` + `PlanCard`) y no tiene carril ni «Ver todos»;
+  `AppRoutes.agencyPlans(id)` ya existe para que T15 lo use. «Ver todos» de Explorar ya llega (antes caía en 404). (l)
+  «Atrás vuelve a la posición del carril»: Explorar queda montada debajo del push del Stack, así que conserva su scroll;
+  en Jest se prueba que «Volver» regresa a `/` con Explorar montada (la posición no se puede medir allí). Abierta en
+  frío, «Volver» va a `/agencia/{id}` o a `/`.
+  Gotchas: (1) El hook de la ruta `[seccion]` (`useLocation`) va ANTES del `return` de la 404 (reglas de hooks). (2) La
+  ruta arma un `scope` nuevo en cada render: el VM depende de sus valores (`agencyId`, `section`) y no del objeto, si no
+  `load` cambiaría en cada render y el `useEffect` cargaría en bucle. (3) `sectionSubtitle('topRated', [])` da «5
+  estrellas…» (`every` vacío es true): por eso una sección vacía va sin subtítulo. (4) `.expo/types/router.d.ts` (rutas
+  tipadas, ignorado por git) no conoce las rutas nuevas hasta que Metro lo regenere: todo pasa por `AppRoutes` y
+  `safeGoBack`/`as Href`, y `tsc` quedó limpio igual. (5) «En pocas horas» con los planes del mockup es solo «El Peñol»
+  (el de parapente dura 12 h en el doble): una expectativa mal armada en el primer borrador del test del VM.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 136 suites + 1 omitida,
+  1689 pasan, 6 omitidos; antes de T8 eran 132 suites y 1611), sin intermitentes en 2 corridas seguidas, ~57 s. Pruebas
+  nuevas: `plan-filters.test.ts` (18), `PlanCardList.test.tsx` (7), `plan-list-view-model.test.ts` (22),
+  `plan-list.test.tsx` (20), y en `catalog-routes.test.tsx` (`/agencia/a1/planes`, `/agencia/a1` sigue en `AgencyView`,
+  los 4 slugs, `/planes/x` → 404 sin consultar, guard sin sesión, Explorar → «Ver todos» → «Volver» → Explorar),
+  `startup.test.tsx` (las dos rutas en la tabla) y `routes.test.ts`. Sin emulador ni web (no se tocó el emulador ni se
+  levantó otro Metro): la comparación visual contra `FinalPlanesAgencia` en claro y oscuro, el teclado sobre la lista,
+  el tirar para actualizar y TalkBack/VoiceOver quedan para la primera corrida en el dev build (Fast Refresh en el Metro
+  de 8083) y T21.
