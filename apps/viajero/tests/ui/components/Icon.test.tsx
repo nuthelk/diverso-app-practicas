@@ -35,6 +35,7 @@ const nieblaIcons: [IconName, 'FE' | 'MCI'][] = [
   ['log-out', 'FE'],
   ['arrow-left', 'FE'],
   ['chevron-right', 'FE'],
+  ['chevron-left', 'FE'],
   ['chevron-down', 'FE'],
   ['check', 'FE'],
   ['x', 'FE'],

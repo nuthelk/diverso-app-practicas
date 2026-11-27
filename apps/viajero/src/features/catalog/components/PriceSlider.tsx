@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 
-import { Text } from '@/ui/components';
-import { AppText, withAlpha, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
-const HEIGHT = 48;
-const THUMB = 20;
-const TRACK = 4;
+/** Alto táctil (44, el mínimo), pista de 6 y pulgar de 24 (el `accent-color` del `range` del mockup). */
+const HEIGHT = 44;
+const THUMB = 24;
+const TRACK = 6;
+const THUMB_RING = 3;
 
 /**
- * `Slider` de Material 3 con divisiones (React Native no trae uno y no se suma una dependencia):
- * pista activa primary, inactiva surfaceContainerHighest, marcas de cada división, pulgar de 20 y
- * burbuja con [label] mientras se arrastra. Se puede tocar, arrastrar o ajustar con lectores de
- * pantalla (rol `adjustable`: subir/bajar una división).
+ * Deslizador de precio con divisiones (React Native no trae uno y no se suma una dependencia): pista
+ * `tonal` con la parte elegida en la marca y pulgar de la marca con anillo `surface`. Se toca, se
+ * arrastra o se ajusta con lectores de pantalla (rol `adjustable`: subir/bajar una división). El
+ * valor y los extremos los escribe quien lo usa (`FinalFiltros`: arriba a la derecha y debajo).
  */
 export function PriceSlider({
   value,
@@ -27,14 +28,14 @@ export function PriceSlider({
   min: number;
   max: number;
   divisions: number;
+  /** Texto del valor para el lector de pantalla («$ 300.000», «Sin límite»). */
   label: (value: number) => string;
   onChange: (value: number) => void;
   accessibilityLabel: string;
 }) {
   const theme = useTheme();
-  const cs = theme.colorScheme;
+  const p = theme.palette;
   const [width, setWidth] = useState(0);
-  const [dragging, setDragging] = useState(false);
   const step = (max - min) / divisions;
   const fraction = Math.min(Math.max((value - min) / (max - min), 0), 1);
   const usableWidth = Math.max(width - THUMB, 0);
@@ -68,40 +69,21 @@ export function PriceSlider({
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
-      onResponderGrant={(e) => {
-        setDragging(true);
-        fromTouch(e);
-      }}
+      onResponderGrant={fromTouch}
       onResponderMove={fromTouch}
-      onResponderRelease={() => setDragging(false)}
-      onResponderTerminate={() => setDragging(false)}
       style={styles.box}
     >
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <View style={[styles.track, { left: THUMB / 2, right: THUMB / 2, backgroundColor: cs.surfaceContainerHighest }]} />
-        <View style={[styles.track, { left: THUMB / 2, width: Math.max(x - THUMB / 2, 0), backgroundColor: cs.primary }]} />
-        {width > 0
-          ? Array.from({ length: divisions + 1 }, (_, i) => {
-              const xi = THUMB / 2 + (i / divisions) * usableWidth;
-              return (
-                <View
-                  key={i}
-                  style={[
-                    styles.tick,
-                    { left: xi - 1, backgroundColor: xi <= x ? withAlpha(cs.onPrimary, 0.38) : withAlpha(cs.onSurfaceVariant, 0.38) },
-                  ]}
-                />
-              );
-            })
-          : null}
-        <View style={[styles.thumb, { left: x - THUMB / 2, backgroundColor: cs.primary }]} />
-        {dragging ? (
-          <View style={[styles.bubble, { left: x - 50, backgroundColor: cs.primary }]}>
-            <Text numberOfLines={1} style={{ color: cs.onPrimary, fontSize: AppText.caption, fontWeight: '600' }}>
-              {label(value)}
-            </Text>
-          </View>
-        ) : null}
+        <View testID="price-slider-track" style={[styles.track, { left: THUMB / 2, right: THUMB / 2, backgroundColor: p.tonal }]} />
+        <View
+          testID="price-slider-fill"
+          style={[styles.track, { left: THUMB / 2, width: Math.max(x - THUMB / 2, 0), backgroundColor: p.brand }]}
+        />
+        <View
+          testID="price-slider-thumb"
+          // Solo la sombra: en oscuro el token trae además un borde, que pisaría el anillo.
+          style={[styles.thumb, { left: x - THUMB / 2, backgroundColor: p.brand, borderColor: p.surface, boxShadow: theme.shadows.thumb.boxShadow }]}
+        />
       </View>
     </View>
   );
@@ -110,14 +92,12 @@ export function PriceSlider({
 const styles = StyleSheet.create({
   box: { height: HEIGHT, justifyContent: 'center' },
   track: { position: 'absolute', top: (HEIGHT - TRACK) / 2, height: TRACK, borderRadius: TRACK / 2 },
-  tick: { position: 'absolute', top: (HEIGHT - 2) / 2, width: 2, height: 2, borderRadius: 1 },
-  thumb: { position: 'absolute', top: (HEIGHT - THUMB) / 2, width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
-  bubble: {
+  thumb: {
     position: 'absolute',
-    top: -26,
-    width: 100,
-    alignItems: 'center',
-    borderRadius: 999,
-    paddingVertical: 4,
+    top: (HEIGHT - THUMB) / 2,
+    width: THUMB,
+    height: THUMB,
+    borderRadius: THUMB / 2,
+    borderWidth: THUMB_RING,
   },
 });

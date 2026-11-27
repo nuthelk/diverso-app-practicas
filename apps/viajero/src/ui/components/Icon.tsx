@@ -37,6 +37,7 @@ const iconMap = {
   camera: ['FE', 'camera'],
   check: ['FE', 'check'],
   'chevron-down': ['FE', 'chevron-down'],
+  'chevron-left': ['FE', 'chevron-left'],
   'chevron-right': ['FE', 'chevron-right'],
   clock: ['FE', 'clock'],
   compare: ['MCI', 'swap-horizontal'],

@@ -1,48 +1,58 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { LONG_MONTH_NAMES, formatShortDate } from '@/core';
-import { MaterialIconButton, Text, TextButton } from '@/ui/components';
-import { AppText, withAlpha, useTheme } from '@/ui/theme';
+import { formatShortDate, LONG_MONTH_NAMES } from '@/core';
+import { BottomActionBar, Button, IconButton, Text } from '@/ui/components';
+import { BottomSheet } from '@/ui/components/motion';
+import { manropeFamily, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
 const WEEKDAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+/** Celda de 44 (el mínimo táctil) con el círculo de 40 del día. */
+const CELL_HEIGHT = 44;
+const DAY_CIRCLE = 40;
 
 const dateOnly = (f: Date) => new Date(f.getFullYear(), f.getMonth(), f.getDate());
+const firstOfMonth = (f: Date) => new Date(f.getFullYear(), f.getMonth(), 1);
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-/**
- * `showDatePicker` de Material (calendario en un diálogo): elige un día entre [firstDate] y
- * [lastDate] (inclusive), arrancando en [initialDate]. «Aceptar» devuelve el día (medianoche local);
- * «Cancelar» o tocar fuera, nada.
- */
-export function DatePicker({
-  visible,
-  initialDate,
-  firstDate,
-  lastDate,
-  onPick,
-  onClose,
-}: {
+const dayType = (weight: '600' | '800'): TypeStyle => ({ fontSize: 15, fontFamily: manropeFamily(weight), letterSpacing: 0 });
+
+export interface DatePickerProps {
   visible: boolean;
   initialDate: Date;
   firstDate: Date;
   lastDate: Date;
   onPick: (date: Date) => void;
   onClose: () => void;
-}) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
+}
+
+/**
+ * Calendario de «Fecha del plan» en su propia hoja (sobre la de Filtros, con la curva de «Elige la
+ * fecha»): un mes con sus flechas, los días entre [firstDate] y [lastDate] (inclusive) y el elegido
+ * en la marca, hoy con borde. «Aceptar» devuelve el día (medianoche local); «Cancelar», el velo o
+ * atrás, nada. Al abrir vuelve a [initialDate].
+ */
+export function DatePicker({ visible, initialDate, firstDate, lastDate, onPick, onClose }: DatePickerProps) {
+  const p = useTheme().palette;
   const [picked, setPicked] = useState(() => dateOnly(initialDate));
-  const [month, setMonth] = useState(() => new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
+  const [month, setMonth] = useState(() => firstOfMonth(initialDate));
+  // Al abrir de nuevo arranca en [initialDate] (estado derivado: en el mismo render que lo abre).
+  const [shownVisible, setShownVisible] = useState(visible);
+  if (visible !== shownVisible) {
+    setShownVisible(visible);
+    if (visible) {
+      setPicked(dateOnly(initialDate));
+      setMonth(firstOfMonth(initialDate));
+    }
+  }
+
   const minDay = dateOnly(firstDate);
   const maxDay = dateOnly(lastDate);
   const today = dateOnly(new Date());
-
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const leadingBlanks = month.getDay();
   const cells: (Date | null)[] = [
-    ...Array.from({ length: leadingBlanks }, () => null),
+    ...Array.from({ length: month.getDay() }, () => null),
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1)),
   ];
   const canGoBack = new Date(month.getFullYear(), month.getMonth(), 0) >= minDay;
@@ -50,90 +60,85 @@ export function DatePicker({
   const moveMonth = (delta: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Cerrar" style={[styles.scrim, { backgroundColor: 'rgba(0,0,0,0.54)' }]} onPress={onClose}>
-        <Pressable testID="date-picker" style={[styles.dialog, { backgroundColor: cs.surfaceContainerHigh }]}>
-          <View style={styles.header}>
-            <Text style={{ fontSize: AppText.caption, fontWeight: '500', color: cs.onSurfaceVariant }}>Seleccionar fecha</Text>
-            <Text style={{ fontSize: 32, fontWeight: '400', marginTop: 20, color: cs.onSurfaceVariant }} height={1.25}>
-              {formatShortDate(picked)}
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Seleccionar fecha"
+      subtitle={formatShortDate(picked)}
+      motion="dateSheet"
+      dismissLabel="Cancelar"
+      testID="date-picker"
+      footer={
+        <BottomActionBar style={styles.footer}>
+          <Button variant="outline" size="medium" label="Cancelar" onPress={onClose} style={styles.cancel} />
+          <Button size="medium" label="Aceptar" onPress={() => onPick(picked)} style={styles.accept} />
+        </BottomActionBar>
+      }
+    >
+      <View>
+        <View style={styles.month}>
+          <Text height={null} style={[TypeScale.subtitle, styles.monthName, { color: p.ink }]}>
+            {`${LONG_MONTH_NAMES[month.getMonth()]} de ${month.getFullYear()}`}
+          </Text>
+          <IconButton icon="chevron-left" accessibilityLabel="Mes anterior" size={40} disabled={!canGoBack} onPress={() => moveMonth(-1)} />
+          <IconButton icon="chevron-right" accessibilityLabel="Mes siguiente" size={40} disabled={!canGoForward} onPress={() => moveMonth(1)} />
+        </View>
+        <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {WEEKDAYS.map((d, i) => (
+            <Text key={i} height={null} style={[TypeScale.caption, styles.weekday, { color: p.muted }]}>
+              {d}
             </Text>
-          </View>
-          <View style={[styles.divider, { backgroundColor: cs.outlineVariant }]} />
-          <View style={styles.month}>
-            <Text style={{ flex: 1, fontSize: AppText.body, fontWeight: '600', color: cs.onSurfaceVariant }}>
-              {`${LONG_MONTH_NAMES[month.getMonth()]} de ${month.getFullYear()}`}
-            </Text>
-            {/* Sin `chevron_left` en el mapa de íconos: el mismo glifo girado. */}
-            <View style={styles.rotated}>
-              <MaterialIconButton icon="chevron_right_rounded" tooltip="Mes anterior" onPress={canGoBack ? () => moveMonth(-1) : null} />
-            </View>
-            <MaterialIconButton icon="chevron_right_rounded" tooltip="Mes siguiente" onPress={canGoForward ? () => moveMonth(1) : null} />
-          </View>
-          <View style={styles.week}>
-            {WEEKDAYS.map((d, i) => (
-              <Text key={i} style={[styles.cellText, { color: cs.onSurface, fontSize: AppText.caption }]}>
-                {d}
-              </Text>
-            ))}
-          </View>
-          <View style={styles.days}>
-            {cells.map((day, i) => {
-              if (!day) return <View key={`h${i}`} style={styles.cell} />;
-              const enabled = day >= minDay && day <= maxDay;
-              const isSelected = isSameDay(day, picked);
-              const isToday = isSameDay(day, today);
-              return (
-                <Pressable
-                  key={day.getDate()}
-                  disabled={!enabled}
-                  onPress={() => setPicked(day)}
-                  accessibilityRole="button"
-                  accessibilityLabel={formatShortDate(day)}
-                  accessibilityState={{ disabled: !enabled, selected: isSelected }}
-                  style={styles.cell}
+          ))}
+        </View>
+        <View style={styles.days}>
+          {cells.map((day, i) => {
+            if (!day) return <View key={`blank-${i}`} style={styles.cell} />;
+            const enabled = day >= minDay && day <= maxDay;
+            const isSelected = isSameDay(day, picked);
+            const isToday = isSameDay(day, today);
+            return (
+              <Pressable
+                key={day.getDate()}
+                disabled={!enabled}
+                onPress={() => setPicked(day)}
+                accessibilityRole="button"
+                accessibilityLabel={formatShortDate(day)}
+                accessibilityState={{ disabled: !enabled, selected: isSelected }}
+                style={styles.cell}
+              >
+                <View
+                  style={[
+                    styles.circle,
+                    isSelected ? { backgroundColor: p.brand } : isToday ? { borderWidth: 1.5, borderColor: p.brand } : null,
+                    enabled ? null : styles.disabled,
+                  ]}
                 >
-                  <View
-                    style={[
-                      styles.circle,
-                      isSelected ? { backgroundColor: cs.primary } : isToday ? { borderWidth: 1, borderColor: cs.primary } : null,
-                    ]}
+                  <Text
+                    height={null}
+                    style={[dayType(isSelected ? '800' : '600'), { color: isSelected ? p.onBrand : isToday ? p.brand : p.ink }]}
                   >
-                    <Text
-                      style={{
-                        fontSize: AppText.body,
-                        color: isSelected ? cs.onPrimary : !enabled ? withAlpha(cs.onSurface, 0.38) : isToday ? cs.primary : cs.onSurface,
-                      }}
-                    >
-                      {String(day.getDate())}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-          <View style={styles.actions}>
-            <TextButton text="Cancelar" onPress={onClose} style={styles.intrinsic} />
-            <TextButton text="Aceptar" onPress={() => onPick(picked)} style={styles.intrinsic} />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+                    {String(day.getDate())}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: 328, maxWidth: '100%', borderRadius: 28, paddingBottom: 8, overflow: 'hidden' },
-  header: { paddingLeft: 24, paddingRight: 12, paddingTop: 16, paddingBottom: 12 },
-  divider: { height: 1 },
-  month: { flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 8, paddingTop: 4 },
-  rotated: { transform: [{ rotate: '180deg' }] },
-  week: { flexDirection: 'row', paddingHorizontal: 12 },
-  days: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12 },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
-  cellText: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 8 },
-  circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, gap: 8 },
-  intrinsic: { alignSelf: 'flex-end' },
+  footer: { flexDirection: 'row', gap: 10 },
+  cancel: { flex: 1 },
+  accept: { flex: 1.4 },
+  month: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 },
+  monthName: { flex: 1 },
+  row: { flexDirection: 'row' },
+  weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 8 },
+  days: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: `${100 / 7}%`, height: CELL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: DAY_CIRCLE, height: DAY_CIRCLE, borderRadius: DAY_CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
+  disabled: { opacity: 0.4 },
 });
