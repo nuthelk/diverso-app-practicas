@@ -14,7 +14,7 @@ import {
   TextField,
   fieldMetrics,
 } from '@/ui/components';
-import { lightTheme, darkTheme } from '@/ui/theme';
+import { lightTheme, darkTheme, withAlpha } from '@/ui/theme';
 
 import { icon, icons, renderWithTheme } from '../support/render-with-theme';
 
@@ -54,8 +54,8 @@ describe('FilledButton', () => {
     const { rerender } = await renderWithTheme(<FilledButton onPress={null} text="Pagar" />);
     const button = screen.getByRole('button', { name: 'Pagar' });
     expect(button).toBeDisabled();
-    expect(styleOf(screen.getByTestId('filled-button')).backgroundColor).toBe('rgba(23, 29, 26, 0.12)');
-    expect(styleOf(screen.getByText('Pagar')).color).toBe('rgba(23, 29, 26, 0.38)');
+    expect(styleOf(screen.getByTestId('filled-button')).backgroundColor).toBe(withAlpha(cs.onSurface, 0.12));
+    expect(styleOf(screen.getByText('Pagar')).color).toBe(withAlpha(cs.onSurface, 0.38));
     await rerender(<FilledButton text="Pagar" />);
     expect(screen.getByRole('button', { name: 'Pagar' })).toBeDisabled();
   });
@@ -155,7 +155,7 @@ describe('TextField', () => {
     expect(box.minHeight).toBe(56);
     const input = screen.getByLabelText('Correo');
     const ti = styleOf(input);
-    expect([ti.fontSize, ti.letterSpacing, ti.color]).toEqual([16, 0.5, '#1D1B20']);
+    expect([ti.fontSize, ti.letterSpacing, ti.color]).toEqual([16, 0.5, lightTheme.textColor]);
     expect(icon('mail_outline_rounded').color).toBe(cs.onSurfaceVariant);
 
     await fireEvent(input, 'focus');
@@ -215,7 +215,7 @@ describe('Card, Divider y SegmentedButton', () => {
   it('divider: 1 px outlineVariant 50 %', async () => {
     await renderWithTheme(<Divider />);
     const s = styleOf(screen.getByTestId('divider'));
-    expect([s.height, s.backgroundColor]).toEqual([1, 'rgba(191, 201, 194, 0.5)']);
+    expect([s.height, s.backgroundColor]).toEqual([1, withAlpha(cs.outlineVariant, 0.5)]);
   });
 
   it('segmented: el seleccionado en secondaryContainer con check; texto 13.5 w600', async () => {

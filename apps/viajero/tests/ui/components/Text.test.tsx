@@ -9,18 +9,18 @@ const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID
 
 /** Gotcha 1: sin un Text base propio el diseño se ve distinto (RN no hereda 1.43 ni 0.25). */
 describe('Text base', () => {
-  it('claro: #1D1B20, 14, lineHeight 14×1.43, letterSpacing 0.25', async () => {
+  it('claro: ink #10261D, 14, lineHeight 14×1.43, letterSpacing 0.25', async () => {
     await renderWithTheme(<Text testID="t">hola</Text>);
     const s = styleOf('t');
-    expect(s.color).toBe('#1D1B20');
+    expect(s.color).toBe('#10261D');
     expect(s.fontSize).toBe(14);
     expect(s.lineHeight).toBeCloseTo(20.02, 5);
     expect(s.letterSpacing).toBe(0.25);
   });
 
-  it('oscuro: #E6E0E9', async () => {
+  it('oscuro: ink #E7EFEA', async () => {
     await renderWithTheme(<Text testID="t">hola</Text>, { mode: 'dark' });
-    expect(styleOf('t').color).toBe('#E6E0E9');
+    expect(styleOf('t').color).toBe('#E7EFEA');
   });
 
   it('un estilo propio hereda altura y letter-spacing', async () => {

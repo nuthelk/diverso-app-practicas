@@ -9,7 +9,7 @@ import {
   Text,
   PageTitle,
 } from '@/ui/components';
-import { Curves, lightTheme, darkTheme } from '@/ui/theme';
+import { Curves, lightTheme, darkTheme, withAlpha } from '@/ui/theme';
 
 import { icon, renderWithTheme } from '../support/render-with-theme';
 
@@ -72,7 +72,7 @@ describe('EmptyState', () => {
     expect(title.fontWeight).toBe('700');
     expect(title.letterSpacing).toBe(-0.3);
     // El título no fija color: hereda el del texto por defecto, como en Flutter.
-    expect(title.color).toBe('#1D1B20');
+    expect(title.color).toBe(lightTheme.textColor);
 
     const message = styleOf(screen.getByText('No pudimos cargar los planes.'));
     expect(message.fontSize).toBe(13.5);
@@ -83,7 +83,7 @@ describe('EmptyState', () => {
     const details = styleOf(screen.getByText('SocketException: x'));
     expect(details.fontSize).toBe(11);
     expect(details.lineHeight).toBeCloseTo(11 * 1.35, 5);
-    expect(details.color).toBe('rgba(64, 73, 67, 0.75)');
+    expect(details.color).toBe(withAlpha(lightTheme.colorScheme.onSurfaceVariant, 0.75));
     expect(String(details.fontFamily)).toMatch(/mono|Menlo|Courier/i);
 
     expect(screen.getByText('Reintentar')).toBeOnTheScreen();

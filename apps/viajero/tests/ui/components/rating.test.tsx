@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { ReviewStars, NewBadge, RatingStars } from '@/ui/components';
-import { lightTheme } from '@/ui/theme';
+import { lightTheme, withAlpha } from '@/ui/theme';
 
 import { icon, icons, renderWithTheme } from '../support/render-with-theme';
 
@@ -71,7 +71,7 @@ describe('NewBadge', () => {
     expect(s.fontSize).toBe(11.5);
     expect(s.fontWeight).toBe('700');
     const box = styleOf(screen.getByTestId('new-badge'));
-    expect(box.backgroundColor).toBe('rgba(31, 106, 79, 0.1)');
+    expect(box.backgroundColor).toBe(withAlpha(lightTheme.colorScheme.primary, 0.1));
     expect(box.paddingHorizontal).toBe(8);
     expect(box.paddingVertical).toBe(2);
   });

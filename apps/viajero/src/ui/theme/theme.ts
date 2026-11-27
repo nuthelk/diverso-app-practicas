@@ -1,12 +1,15 @@
 import {
   lightColorScheme,
   darkColorScheme,
+  darkPalette,
   defaultTextColor,
+  lightPalette,
   withAlpha,
   DiversoColors,
   pageBackground,
   type ColorScheme,
   type DiversoColorsTokens,
+  type Palette,
 } from './colors';
 import { AppRadii } from './metrics';
 import { AppText, textTheme, type FontWeight } from './typography';
@@ -70,6 +73,9 @@ export interface ThemeComponents {
 /** Tokens de un modo efectivo: lo que devuelve `useTheme()`. */
 export interface Theme {
   brightness: Brightness;
+  /** Paleta «Niebla» del modo (S2): la fuente de todo color nuevo. */
+  palette: Palette;
+  /** Capa Material de las pantallas viejas, derivada de `palette` (D-k; T20 la borra). */
   colorScheme: ColorScheme;
   diverso: DiversoColorsTokens;
   /** `scaffoldBackgroundColor` (≠ surface). */
@@ -86,6 +92,7 @@ function buildTheme(brightness: Brightness): Theme {
   const page = isLight ? pageBackground.light : pageBackground.dark;
   return {
     brightness,
+    palette: isLight ? lightPalette : darkPalette,
     colorScheme: cs,
     diverso: isLight ? DiversoColors.light : DiversoColors.dark,
     pageBackground: page,

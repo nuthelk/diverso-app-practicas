@@ -1,10 +1,15 @@
 export {
+  lightPalette,
+  darkPalette,
+  contrastRatio,
+  materialSchemeFrom,
   lightColorScheme,
   darkColorScheme,
   defaultTextColor,
   withAlpha,
   DiversoColors,
   pageBackground,
+  type Palette,
   type ColorScheme,
   type DiversoColorsTokens,
 } from './colors';

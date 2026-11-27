@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { ItineraryStepRow, CancellationCard, VerifiedBadge } from '@/ui/components';
-import { lightTheme } from '@/ui/theme';
+import { lightTheme, withAlpha } from '@/ui/theme';
 
 import { icon, renderWithTheme } from '../support/render-with-theme';
 
@@ -39,7 +39,7 @@ describe('VerifiedBadge', () => {
     await renderWithTheme(<VerifiedBadge />);
     expect(styleOf(screen.getByText('Verificada RNT')).color).toBe(lightTheme.colorScheme.primary);
     expect(styleOf(screen.getByTestId('verified-badge')).backgroundColor).toBe(
-      'rgba(31, 106, 79, 0.1)',
+      withAlpha(lightTheme.colorScheme.primary, 0.1),
     );
   });
 
@@ -68,7 +68,7 @@ describe('CancellationCard', () => {
     expect(shield.size).toBe(19);
     expect(shield.color).toBe(lightTheme.colorScheme.onTertiaryContainer);
     const box = styleOf(screen.getByTestId('cancellation-card'));
-    expect(box.backgroundColor).toBe('rgba(193, 232, 252, 0.45)');
+    expect(box.backgroundColor).toBe(withAlpha(lightTheme.colorScheme.tertiaryContainer, 0.45));
     expect(box.borderRadius).toBe(20);
     expect(box.padding).toBe(14);
   });
