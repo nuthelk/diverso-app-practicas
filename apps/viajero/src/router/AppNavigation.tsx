@@ -1,11 +1,12 @@
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack, useRouter, type Href, type NativeStackNavigationOptions } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useSession } from '@/features/auth/view-models/SessionProvider';
 import { useConsent } from '@/features/legal/view-models/ConsentProvider';
 import type { ConsentState } from '@/features/legal/view-models/consent-view-model';
+import { planScreenOptions } from '@/features/plan/plan-transition';
 import { screenOptions, useTheme } from '@/ui/theme';
 
 import { isScreenVisible, sessionRedirect } from './session-redirect';
@@ -55,7 +56,10 @@ function useGuard({
  * [ready]: fuentes cargadas. Hasta entonces, y mientras se lee la sesión guardada, no se monta
  * ninguna pantalla (la splash sigue visible).
  */
-/** Transición de cada ruta del stack raíz (las demás: sharedAxisX). */
+/**
+ * Transición de cada ruta del stack raíz (las demás: sharedAxisX). La ficha del plan depende de la
+ * plataforma (`planScreenOptions`: `transparentModal` para el *container transform*, o card en iOS).
+ */
 const OPTIONS_BY_ROUTE = {
   login: screenOptions.fadeThrough,
   // `PopScope(canPop: false)`: sin gesto atrás en iOS (el botón de Android lo bloquea la vista).
@@ -66,6 +70,21 @@ const OPTIONS_BY_ROUTE = {
 };
 type RouteOptions = (typeof OPTIONS_BY_ROUTE)[keyof typeof OPTIONS_BY_ROUTE];
 const routeOptions = (name: string): RouteOptions | undefined => (OPTIONS_BY_ROUTE as Record<string, RouteOptions>)[name];
+
+/**
+ * Opciones de la pantalla [routeName] del Stack raíz en [os]. Todas son cards EXPLÍCITAS: sin
+ * `presentation`, una ruta empujada sobre un modal se presenta como modal (y Expo Router avisa), y
+ * checkout se empuja sobre la ficha, que es un `transparentModal`.
+ */
+export function stackScreenOptions(routeName: string, pageBackground: string, os: typeof Platform.OS = Platform.OS): NativeStackNavigationOptions {
+  return {
+    headerShown: false,
+    contentStyle: { backgroundColor: pageBackground },
+    presentation: 'card',
+    ...screenOptions.sharedAxisX,
+    ...(routeName === 'plan/[id]' ? planScreenOptions(os) : routeOptions(routeName)),
+  };
+}
 
 export function AppNavigation({ ready }: { ready: boolean }) {
   const theme = useTheme();
@@ -81,12 +100,7 @@ export function AppNavigation({ ready }: { ready: boolean }) {
       <Stack
         // Opciones por nombre de ruta, sin lista de Stack.Screen: declararlas en otro orden que el
         // canónico de Expo Router despachaba ROUTE_NAMES_CHANGED en cada arranque (error rojo).
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.pageBackground },
-          ...screenOptions.sharedAxisX,
-          ...routeOptions(route.name),
-        })}
+        screenOptions={({ route }) => stackScreenOptions(route.name, theme.pageBackground)}
         screenLayout={({ route, children }) =>
           appReady &&
           isScreenVisible({
