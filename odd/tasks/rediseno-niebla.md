@@ -243,7 +243,7 @@ Necesidades de datos:
 - T4 [x] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: fa2d30a, 8781735, 888e104 (ver L7)
 - T5 [x] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: bd3ae33, 15f838b, 27474ad, d6446b7 (ver L8)
 - T6 [x] Reglas puras de las secciones de Explorar — D-e — worker — commit: cdf1d25 (ver L9)
-- T7 [ ] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: pendiente
+- T7 [x] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: 1d225f0, 502ee17, 9b0d9af (ver L10)
 - T8 [ ] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: pendiente
 - T9 [ ] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: pendiente
 - T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
@@ -945,3 +945,70 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   «Sin resultados» y 404; lo natural es la lista vacía). Los ítems del fin de semana traen su `departure`.
   Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde (129 suites + 1 omitida, 1543 pasan, 6 omitidos;
   antes 1518), sin intermitentes.
+- L10 (T7, 2026-11-27; commits 1d225f0 view model, 502ee17 hoja de Filtros, 9b0d9af vista de Explorar). Qué quedó:
+  `useCatalogViewModel({ catalog, clock? })` suma `sections` (memo sobre los planes y el reloj de la última carga
+  correcta), `mode: 'sections' | 'results'`, `compareIds`, `selectCategory(c)` (elige exactamente esa; si ya estaba no
+  consulta) y `cycleSort()` (Mejor calificados → Menor precio → Mayor precio; `newest` vuelve a calificación); el resto
+  igual. En `src/features/catalog/components/`: `SearchBar` (`surface` 52/50 con borde `borderStrong` y foco de la marca
+  con halo, o `filled` 48; ✕ «Borrar búsqueda» con `onClear`), `FiltersButton` (círculo `tonal` 52, insignia de la
+  marca con la cantidad), `FiltersSheet` sobre `BottomSheet`, `DatePicker` (ahora una hoja `dateSheet`), `PriceSlider`
+  restilado, `CategoryChips` («Todos» + categorías; `categories` y `size` para T8), `ActiveFilterChips`,
+  `CatalogSections` y `CatalogResults` (los dos `memo`), `ResultsToolbar` (+ `SORT_LABELS`, `planCountLabel`),
+  `CatalogSkeleton` y `CompareTray`/`AnimatedCompareTray` flotante (`COMPARE_TRAY_GAP`). En `src/ui/components`:
+  `StatusMessage` (vacío/error Niebla: círculo `tonal` 56, título 17/800, mensaje 14/500/21) y el ícono
+  `chevron-left`. Salen `CategoryChip.tsx` y `ResultsSkeleton.tsx`.
+  Decisiones y desvíos: (a) «Ver todos» navega a `AppRoutes.planSection(key)` (`/planes/{slug}`) como dice T7; la ruta
+  la crea T8, así que hasta entonces cae en `+not-found`. Su nombre accesible es «Ver todos: {título}» (hay cuatro en
+  la pantalla). (b) El modo sale del texto ENVIADO (`searchedText`, normalizado con `normalizeSearch`: espacios o
+  comodines solos no cuentan), no del que se va escribiendo: escribir no cambia la pantalla, igual que no busca. (c)
+  Con planes pero sin ninguna sección (ninguno reservable, L9 a) Explorar los lista como resultados en vez de quedar
+  vacío. (d) La cabecera scrollea con el contenido (mockup) y un velo fijo `background` del alto del inset superior
+  tapa la barra de estado (antes el título iba en `TopBar` para eso); arriba `inset + 8` (los 54 del mockup = 47 + 7).
+  La prueba de `score-and-headers` para Explorar se reescribió con esa regla. (e) Tirar para actualizar ya no muestra
+  el esqueleto: queda lo que se ve con el spinner de la marca. `refresh` usa `.finally()` y no `try/finally`, así la
+  vista puede pasar por React Compiler; el VM sigue con `try/finally` (no compila) y lo estable va con
+  `useCallback`/`useMemo`; `CatalogSections`/`CatalogResults` son `memo` con esas props, y `search.test` ahora mide
+  que una tecla no re-pinte ni la lista ni las tarjetas de un carril. (f) En pantallas > 640 los resultados siguen en
+  la rejilla de antes (`Grid` + `gridMetrics`): no se pierde la vista ancha de web. Por eso y porque `AgencyContent` y
+  `AgenciesView` lo usan, **`Grid.tsx` no se borró** (T7 dice «sale»); tampoco `PlanCard.tsx` (agencias): T15/T20.
+  (g) Filtros: el botón se llama «Filtros» (mockup; el orden pasó a la barra de resultados), la insignia es de la
+  marca y oculta al lector (la cantidad va como `accessibilityValue` «2 activos»); el velo se llama «Cerrar filtros»
+  y arriba va «Cerrar» (44 sobre `background`); los títulos de sección son encabezados; la fecha lleva borde de la
+  marca solo si hay una elegida y «Quitar fecha» es el cuadrado de 54 del mockup; el precio va arriba a la derecha
+  (16/800, marca) y los extremos «$ 50.000» / «Sin límite» debajo del deslizador (decorativos); el deslizador perdió
+  las marcas y la burbuja (el mockup es un `range` simple). Destino: `SearchBar` relleno con etiqueta accesible
+  «Buscar destino» (el texto de ayuda sigue «Buscar destino…»), filtro con `normalizeSearch` (antes solo sin
+  mayúsculas; ahora también sin tildes), filas de 48 con divisor, 800/600 y check de la marca. El borrador se
+  reinicia desde los filtros activos en cada apertura (estado derivado en el render que la abre), porque la hoja
+  queda montada mientras sale. (h) El calendario conserva sus textos («Seleccionar fecha», «Cancelar», «Aceptar»,
+  «Mes anterior/siguiente») en su propia hoja anidada DENTRO del contenido de Filtros (un `Modal` dentro del otro:
+  en iOS se presenta desde el primero); subtítulo = el día elegido. (i) Los chips de filtros activos se conservan (el
+  mockup es el estado sin filtros): píldoras `mint` con «Quitar filtro: {texto}». (j) La bandeja de comparar no tiene
+  mockup: tarjeta flotante Niebla (`surface`, radio 24, borde `border` + sombra `floating`) a 16 de los lados y 12
+  sobre la barra (`useTabBarClearance(0) + 12`); la lista suma su alto medido + 12 a la holgura; entra y sale en
+  220 ms con la enfática subiendo 16 px (Reanimated, ya no `Animated` de RN) y con reduce motion de una. Textos y
+  límites iguales («Elige al menos 2 planes», «Máximo 3 planes», «Comparar (n)»). (k) El orden se anuncia «Orden:
+  {nombre}». (l) La barra de pestañas NO se esconde con el teclado (L7 f): el buscador está arriba y es el default de
+  React Navigation (`tabBarHideOnKeyboard: false`); revisar en el dispositivo (T21). (m) Colibrí: `DiversoLogo` 32
+  teñido de la marca. (n) Tocar un mosaico de categoría lleva el scroll arriba (sin animar con reduce motion).
+  Gotchas: (1) `BottomSheet` deja su contenido montado mientras sale: en pruebas con relojes reales una hoja «cerrada»
+  sigue en el árbol (textos duplicados). Las pruebas de Filtros y Explorar usan temporizadores falsos y avanzan 600
+  ms tras abrir o cerrar (`settle`). (2) RNTL esconde un elemento con `accessibilityElementsHidden` en sí mismo
+  (esqueleto, insignia, extremos del precio): se buscan con `includeHiddenElements`. (3) `toHaveTextContent('X')` es
+  exacto y un `Button` con ícono suma el carácter del glifo: usar `/X$/`. (4) En oscuro los tokens de sombra traen
+  `borderWidth`/`borderColor`: un elemento con borde propio (anillo del pulgar, bandeja) toma solo su `boxShadow`.
+  (5) El mock de los íconos pone el color en `style`, no en `props.color`. (6) RNTL esconde por HERMANOS de un
+  `aria-modal`: la hoja anidada del calendario no tapa el contenido de Filtros. (7) Con reduce motion un valor
+  escrito desde JS llega al estilo animado en el cuadro siguiente: avanzar 16 ms. (8) Volvió el CRLF de L5 gotcha 5:
+  reemplazos con `node -e` sobre archivos tocados con la herramienta de archivos no encuentran el texto.
+  Para T8: se reusan `SearchBar` (`surface`, `height={50}`, «Buscar en sus planes…»), `FiltersButton` (`size={50}`),
+  `FiltersSheet`, `CategoryChips` (`categories` = las presentes, `size="small"`), `ResultsToolbar` (cantidad + orden;
+  ojo: en Explorar el orden lo hace el servidor, en `FinalPlanesAgencia` es local), `StatusMessage` («Sin
+  resultados» / «Prueba con otro nombre o quita algunos filtros.»), `normalizeSearch` para el texto y
+  `findPlanSection` (L9). `CatalogResults` está atado al comparador y a la rejilla: se puede reusar o componer con
+  `PlanListCard`. La lista de una sección debe dar a cada ítem del fin de semana su `departure`.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 132 suites + 1
+  omitida, 1610 pasan, 6 omitidos; antes de T7 eran 1543), sin intermitentes en 3 corridas seguidas, ~45 s, sin
+  avisos de `act`. Sin emulador ni web: el snap real de los carriles, el corte de títulos con Manrope, la bandeja
+  sobre la barra con zona segura, la hoja anidada en iOS, teclado + barra y TalkBack/VoiceOver en Explorar y Filtros
+  quedan para T21.
