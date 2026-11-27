@@ -22,16 +22,18 @@ function useGuard({
   appReady,
   hasSession,
   consent,
+  holdAuthScreen,
 }: {
   appReady: boolean;
   hasSession: boolean;
   consent: ConsentState;
+  holdAuthScreen: boolean;
 }) {
   const router = useRouter();
   // Privado/inestable en Expo Router, pero es la única API que da la URL con su query: el
   // `desde` de `/consentimiento` debe conservarla (`/comparar?ids=a,b`).
   const location = useLocation();
-  const target = appReady ? sessionRedirect({ hasSession, consent, location }) : null;
+  const target = appReady ? sessionRedirect({ hasSession, consent, location, holdAuthScreen }) : null;
 
   useEffect(() => {
     if (target === null) return;
@@ -53,6 +55,9 @@ function useGuard({
  *    se monta ni carga datos con el consentimiento verificando/pendiente/error (gotcha 3), tampoco
  *    las que quedan debajo en la pila.
  * 2. `useGuard`: navega al destino de `sessionRedirect`.
+ *
+ * Las dos reciben la pausa de la pantalla de acceso (`session.holdAuthScreen`, D-l): mientras dura,
+ * el login sigue montado y nadie lo saca aunque ya haya sesión.
  *
  * [ready]: fuentes cargadas. Hasta entonces, y mientras se lee la sesión guardada, no se monta
  * ninguna pantalla (la splash sigue visible).
@@ -115,8 +120,9 @@ export function AppNavigation({ ready }: { ready: boolean }) {
   const { state: consentState } = useConsent();
   const appReady = ready && !session.loading;
   const hasSession = session.userId !== null;
+  const { holdAuthScreen } = session;
 
-  useGuard({ appReady, hasSession, consent: consentState });
+  useGuard({ appReady, hasSession, consent: consentState, holdAuthScreen });
   // La selección para comparar dura lo que la sesión (su única dueña): se vacía al salir o cambiar de usuario.
   useClearComparedOnSessionChange(session.userId);
 
@@ -133,6 +139,7 @@ export function AppNavigation({ ready }: { ready: boolean }) {
             consent: consentState,
             routeName: route.name,
             params: route.params as Record<string, unknown> | undefined,
+            holdAuthScreen,
           }) ? (
             children
           ) : (

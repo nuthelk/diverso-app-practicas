@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { DependenciesProvider } from '@/composition';
-import { SessionProvider, useSession } from '@/features/auth/view-models/SessionProvider';
+import { SessionProvider, useAuthScreenHold, useSession } from '@/features/auth/view-models/SessionProvider';
 import { ConsentProvider, useConsent } from '@/features/legal/view-models/ConsentProvider';
 import { ConsentState } from '@/features/legal/view-models/consent-view-model';
 
@@ -72,6 +72,45 @@ describe('SessionProvider', () => {
 
     await act(async () => auth.changeSession(null));
     expect(probeText()).toBe('no-session|checking');
+  });
+
+  test('la pausa de la pantalla de acceso (D-l): arranca suelta, se prende y se suelta', async () => {
+    let controls!: ReturnType<typeof useAuthScreenHold>;
+    function HoldProbe() {
+      controls = useAuthScreenHold();
+      return <Text testID="hold">{String(useSession().holdAuthScreen)}</Text>;
+    }
+    await render(
+      <DependenciesProvider dependencies={testDependencies({ auth: new FakeAuth() })}>
+        <SessionProvider>
+          <HoldProbe />
+        </SessionProvider>
+      </DependenciesProvider>,
+    );
+    const hold = () => screen.getByTestId('hold').props.children;
+    expect(hold()).toBe('false');
+    const first = controls;
+
+    await act(async () => controls.hold());
+    expect(hold()).toBe('true');
+    // Los controles son estables: la pantalla de acceso no se re-pinta cuando cambia la pausa.
+    expect(controls).toBe(first);
+
+    await act(async () => controls.release());
+    expect(hold()).toBe('false');
+  });
+
+  test('sin SessionProvider la pausa no hace nada (las vistas sueltas de las pruebas)', async () => {
+    let controls!: ReturnType<typeof useAuthScreenHold>;
+    function HoldProbe() {
+      controls = useAuthScreenHold();
+      return null;
+    }
+    await render(<HoldProbe />);
+    expect(() => {
+      controls.hold();
+      controls.release();
+    }).not.toThrow();
   });
 
   test('un evento de sesión que llega antes de la lectura inicial gana', async () => {
