@@ -239,7 +239,7 @@ Necesidades de datos:
 
 - T1 [x] Tokens Niebla claro/oscuro, Manrope, íconos Feather, base de movimiento, Jest con Reanimated/RNGH y `GestureHandlerRootView` — S2, D-d, D-g, D-h, D-k — worker — commit: e38032a, 90b8880, e1453c2, 67feb0c, 1ef3803, 3ef73cf (ver L4)
 - T2 [x] Primitivas compartidas (Card, Button, IconButton, Field, Checkbox, Chip, StatusPill, Stepper, ScreenHeader, BottomActionBar, Snackbar) — S2 — worker — commit: d1f5611, 1a7bef2, 80bcd58, 4553351, 68e70c3, 62ce097 (ver L5)
-- T3 [ ] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: pendiente
+- T3 [x] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: 669f415, ccf630d, bfe1a70, 6f95d46, 391adf7 (ver L6)
 - T4 [ ] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: pendiente
 - T5 [ ] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: pendiente
 - T6 [ ] Reglas puras de las secciones de Explorar — D-e — worker — commit: pendiente
@@ -721,3 +721,71 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 115 suites, 1356
   pasan, 6 omitidos; antes de T2 eran 104/1254), sin intermitentes en 7 corridas, ~32 s. Sin emulador ni web: la
   comparación visual contra los mockups queda para cuando cada pantalla las use (T7…T18) y T21.
+- L6 (T3, 2026-11-27; commits 669f415 `PressableScale` + Button/Chip animados, ccf630d `Appear`/`Stagger`, bfe1a70
+  `SegmentedControl`, 6f95d46 `Rail`, 391adf7 `BottomSheet`). Qué quedó en `src/ui/components/motion/` (se importa
+  de `@/ui/components/motion`; no se reexporta en `@/ui/components` para no confundir el componente `Stagger` con el
+  token `Stagger` del tema): `PressableScale({ scale: 'rail' | 'list' | 'chip' | 'cta' | número = 'list', timing,
+  ...PressableProps })`; `Appear({ index, entrance, step, delay, from: 'below' | 'right' | 'left' })` y
+  `Stagger({ entrance, step, delay, from, itemStyle })` + las puras `appearTiming` / `appearEntering`;
+  `SegmentedControl({ options: { value, label }[], value, onChange, kind: 'tabs' | 'radio', accessibilityLabel })`;
+  `Rail({ itemWidth, gap = 12, ...FlatListProps })` + `railSnapInterval`; `BottomSheet({ visible, onClose, onClosed,
+  title, subtitle, headerAction, footer, dismissLabel, motion: 'sheet' | 'dateSheet', maxHeight })` +
+  `shouldDismissSheet`; `mixColor(t, de, a)` (worklet). En el tema: `Timings.pressChip` (120 ms `ease`, el `transform
+  120ms` de los chips), `PressKind` y `pressTimingFor(tipo)` (tarjetas 160 enfática, CTA 140 y chips 120 `ease`).
+  Decisiones y desvíos: (a) `Button` usa `PressableScale` (`cta`): la escala .98 ahora se anima en 140 ms; el fondo
+  `brandPressed` sigue inmediato (el CSS del login también funde el fondo en 200 ms: no se hizo). `Chip` suma la
+  presión .96/120 ms y el fundido de fondo, borde y texto en 220 ms con la enfática en los tres (el mockup pone `ease`
+  en texto y borde; en 220 ms no se distingue); el texto es un `Animated.Text` con `TypeScale` (el `Text` propio no
+  anima el color) y `mixColor` devuelve el token EXACTO en reposo. (b) `PressableScale` aplana los arreglos de estilo
+  anidados sin fusionarlos (los estilos animados tienen que llegar enteros) y su `transform` pisa uno propio. (c)
+  `Appear` es un `entering` de Reanimated con un worklet propio (opacidad + desplazamiento, enfática, `withDelay`),
+  como pide T3; en Jest las animaciones de layout no corren (R3): se prueban la función pura y el estado final. Con
+  reduce motion no hay `entering` (ni demora ni movimiento). `delay` es una demora base (la confirmación arranca a los
+  380 ms del pop). (d) **`Appear` no se movió**: el de `features/checkout/components/Appear.tsx` sigue ahí y
+  `BookingSuccessView` lo sigue usando (T3 no migra pantallas ni borra componentes); T12 pasa la confirmación al
+  nuevo (`step` → `index`, `entrance="confirmation"`, `delay={380}`) y T20 borra el viejo. (e) `SegmentedControl`
+  tiene dos tipos porque los mockups difieren: `tabs` (`tablist`/`tab` con `selected`, Mis reservas) y `radio`
+  (`radiogroup`/`radio` con `checked`, orden de Agencias y Apariencia de Perfil). El thumb se ubica sin animar al
+  medir la pista (y si cambia el ancho) y se desliza al elegir; tocar la elegida no llama `onChange`. (f) `Rail`: el
+  espacio de 12 es un separador (no `gap`) para que la virtualización mida bien las celdas; padding 2/16/4 del
+  mockup; sin `getItemLayout` (si una pantalla necesita `initialScrollIndex`, lo agrega). (g) `BottomSheet`: el
+  arrastre va en la cabecera (asa + título), no en el contenido, que scrollea; cierra pasado un cuarto de la hoja
+  (máx. 120 px) o con un tirón > 1000 px/s; el resorte al soltar (damping 28, stiffness 300, mass 1; ζ ≈ 0,8) no está
+  en el mockup. Cierra con la misma curva al revés (como `FinalPlan`) y debajo lleva una «falda» de 80 px `surface`
+  porque la curva se pasa del final y la despegaría del borde. Sin pie: abajo 16 + máx(12, inset) (28 del mockup);
+  con `footer` (una `BottomActionBar`, que trae su inset) el contenido deja 16. `maxHeight` por defecto = ventana −
+  inset superior − 24. El velo es un botón con `dismissLabel` («Mantener la reserva», «Cerrar sin guardar»), pero al
+  ser hermano de un `aria-modal` VoiceOver no lo ve: la hoja cierra también con `onAccessibilityEscape`. Foco al
+  título con `AccessibilityInfo.sendAccessibilityEvent(ref, 'focus')` (`setAccessibilityFocus` está deprecado) al
+  terminar de subir; `aria-label` solo en web (en Android un `contentDescription` en el contenedor sería una parada
+  más de TalkBack). Reduce motion: aparece y se va de una, sin fundido (lo pidió el encargo: «instant state change»;
+  el fundido de 150 ms de D-a es solo del container transform). (h) **Snackbar sin animar**: el plan no se lo
+  asigna a T3. Lo que dice el mockup, para quien lo tome: `frdSnack` 3,8 s con entrada en el 8 % (≈ 300 ms: opacidad 0
+  y `translateY(20px)` → reposo) y salida en el último 12 % (≈ 460 ms hasta `translateY(10px)` y opacidad 0), curva
+  enfática; el de Perfil 3,2 s con 10 % / 15 %. Candidata: T13 (primera pantalla con la hoja de cancelar + snackbar).
+  (i) `advanceAnimationByTime` de Reanimated está deprecada en 4.7: `tests/support/reanimated.ts` suma
+  `advanceTime(ms)` (`jest.advanceTimersByTime` dentro de `act`) y `animatedTransform(el, 'scale')`.
+  Gotchas: (1) `jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled')` devuelve el MISMO `jest.fn` del preset y
+  `jest.restoreAllMocks()` no deshace un `mockResolvedValue(true)`: el reduce motion se filtraba a las pruebas
+  siguientes del archivo. `tests/support/reduce-motion.ts` (`enableReduceMotion`, `settleReduceMotion`) lo vuelve a
+  `false` en un `afterEach`. (2) `getAnimatedStyle` de Reanimated revienta («reading '_isReanimatedSharedValue'») con
+  arreglos de estilo anidados: de ahí el aplanado de `PressableScale`. (3) Un shared value escrito desde JS llega al
+  estilo animado en el cuadro siguiente (avanzar 16 ms); escrito en un callback de gesto, al instante. (4)
+  `scheduleOnRN` (implementación JS de worklets) usa `queueMicrotask`, que los temporizadores falsos de Jest también
+  controlan: se vacía con `jest.advanceTimersByTime(0)`. (5) Los gestos de hooks con `testID` se registran en Jest:
+  `fireGestureHandler(getByGestureTestId(id), eventos)` de `react-native-gesture-handler/jest-utils`; el primer evento
+  ACTIVE es `onActivate`, los siguientes `onUpdate` y el END repite el último. (6) RNTL oculta a los hermanos de una
+  vista `aria-modal` (como VoiceOver): el velo se busca con `includeHiddenElements`. Un contenedor con rol
+  (`tablist`, `radiogroup`) no sale en `getByRole` si no es `accessible` (y no debe serlo: en iOS agruparía a sus
+  hijos): se prueba el prop. (7) El primer cuadro de la hoja ya subió ~12 %: la curva `(.3,1.2,.5,1)` arranca empinada.
+  Para T4 y T5: las tarjetas van envueltas en `PressableScale` (`scale="rail"` en carriles, `"list"` en listas); el
+  ref de la foto para `openPlan`/`measureInWindow` va en un `View` interno, y `CompareToggle` como hermano, no
+  anidado. Los carriles: `<Rail itemWidth={220} data renderItem keyExtractor />`. En listas virtualizadas, escalonar
+  solo lo que se ve al llegar (una celda que se monta al hacer scroll también entra). La píldora activa de la barra
+  (T4) con `LinearTransition` no se puede verificar en Jest (layout animation): con reduce motion pasarle
+  `layout={undefined}` según `useReduceMotion()`; si hace falta probar el movimiento, el patrón medible es el del
+  thumb del segmentado (ancho medido + `translateX` en un shared value).
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 121 suites, 1422
+  pasan, 6 omitidos; antes de T3 eran 115/1356), sin intermitentes en 3 corridas seguidas, ~34 s. Sin emulador:
+  «las hojas se abren y cierran con el resorte del mockup en Android e iOS» (Hecho de T3), el arrastre real, el back
+  de Android, el teclado y TalkBack/VoiceOver quedan para la primera pantalla que use la hoja (T7/T9/T13/T18) y T21.
