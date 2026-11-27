@@ -75,16 +75,33 @@ const routeOptions = (name: string): RouteOptions | undefined => (OPTIONS_BY_ROU
 /**
  * Opciones de la pantalla [routeName] del Stack raíz en [os]. Todas son cards EXPLÍCITAS: sin
  * `presentation`, una ruta empujada sobre un modal se presenta como modal (y Expo Router avisa), y
- * checkout se empuja sobre la ficha, que es un `transparentModal`.
+ * checkout se empuja sobre la ficha, que es un `transparentModal`. [first]: es la primera de la pila
+ * (la ficha abierta en frío no puede ser un `transparentModal`, ver `planScreenOptions`).
  */
-export function stackScreenOptions(routeName: string, pageBackground: string, os: typeof Platform.OS = Platform.OS): NativeStackNavigationOptions {
+export function stackScreenOptions(
+  routeName: string,
+  pageBackground: string,
+  os: typeof Platform.OS = Platform.OS,
+  { first = false }: { first?: boolean } = {},
+): NativeStackNavigationOptions {
   return {
     headerShown: false,
     contentStyle: { backgroundColor: pageBackground },
     presentation: 'card',
     ...screenOptions.sharedAxisX,
-    ...(routeName === 'plan/[id]' ? planScreenOptions(os) : routeOptions(routeName)),
+    ...(routeName === 'plan/[id]' ? planScreenOptions(os, { first }) : routeOptions(routeName)),
   };
+}
+
+/** Lo que se usa de la `navigation` de una pantalla para saber dónde está en su pila. */
+interface StackPosition {
+  getState: () => { routes: readonly { key: string }[] };
+}
+
+/** El `screenOptions` del Stack raíz: [stackScreenOptions] sabiendo si la pantalla es la primera de la pila. */
+export function rootScreenOptions(pageBackground: string, os: typeof Platform.OS = Platform.OS) {
+  return ({ route, navigation }: { route: { key?: string; name: string }; navigation: StackPosition }) =>
+    stackScreenOptions(route.name, pageBackground, os, { first: route.key !== undefined && navigation.getState().routes[0]?.key === route.key });
 }
 
 export function AppNavigation({ ready }: { ready: boolean }) {
@@ -103,7 +120,7 @@ export function AppNavigation({ ready }: { ready: boolean }) {
       <Stack
         // Opciones por nombre de ruta, sin lista de Stack.Screen: declararlas en otro orden que el
         // canónico de Expo Router despachaba ROUTE_NAMES_CHANGED en cada arranque (error rojo).
-        screenOptions={({ route }) => stackScreenOptions(route.name, theme.pageBackground)}
+        screenOptions={rootScreenOptions(theme.pageBackground)}
         screenLayout={({ route, children }) =>
           appReady &&
           isScreenVisible({

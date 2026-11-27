@@ -99,9 +99,14 @@ export function planTransitionSupport(os: typeof Platform.OS = Platform.OS): Pla
  * Opciones de la ruta `plan/[id]` en el Stack raíz. Con transform: `transparentModal` (la lista queda
  * montada debajo y se ve mientras la foto crece), sin animación nativa (la hace Reanimated), sin
  * gesto (la vuelta también es nuestra) y con fondo transparente. En iOS, una card con fundido.
+ *
+ * Si la ficha es la [first] de la pila (enlace directo en frío o recarga web) no hay nada que dejar
+ * ver: una card sin animación nativa con el fondo de la página (un `transparentModal` ahí se pinta
+ * igual como card y Expo Router avisa). Entra con la entrada por defecto y «atrás» lleva a Explorar.
  */
-export function planScreenOptions(os: typeof Platform.OS = Platform.OS) {
+export function planScreenOptions(os: typeof Platform.OS = Platform.OS, { first = false }: { first?: boolean } = {}) {
   if (!planTransitionSupport(os).transform) return { presentation: 'card' as const, ...screenOptions.fadeThrough };
+  if (first) return { presentation: 'card' as const, animation: 'none' as const, gestureEnabled: false };
   return {
     presentation: 'transparentModal' as const,
     animation: 'none' as const,

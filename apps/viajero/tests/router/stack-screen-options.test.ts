@@ -1,4 +1,4 @@
-import { stackScreenOptions } from '@/router/AppNavigation';
+import { rootScreenOptions, stackScreenOptions } from '@/router/AppNavigation';
 import { screenOptions } from '@/ui/theme';
 
 /**
@@ -44,5 +44,32 @@ describe('stackScreenOptions', () => {
     expect(stackScreenOptions('login', PAGE, 'android')).toMatchObject({ presentation: 'card', ...screenOptions.fadeThrough });
     expect(stackScreenOptions('consentimiento', PAGE, 'android')).toMatchObject({ gestureEnabled: false });
     expect(stackScreenOptions('reserva/[bookingId]', PAGE, 'android')).toMatchObject(screenOptions.zoomIn);
+  });
+
+  it('la ficha como PRIMERA de la pila (enlace directo en frío, recarga web) es una card con el fondo de la página', () => {
+    // Sin nada debajo un `transparentModal` no tiene qué dejar ver: Expo Router lo pinta como card y avisa
+    // («uses presentation "transparentModal" but is the first screen in its native stack»).
+    for (const os of ['android', 'web'] as const) {
+      expect(stackScreenOptions('plan/[id]', PAGE, os, { first: true })).toMatchObject({
+        presentation: 'card',
+        animation: 'none',
+        contentStyle: { backgroundColor: PAGE },
+      });
+    }
+    expect(stackScreenOptions('plan/[id]', PAGE, 'android', { first: false })).toMatchObject({ presentation: 'transparentModal' });
+  });
+});
+
+describe('rootScreenOptions (lo que recibe el Stack raíz)', () => {
+  /** La `navigation` de una pantalla: su stack con estas rutas. */
+  const navigationWith = (keys: string[]) => ({ getState: () => ({ routes: keys.map((key) => ({ key })) }) });
+
+  it('sabe si la ficha es la primera de su pila', () => {
+    const options = rootScreenOptions(PAGE, 'android');
+    expect(options({ route: { key: 'plan-1', name: 'plan/[id]' }, navigation: navigationWith(['plan-1']) })).toMatchObject({ presentation: 'card' });
+    expect(options({ route: { key: 'plan-1', name: 'plan/[id]' }, navigation: navigationWith(['tabs', 'plan-1']) })).toMatchObject({
+      presentation: 'transparentModal',
+    });
+    expect(options({ route: { key: 'login', name: 'login' }, navigation: navigationWith(['login']) })).toMatchObject({ presentation: 'card' });
   });
 });

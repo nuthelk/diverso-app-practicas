@@ -60,9 +60,9 @@ async function finishExits() {
   await settle();
 }
 
-async function openApp() {
+async function openApp(url = '/') {
   const catalog = new FakeCatalogRepository({ plans: [plan()], details: { p1: plan() } });
-  return startApp('/', testDependencies({ catalog, reviews: new FakeReviews() as never }));
+  return startApp(url, testDependencies({ catalog, reviews: new FakeReviews() as never }));
 }
 
 async function navigate(action: () => void) {
@@ -154,5 +154,21 @@ describe('el «atrás» del usuario sobre la ficha sigue animando y vuelve a la 
 
     await finishExits();
     expect(r.getPathname()).toBe('/');
+  });
+});
+
+describe('enlace directo en frío a la ficha (la primera de la pila)', () => {
+  test('/plan/:id: «atrás» hace la vuelta y lleva a Explorar', async () => {
+    const r = await openApp(AppRoutes.plan('p1'));
+    expect(r.getPathname()).toBe('/plan/p1');
+    expect(router.canGoBack()).toBe(false);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await settle();
+    expect(r.getPathname()).toBe('/plan/p1');
+
+    await finishExits();
+    expect(r.getPathname()).toBe('/');
+    expect(visibleScreen('CatalogView')).toBeOnTheScreen();
   });
 });
