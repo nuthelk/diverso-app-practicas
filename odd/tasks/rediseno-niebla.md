@@ -241,7 +241,7 @@ Necesidades de datos:
 - T2 [x] Primitivas compartidas (Card, Button, IconButton, Field, Checkbox, Chip, StatusPill, Stepper, ScreenHeader, BottomActionBar, Snackbar) — S2 — worker — commit: d1f5611, 1a7bef2, 80bcd58, 4553351, 68e70c3, 62ce097 (ver L5)
 - T3 [x] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: 669f415, ccf630d, bfe1a70, 6f95d46, 391adf7 (ver L6)
 - T4 [x] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: fa2d30a, 8781735, 888e104 (ver L7)
-- T5 [ ] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: pendiente
+- T5 [x] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: bd3ae33, 15f838b, 27474ad, d6446b7 (ver L8)
 - T6 [ ] Reglas puras de las secciones de Explorar — D-e — worker — commit: pendiente
 - T7 [ ] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: pendiente
 - T8 [ ] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: pendiente
@@ -841,3 +841,76 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   omitida, 1448 pasan, 6 omitidos; antes de T4 eran 1422), sin intermitentes en 3 corridas seguidas, ~35 s. Sin
   emulador ni web: la sombra en Android, la transición real de la píldora, Manrope en la etiqueta, la zona segura de
   cada dispositivo y TalkBack/VoiceOver sobre la barra quedan para la primera corrida en el dev build (T21).
+- L8 (T5, 2026-11-27; commits bd3ae33 `openPlan`, 15f838b piezas (foto, puntaje, insignias, `CompareToggle`), 27474ad
+  `PlanRailCard`/`PlanWideCard`/`PlanCompactCard`, d6446b7 `PlanListCard`/`CategoryTile`). Qué quedó:
+  `src/features/plan/open-plan.ts` con `openPlan(router, planId, photo?)` (push a `AppRoutes.plan(id)`; en T5 la foto no
+  se usa), `useOpenPlan()` (con el router de la pantalla) y el tipo `PlanPhotoRef`. En `src/ui/components/plan/` (se
+  importa de `@/ui/components/plan`, NO del índice general): `PlanRailCard({ plan, variant: 'catalog' | 'agency' =
+  'catalog', departure? })` (220; foto 260 con «N cupos», o 240 sin insignia y solo la duración en la agencia),
+  `PlanWideCard({ plan, badge: 'verified' | 'rating', isCompared, onToggleCompare })` (296, foto 278 × 156),
+  `PlanCompactCard({ plan })` (296 × 104, miniatura 88), `PlanListCard({ plan, variant, departure?, isCompared,
+  onToggleCompare })` (ancho completo, foto 168 con «dom, 29 nov: 22 cupos»), `CategoryTile({ category, photo,
+  onPress(category) })` (140 × 100, velo `categoryScrim`), `CompareToggle({ selected, onPress })` (40 de vidrio); las
+  piezas `PlanPhoto`, `PlanRating` (`card`/`rail`/`list`), `NewPlanBadge`, `SpotsBadge`, `RntBadge`, `RatingBadge`,
+  `ON_PHOTO`; y los textos puros de `plan-card-text.ts`: `cardPrice` (= `noLineBreaks(formatCOP)`, «$ 475.000» con
+  U+00A0), `ratingLabel` («4.5 (6)» o null), `spotsLabel` («1 cupo»/«22 cupos»), `departureSpotsLabel`,
+  `placeAndDuration` («Guatapé, 2 días / 1 noche») y `durationAndPlace` («Medio día, Guatapé»). Anchos para el
+  `itemWidth` de `Rail`: `PLAN_RAIL_CARD_WIDTH` 220, `PLAN_WIDE_CARD_WIDTH` 296, `PLAN_COMPACT_CARD_WIDTH` 296,
+  `CATEGORY_TILE_WIDTH` 140.
+  Decisiones y desvíos: (a) **No se borraron `features/catalog/components/PlanCard.tsx` ni `ui/components/plan/Plan.tsx`**
+  aunque T5 dice que las tarjetas nuevas «los reemplazan»: `PlanCard` lo usan `CatalogView` (T7) y `AgencyContent`
+  (T15), y `VerifiedBadge`, `CancellationCard` e `ItineraryStepRow` de `Plan.tsx` los usan la ficha (T9), el detalle de
+  reserva (T14) y las agencias (T15); borrarlos era migrar esas pantallas. Cada tarea los suelta al migrar y T20 borra
+  lo que quede (como `Appear` en T3); igual `PlanScore` y `PriceText`. (b) `openPlan` recibe el router, como
+  `safeGoBack`/`goTo` (pura, se prueba sin montar), y las tarjetas usan `useOpenPlan()`. Las tarjetas viven en `src/ui`
+  pero importan `@/features/plan/open-plan` (único caso ui → features, lo pide el plan): por eso no se reexportan en
+  `@/ui/components` (casi toda la app importa ese índice) sino en `@/ui/components/plan`, y `open-plan.ts` toma
+  `AppRoutes` de `@/router/routes` y no del índice `@/router` (el guard depende de `features/legal`). (c) El ref de la
+  foto va en un `View` interno con `collapsable={false}` (Android aplana los `View` sin estilo y `measureInWindow` no
+  tendría nodo) y se tipa `ComponentRef<typeof View>`: en RN 0.88 `View` es una función y `useRef<View>` no compila.
+  (d) `CompareToggle`: el mockup solo dibuja «Agregar a comparar» (40, `glassButton`, flechas 18 `ink` = `compare` de
+  MCI); elegido va en `brand` con un check `onBrand`, se llama «Quitar de comparar» y anuncia `selected` (el
+  `aria-pressed`, como los chips de T2). Presionado: opacidad .8 como `IconButton` (el mockup no le da escala). Es
+  HERMANO del botón de la tarjeta (L16 de la migración) y no se achica con ella, como en el mockup. La tarjeta vieja
+  decía «Agregar al comparador»/«Quitar del comparador»; las pruebas de catálogo y agencias lo buscan por ese nombre y
+  cambian al migrar (T7, T15). (e) `PlanListCard` admite `onToggleCompare` aunque `FinalPlanesAgencia` no tiene
+  comparar: los resultados de Explorar (T7) usan esta tarjeta y no pueden perder el comparador; la agencia no lo pasa.
+  Con `variant="catalog"` dice «{lugar}, {duración}» (en resultados el destino importa); `agency`, solo la duración,
+  como el mockup. (f) Cada texto como su mockup: carril y ancha «Guatapé, 2 días / 1 noche» (duración en minúscula),
+  compacta «Medio día, Guatapé» (`FinalExplorar` pone la duración primero y tal cual), ancha de «Lo más reservado» con
+  el lugar solo y el puntaje al lado. «1 cupo» en singular (la vieja decía «1 cupos»). Puntaje con `toFixed(1)`; sin
+  reseñas, «Nueva» en una píldora menta (`StatusPill` `available` chica): el mockup no dibuja ese caso. La estrella es
+  `star` llena (MCI) en `brand`, no el oro de `DiversoColors`. (g) «Verificada RNT» solo si `plan.agency?.isVerified`
+  (verificada y RNT vigente: la sección lo asume, la tarjeta no). Las píldoras blancas del mockup (cupos, puntaje) son
+  `surface` (oscura en oscuro, como `glassButton`) con `onMint`/`ink`; el texto sobre `photoBadge` es `ON_PHOTO`
+  (#FFFFFF en los dos modos, como `photoBadge`; la paleta no tiene ese token). El velo de `CategoryTile` termina en
+  `photoBadge`. (h) Títulos: carril máx. 2 líneas (el mockup no recorta, pero así un título largo no desalinea el
+  carril), ancha 2 líneas en un alto fijo de 42 (el `height: 42px` del mockup), compacta máx. 2, lista sin límite;
+  precios en una línea (`white-space: nowrap`). (i) La miniatura de 88 de la compacta no entra en 104 − 2 × 8 − 2 = 86:
+  como en el CSS, sobresale 1 por lado dentro del relleno y la tarjeta mide 104; su radio 18 es constante local (en S2
+  es el de los campos). (j) `PlanPhoto` llena su marco (el marco pone medidas, radio y `overflow: hidden`); sin foto o
+  si falla, el emoji de la categoría sobre `mint`; el fallo se recuerda por URL (otra foto se vuelve a intentar);
+  `recyclingKey` = id del plan. (k) `memo` en todas las tarjetas (`CatalogView` hoy no pasa por React Compiler): sus
+  callbacks deben ser estables (`toggleCompare` del VM ya es `useCallback`).
+  Gotchas: (1) El mock de `expo-image` en Jest normaliza `source` a una lista (`[{ uri }]`) y su `onError` pasa por
+  `withDeprecatedNativeEvent`, que pide `fireEvent(img, 'error', { nativeEvent: { error } })`; con `{ error }` revienta
+  («defineProperty called on non-object»). (2) En RNTL 14 (`test-renderer`) el ref de un `View` es la instancia del mock
+  de RN (clase con `props` y `measureInWindow`), no el elemento de `getByTestId`: se compara `ref.current.props.testID`.
+  (3) `jest.mock('@/features/plan/open-plan', …)` con `useOpenPlan: () => mockOpenPlan` deja ver qué le pasa la tarjeta
+  a `openPlan`; la navegación real se prueba aparte (`open-plan.test.tsx` monta una tarjeta con `fakeRouter`). (4) Volvió
+  el gotcha 9 de L4: backticks dentro de un `node -e` de bash rompieron un reemplazo; se rehízo con la herramienta de
+  archivos.
+  Para T6/T7 (y T8, T10, T15): «Para este fin de semana» = `<Rail itemWidth={PLAN_RAIL_CARD_WIDTH} … />` con
+  `<PlanRailCard plan departure />`: T6 debería dar en cada ítem la salida del fin de semana (sin `departure` la
+  tarjeta usa la próxima reservable con el reloj real, `plan.availableDates`). «Lo más reservado» `PlanWideCard
+  badge="verified"` y «Mejor calificados» `badge="rating"`, los dos con `isCompared={vm.isComparing(p)}` y
+  `onToggleCompare={vm.toggleCompare}`; «En pocas horas» `PlanCompactCard`; categorías `CategoryTile` con la foto del
+  mejor calificado y un `onPress` estable que elige el chip; resultados y `/planes/[seccion]` `PlanListCard` (con
+  comparar), `/agencia/[id]/planes` `PlanListCard variant="agency"`, carril de la agencia `PlanRailCard
+  variant="agency"`. Ninguna pantalla usa aún las tarjetas nuevas. T10 solo toca `openPlan`: las tarjetas ya le pasan
+  la foto.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 128 suites + 1 omitida,
+  1518 pasan, 6 omitidos; antes de T5 eran 122/1448), sin intermitentes en 4 corridas seguidas, ~34 s. Sin emulador ni
+  web: las medidas están en las pruebas (220 × 260/240, 296 con foto 278 × 156, 296 × 104 con 88, 140 × 100), pero el
+  corte real de los títulos con Manrope, el degradado `backgroundImage` en Android, la carga real de expo-image y
+  TalkBack/VoiceOver sobre las tarjetas quedan para T7 (primera pantalla que las usa) y T21.
