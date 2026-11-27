@@ -18,6 +18,11 @@ export const PLAN_RAIL_CARD_WIDTH = 220;
 export const PLAN_RAIL_PHOTO_HEIGHT = 260;
 /** Alto de la foto en el carril de la página de una agencia (`FinalAgencia`). */
 export const AGENCY_RAIL_PHOTO_HEIGHT = 240;
+/**
+ * Dos líneas de 21 (como en `PlanWideCard`): en un carril todos los precios quedan a la misma altura
+ * aunque un título ocupe una sola línea. La maqueta no lo fija porque sus títulos de ejemplo eran cortos.
+ */
+const TITLE_HEIGHT = 42;
 
 /**
  * Dónde va la tarjeta (de carril o de lista):
@@ -74,7 +79,7 @@ export const PlanRailCard = memo(function PlanRailCard({ plan, variant = 'catalo
         {spotsDate ? <SpotsBadge label={spotsLabel(spotsDate.availableSpots)} style={styles.spots} /> : null}
       </View>
       <View style={styles.text}>
-        <Text numberOfLines={2} style={[TypeScale.cardTitle, { color: p.ink }]}>
+        <Text numberOfLines={2} style={[TypeScale.cardTitle, styles.title, { color: p.ink }]}>
           {plan.title}
         </Text>
         <Text height={null} numberOfLines={1} style={[TypeScale.meta, { color: p.muted }]}>
@@ -96,6 +101,7 @@ const styles = StyleSheet.create({
   photo: { width: PLAN_RAIL_CARD_WIDTH, borderRadius: Radii.railPhoto, overflow: 'hidden' },
   spots: { position: 'absolute', left: 10, bottom: 10 },
   text: { gap: 4, paddingHorizontal: 2 },
+  title: { height: TITLE_HEIGHT },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 },
   price: { flexShrink: 1 },
 });

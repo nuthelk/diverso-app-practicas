@@ -75,6 +75,11 @@ describe('PlanRailCard («Para este fin de semana», 220 × 260)', () => {
     expect(styleOf(screen.getByText(`$${NBSP}475.000`))).toMatchObject({ fontSize: 16, fontFamily: 'Manrope_800ExtraBold' });
   });
 
+  it('el título reserva dos líneas: en un carril los precios quedan alineados aunque un título sea corto', async () => {
+    await renderWithTheme(<PlanRailCard plan={cardPlan()} />);
+    expect(styleOf(screen.getByText(TITLE))).toMatchObject({ lineHeight: 21, height: 42 });
+  });
+
   it('en la página de la agencia: foto de 240, sin cupos y solo la duración', async () => {
     await renderWithTheme(<PlanRailCard plan={cardPlan()} variant="agency" />);
     expect(styleOf(screen.getByTestId('plan-rail-card-plan-1-photo'))).toMatchObject({ width: 220, height: 240 });
