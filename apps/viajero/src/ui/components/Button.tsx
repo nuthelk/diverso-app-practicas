@@ -20,9 +20,10 @@ import { Text } from './Text';
  * - `outline`: «Limpiar», «Mantener», «Ver plan», «Editar perfil».
  * - `tonal`: menta, «Reseñar», «Cambiar foto».
  * - `dangerOutline`: «Cancelar» una reserva, «Cerrar sesión».
+ * - `danger`: el relleno rojo que confirma algo que no se deshace («Sí, cancelar»).
  * - `text`: «Ya tengo cuenta — entrar», «Seguir explorando», el orden de una lista.
  */
-export type ButtonVariant = 'primary' | 'outline' | 'tonal' | 'dangerOutline' | 'text';
+export type ButtonVariant = 'primary' | 'outline' | 'tonal' | 'dangerOutline' | 'danger' | 'text';
 
 /** `large` 56 (CTA y barras), `medium` 54 (pares de botones de hojas y barras), `small` 40 (en tarjetas). */
 export type ButtonSize = 'large' | 'medium' | 'small';
@@ -67,6 +68,10 @@ function colorsOf(variant: ButtonVariant, p: Palette, pressed: boolean): Colors 
       return { background: p.mint, content: p.onMint };
     case 'dangerOutline':
       return { background: p.surface, content: p.danger, border: p.dangerBorder };
+    case 'danger':
+      // La paleta no tiene `onDanger`: blanco sobre el rojo en claro (el mockup) y el fondo oscuro
+      // sobre el rojo claro del modo oscuro; los dos pasan 4,5:1.
+      return { background: p.danger, content: p.surface };
     case 'text':
       return { background: 'transparent', content: p.brand };
   }

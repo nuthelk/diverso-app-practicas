@@ -76,6 +76,9 @@ describe('Button', () => {
     ['outline', (p) => ({ background: p.surface, content: p.ink, border: p.outline })],
     ['tonal', (p) => ({ background: p.mint, content: p.onMint })],
     ['dangerOutline', (p) => ({ background: p.surface, content: p.danger, border: p.dangerBorder })],
+    // «Sí, cancelar» de la hoja de cancelar (`FinalReservaDetalle`): relleno rojo y texto blanco; en
+    // oscuro el rojo es claro y el texto va del color de la superficie (como `onError` de la capa vieja).
+    ['danger', (p) => ({ background: p.danger, content: p.surface })],
     ['text', (p) => ({ background: 'transparent', content: p.brand })],
   ];
 
@@ -116,6 +119,13 @@ describe('Button', () => {
     const t = styleOf(screen.getByText('Reseñar'));
     expect(t.fontSize).toBe(fontSize);
     expect(t.fontFamily).toBe('Manrope_800ExtraBold');
+  });
+
+  it('peligro presionado: se funde a .8 como los demás (solo el CTA cambia de color)', async () => {
+    await renderWithTheme(<Button variant="danger" size="medium" label="Sí, cancelar" onPress={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Sí, cancelar' });
+    await fireEvent(button, 'pressIn');
+    expect(styleOf(button)).toMatchObject({ backgroundColor: lightPalette.danger, opacity: 0.8 });
   });
 
   it('el chico (40) agranda su área táctil a 44', async () => {
