@@ -11,6 +11,7 @@ import {
 import { MAX_COMPARE } from '@/router';
 
 import { buildCatalogSections, type CatalogSection } from '../catalog-sections';
+import { countActiveFilters } from '../plan-filters';
 
 export { MAX_COMPARE };
 
@@ -185,8 +186,7 @@ export function useCatalogViewModel({
     [state.plans, state.loadedAt],
   );
 
-  const activeFilterCount =
-    (state.destination !== null ? 1 : 0) + (state.maxPrice !== null ? 1 : 0) + (state.date !== null ? 1 : 0);
+  const activeFilterCount = countActiveFilters(state);
   const mode: CatalogMode =
     normalizeSearch(state.searchedText) !== '' || state.category !== null || activeFilterCount > 0 ? 'results' : 'sections';
 

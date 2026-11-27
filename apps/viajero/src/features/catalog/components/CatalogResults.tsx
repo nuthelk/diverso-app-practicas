@@ -6,6 +6,7 @@ import { StatusMessage } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';
 import { PlanListCard } from '@/ui/components/plan';
 
+import { SORT_LABELS } from '../plan-filters';
 import { Grid } from './Grid';
 import { ResultsToolbar } from './ResultsToolbar';
 
@@ -57,7 +58,7 @@ export const CatalogResults = memo(function CatalogResults({
   };
   return (
     <View testID="results" style={styles.results}>
-      <ResultsToolbar count={plans.length} sort={sort} onCycleSort={onCycleSort} />
+      <ResultsToolbar count={plans.length} sortLabel={SORT_LABELS[sort]} onCycleSort={onCycleSort} />
       {/* Otra clave = otra lista: vuelve a entrar escalonada (cambió la consulta o el orden). */}
       <View key={`${sort}:${plans.map((p) => p.id).join(',')}`} style={styles.list}>
         {gridWidth !== null ? (
