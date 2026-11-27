@@ -7,6 +7,7 @@ import { ProfileView } from '@/features/profile/views/ProfileView';
 import { lightTheme } from '@/ui/theme';
 
 import { FakeAuth } from '../../../support/fake-auth';
+import { FakeProfileRepository } from '../../../support/fake-profile-repository';
 import { createGate } from '../../../support/gate';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
@@ -22,10 +23,10 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
  * `profile_view_test.dart` (+ apariencia y documentos legales).
  */
 
-async function renderProfile(auth: FakeAuth) {
+async function renderProfile(auth: FakeAuth, profiles = new FakeProfileRepository()) {
   await setWindowSize(800, 1600);
   // El tema arranca en «Sistema», como la app (no se persiste).
-  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth }), mode: 'system' });
+  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles }), mode: 'system' });
   await settleScreen();
 }
 
@@ -53,7 +54,9 @@ test('muestra el nombre, la inicial y el correo del viajero', async () => {
 test('si el perfil no carga avisa con «Reintentar» y al reintentar muestra el nombre', async () => {
   const auth = new FakeAuth();
   auth.profileFailure = new Error('sin red');
-  await renderProfile(auth);
+  const profiles = new FakeProfileRepository();
+  profiles.failure = new Error('sin red');
+  await renderProfile(auth, profiles);
 
   expect(screen.getByText('Viajero')).toBeOnTheScreen();
   expect(screen.getByText('V')).toBeOnTheScreen();
@@ -64,6 +67,7 @@ test('si el perfil no carga avisa con «Reintentar» y al reintentar muestra el 
   );
 
   auth.profileFailure = null;
+  profiles.failure = null;
   await tap('Reintentar');
 
   expect(screen.getByText('Ana')).toBeOnTheScreen();

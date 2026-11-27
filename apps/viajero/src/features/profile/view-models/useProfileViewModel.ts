@@ -1,9 +1,35 @@
 import { useCallback, useRef, useState } from 'react';
 
-import type { AuthRepository, Profile, Public } from '@/core';
+import {
+  isValidPhone,
+  maskPhone,
+  normalizePhone,
+  type AuthRepository,
+  type Profile,
+  type ProfileRepository,
+  type Public,
+} from '@/core';
+import { loggableError } from '@/features/shared/error-message';
+
+import { devicePhotoPicker, type PhotoPicker, type PhotoSource, type PickedPhoto } from '../photo-picker';
+import { phoneText, travelerSinceText } from '../profile-format';
 
 /** Lo que se muestra mientras no hay nombre (cargando, error o perfil sin nombre). */
 export const DEFAULT_NAME = 'Viajero';
+
+export const LOAD_ERROR = 'No pudimos cargar tu perfil.';
+export const SAVE_ERROR = 'No pudimos guardar los cambios. Revisa tu conexión e intenta de nuevo.';
+export const PHOTO_UPLOAD_ERROR = 'No pudimos subir la foto. Tu foto anterior sigue igual.';
+export const PHOTO_REMOVE_ERROR = 'No pudimos quitar la foto. Revisa tu conexión e intenta de nuevo.';
+export const CAMERA_DENIED_MESSAGE = 'Para tomar la foto, permite el acceso a la cámara en los ajustes del teléfono.';
+const LIBRARY_DENIED_MESSAGE = 'Para elegir la foto, permite el acceso a tus fotos en los ajustes del teléfono.';
+const UNSUPPORTED_MESSAGE = 'Esa foto no tiene un formato compatible. Elige una JPG, PNG o WebP.';
+const OPEN_FAILED: Record<PhotoSource, string> = {
+  camera: 'No pudimos abrir la cámara. Intenta de nuevo.',
+  library: 'No pudimos abrir tu galería. Intenta de nuevo.',
+};
+/** El mismo aviso del celular de «Completa tus datos». */
+const PHONE_ERROR = 'Escribe un celular de 10 dígitos que empiece por 3.';
 
 /**
  * Primera letra de [name] en mayúscula, sin partir el carácter (gotcha 16): el grafema entero
@@ -18,37 +44,288 @@ export function initialOf(name: string): string {
   return (first ?? name).toUpperCase();
 }
 
+/**
+ * - `saved`: se guardó algo; la hoja se cerró (la vista avisa «Perfil actualizado.»).
+ * - `unchanged`: no había nada que guardar; la hoja se cerró.
+ * - `failed`: un dato inválido o un error; la hoja sigue abierta con el aviso.
+ * - `null`: ya estaba guardando (doble toque) o la hoja no estaba abierta.
+ */
+export type SaveResult = 'saved' | 'unchanged' | 'failed' | null;
+
+/** La foto del borrador: la de siempre, una elegida (sin subir) o quitada. */
+type DraftPhoto = { kind: 'unchanged' } | { kind: 'picked'; photo: PickedPhoto } | { kind: 'removed' };
+
+const UNCHANGED: DraftPhoto = { kind: 'unchanged' };
+
+interface EditState {
+  open: boolean;
+  name: string;
+  /** Con la máscara del campo («310 456 7890»). */
+  phone: string;
+  /** El celular con el que se abrió (o el último guardado): si no cambió, no se valida ni se envía. */
+  initialPhone: string;
+  photo: DraftPhoto;
+  /** Ya se intentó guardar: el aviso del celular se muestra (y se recalcula al escribir). */
+  attempted: boolean;
+  saving: boolean;
+  /** Aviso de la hoja (guardar falló, permiso negado…). */
+  message: string | null;
+  /** Sube con cada foto elegida: el avatar de la hoja hace pop. */
+  pop: number;
+}
+
 interface ProfileState {
+  /** Lo que se muestra: nombre, teléfono y alta. */
   profile: Profile | null;
+  /**
+   * El perfil de VIAJERO (`profiles.current()`): datos del paso 2 y foto. null = no se pudo leer
+   * (con el adaptador provisional, una base sin 0019): no sabemos si faltan datos ni si hay foto.
+   */
+  traveler: Profile | null;
+  photoUrl: string | null;
   loading: boolean;
+  /** Mensaje para el usuario si el perfil no se pudo cargar. */
   error: string | null;
   email: string;
+  /** Sube con cada guardado: el avatar grande hace pop. */
+  avatarPop: number;
+  edit: EditState;
+}
+
+const closedEdit: EditState = {
+  open: false,
+  name: '',
+  phone: '',
+  initialPhone: '',
+  photo: UNCHANGED,
+  attempted: false,
+  saving: false,
+  message: null,
+  pop: 0,
+};
+
+const initialState: ProfileState = {
+  profile: null,
+  traveler: null,
+  photoUrl: null,
+  loading: true,
+  error: null,
+  email: '',
+  avatarPop: 0,
+  edit: closedEdit,
+};
+
+/** El celular del borrador cambió respecto del que tenía al abrir (se comparan los dígitos). */
+const phoneChanged = (edit: EditState) => normalizePhone(edit.phone) !== normalizePhone(edit.initialPhone);
+
+/** Aviso del celular: solo si cambió y no es un celular válido (vacío se guarda como «sin teléfono»). */
+function phoneProblem(edit: EditState): string | null {
+  if (!phoneChanged(edit)) return null;
+  const digits = normalizePhone(edit.phone);
+  return digits === '' || isValidPhone(digits) ? null : PHONE_ERROR;
 }
 
 /**
- * ViewModel del perfil (`ProfileViewModel`): carga el perfil del viajero (nombre) y cierra la
- * sesión. El correo sale de la sesión, así que se ve aunque el perfil no cargue (supabase-js lo da
- * con una promesa: se lee en `load()`, aparte del perfil).
+ * ViewModel del perfil (`FinalPerfil`, T18): carga lo que se muestra, edita nombre, celular y foto
+ * en un borrador («Editar perfil») y cierra la sesión.
+ *
+ * Dos fuentes hasta T19: lo básico sale de `auth.currentProfile()` (la fila de `profiles` como hoy,
+ * funciona sin la migración 0019) y el perfil de viajero de `profiles.current()`, que con el
+ * adaptador provisional y una base sin 0019 no se puede leer: entonces la pantalla se ve igual, con
+ * la inicial y sin el aviso «Completa tus datos» (no se sabe si faltan). El correo sale de la
+ * sesión, así que se ve aunque el perfil no cargue.
+ *
+ * Guardar escribe solo lo que cambió: primero nombre y celular (`updateBasics`) y después la foto
+ * (`uploadPhoto` o `removePhoto`). Si la foto falla, lo anterior queda guardado, la foto anterior
+ * intacta (el repositorio la borra solo después de guardar la nueva) y la hoja sigue abierta con el
+ * aviso para reintentar. Hasta T19 el adaptador provisional rechaza toda escritura: «Guardar
+ * cambios» muestra el aviso amable. Los errores se registran sin datos (`loggableError`, R7).
  */
-export function useProfileViewModel({ auth }: { auth: Public<AuthRepository> }) {
-  const [state, setState] = useState<ProfileState>({ profile: null, loading: true, error: null, email: '' });
+export function useProfileViewModel(
+  {
+    auth,
+    profiles,
+  }: {
+    auth: Pick<Public<AuthRepository>, 'currentProfile' | 'currentUserEmail' | 'signOut'>;
+    profiles: Pick<Public<ProfileRepository>, 'current' | 'updateBasics' | 'uploadPhoto' | 'removePhoto' | 'photoUrl'>;
+  },
+  { photoPicker = devicePhotoPicker }: { photoPicker?: PhotoPicker } = {},
+) {
+  const [state, setState] = useState<ProfileState>(initialState);
+  /** Espejo síncrono del estado: un segundo toque antes del re-render ya lo ve. */
+  const latest = useRef<ProfileState>(initialState);
+
+  const update = useCallback((changes: Partial<ProfileState>) => {
+    latest.current = { ...latest.current, ...changes };
+    setState(latest.current);
+  }, []);
+  const updateEdit = (changes: Partial<EditState>) => update({ edit: { ...latest.current.edit, ...changes } });
+
+  /** URL firmada de la foto; si no se puede firmar, null (el avatar muestra la inicial). */
+  const signedUrlOf = useCallback(
+    async (photoPath: string | null): Promise<string | null> => {
+      if (photoPath === null) return null;
+      try {
+        return await profiles.photoUrl(photoPath);
+      } catch (e) {
+        console.warn('ProfileViewModel.photoUrl:', loggableError(e));
+        return null;
+      }
+    },
+    [profiles],
+  );
 
   const load = useCallback(async (): Promise<void> => {
-    setState((e) => ({ ...e, loading: true, error: null }));
+    update({ loading: true, error: null });
     const emailPromise = auth.currentUserEmail().then(
       (email) => email ?? '',
       () => '',
     );
+    const travelerPromise = profiles.current().then(
+      (traveler): Profile | null => traveler,
+      (e: unknown) => {
+        console.warn('ProfileViewModel.load (perfil de viajero):', loggableError(e));
+        return null;
+      },
+    );
+    let basics: Profile | null = null;
+    let basicsError: unknown = null;
     try {
-      const profile = await auth.currentProfile();
-      const email = await emailPromise;
-      setState({ profile, loading: false, error: null, email });
+      basics = await auth.currentProfile();
     } catch (e) {
-      console.warn('ProfileViewModel.load:', e);
-      const email = await emailPromise;
-      setState((s) => ({ ...s, loading: false, error: 'No pudimos cargar tu perfil.', email }));
+      basicsError = e;
     }
-  }, [auth]);
+    const traveler = await travelerPromise;
+    const email = await emailPromise;
+    const profile = basics ?? traveler;
+    if (profile === null) {
+      console.warn('ProfileViewModel.load:', loggableError(basicsError));
+      update({ loading: false, error: LOAD_ERROR, email });
+      return;
+    }
+    const photoUrl = await signedUrlOf(traveler?.photoPath ?? null);
+    update({ profile, traveler, photoUrl, loading: false, error: null, email });
+  }, [auth, profiles, signedUrlOf, update]);
+
+  /** Abre «Editar perfil» con un borrador de lo que se muestra. */
+  const openEdit = () => {
+    const profile = latest.current.profile;
+    const phone = maskPhone(normalizePhone(profile?.phone ?? ''));
+    updateEdit({
+      open: true,
+      name: profile?.name ?? '',
+      phone,
+      initialPhone: phone,
+      photo: UNCHANGED,
+      attempted: false,
+      saving: false,
+      message: null,
+    });
+  };
+
+  /** «Cancelar», el velo, el atrás de Android: se descarta el borrador (no mientras guarda). */
+  const cancelEdit = () => {
+    if (latest.current.edit.saving) return;
+    updateEdit({ open: false });
+  };
+
+  const setDraftName = (name: string) => updateEdit({ name });
+  const setDraftPhone = (text: string) => updateEdit({ phone: maskPhone(text) });
+
+  /** «Tomar foto» / «Elegir de la galería»: la foto queda en el borrador hasta guardar. */
+  const pickPhoto = async (source: PhotoSource): Promise<void> => {
+    if (latest.current.edit.saving) return;
+    let result;
+    try {
+      result = await photoPicker.pick(source);
+    } catch (e) {
+      console.warn('ProfileViewModel.pickPhoto:', loggableError(e));
+      updateEdit({ message: OPEN_FAILED[source] });
+      return;
+    }
+    switch (result.status) {
+      case 'canceled':
+        return;
+      case 'denied':
+        updateEdit({ message: source === 'camera' ? CAMERA_DENIED_MESSAGE : LIBRARY_DENIED_MESSAGE });
+        return;
+      case 'unsupported':
+        updateEdit({ message: UNSUPPORTED_MESSAGE });
+        return;
+      case 'picked':
+        updateEdit({ photo: { kind: 'picked', photo: result.photo }, message: null, pop: latest.current.edit.pop + 1 });
+    }
+  };
+
+  /** «Quitar foto»: en el borrador; si la foto era una recién elegida, vuelve a la de siempre. */
+  const removePhoto = () => {
+    if (latest.current.edit.saving) return;
+    updateEdit({ photo: latest.current.traveler?.photoPath ? { kind: 'removed' } : UNCHANGED, message: null });
+  };
+
+  /** Lo que guardó el servidor pasa a ser el perfil (es la fila completa: también el de viajero). */
+  const applySaved = (saved: Profile, photoUrl: string | null) =>
+    update({ profile: saved, traveler: saved, photoUrl, error: null });
+
+  /** «Guardar cambios». */
+  const save = async (): Promise<SaveResult> => {
+    const { edit, profile } = latest.current;
+    if (!edit.open || edit.saving) return null;
+    if (phoneProblem(edit) !== null) {
+      updateEdit({ attempted: true, message: null });
+      return 'failed';
+    }
+    const previousName = profile?.name ?? '';
+    const name = edit.name.trim() || previousName;
+    const changedPhone = phoneChanged(edit);
+    const basicsChanged = name !== previousName || changedPhone;
+    if (!basicsChanged && edit.photo.kind === 'unchanged') {
+      updateEdit({ open: false });
+      return 'unchanged';
+    }
+    updateEdit({ saving: true, attempted: true, message: null });
+
+    if (basicsChanged) {
+      const digits = normalizePhone(edit.phone);
+      const phone = changedPhone ? (digits === '' ? null : digits) : (profile?.phone ?? null);
+      try {
+        const saved = await profiles.updateBasics({ name, phone });
+        applySaved(saved, latest.current.photoUrl);
+        // Un reintento (si la foto falla) ya no vuelve a enviar los datos.
+        updateEdit({ initialPhone: maskPhone(normalizePhone(saved.phone ?? '')) });
+      } catch (e) {
+        console.warn('ProfileViewModel.save:', loggableError(e));
+        updateEdit({ saving: false, message: SAVE_ERROR });
+        return 'failed';
+      }
+    }
+
+    const photo = edit.photo;
+    if (photo.kind === 'picked') {
+      let saved: Profile;
+      try {
+        const bytes = await photoPicker.read(photo.photo);
+        saved = await profiles.uploadPhoto({ bytes, contentType: photo.photo.contentType });
+      } catch (e) {
+        console.warn('ProfileViewModel.save (foto):', loggableError(e));
+        updateEdit({ saving: false, message: PHOTO_UPLOAD_ERROR });
+        return 'failed';
+      }
+      // Si la URL nueva no se puede firmar, se ve la foto local que se acaba de subir.
+      applySaved(saved, (await signedUrlOf(saved.photoPath)) ?? photo.photo.uri);
+    } else if (photo.kind === 'removed') {
+      try {
+        applySaved(await profiles.removePhoto(), null);
+      } catch (e) {
+        console.warn('ProfileViewModel.save (quitar foto):', loggableError(e));
+        updateEdit({ saving: false, message: PHOTO_REMOVE_ERROR });
+        return 'failed';
+      }
+    }
+
+    update({ avatarPop: latest.current.avatarPop + 1, edit: { ...latest.current.edit, open: false, saving: false, photo: UNCHANGED } });
+    return 'saved';
+  };
 
   const [signingOut, setSigningOut] = useState(false);
   /** Espejo síncrono de [signingOut]: un segundo toque antes del re-render ya lo ve. */
@@ -67,7 +344,7 @@ export function useProfileViewModel({ auth }: { auth: Public<AuthRepository> }) 
       await auth.signOut();
       return true;
     } catch (e) {
-      console.warn('ProfileViewModel.signOut:', e);
+      console.warn('ProfileViewModel.signOut:', loggableError(e));
       return false;
     } finally {
       signingOutRef.current = false;
@@ -75,19 +352,55 @@ export function useProfileViewModel({ auth }: { auth: Public<AuthRepository> }) 
     }
   }, [auth]);
 
-  const name = state.profile?.name ?? DEFAULT_NAME;
+  const { profile, traveler, edit } = state;
+  const name = profile?.name ?? DEFAULT_NAME;
+  const photoKey = traveler?.photoPath ?? null;
+  const draftPhoto = edit.photo;
   return {
-    profile: state.profile,
+    profile,
     loading: state.loading,
     /** Mensaje para el usuario si el perfil no se pudo cargar. */
     error: state.error,
     email: state.email,
-    /** Se está cerrando la sesión: el botón se deshabilita y muestra un indicador. */
-    signingOut,
     name,
     initial: initialOf(name),
+    /** «+57 310 456 7890»; null sin teléfono. */
+    phone: phoneText(profile?.phone ?? null),
+    /** «Viajero desde noviembre de 2026» (Bogotá); null sin fecha de alta. */
+    travelerSince: profile?.createdAt ? travelerSinceText(profile.createdAt) : null,
+    /** Solo si el perfil de viajero se leyó y le faltan los datos del paso 2. */
+    showDetailsNotice: traveler !== null && !traveler.hasTravelerDetails,
+    photoUrl: state.photoUrl,
+    /** Clave de la caché de la foto: la ruta del archivo (la URL firmada cambia cada hora). */
+    photoKey,
+    avatarPop: state.avatarPop,
+    /** Sin perfil no hay qué editar (se reintenta la carga). */
+    canEdit: profile !== null,
+    edit: {
+      open: edit.open,
+      name: edit.name,
+      phone: edit.phone,
+      phoneError: edit.attempted ? phoneProblem(edit) : null,
+      saving: edit.saving,
+      message: edit.message,
+      pop: edit.pop,
+      initial: initialOf(edit.name.trim() || name),
+      hasPhoto: draftPhoto.kind === 'picked' || (draftPhoto.kind === 'unchanged' && photoKey !== null),
+      photoUri:
+        draftPhoto.kind === 'picked' ? draftPhoto.photo.uri : draftPhoto.kind === 'removed' ? null : state.photoUrl,
+      photoKey: draftPhoto.kind === 'picked' ? draftPhoto.photo.uri : draftPhoto.kind === 'removed' ? null : photoKey,
+    },
+    /** Se está cerrando la sesión: el botón se deshabilita y muestra un indicador. */
+    signingOut,
     load,
     signOut,
+    openEdit,
+    cancelEdit,
+    setDraftName,
+    setDraftPhone,
+    pickPhoto,
+    removePhoto,
+    save,
   };
 }
 

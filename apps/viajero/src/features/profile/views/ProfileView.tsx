@@ -25,8 +25,8 @@ export function ProfileView() {
   const theme = useTheme();
   const cs = theme.colorScheme;
   const router = useRouter();
-  const { auth } = useDependencies();
-  const vm = useProfileViewModel({ auth });
+  const { auth, profiles } = useDependencies();
+  const vm = useProfileViewModel({ auth, profiles });
   const { load } = vm;
   const tabBarClearance = useTabBarClearance();
 

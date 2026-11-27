@@ -43,6 +43,9 @@ export function testProfile({ withDetails = true, ...overrides }: { withDetails?
   });
 }
 
+/** La URL «firmada» que da el doble para [photoPath]. */
+export const signedPhotoUrl = (photoPath: string) => `https://firmada.test/${photoPath}`;
+
 /** Copia de [p] con [changes] (el `Profile` no tiene `copyWith`). */
 function withChanges(p: Profile, changes: Partial<ProfileData>): Profile {
   return new Profile({
@@ -70,6 +73,10 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
   failure: unknown = null;
   /** Si no es null, las escrituras lo lanzan. */
   saveFailure: unknown = null;
+  /** Si no es null, subir y quitar la foto lo lanzan (los datos sí se guardan). */
+  photoFailure: unknown = null;
+  /** Si no es null, `photoUrl` lo lanza (no se pudo firmar la URL). */
+  photoUrlFailure: unknown = null;
   /** Si no es null, `current` y las escrituras esperan a que se complete. */
   gate: Gate | null = null;
 
@@ -78,7 +85,11 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
   readonly savedDetails: TravelerDetails[] = [];
   readonly savedBasics: { name: string; phone: string | null }[] = [];
   readonly uploads: ProfilePhotoType[] = [];
+  /** Los bytes de cada subida, en orden. */
+  readonly uploadedBytes: ArrayBuffer[] = [];
   photoRemovals = 0;
+  /** Cada ruta de la que se pidió la URL firmada. */
+  readonly signedPaths: string[] = [];
 
   constructor({ profile = testProfile() }: { profile?: Profile } = {}) {
     this.profile = profile;
@@ -112,10 +123,12 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
     return this.profile;
   }
 
-  async uploadPhoto({ contentType }: { bytes: ArrayBuffer; contentType: ProfilePhotoType }): Promise<Profile> {
+  async uploadPhoto({ bytes, contentType }: { bytes: ArrayBuffer; contentType: ProfilePhotoType }): Promise<Profile> {
     await this.gate?.promise;
     if (this.saveFailure !== null) throw this.saveFailure;
+    if (this.photoFailure !== null) throw this.photoFailure;
     this.uploads.push(contentType);
+    this.uploadedBytes.push(bytes);
     this.profile = withChanges(this.profile, { photoPath: `${this.profile.id}/${this.uploads.length}.jpg` });
     return this.profile;
   }
@@ -123,12 +136,16 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
   async removePhoto(): Promise<Profile> {
     await this.gate?.promise;
     if (this.saveFailure !== null) throw this.saveFailure;
+    if (this.photoFailure !== null) throw this.photoFailure;
     this.photoRemovals++;
     this.profile = withChanges(this.profile, { photoPath: null });
     return this.profile;
   }
 
   async photoUrl(photoPath: string | null): Promise<string | null> {
-    return photoPath === null ? null : `https://firmada.test/${photoPath}`;
+    if (photoPath === null) return null;
+    this.signedPaths.push(photoPath);
+    if (this.photoUrlFailure !== null) throw this.photoUrlFailure;
+    return signedPhotoUrl(photoPath);
   }
 }
