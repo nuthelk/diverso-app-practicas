@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -171,12 +172,21 @@ export function CancellationPolicyCard({ text }: { text: string }) {
   );
 }
 
-/** Marcador de la ficha mientras carga: la foto de 340 y la hoja encima con sus primeras líneas. */
-export function PlanDetailSkeleton() {
+/**
+ * Marcador de la ficha mientras carga: la foto de 340 y la hoja encima con sus primeras líneas. Si
+ * se abrió desde una tarjeta, en la foto va [heroPhoto] (la de la tarjeta, ya en caché): es la que
+ * crece en el *container transform* aunque el plan todavía no haya llegado.
+ */
+export function PlanDetailSkeleton({ heroPhoto = null }: { heroPhoto?: string | null }) {
   const p = useTheme().palette;
   return (
     <View testID="plan-detail-skeleton" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Skeleton height={HERO_HEIGHT} radius={0} />
+      <View style={styles.skeletonHero}>
+        <Skeleton height={HERO_HEIGHT} radius={0} />
+        {heroPhoto !== null ? (
+          <Image testID="plan-detail-skeleton-photo" source={{ uri: heroPhoto }} contentFit="cover" style={StyleSheet.absoluteFill} />
+        ) : null}
+      </View>
       <View style={[styles.skeletonSheet, { backgroundColor: p.background }]}>
         <View style={styles.chips}>
           <Skeleton width={70} height={30} radius={15} />
@@ -191,6 +201,7 @@ export function PlanDetailSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  skeletonHero: { height: HERO_HEIGHT, overflow: 'hidden' },
   shrinkable: { flexShrink: 1 },
   facts: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

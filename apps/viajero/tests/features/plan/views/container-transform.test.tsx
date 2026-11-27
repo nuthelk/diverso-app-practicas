@@ -1,0 +1,422 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import type { ComponentRef } from 'react';
+import { StyleSheet, type View } from 'react-native';
+
+import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
+import {
+  containerTransformFrame,
+  forgetOrigin,
+  rememberOrigin,
+  type PlanPhotoRef,
+  type PlanTransitionSupport,
+  type Rect,
+} from '@/features/plan/plan-transition';
+import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
+
+import { FakeCatalogRepository, FakeReviews } from '../../../support/fake-catalog-repository';
+import { fakeRemoval, fakeRouter, leaveScreen, resetFakeRouter } from '../../../support/fake-expo-router';
+import { createGate } from '../../../support/gate';
+import { advanceTime, getAnimatedStyle } from '../../../support/reanimated';
+import { enableReduceMotion } from '../../../support/reduce-motion';
+import { renderScreen, restoreWindowSize, setWindowSize } from '../../../support/render-screen';
+import { testDependencies } from '../../../support/test-dependencies';
+
+jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+
+/** El corte por plataforma: Android salvo que una prueba diga otra cosa. */
+let mockSupport: PlanTransitionSupport = { transform: true, animatedReturn: true };
+jest.mock('@/features/plan/plan-transition', () => ({
+  ...jest.requireActual('@/features/plan/plan-transition'),
+  planTransitionSupport: () => mockSupport,
+}));
+
+/**
+ * Container transform de la tarjeta a la ficha (D-a, `FinalExplorar`): la foto de la tarjeta crece
+ * hasta la foto de la ficha en 480 ms con la curva enfática, la lista de abajo se apaga con un velo,
+ * la hoja, la barra y los botones entran después; atrás corre la vuelta y recién entonces navega.
+ * Ventana de 400 × 800 y la tarjeta de carril del mockup (220 × 260 en (16, 300)).
+ */
+
+const WINDOW = { width: 400, height: 800 };
+const CARD: Rect = { x: 16, y: 300, width: 220, height: 260 };
+const HERO = { top: 0, height: 340 };
+const PHOTOS = ['https://f.test/1.jpg', 'https://f.test/2.jpg'];
+
+const plan = () =>
+  new Plan({
+    id: 'plan-1',
+    agencyId: 'ag-1',
+    title: 'Santa Fe termal',
+    destination: 'Santa Fe de Antioquia',
+    category: ExperienceCategory.culture,
+    priceCop: 178000,
+    status: PlanStatus.published,
+    photos: PHOTOS,
+    dates: [new PlanDate({ id: 'd-1', planId: 'plan-1', date: localDate(2026, 11, 29), totalSpots: 30, availableSpots: 20 })],
+  });
+
+/** La foto de la tarjeta debajo de la ficha: se vuelve a medir al volver (en [rect], o desmontada). */
+function cardPhoto(rect: Rect | null = CARD): PlanPhotoRef & { place: (r: Rect | null) => void } {
+  let current = rect;
+  const node = {
+    measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => {
+      if (current) cb(current.x, current.y, current.width, current.height);
+    },
+  } as unknown as ComponentRef<typeof View>;
+  const ref = {
+    current: rect === null ? null : node,
+    place(r: Rect | null) {
+      current = r;
+      ref.current = r === null ? null : node;
+    },
+  };
+  return ref;
+}
+
+function openedFromCard(photo = cardPhoto()) {
+  rememberOrigin({ planId: 'plan-1', rect: CARD, photoUri: PHOTOS[0]!, photo });
+  return photo;
+}
+
+async function renderPlan(catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } })) {
+  await setWindowSize(WINDOW.width, WINDOW.height);
+  await renderScreen(<PlanDetailView planId="plan-1" />, { dependencies: testDependencies({ catalog, reviews: new FakeReviews() as never }) });
+  return catalog;
+}
+
+type Numbers = Record<string, number | undefined>;
+const animated = (testID: string): Numbers => {
+  const s = getAnimatedStyle(screen.getByTestId(testID, { includeHiddenElements: true })) as Numbers & { transform?: Numbers[] };
+  return { ...s, ...Object.assign({}, ...(s.transform ?? [])) };
+};
+const clip = () => {
+  const { left, top, width, height, borderRadius } = animated('plan-transition-clip');
+  return { left, top, width, height, borderRadius };
+};
+const content = () => {
+  const { opacity, translateX, translateY, scale } = animated('plan-transition-content');
+  return { opacity, translateX, translateY, scale };
+};
+const opacityOf = (testID: string) => animated(testID).opacity;
+
+function expectFrame(progress: number, origin: Rect = CARD, hero = HERO) {
+  const f = containerTransformFrame(origin, WINDOW, hero, progress);
+  const c = clip();
+  expect(c.left).toBeCloseTo(f.x, 3);
+  expect(c.top).toBeCloseTo(f.y, 3);
+  expect(c.width).toBeCloseTo(f.width, 3);
+  expect(c.height).toBeCloseTo(f.height, 3);
+  expect(c.borderRadius).toBeCloseTo(f.borderRadius, 3);
+  const t = content();
+  expect(t.scale).toBeCloseTo(f.scale, 3);
+  expect(t.translateX).toBeCloseTo(f.translateX, 3);
+  expect(t.translateY).toBeCloseTo(f.translateY, 3);
+}
+
+async function scrollTo(y: number) {
+  await fireEvent.scroll(screen.getByTestId('plan-detail-scroll'), {
+    nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 400, height: 3000 }, layoutMeasurement: { width: 400, height: 800 } },
+  });
+  await advanceTime(16);
+}
+
+async function pressBack() {
+  fakeRouter.canGoBack.mockImplementation(() => true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+}
+
+beforeEach(() => {
+  mockSupport = { transform: true, animatedReturn: true };
+  jest.useFakeTimers({ now: utcDate(2026, 11, 26, 17) });
+  resetFakeRouter();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(async () => {
+  forgetOrigin();
+  await restoreWindowSize();
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+describe('al abrir desde una tarjeta', () => {
+  test('la foto de la tarjeta crece hasta la ficha: del rectángulo de la tarjeta (radio 20) a la ventana en 480 ms', async () => {
+    openedFromCard();
+    await renderPlan();
+
+    expectFrame(0);
+    // La ficha entera vive dentro del recorte, del tamaño de la ventana, con origen arriba a la izquierda.
+    expect(StyleSheet.flatten(screen.getByTestId('plan-transition-clip').props.style)).toMatchObject({ position: 'absolute', overflow: 'hidden' });
+    expect(StyleSheet.flatten(screen.getByTestId('plan-transition-content').props.style)).toMatchObject({
+      width: 400,
+      height: 800,
+      transformOrigin: 'left top',
+    });
+
+    await advanceTime(160);
+    const mid = content().scale!;
+    expect(mid).toBeGreaterThan(260 / 340);
+    expect(mid).toBeLessThan(1);
+
+    await advanceTime(400);
+    expectFrame(1);
+  });
+
+  test('un velo del fondo apaga la lista de abajo (0 → .65)', async () => {
+    openedFromCard();
+    await renderPlan();
+
+    const veil = screen.getByTestId('plan-transition-veil', { includeHiddenElements: true });
+    expect(veil.props.pointerEvents).toBe('none');
+    expect(opacityOf('plan-transition-veil')).toBe(0);
+    await advanceTime(600);
+    expect(opacityOf('plan-transition-veil')).toBeCloseTo(0.65, 5);
+  });
+
+  test('la hoja, la barra y los botones entran después (200, 280 y 300 ms)', async () => {
+    openedFromCard();
+    await renderPlan();
+
+    expect(opacityOf('plan-detail-sheet')).toBe(0);
+    expect(animated('plan-detail-sheet').translateY).toBe(24);
+    expect(opacityOf('plan-detail-bar')).toBe(0);
+    expect(opacityOf('plan-detail-glass')).toBe(0);
+
+    await advanceTime(190);
+    expect(opacityOf('plan-detail-sheet')).toBe(0);
+    await advanceTime(800);
+    expect(animated('plan-detail-sheet')).toMatchObject({ opacity: 1, translateY: 0 });
+    expect(animated('plan-detail-bar')).toMatchObject({ opacity: 1, translateY: 0 });
+    expect(opacityOf('plan-detail-glass')).toBe(1);
+  });
+
+  test('mientras carga el plan, la foto de la ficha es la de la tarjeta', async () => {
+    openedFromCard();
+    const catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } });
+    catalog.gate = createGate();
+    await renderPlan(catalog);
+
+    const skeleton = screen.getByTestId('plan-detail-skeleton', { includeHiddenElements: true });
+    const photo = within(skeleton).getByTestId('plan-detail-skeleton-photo', { includeHiddenElements: true });
+    expect(JSON.stringify(photo.props.source)).toContain(PHOTOS[0]);
+  });
+
+  test('el origen solo vale para la ficha del mismo plan: otro entra con la entrada por defecto', async () => {
+    rememberOrigin({ planId: 'plan-2', rect: CARD, photoUri: null, photo: cardPhoto() });
+    await renderPlan();
+
+    expect(content()).toMatchObject({ opacity: 0, scale: 1, translateY: 24 });
+    expect(clip()).toEqual({ left: 0, top: 0, width: 400, height: 800, borderRadius: 0 });
+  });
+});
+
+describe('sin origen (comparador, reservas, enlace directo)', () => {
+  test('usa la entrada por defecto: fundido + subida de 24 px, sin escala ni recorte', async () => {
+    await renderPlan();
+
+    expect(clip()).toEqual({ left: 0, top: 0, width: 400, height: 800, borderRadius: 0 });
+    expect(content()).toMatchObject({ opacity: 0, translateY: 24, scale: 1 });
+    // La hoja y los botones ya están: entra la ficha entera.
+    expect(opacityOf('plan-detail-sheet')).toBe(1);
+    expect(opacityOf('plan-detail-glass')).toBe(1);
+
+    await advanceTime(500);
+    expect(content()).toMatchObject({ opacity: 1, translateY: 0, scale: 1 });
+  });
+
+  test('atrás también espera: se va con fundido y recién entonces navega', async () => {
+    await renderPlan();
+    await advanceTime(600);
+
+    await pressBack();
+    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    await advanceTime(300);
+    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(content()).toMatchObject({ opacity: 0, translateY: 24, scale: 1 });
+  });
+});
+
+describe('con reduce motion', () => {
+  test('fundido de 150 ms, sin escala ni recorte aunque venga de una tarjeta', async () => {
+    enableReduceMotion();
+    openedFromCard();
+    await renderPlan();
+    // Reduce motion llega con la respuesta de `AccessibilityInfo`, ya montada la ficha: un cuadro.
+    await advanceTime(16);
+
+    expect(content()).toMatchObject({ scale: 1, translateY: 0 });
+    expect(content().opacity).toBeLessThan(0.3);
+    expect(clip()).toEqual({ left: 0, top: 0, width: 400, height: 800, borderRadius: 0 });
+    await advanceTime(60);
+    expect(content().scale).toBe(1);
+    await advanceTime(120);
+    expect(content()).toMatchObject({ opacity: 1, scale: 1 });
+
+    await pressBack();
+    await advanceTime(60);
+    expect(content().scale).toBe(1);
+    await advanceTime(150);
+    expect(fakeRemoval.performed).toHaveBeenCalled();
+  });
+});
+
+describe('la vuelta (atrás, botón y back de Android)', () => {
+  async function openAndSettle(photo = cardPhoto()) {
+    openedFromCard(photo);
+    await renderPlan();
+    await advanceTime(1000);
+    return photo;
+  }
+
+  test('«Volver» espera la animación inversa (480 ms) y después navega; la foto termina en la tarjeta', async () => {
+    await openAndSettle();
+
+    await pressBack();
+    expect(fakeRouter.back).toHaveBeenCalled();
+    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    await advanceTime(300);
+    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    expect(content().scale).toBeLessThan(1);
+
+    await advanceTime(300);
+    expect(fakeRemoval.performed).toHaveBeenCalledTimes(1);
+    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expectFrame(0);
+  });
+
+  test('la hoja, la barra y los botones se van antes que la foto', async () => {
+    await openAndSettle();
+
+    await pressBack();
+    await advanceTime(260);
+    expect(opacityOf('plan-detail-sheet')).toBe(0);
+    expect(opacityOf('plan-detail-bar')).toBe(0);
+    expect(opacityOf('plan-detail-glass')).toBe(0);
+    expect(content().scale).toBeLessThan(1);
+  });
+
+  test('el back de Android hace la misma vuelta', async () => {
+    await openAndSettle();
+
+    await act(async () => leaveScreen());
+    expect(fakeRemoval.performed).not.toHaveBeenCalled();
+    await advanceTime(600);
+    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expectFrame(0);
+  });
+
+  test('un segundo atrás mientras vuelve no navega dos veces', async () => {
+    await openAndSettle();
+
+    await act(async () => leaveScreen());
+    await act(async () => leaveScreen());
+    await advanceTime(600);
+    expect(fakeRemoval.performed).toHaveBeenCalledTimes(1);
+  });
+
+  test('lo que no es atrás (el guard que reemplaza la pila) sale en el acto', async () => {
+    await openAndSettle();
+
+    await act(async () => leaveScreen({ type: 'REPLACE' }));
+    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'REPLACE' });
+  });
+
+  test('vuelve a medir la tarjeta: si la lista se movió debajo, la foto vuelve a su lugar de ahora', async () => {
+    const photo = await openAndSettle();
+    const moved = { ...CARD, y: 120 };
+    photo.place(moved);
+
+    await pressBack();
+    await advanceTime(600);
+    expectFrame(0, moved);
+  });
+
+  test('con la ficha scrolleada y la foto todavía visible, parte del rectángulo real de la foto (top negativo)', async () => {
+    await openAndSettle();
+    await scrollTo(150);
+
+    await pressBack();
+    // Una copia de la foto fuera del scroll (que recorta lo que quedó arriba), en su lugar real.
+    const standIn = screen.getByTestId('plan-hero-stand-in', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(standIn.props.style)).toMatchObject({ position: 'absolute', top: -150, height: 340, left: 0, right: 0 });
+    expect(within(screen.getByTestId('plan-detail-scroll')).queryByTestId('plan-hero-stand-in', { includeHiddenElements: true })).toBeNull();
+    expect(JSON.stringify(within(standIn).getByTestId('plan-photo-image', { includeHiddenElements: true }).props.source)).toContain(PHOTOS[0]);
+
+    await advanceTime(600);
+    expect(fakeRemoval.performed).toHaveBeenCalled();
+    expectFrame(0, CARD, { top: -150, height: 340 });
+  });
+
+  test('la copia es la foto de la galería que se estaba viendo', async () => {
+    await openAndSettle();
+    await fireEvent.scroll(screen.getByTestId('plan-gallery'), {
+      nativeEvent: { contentOffset: { x: 400, y: 0 }, contentSize: { width: 800, height: 340 }, layoutMeasurement: { width: 400, height: 340 } },
+    });
+    await scrollTo(100);
+
+    await pressBack();
+    const standIn = screen.getByTestId('plan-hero-stand-in', { includeHiddenElements: true });
+    expect(JSON.stringify(within(standIn).getByTestId('plan-photo-image', { includeHiddenElements: true }).props.source)).toContain(PHOTOS[1]);
+  });
+
+  test('con la ficha scrolleada hasta tapar la foto, vuelve con fundido (sin escala)', async () => {
+    await openAndSettle();
+    // La hoja (en 312 − scroll) ya pasó la barra de arriba (82 con la zona segura de 24).
+    await scrollTo(300);
+
+    await pressBack();
+    await advanceTime(100);
+    expect(content().scale).toBe(1);
+    expect(clip()).toEqual({ left: 0, top: 0, width: 400, height: 800, borderRadius: 0 });
+    await advanceTime(200);
+    expect(fakeRemoval.performed).toHaveBeenCalled();
+    expect(content()).toMatchObject({ opacity: 0, scale: 1 });
+    expect(screen.queryByTestId('plan-hero-stand-in', { includeHiddenElements: true })).toBeNull();
+  });
+
+  test('si la tarjeta ya no está montada, vuelve con fundido', async () => {
+    const photo = await openAndSettle();
+    photo.place(null);
+
+    await pressBack();
+    await advanceTime(100);
+    expect(content().scale).toBe(1);
+    await advanceTime(200);
+    expect(fakeRemoval.performed).toHaveBeenCalled();
+  });
+
+  test('si la tarjeta quedó fuera de la ventana, vuelve con fundido', async () => {
+    const photo = await openAndSettle();
+    photo.place({ ...CARD, y: 900 });
+
+    await pressBack();
+    await advanceTime(100);
+    expect(content().scale).toBe(1);
+    await advanceTime(200);
+    expect(fakeRemoval.performed).toHaveBeenCalled();
+  });
+});
+
+describe('corte por plataforma', () => {
+  test('iOS (plan B): aunque haya origen entra con la entrada por defecto y atrás no espera', async () => {
+    mockSupport = jest.requireActual('@/features/plan/plan-transition').planTransitionSupport('ios');
+    openedFromCard();
+    await renderPlan();
+
+    expect(content()).toMatchObject({ opacity: 0, translateY: 24, scale: 1 });
+    await advanceTime(600);
+    await pressBack();
+    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+  });
+
+  test('web: crece desde la tarjeta, pero atrás no se intercepta', async () => {
+    mockSupport = jest.requireActual('@/features/plan/plan-transition').planTransitionSupport('web');
+    openedFromCard();
+    await renderPlan();
+
+    expectFrame(0);
+    await advanceTime(600);
+    await pressBack();
+    expect(fakeRemoval.performed).toHaveBeenCalledWith({ type: 'GO_BACK' });
+  });
+});

@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,7 @@ import { Radii, TypeScale, useReduceMotion, useTheme } from '@/ui/theme';
 
 import { BookingBar } from '../components/BookingBar';
 import { DateSheet } from '../components/DateSheet';
-import { PlanGallery } from '../components/PlanGallery';
+import { PlanGallery, PlanHeroStandIn } from '../components/PlanGallery';
 import {
   CancellationPolicyCard,
   DetailSection,
@@ -32,6 +32,7 @@ import {
 import { PlanAgencyCard } from '../components/PlanAgencyCard';
 import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '../components/PlanTopBar';
 import { ReviewItem } from '../components/ReviewItem';
+import { useContainerTransform } from '../use-container-transform';
 import { usePlanDetailViewModel } from '../view-models/usePlanDetailViewModel';
 
 /** Aire entre el aviso y la barra de reserva. */
@@ -53,6 +54,9 @@ export interface PlanDetailViewProps {
  * con la fecha elegida, el precio y «Reservar»; «Cambiar» abre «Elige la fecha». Comparar usa la
  * selección de Explorar (`compare-selection`). «Volver» y «Ver otros planes» usan `safeGoBack`
  * (abierta en frío no hay a dónde volver). El estado vive en `usePlanDetailViewModel` (MVVM).
+ *
+ * Abierta desde una tarjeta, la foto de la tarjeta crece hasta ser esta foto y al volver regresa a
+ * su lugar (*container transform*, `useContainerTransform`); sin tarjeta, entra con fundido y subida.
  */
 export function PlanDetailView({ planId }: PlanDetailViewProps) {
   const p = useTheme().palette;
@@ -77,6 +81,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   const reduceMotion = useReduceMotion();
   const topBar = planTopBarMetrics(insets.top);
   const { glassTop, threshold } = topBar;
+  const heroRef = useRef<ComponentRef<typeof View>>(null);
 
   // El scroll se lee en el hilo de UI: la opacidad de la barra sale de `scrollY` sin re-pintar React;
   // React solo se entera al cruzar el umbral (íconos de la barra de estado y toques de la barra).
@@ -99,6 +104,9 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
       }
     },
   });
+  const galleryX = useSharedValue(0);
+  // La foto de la tarjeta crece hasta la de la ficha y vuelve (D-a); la barra de arriba tapa la foto.
+  const transition = useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop: topBar.height });
 
   useEffect(() => {
     void load();
@@ -112,7 +120,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   let compare = null;
   let topBarLayer = null;
   if (vm.loading) {
-    body = <PlanDetailSkeleton />;
+    body = <PlanDetailSkeleton heroPhoto={transition.originPhoto} />;
   } else if (vm.error !== null || vm.plan === null) {
     body = (
       <View style={[styles.flex, { paddingTop: glassTop + GLASS_SIZE }]}>
@@ -138,6 +146,8 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     body = (
       <>
         <View testID="plan-detail-content" style={styles.flex}>
+          {/* Detrás del scroll (que la tapa): la vuelta desde la ficha scrolleada necesita la foto entera. */}
+          {transition.standIn !== null ? <PlanHeroStandIn plan={plan} top={transition.standIn.top} page={transition.standIn.page} /> : null}
           <Animated.ScrollView
             testID="plan-detail-scroll"
             style={styles.flex}
@@ -145,21 +155,23 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
             scrollEventThrottle={16}
             onScroll={onScroll}
           >
-            <PlanGallery plan={plan} />
-            <View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }]}>
+            <PlanGallery plan={plan} heroRef={heroRef} scrollX={galleryX} />
+            <Animated.View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }, transition.sheetStyle]}>
               <PlanDetailContent plan={plan} reviews={vm.reviews} />
-            </View>
+            </Animated.View>
           </Animated.ScrollView>
         </View>
         {/* Debajo del scroll, no encima: el contenido termina donde empieza la barra. */}
-        <BookingBar
-          plan={plan}
-          selectedDate={vm.selectedDate}
-          onChangeDate={vm.openDateSheet}
-          onBook={(f) => router.push(AppRoutes.checkout(plan.id, f.id) as Href)}
-          onSeeOtherPlans={goBack}
-          onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
-        />
+        <Animated.View testID="plan-detail-bar" style={transition.barStyle}>
+          <BookingBar
+            plan={plan}
+            selectedDate={vm.selectedDate}
+            onChangeDate={vm.openDateSheet}
+            onBook={(f) => router.push(AppRoutes.checkout(plan.id, f.id) as Href)}
+            onSeeOtherPlans={goBack}
+            onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
+          />
+        </Animated.View>
         <DateSheet
           visible={vm.dateSheetOpen}
           groups={vm.dateGroups}
@@ -175,21 +187,41 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     );
   }
 
+  // La ficha es un `transparentModal` (Android y web): debajo sigue la lista. El velo la apaga y la
+  // ficha entera vive en un recorte que crece desde la foto de la tarjeta (`useContainerTransform`).
   return (
-    <View testID="screen-PlanDetailView" style={[styles.flex, { backgroundColor: p.background }]}>
-      {/* Primero en el árbol (TalkBack los lee antes que la hoja) y encima de todo con `zIndex`. */}
-      <IconButton
-        variant="glass"
-        icon="arrow-left"
-        iconSize={22}
-        accessibilityLabel="Volver"
-        onPress={goBack}
-        style={[styles.glass, { top: glassTop, left: GLASS_INSET }]}
+    <View testID="plan-transition" style={styles.flex} onLayout={transition.onLayout}>
+      <Animated.View
+        testID="plan-transition-veil"
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[StyleSheet.absoluteFill, { backgroundColor: p.background }, transition.veilStyle]}
       />
-      {compare}
-      {/* Detrás de los botones (`zIndex` 1 contra 2) y encima del scroll. */}
-      {topBarLayer}
-      {body}
+      <Animated.View testID="plan-transition-clip" style={[styles.clip, transition.clipStyle]}>
+        <Animated.View
+          testID="plan-transition-content"
+          style={[styles.content, { width: transition.size.width, height: transition.size.height }, transition.contentStyle]}
+        >
+          <View testID="screen-PlanDetailView" style={[styles.flex, { backgroundColor: p.background }]}>
+            {/* Primero en el árbol (TalkBack los lee antes que la hoja) y encima de todo con `zIndex`. */}
+            <Animated.View testID="plan-detail-glass" pointerEvents="box-none" style={[styles.glassLayer, transition.glassStyle]}>
+              <IconButton
+                variant="glass"
+                icon="arrow-left"
+                iconSize={22}
+                accessibilityLabel="Volver"
+                onPress={goBack}
+                style={[styles.glass, { top: glassTop, left: GLASS_INSET }]}
+              />
+              {compare}
+              {/* Detrás de los botones (`zIndex` 1 contra 2) y encima del scroll. */}
+              {topBarLayer}
+            </Animated.View>
+            {body}
+          </View>
+        </Animated.View>
+      </Animated.View>
     </View>
   );
 }
@@ -241,6 +273,12 @@ const MAX_CONTENT_WIDTH = 720;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  // El recorte del container transform: posición, tamaño y radio los anima Reanimated.
+  clip: { position: 'absolute', overflow: 'hidden' },
+  // La ficha entera, del tamaño de la ventana, escalada desde arriba a la izquierda (como el mockup).
+  content: { position: 'absolute', left: 0, top: 0, transformOrigin: 'left top' },
+  // Los botones de vidrio y la barra de arriba, fijos sobre el scroll; entran y salen juntos.
+  glassLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 2 },
   glass: { position: 'absolute', zIndex: 2 },
   // La hoja monta los últimos 28 de la foto con las esquinas redondeadas (y = 312 con scroll 0, como
   // el mockup) y scrollea con ella.
