@@ -240,7 +240,7 @@ Necesidades de datos:
 - T1 [x] Tokens Niebla claro/oscuro, Manrope, íconos Feather, base de movimiento, Jest con Reanimated/RNGH y `GestureHandlerRootView` — S2, D-d, D-g, D-h, D-k — worker — commit: e38032a, 90b8880, e1453c2, 67feb0c, 1ef3803, 3ef73cf (ver L4)
 - T2 [x] Primitivas compartidas (Card, Button, IconButton, Field, Checkbox, Chip, StatusPill, Stepper, ScreenHeader, BottomActionBar, Snackbar) — S2 — worker — commit: d1f5611, 1a7bef2, 80bcd58, 4553351, 68e70c3, 62ce097 (ver L5)
 - T3 [x] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: 669f415, ccf630d, bfe1a70, 6f95d46, 391adf7 (ver L6)
-- T4 [ ] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: pendiente
+- T4 [x] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: fa2d30a, 8781735, 888e104 (ver L7)
 - T5 [ ] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: pendiente
 - T6 [ ] Reglas puras de las secciones de Explorar — D-e — worker — commit: pendiente
 - T7 [ ] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: pendiente
@@ -789,3 +789,55 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   pasan, 6 omitidos; antes de T3 eran 115/1356), sin intermitentes en 3 corridas seguidas, ~34 s. Sin emulador:
   «las hojas se abren y cierran con el resorte del mockup en Android e iOS» (Hecho de T3), el arrastre real, el back
   de Android, el teclado y TalkBack/VoiceOver quedan para la primera pantalla que use la hoja (T7/T9/T13/T18) y T21.
+- L7 (T4, 2026-11-27; commits fa2d30a `useTabBarClearance`, 8781735 `FloatingTabBar` en `AppShell` (sale `BottomBar`),
+  888e104 holgura en las 4 pestañas + aviso + bandeja de comparar). Qué quedó: `src/features/shell/use-tab-bar-clearance.ts`
+  con `TAB_BAR_HEIGHT` (64), `TAB_BAR_INSET` (16), `TAB_BAR_BREATHING_ROOM` (32), las puras `tabBarBottomOffset(inset)`
+  (= máx(16, inset)) y `tabBarClearance(alto, inset, aire = 32)`, y `useTabBarClearance(aire = 32)` =
+  `useBottomTabBarHeight()` + separación + aire (112 sin zona segura, 130 con los 34 de un iPhone); fuera de `(tabs)`
+  lanza (a propósito). `src/features/shell/components/FloatingTabBar.tsx` con `TABS` (orden de la marca, íconos
+  `compass`/`storefront`/`file-text`/`user`) y `tabLayoutTransition(reduceMotion)`; `AppShell` la usa como `tabBar`
+  y conserva `NAVIGATOR_ORDER` (index, perfil, agencias, reservas). La barra es la píldora misma (`testID="tab-bar"`,
+  `tablist`; antes `bottom-bar`/`navigation-bar`): absoluta, left/right 16, bottom `tabBarBottomOffset(insets.bottom)`,
+  64, radio 32, `surface` + `theme.shadows.tabBar`; pestañas `AnimatedPressable` de 48 (radio 24, mínimo 52, padding
+  18 activa / 14 inactiva, separación 8), activa `mint` con ícono 21 y etiqueta `TypeScale.tabLabel` en `onMint`,
+  inactivas solo ícono `muted` con `accessibilityLabel`; `tabPress` como antes (la activa emite y no navega; si
+  alguien lo cancela, no navega). Informa su alto en `onLayout` con `BottomTabBarHeightCallbackContext`.
+  Decisiones y desvíos: (a) `screenOptions.tabBarStyle: { height: 64 }` solo para el primer cuadro: `BottomTabView`
+  arranca su estado con `getTabBarHeight`, que devuelve `tabBarStyle.height` si es número y si no 49 + inset; sin
+  esto la holgura saltaba de 97 a 112 al medir (el `tabBar` propio no lee `tabBarStyle`). (b) Sin padding vertical:
+  64 de alto con `alignItems: 'center'` (8 en claro, 7 en oscuro); con el `padding: 8` del mockup, el borde de 1 px
+  de la sombra oscura dejaba 46 para pestañas de 48. (c) Transición: el mockup no anima la barra; va
+  `LinearTransition` en CADA pestaña (la activa crece y las demás se corren) con el token del thumb del segmentado
+  (420 ms `(.3,1.25,.5,1)`, `Timings.segmented`), una sola instancia de módulo (un builder nuevo por render
+  re-registra la animación) y `overflow: hidden` en la píldora para que la etiqueta, que ya mide lo final, se vaya
+  descubriendo. Con reduce motion `layout={undefined}`; el builder queda con `ReduceMotion.System` (D-h). Sin escala
+  al presionar (el mockup no la define y la barra vieja tampoco tenía). (d) Más allá de «las listas» hubo que mover
+  dos cosas que la barra flotante tapaba: el aviso (`SnackbarHost aboveBottomBar` → `bottomOffset`; las pestañas
+  pasan la holgura: 112 = `.fpf-snack{bottom:112px}` de `FinalPerfil`; sin pestañas sigue 20 + inset) y la bandeja
+  de comparar de Explorar, que ahora se extiende por debajo de la barra (`barOverlap = useTabBarClearance(0)` = 80,
+  su contenido queda encima) y, mientras está abierta, la lista no deja holgura (la separa la bandeja). T7 la rehace
+  flotando sobre la barra. (e) Holgura: Reservas y Perfil cambian su `paddingBottom: 24` por la holgura; Explorar y
+  Agencias la suman al contenedor del scroll y conservan el 24 interno de `AppInsets` (un poco más de 112 hasta T7 y
+  T15). Los `EmptyState` centrados de Reservas no están en un scroll y no se tocaron. (f) La barra no se esconde con
+  el teclado (`tabBarHideOnKeyboard` es de la barra por defecto; la vieja, en el flujo, tampoco): T7 decide para el
+  buscador. (g) `theme.components.navigationBar` (capa Material) ya no lo usa nadie en `src`: lo borra T20.
+  Gotchas: (1) El `layout` de un componente animado de Reanimated llega al elemento anfitrión en RNTL
+  (`getByRole('tab').props.layout`): así se prueba que cada pestaña lleva la transición y que con reduce motion no.
+  (2) `useReduceMotion` es un almacén con una consulta por suscripción: dos `render` en la misma prueba comparten el
+  valor ya resuelto, así que `enableReduceMotion()` va antes del PRIMER montaje (una prueba aparte). (3) Con
+  `expo-router/testing-library` `onLayout` nunca se dispara: el alto que ven las páginas es el de `tabBarStyle` y la
+  actualización se prueba con `fireEvent(bar, 'layout', …)`. (4) Las vistas de pestaña se montan sueltas en sus
+  pruebas: `renderScreen` ahora envuelve en `BottomTabBarHeightContext.Provider` con 64 (a las demás pantallas no les
+  cambia nada); con `renderWithTheme` hay que darlo a mano. (5) `npx tsc --noEmit | tail && echo OK` esconde el código
+  de salida de tsc: se mira `$?`. (6) Las props del `tabBar` del fork de expo-router son `{ state, descriptors,
+  emitter, navigateToTab, insets }` (`emitter.emit` devuelve el evento con `defaultPrevented`), no las de React
+  Navigation.
+  Para T5 en adelante: toda lista nueva de una pestaña (T7 Explorar, T13 Reservas, T15 Agencias, T18 Perfil) termina
+  con `paddingBottom: useTabBarClearance()` y su aviso con `<SnackbarHost bottomOffset={clearance} />`; lo que se
+  apoye sobre la barra usa `useTabBarClearance(0)`. Las pantallas que se apilan encima de las pestañas (ficha,
+  checkout, listas de T8) no tienen barra y no lo usan (lanzaría). T10: la ficha como `transparentModal` deja montadas
+  las pestañas debajo, barra incluida, así que durante el container transform la barra se ve bajo el velo.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 122 suites + 1
+  omitida, 1448 pasan, 6 omitidos; antes de T4 eran 1422), sin intermitentes en 3 corridas seguidas, ~35 s. Sin
+  emulador ni web: la sombra en Android, la transición real de la píldora, Manrope en la etiqueta, la zona segura de
+  cada dispositivo y TalkBack/VoiceOver sobre la barra quedan para la primera corrida en el dev build (T21).
