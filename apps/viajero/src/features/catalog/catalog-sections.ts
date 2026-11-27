@@ -59,6 +59,11 @@ const TITLES: Record<CatalogSectionKey, string> = {
   topRated: 'Mejor calificados',
 };
 
+/** El título de una sección (también el de su lista `/planes/[seccion]`, aunque hoy no tenga planes). */
+export function sectionTitle(key: CatalogSectionKey): string {
+  return TITLES[key];
+}
+
 /** «En pocas horas»: hasta medio día y sin dormir afuera. */
 const SHORT_TRIP_MAX_HOURS = 6;
 /** «Mejor calificados»: desde este puntaje y con al menos tantas reseñas. */
