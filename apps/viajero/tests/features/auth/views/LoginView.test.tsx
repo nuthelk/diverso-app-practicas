@@ -11,10 +11,10 @@ import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
- * Pantalla de acceso: «Usar cuenta demo» solo existe cuando el flag lo permite (en la app,
+ * Pantalla de acceso: «Cuenta demo» solo existe cuando el flag lo permite (en la app,
  * `__DEV__`: las builds de producción no regalan la clave de la cuenta de pruebas), entrar y
  * crear cuenta pasan por el view model. Sin red ni Supabase. Port 1:1 de `login_view_test.dart`
- * (+ enlaces legales y diseño ancho).
+ * (+ enlaces legales). El diseño de `FinalLogin` y sus fases: `login-design.test.tsx`.
  */
 
 async function renderLogin({ demoAccount, auth = new FakeAuth() }: { demoAccount?: boolean; auth?: FakeAuth } = {}) {
@@ -29,19 +29,19 @@ const tap = (text: string) => fireEvent.press(screen.getByText(text));
 beforeEach(resetFakeRouter);
 afterEach(restoreWindowSize);
 
-describe('bug A: «Usar cuenta demo»', () => {
+describe('bug A: «Cuenta demo»', () => {
   test('con el flag apagado (producción) el botón no existe', async () => {
     await renderLogin({ demoAccount: false });
 
-    expect(screen.queryByText('Usar cuenta demo')).toBeNull();
+    expect(screen.queryByText('Cuenta demo')).toBeNull();
     expect(screen.getByText('Entrar')).toBeOnTheScreen();
   });
 
   test('con el flag encendido (desarrollo) rellena el correo y la clave de la cuenta demo', async () => {
     await renderLogin({ demoAccount: true });
 
-    expect(screen.getByText('Usar cuenta demo')).toBeOnTheScreen();
-    await tap('Usar cuenta demo');
+    expect(screen.getByText('Cuenta demo')).toBeOnTheScreen();
+    await tap('Cuenta demo');
 
     expect(screen.getByLabelText('Correo').props.value).toBe('viajero@demo.com');
     expect(screen.getByLabelText('Contraseña').props.value).toBe('demo1234');
@@ -49,7 +49,7 @@ describe('bug A: «Usar cuenta demo»', () => {
 
   test('por defecto sigue a __DEV__', async () => {
     await renderLogin();
-    expect(screen.getByText('Usar cuenta demo')).toBeOnTheScreen();
+    expect(screen.getByText('Cuenta demo')).toBeOnTheScreen();
   });
 
   test('al pasar a «Crear cuenta nueva» el botón demo desaparece', async () => {
@@ -57,7 +57,7 @@ describe('bug A: «Usar cuenta demo»', () => {
 
     await tap('Crear cuenta nueva');
 
-    expect(screen.queryByText('Usar cuenta demo')).toBeNull();
+    expect(screen.queryByText('Cuenta demo')).toBeNull();
   });
 });
 
@@ -134,15 +134,15 @@ describe('entrar y crear cuenta', () => {
 });
 
 describe('textos y enlaces', () => {
-  test('entrar no lleva título (solo el colibrí y la frase); crear cuenta sí, para marcar el cambio de modo', async () => {
+  test('entrar lleva la frase como título; crear cuenta, «Crea tu cuenta» para marcar el cambio de modo', async () => {
     await renderLogin({ demoAccount: false });
     expect(screen.queryByText('Bienvenido de vuelta')).toBeNull();
-    expect(screen.queryByRole('header')).toBeNull();
-    expect(screen.getByText('Entra para seguir explorando Antioquia.')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Entra para seguir explorando Antioquia.' })).toBeOnTheScreen();
 
     await tap('Crear cuenta nueva');
 
-    expect(screen.getByText('Crea tu cuenta')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Crea tu cuenta' })).toBeOnTheScreen();
+    expect(screen.queryByText('Entra para seguir explorando Antioquia.')).toBeNull();
     expect(screen.getByText('Explora y reserva planes de agencias verificadas.')).toBeOnTheScreen();
     expect(screen.getByText('Ya tengo cuenta — entrar')).toBeOnTheScreen();
   });
@@ -154,22 +154,10 @@ describe('textos y enlaces', () => {
     expect(fakeRouter.push.mock.calls).toEqual([['/legal/privacidad'], ['/legal/terminos-viajeros']]);
   });
 
-  test('el logo es solo el colibrí, centrado y sin la palabra «Diverso»; en pantallas anchas pasa al panel', async () => {
-    const tagline =
-      'Planes turísticos de agencias antioqueñas verificadas. Precio final desde el inicio, cupos reales y pago protegido.';
+  test('los enlaces legales son enlaces (abren un documento, no hacen una acción)', async () => {
     await renderLogin({ demoAccount: false });
-    // Angosta: el colibrí grande, sin caja ni nombre, centrado; la promesa no.
-    expect(screen.getByTestId('welcome-hummingbird')).toBeOnTheScreen();
-    expect(StyleSheet.flatten(screen.getByTestId('login-brand').props.style).alignItems).toBe('center');
-    expect(screen.queryByText('Diverso')).toBeNull();
-    expect(screen.queryByText(tagline)).toBeNull();
-
-    await setWindowSize(1024, 800);
-
-    expect(screen.getByTestId('brand-panel')).toBeOnTheScreen();
-    expect(screen.getByText(tagline)).toBeOnTheScreen();
-    expect(screen.queryByText('Diverso')).toBeNull();
-    expect(screen.getAllByTestId('diverso-logo', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Política de datos' })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'Términos y condiciones' })).toBeOnTheScreen();
   });
 });
 
@@ -214,12 +202,12 @@ describe('avisos de los campos', () => {
     expect(screen.getByText('Correo inválido')).toBeOnTheScreen();
   });
 
-  test('tras un envío fallido, «Usar cuenta demo» rellena y quita los avisos', async () => {
+  test('tras un envío fallido, «Cuenta demo» rellena y quita los avisos', async () => {
     await renderLogin({ demoAccount: true });
     await tap('Entrar');
     expect(screen.getByText('Correo inválido')).toBeOnTheScreen();
 
-    await tap('Usar cuenta demo');
+    await tap('Cuenta demo');
 
     expect(screen.queryByText('Correo inválido')).toBeNull();
     expect(screen.queryByText('Mínimo 6 caracteres')).toBeNull();

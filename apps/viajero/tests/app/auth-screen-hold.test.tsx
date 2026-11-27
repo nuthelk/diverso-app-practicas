@@ -1,11 +1,12 @@
-import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { AppProviders } from '@/composition/AppRoot';
 import { useAuthScreenHold } from '@/features/auth/view-models/SessionProvider';
 import { AppNavigation } from '@/router/AppNavigation';
 
-import { settle, visibleScreen } from '../support/app';
+import { settle, startApp, visibleScreen } from '../support/app';
 import { FakeAuth } from '../support/fake-auth';
+import { createGate } from '../support/gate';
 import { testDependencies } from '../support/test-dependencies';
 
 /**
@@ -78,6 +79,44 @@ test('con la pausa y el consentimiento pendiente, al soltarla se pide la autoriz
 
   expect(r.getPathname()).toBe('/consentimiento');
   expect(screen.getByText('Antes de continuar')).toBeOnTheScreen();
+});
+
+/**
+ * Como supabase-js: la sesión nueva se avisa ANTES de que `signIn` responda. La respuesta queda en
+ * [response] hasta que la prueba la suelta.
+ */
+class SigningInAuth extends FakeAuth {
+  readonly response = createGate();
+
+  override async signIn(credentials: { email: string; password: string }): Promise<void> {
+    this.changeSession('viajero-1');
+    await this.response.promise;
+    this.signIns.push(credentials);
+  }
+}
+
+test('entrar con «Cuenta demo»: el login sigue hasta que el abanico se reúne y después llega Explorar, sin pantallas vacías', async () => {
+  const auth = new SigningInAuth({ userId: null });
+  const r = await startApp('/login', testDependencies({ auth }));
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Cuenta demo' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+  await settle();
+
+  // Ya hay sesión (y el consentimiento está al día), pero el login sigue montado y cargando: ni el
+  // fondo vacío del guard ni la verificación del consentimiento.
+  expect(r.getPathname()).toBe('/login');
+  expect(loginTitle()).toBeOnTheScreen();
+  expect(screen.getByTestId('button-spinner')).toBeOnTheScreen();
+  expect(screen.queryByTestId('consent-checking')).toBeNull();
+  expect(visibleScreen('CatalogView')).toBeNull();
+
+  await act(async () => auth.response.resolve());
+  await settle();
+
+  expect(auth.signIns).toHaveLength(1);
+  expect(r.getPathname()).toBe('/');
+  expect(visibleScreen('CatalogView')).toBeOnTheScreen();
 });
 
 test('sin pausa, la sesión nueva saca del login enseguida (como siempre)', async () => {

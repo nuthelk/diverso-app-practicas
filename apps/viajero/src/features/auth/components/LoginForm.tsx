@@ -1,15 +1,14 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ConsentCheckboxes } from '@/features/legal/components/ConsentCheckboxes';
-import { ButtonSpinner } from '@/features/shell/components/ButtonSpinner';
 import { AppRoutes } from '@/router';
-import { FilledButton, Icon, MaterialIconButton, OutlinedButton, Text, TextButton, TextField } from '@/ui/components';
-import { AppText, useTheme } from '@/ui/theme';
+import { Button, Card, Field, Icon, Text } from '@/ui/components';
+import { PressableScale } from '@/ui/components/motion';
+import { manropeFamily, pillRadius, Radii, touchSlop, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import type { LoginViewModel } from '../view-models/useLoginViewModel';
-import { WelcomeHummingbird } from './WelcomeHummingbird';
+import { LoginPhase, type LoginViewModel } from '../view-models/useLoginViewModel';
 
 export interface LoginFields {
   name: string;
@@ -23,18 +22,28 @@ export interface LoginErrors {
   password?: string | null;
 }
 
+/** «Crear cuenta nueva» y «Cuenta demo»: 46 de alto (`FinalLogin`). */
+const SECONDARY_HEIGHT = 46;
+/** 15/700 de los dos botones de la fila. */
+const secondaryType: TypeStyle = TypeScale.label;
+/** 13/600 de los enlaces legales. */
+const legalType: TypeStyle = TypeScale.meta;
+/** 14/600/20 del aviso de error. */
+const errorType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), lineHeight: 20, letterSpacing: 0 };
+
 /**
- * Formulario de acceso (entrar o crear cuenta). Los campos y sus avisos son de la pantalla
- * (sobreviven al cambio de diseño ancho/angosto); lo demás sale del view model.
+ * Tarjeta del acceso (`FinalLogin`): blanca y flotante, radio 28 y relleno 18, con Correo,
+ * Contraseña (mostrar/ocultar), «Entrar» con el progreso, la fila «Crear cuenta nueva» + «Cuenta
+ * demo» y los enlaces legales. Los campos y sus avisos son de la pantalla; lo demás sale del view
+ * model.
  *
- * [withBrand]: en pantallas angostas el formulario abre con la marca: solo el colibrí, grande,
- * centrado y sin caja ni nombre. En anchas vive en el panel de la izquierda y aquí no se repite.
+ * Mientras exista el modo «crear cuenta» en esta pantalla (hasta que T17 lo pase a `/registro`), la
+ * misma tarjeta suma el nombre y las casillas de autorización y cambia los textos.
  */
 export function LoginForm({
   vm,
   fields,
   errors,
-  withBrand,
   onFieldChange,
   onSubmit,
   onToggleMode,
@@ -43,62 +52,34 @@ export function LoginForm({
   vm: LoginViewModel;
   fields: LoginFields;
   errors: LoginErrors;
-  withBrand: boolean;
   onFieldChange: (field: keyof LoginFields, value: string) => void;
   onSubmit: () => void;
   /** Cambia entre entrar y crear cuenta (la pantalla limpia además los avisos de los campos). */
   onToggleMode: () => void;
   onUseDemoAccount: () => void;
 }) {
-  const cs = useTheme().colorScheme;
-  const router = useRouter();
+  const p = useTheme().palette;
   const [showPassword, setShowPassword] = useState(false);
-  const footerText = { fontSize: AppText.largeCaption, fontWeight: '600' as const, color: cs.onSurfaceVariant };
+  // En «listo» el botón sigue ocupado mientras el formulario se va.
+  const busy = vm.phase !== LoginPhase.form;
 
   return (
-    <View style={styles.form}>
-      {withBrand ? (
-        <View testID="login-brand" style={styles.brand}>
-          <WelcomeHummingbird size={112} color={cs.primary} />
-        </View>
-      ) : null}
-      {/* Entrar: solo el colibrí y la frase, centrada bajo él. Crear cuenta sí lleva título: es lo
-          que marca el cambio de modo. */}
+    <Card floating testID="login-card" style={styles.card}>
       {vm.isSignUp ? (
-        <>
-          <Text accessibilityRole="header" style={styles.title}>
-            Crea tu cuenta
-          </Text>
-          <View style={{ height: 8 }} />
-        </>
+        <Field
+          label="Tu nombre"
+          icon="user"
+          value={fields.name}
+          onChangeText={(v) => onFieldChange('name', v)}
+          error={errors.name}
+          autoCapitalize="words"
+          autoComplete="name"
+          textContentType="name"
+        />
       ) : null}
-      <Text
-        style={[
-          { fontSize: AppText.largeBody, color: cs.onSurfaceVariant },
-          vm.isSignUp ? null : styles.centeredTagline,
-        ]}
-      >
-        {vm.isSignUp ? 'Explora y reserva planes de agencias verificadas.' : 'Entra para seguir explorando Antioquia.'}
-      </Text>
-      <View style={{ height: 28 }} />
-      {vm.isSignUp ? (
-        <>
-          <TextField
-            label="Tu nombre"
-            icon="person_outline_rounded"
-            value={fields.name}
-            onChangeText={(v) => onFieldChange('name', v)}
-            error={errors.name}
-            autoCapitalize="words"
-            autoComplete="name"
-            textContentType="name"
-          />
-          <View style={styles.fieldGap} />
-        </>
-      ) : null}
-      <TextField
+      <Field
         label="Correo"
-        icon="mail_outline_rounded"
+        icon="mail"
         value={fields.email}
         onChangeText={(v) => onFieldChange('email', v)}
         error={errors.email}
@@ -108,10 +89,9 @@ export function LoginForm({
         textContentType="emailAddress"
         onSubmitEditing={onSubmit}
       />
-      <View style={styles.fieldGap} />
-      <TextField
+      <Field
         label="Contraseña"
-        icon="lock_outline_rounded"
+        icon="lock"
         value={fields.password}
         onChangeText={(v) => onFieldChange('password', v)}
         error={errors.password}
@@ -120,82 +100,122 @@ export function LoginForm({
         autoComplete={vm.isSignUp ? 'new-password' : 'current-password'}
         textContentType={vm.isSignUp ? 'newPassword' : 'password'}
         onSubmitEditing={onSubmit}
-        suffix={
-          <MaterialIconButton
-            icon={showPassword ? 'visibility_off_outlined' : 'visibility_outlined'}
-            tooltip={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            iconColor={cs.onSurfaceVariant}
-            iconSize={22}
-            onPress={() => setShowPassword((prev) => !prev)}
-          />
-        }
+        action={{
+          icon: showPassword ? 'eye-off' : 'eye',
+          accessibilityLabel: showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña',
+          onPress: () => setShowPassword((prev) => !prev),
+        }}
       />
       {vm.isSignUp ? (
-        <>
-          <View style={{ height: 16 }} />
-          <ConsentCheckboxes
-            acceptsDataPolicy={vm.acceptsDataPolicy}
-            acceptsTerms={vm.acceptsTerms}
-            showError={vm.signUpAttempted}
-            onDataPolicyChange={vm.setAcceptsDataPolicy}
-            onTermsChange={vm.setAcceptsTerms}
-          />
-        </>
+        <ConsentCheckboxes
+          acceptsDataPolicy={vm.acceptsDataPolicy}
+          acceptsTerms={vm.acceptsTerms}
+          showError={vm.signUpAttempted}
+          onDataPolicyChange={vm.setAcceptsDataPolicy}
+          onTermsChange={vm.setAcceptsTerms}
+        />
       ) : null}
       {vm.error !== null ? (
-        <View accessibilityRole="alert" style={[styles.errorBox, { backgroundColor: cs.errorContainer }]}>
-          <Icon name="error_outline_rounded" size={20} color={cs.onErrorContainer} />
-          <Text style={{ flex: 1, color: cs.onErrorContainer, fontSize: AppText.smallBody }}>{vm.error}</Text>
+        <View accessible accessibilityRole="alert" style={[styles.error, { backgroundColor: p.dangerContainer }]}>
+          <Icon name="alert-circle" size={20} color={p.onDangerContainer} />
+          <Text height={null} style={[errorType, styles.errorText, { color: p.onDangerContainer }]}>
+            {vm.error}
+          </Text>
         </View>
       ) : null}
-      <View style={{ height: 24 }} />
-      <FilledButton
-        accessibilityLabel={vm.isSignUp ? 'Crear cuenta' : 'Entrar'}
-        onPress={vm.loading ? null : onSubmit}
-        style={styles.primary}
-      >
-        {vm.loading ? <ButtonSpinner /> : <Text>{vm.isSignUp ? 'Crear cuenta' : 'Entrar'}</Text>}
-      </FilledButton>
-      <View style={{ height: 10 }} />
-      <TextButton
-        text={vm.isSignUp ? 'Ya tengo cuenta — entrar' : 'Crear cuenta nueva'}
-        onPress={onToggleMode}
-        style={styles.centered}
+      <Button
+        label={vm.isSignUp ? 'Crear cuenta' : 'Entrar'}
+        onPress={onSubmit}
+        loading={busy}
+        style={styles.cta}
       />
-      {vm.offersDemoAccount ? (
-        <>
-          <View style={{ height: 12 }} />
-          <OutlinedButton accessibilityLabel="Usar cuenta demo" onPress={onUseDemoAccount} style={styles.demo}>
-            <Icon name="science_outlined" size={18} color={cs.onSurfaceVariant} />
-            <Text style={{ color: cs.onSurfaceVariant }}>Usar cuenta demo</Text>
-          </OutlinedButton>
-        </>
-      ) : null}
-      <View style={{ height: 28 }} />
-      <View style={styles.footer}>
-        <TextButton accessibilityLabel="Política de datos" onPress={() => router.push(AppRoutes.legal('privacidad') as Href)}>
-          <Text style={footerText}>Política de datos</Text>
-        </TextButton>
-        <TextButton
-          accessibilityLabel="Términos y condiciones"
-          onPress={() => router.push(AppRoutes.legal('terminos-viajeros') as Href)}
-        >
-          <Text style={footerText}>Términos y condiciones</Text>
-        </TextButton>
+      <View style={styles.row}>
+        <Button
+          variant="text"
+          label={vm.isSignUp ? 'Ya tengo cuenta — entrar' : 'Crear cuenta nueva'}
+          onPress={onToggleMode}
+          style={styles.half}
+        />
+        {vm.offersDemoAccount ? <DemoAccountButton onPress={onUseDemoAccount} /> : null}
       </View>
+      <LegalLinks />
+    </Card>
+  );
+}
+
+/**
+ * «Cuenta demo» (solo en desarrollo): rellena el correo y la clave de la cuenta de pruebas. Contorno
+ * suave (`borderStrong`, más tenue que el `outline` de `Button`) de 46 con el matraz.
+ */
+function DemoAccountButton({ onPress }: { onPress: () => void }) {
+  const p = useTheme().palette;
+  const [pressed, setPressed] = useState(false);
+  return (
+    <PressableScale
+      scale="cta"
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      accessibilityRole="button"
+      accessibilityLabel="Cuenta demo"
+      accessibilityHint="Rellena el correo y la contraseña de la cuenta de pruebas"
+      style={[
+        styles.half,
+        styles.demo,
+        { borderColor: p.borderStrong, backgroundColor: p.surface, opacity: pressed ? 0.8 : 1 },
+      ]}
+    >
+      <Icon name="flask" size={17} color={p.ink} />
+      <Text height={null} style={[secondaryType, { color: p.ink }]}>
+        Cuenta demo
+      </Text>
+    </PressableScale>
+  );
+}
+
+/** «Política de datos» y «Términos y condiciones»: enlaces a los documentos (13/600 `muted`). */
+function LegalLinks() {
+  const p = useTheme().palette;
+  const router = useRouter();
+  const slop = touchSlop(18);
+  const link = (label: string, route: string) => (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      hitSlop={{ top: slop, bottom: slop, left: 8, right: 8 }}
+      onPress={() => router.push(route as Href)}
+    >
+      {({ pressed }) => (
+        <Text height={null} style={[legalType, { color: pressed ? p.ink : p.muted }]}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+  return (
+    <View style={styles.legal}>
+      {link('Política de datos', AppRoutes.legal('privacidad'))}
+      {link('Términos y condiciones', AppRoutes.legal('terminos-viajeros'))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { width: '100%', maxWidth: 420, paddingHorizontal: 24, alignSelf: 'center' },
-  brand: { alignItems: 'center', marginBottom: 32 },
-  title: { fontSize: AppText.pageTitle, fontWeight: '800', letterSpacing: -0.8 },
-  centeredTagline: { textAlign: 'center' },
-  fieldGap: { height: 14 },
-  errorBox: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16 },
-  primary: { minHeight: 56 },
-  centered: { alignSelf: 'center' },
-  demo: { minHeight: 44, alignSelf: 'center', paddingHorizontal: 18 },
-  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  card: { padding: 18, gap: 10 },
+  cta: { marginTop: 4 },
+  row: { flexDirection: 'row', gap: 8 },
+  half: { flex: 1 },
+  demo: {
+    minHeight: SECONDARY_HEIGHT,
+    borderRadius: pillRadius(SECONDARY_HEIGHT),
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+  },
+  legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24, rowGap: 4, paddingTop: 2 },
+  error: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
+  errorText: { flex: 1 },
 });
