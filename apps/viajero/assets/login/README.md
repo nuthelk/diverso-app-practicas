@@ -18,4 +18,5 @@ proporción de las tarjetas de 150 × 200 del abanico) en JPG de calidad 80.
 atribución obligatoria. No se permite vender las imágenes sin modificaciones significativas ni compilarlas para
 replicar un servicio como Unsplash. Igual se deja el crédito de cada fotógrafo en esta tabla.
 
-Al reemplazarlas, mantener los mismos nombres de archivo (o actualizar los `require` del abanico) y esta tabla.
+Al reemplazarlas, mantener los mismos nombres de archivo (o actualizar los `require` del abanico, todos en
+`src/features/auth/login-photos.ts`) y esta tabla.

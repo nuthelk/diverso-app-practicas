@@ -252,7 +252,7 @@ Necesidades de datos:
 - T13 [x] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: 42f5284, 5fc39a8, fdd5882, 0742b0c, b3e9ab6 (ver L16)
 - T14 [x] Detalle de reserva + reseña con estrellas — S4 — worker — commit: 915c38f, d1c76cf, 2908381 (ver L17)
 - T15 [x] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: f9db15a, e71a3e0, 66e0772, 1074e9b (ver L18)
-- T16 [ ] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: pendiente
+- T16 [x] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: 022bf7e, 22cc8f5, 30659c7, 1d37654, ef451d3, e2ec382, 155e743, 6f779db (ver L19)
 - T17 [ ] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: pendiente
 - T18 [ ] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: pendiente (OK-2 y OK-3 aprobados: instala `expo-image-picker` + `expo-file-system` y reconstruye el dev build de Android)
 - T19 [ ] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: pendiente (push a la nube: OK-1)
@@ -554,7 +554,7 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
 
 ## Decisiones que necesitan OK del usuario
 
-Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y OK-4 (se pregunta en T16).
+Respuestas del usuario del 2026-11-27. Pendiente: OK-1 (se pregunta en T19).
 
 - OK-1 Push de la migración 0019 a la base en la nube (`supabase db push`): columnas nuevas con datos personales y
   bucket privado `profile-photos`. Hasta entonces todo se prueba en el Supabase local.
@@ -568,7 +568,9 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   → **APROBADO** (2026-11-27): el rebuild del dev build de Android se hace en T18.
 - OK-4 Fotos del abanico del login: 3 fotos reales de Antioquia con licencia de uso para `assets/login/` (las del seed
   son de picsum).
-  → **PENDIENTE** (2026-11-27): se le piden las 3 fotos al usuario al llegar a T16.
+  → **RESUELTO** (2026-11-27): fotos provisionales de Unsplash, commit f1d15b7 (`penol.jpg`, `guatape.jpg`,
+  `santa-fe.jpg` a 600 × 800, créditos y licencia en `assets/login/README.md`). El dueño las cambia después: se usan
+  desde un solo lugar, `src/features/auth/login-photos.ts` (T16, L19).
 - OK-5 Copiar los mockups `Final*.dc.html` (y `Escena`, `FinalTabBar`) al repo, p. ej. `docs/rediseno-niebla/mockups/`:
   hoy viven en una carpeta temporal.
   → **HECHO** (2026-11-27): copiados a `odd/diseno/niebla/` (los 19 `Final*` + `Escena`, con `README.md`).
@@ -1763,3 +1765,92 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   de la portada en Android e iOS, el corte de la meta con ciudades largas, el thumb y el re-escalonado reales, el snap del
   carril, el transform desde el carril de la agencia, la barra de arriba y los íconos de la barra de estado, y
   TalkBack/VoiceOver quedan para el orquestador y T21.
+- L19 (T16, 2026-11-27; commits 022bf7e pausa en el guard, 22cc8f5 pausa en `SessionProvider` + `AppNavigation`,
+  30659c7 fases del view model, 1d37654 `LoginPhotoFan`, ef451d3 botón «Apariencia», e2ec382 login como `FinalLogin`,
+  155e743 `Button` `mutedText` + `Checkbox` `textSize`, 6f779db consentimiento como `FinalConsentimiento`). Qué quedó:
+  `sessionRedirect({ …, holdAuthScreen })` e `isScreenVisible({ …, holdAuthScreen })` (D-l): con la pausa, quien ya
+  tiene sesión no sale de la pantalla de acceso (`isAuthScreen`: hoy solo `/login`) en ningún estado del
+  consentimiento; sin sesión, o en cualquier otra ruta, no cambia nada. `SessionProvider`: `Session.holdAuthScreen` y
+  `useAuthScreenHold()` → `{ hold, release }` estables (en un contexto aparte, así el login no se re-pinta al cambiar
+  la pausa; sin provider no hacen nada); `AppNavigation` la pasa a `useGuard` y a `screenLayout`.
+  `useLoginViewModel({ auth, demoAccount, authScreen, reduceMotion })` con `LoginPhase` (`form | loading | done`),
+  `phase`, `loading` (derivado), `finishEntrance()` y `AUTH_HOLD_LIMIT_MS` (2000). `src/features/auth/login-photos.ts`
+  con `LOGIN_FAN_PHOTOS` (`left` Guatapé, `center` el Peñol, `right` Santa Fe): el ÚNICO lugar de los `require`.
+  `components/LoginPhotoFan({ phase, onGathered, liftOriginY })` + las puras `fanPose(lado, pose)` y `poseForPhase`,
+  `FAN_LIFT_END` (960) y `LOGIN_FAN_HEIGHT` (290; `login-fan`, `login-fan-{left,center,right}` y su `-image`).
+  `components/AppearanceButton` y, en el tema, `THEME_MODES`, `themeModeLabel` y `nextThemeMode`. `LoginView` y
+  `LoginForm` reescritos (`login-screen`, `login-content`, `login-column`, `login-form`, `login-card`,
+  `login-appearance`; locales `DemoAccountButton` y `LegalLinks`). Tokens: `Timings.fanCenter` (700 enfática),
+  `fanFade` (500 `ease`), `loginFormOut` (420 enfática) y `loginFormFade` (320 `ease`). `Button({ variant: 'mutedText' })`
+  y `Checkbox({ textSize: 'small' | 'regular' })` (13/19 o 14/21). `ConsentCheckboxes({ variant: 'inline' | 'card',
+  errorMessage })` sobre la casilla Niebla; `ConsentView` restilado (`consent-screen`, `consent-scroll`,
+  `consent-icon`, `consent-card`, `consent-divider`, `consent-actions`, `consent-checking`). Salen `BrandPanel` y
+  `WelcomeHummingbird` (nadie más los usaba).
+  Decisiones y desvíos: (a) **La pausa**: el view model la prende ANTES de `signIn` (supabase-js avisa la sesión nueva
+  antes de responder) y la suelta cuando el abanico termina de subir (`onGathered` → `finishEntrance`, a los 960 ms),
+  al fallar, al tope de 2 s (contado desde que entró, no desde el toque: con red lenta la reunión se ve igual), al
+  instante con reduce motion y al desmontarse (una pausa olvidada dejaría a cualquiera con sesión clavado en el login).
+  Solo al entrar: crear cuenta no pausa (lo decide T17 con su ruta). (b) Al soltarla el view model vuelve a `form`: con
+  sesión el guard desmonta el login en ese mismo render (`screenLayout`), así que eso solo se ve si no hubo sesión (no
+  debería pasar) y la pantalla no queda vacía. (c) El final de «listo» es el fondo solo (como el mockup antes de su
+  catálogo); Explorar entra con el fundido nativo de `(tabs)` (`fadeThrough`, 320 ms) al soltar. No se adelanta la
+  suelta a los 700 ms del `fl-cat` del mockup: al soltar, el guard cambia el login por su fondo vacío y se cortaría el
+  final del abanico. (d) Si al soltar el consentimiento todavía se está verificando (red lenta, más de ~1 s), se pasa
+  por el progreso de `/consentimiento` como antes: D-l no lo cubre. (e) **«Crear cuenta nueva» sigue como hoy**:
+  `/registro` nace en T17, así que cambia al modo registro de esta misma pantalla (la tarjeta suma el nombre y las
+  casillas, y el título pasa a «Crea tu cuenta» con su subtítulo); T17 lo cambia por `push` a `/registro`. (f)
+  **Abanico**: poses en px y grados con el orden de CSS (`translate` y después `rotate`); `rotate(-12deg)
+  translateX(-6px)` corre la foto sobre su eje girado → (d·cos θ, d·sin θ) = (−5,87, 1,25). Resortes con `withTiming` +
+  bezier (D-g): `fanEnter` con las demoras 150/230 y `fanSpread` para «cargando», el error y «listo». El `scale(1.25)`
+  es desde el centro de la PANTALLA, como `.fl-fan { inset: 0 }`: `transformOrigin` = alto de la ventana / 2 − (zona
+  segura + 9). Cada foto es un marco con la sombra `floating` (solo el `boxShadow`: el borde del token oscuro achicaría
+  la foto) y el recorte adentro (`overflow: hidden` en el mismo nodo cortaría la sombra en Android); se pintan
+  izquierda, derecha, centro (los `z-index` 1/2/3) y son decorativas. El colibrí va dentro del abanico (sube con él) y
+  «Apariencia» fuera (se queda), como el mockup. (g) **Reduce motion**: el abanico quieto en −9° / 0° / 9° en las tres
+  fases (el CSS con 1 ms saltaría a ±12° al cargar; «sin resortes ni giros»), sin entradas, el formulario no baja y la
+  pausa se suelta al instante. (h) **Login**: en un scroll con las distancias del mockup (9 / 26 / 218 / 6 / 20) en vez
+  de posiciones absolutas, para que entre en pantallas bajas y con el teclado (sigue el `KeyboardAvoidingView`);
+  columna de 420 centrada en pantallas anchas (sale el panel de marca de más de 640). «Entrar» 17/800 (L5 b) con el
+  progreso de `Button` en vez del anillo del mockup; sigue ocupado en «listo» mientras el formulario se va. Campos
+  `Field` (foco de L5 d; sin el tracking de 2 px de la contraseña). «Cuenta demo» (solo `__DEV__`, rellena igual que
+  antes): contorno `borderStrong` de 46 con el matraz, más tenue que el `outline` de `Button`, local; antes se llamaba
+  «Usar cuenta demo». Enlaces legales con rol `link`, 13/600 `muted`, sin el subrayado que pone el navegador al
+  mockup. El error es una caja `dangerContainer` con `alert-circle` (una parada, `alert`). «Apariencia»: el ícono
+  dice el modo (teléfono, sol, luna; el mockup dibuja el sol), el nombre «Apariencia: {modo}» y además
+  `announceForAccessibility` (un nombre que cambia en el botón enfocado no siempre se relee). (i)
+  **Consentimiento**: escudo con alerta (`shield-alert`, 34) en un círculo menta de 72, título 28/34 (`screenTitle` con
+  la interlínea del mockup), párrafo 15/23 `body`, centrados; tarjeta con borde (no flota), relleno 18, 14 entre las
+  casillas y el separador `divider`; los dos botones fijos abajo, fuera del scroll (siempre a mano): «Aceptar y
+  continuar» (56) y «Cerrar sesión» `mutedText` de 48 (el mockup lo pinta en `muted`, no en la marca: variante nueva).
+  Aire arriba y antes de la tarjeta: 73 / 73 (el mockup) en pantallas de 760 o más y 32 / 32 en las bajas, para que la
+  segunda casilla no quede bajo los botones. Verificando: el progreso de la marca en lugar de la tarjeta y sin
+  «Aceptar»; sin poder verificar: la caja `dangerContainer` que se anuncia y «Reintentar» primario en lugar de
+  «Aceptar». El aviso de las casillas dice «Debes aceptar ambos documentos para continuar.» (antes «…para crear tu
+  cuenta.», que aquí no aplica; el registro lo conserva). Textos y conducta iguales (atrás bloqueado, guardar, error).
+  (j) `ConsentCheckboxes` pasa a la casilla Niebla (22, radio 7, enlaces en la marca a 700 subrayados); el aviso
+  arranca a 34 (caja + aire) en vez de 48. (k) `ButtonSpinner` queda (lo usa Perfil hasta T18).
+  Gotchas: (1) El efecto del abanico dependía de un objeto `{ x, y, rotate }` nuevo en cada render: cada tecla en el
+  formulario reiniciaba las animaciones y atrasaba el aviso de «listo». `useMemo` sobre los shared values (prueba
+  «re-pintar sin cambiar de fase…»). (2) En las pruebas de rutas (mock de Reanimated) «listo» termina al instante y la
+  pausa se suelta enseguida: la espera se prueba en las unitarias con reloj falso; la de rutas comprueba que con la
+  sesión ya avisada y `signIn` sin responder el login sigue montado. (3) Si el servidor falso responde en la misma vuelta,
+  React junta los renders y «cargando» no se ve: las pruebas de fases usan una compuerta. (4) El relleno de un
+  `ScrollView` va en `contentContainerStyle`, no en `style`. (5) Una prueba con `<StrictMode>` no sirvió para detectar
+  un efecto repetido (pasaba con y sin la protección): no se dejó ni la prueba ni la protección.
+  Para T17: sumar `/registro` a `isAuthScreen` (`session-redirect.ts`) y a `safeDestination`; «Crear cuenta nueva» →
+  `push` a la ruta nueva; `useLoginViewModel` y `LoginForm` pierden el modo registro (nombre, casillas, `toggleMode`,
+  el atrás de Android del modo); `ConsentCheckboxes` `inline` ya es Niebla a 13/19. Para T18: `THEME_MODES` /
+  `themeModeLabel` para el segmentado de Apariencia.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 161 suites + 1 omitida,
+  2144 pasan, 6 omitidos; antes de T16 eran 155 y 2073). Pruebas nuevas o rehechas: `session-redirect.test.ts` (+5),
+  `global-state.test.tsx` (+2), `tests/app/auth-screen-hold.test.tsx` (4, con las rutas reales: la pausa frena al guard,
+  al soltarla va al inicio o al consentimiento, y «Cuenta demo» + «Entrar» con la sesión avisada antes de responder),
+  `login-view-model.test.ts` (+10: fases, la pausa antes de `signIn`, `finishEntrance` una vez, tope de 2 s, error,
+  reduce motion, desmontar, crear cuenta sin pausa), `LoginPhotoFan.test.tsx` (11), `theme-mode.test.ts` (2),
+  `AppearanceButton.test.tsx` (2), `login-design.test.tsx` (16), `ConsentCheckboxes.test.tsx` (8, rehecha),
+  `consent-design.test.tsx` (9), `Checkbox.test.tsx` (+1), `Button.test.tsx` (+4) y los tokens de `motion.test.ts`;
+  `LoginView.test.tsx` y `legal.test.tsx` cambian solo textos. `startup.test.tsx` sin cambios y en verde. Sin
+  emulador, adb ni la app real (prohibido en esta tarea): la comparación con `FinalLogin` y `FinalConsentimiento` en
+  claro y oscuro, el resorte real del abanico, la reunión al entrar con la cuenta demo y la llegada a Explorar sin
+  pantallas vacías, el teclado sobre la tarjeta, el `transformOrigin` en Android (y en web), las fotos con su sombra en
+  Android y TalkBack/VoiceOver (anuncio de «Apariencia») quedan para el orquestador y T21.
