@@ -171,6 +171,112 @@ describe('fecha seleccionada', () => {
   });
 });
 
+describe('hoja «Elige la fecha»', () => {
+  const soldOut = () => testPlanDate('f-agotada', { days: 7, spots: 0 });
+
+  beforeEach(() => {
+    catalog.details.set(
+      'plan-1',
+      testPlan({ dates: [testPlanDate('f-3', { days: 9 }), testPlanDate('f-1'), soldOut(), testPlanDate('f-2', { days: 5, spots: 2 })] }),
+    );
+  });
+
+  async function loaded() {
+    const r = await setup();
+    await act(() => r.result.current.load());
+    return r;
+  }
+
+  test('cerrada al cargar; los grupos incluyen las agotadas (sin poder elegirse)', async () => {
+    const { result } = await loaded();
+
+    expect(result.current.dateSheetOpen).toBe(false);
+    const options = result.current.dateGroups.flatMap((g) => g.options);
+    expect(options.map((o) => [o.date.id, o.selectable])).toEqual([
+      ['f-1', true],
+      ['f-2', true],
+      ['f-agotada', false],
+      ['f-3', true],
+    ]);
+    // La barra solo ofrece las reservables.
+    expect(ids(result.current.dates)).toEqual(['f-1', 'f-2', 'f-3']);
+  });
+
+  test('al abrir, la pendiente es la elegida y el botón dice «Mantener esta fecha»', async () => {
+    const { result } = await loaded();
+    await act(() => result.current.openDateSheet());
+
+    expect(result.current.dateSheetOpen).toBe(true);
+    expect(result.current.pendingDate!.id).toBe('f-1');
+    expect(result.current.confirmLabel).toBe('Mantener esta fecha');
+  });
+
+  test('elegir otra cambia la pendiente y el botón, pero no la barra hasta confirmar', async () => {
+    const { result } = await loaded();
+    await act(() => result.current.openDateSheet());
+    const f2 = result.current.dates[1]!;
+
+    await act(() => result.current.pickDate(f2));
+
+    expect(result.current.pendingDate!.id).toBe('f-2');
+    expect(result.current.confirmLabel).toMatch(/^Elegir /);
+    expect(result.current.selectedDate!.id).toBe('f-1');
+  });
+
+  test('una agotada no se puede elegir', async () => {
+    const { result } = await loaded();
+    await act(() => result.current.openDateSheet());
+    const agotada = result.current.dateGroups.flatMap((g) => g.options).find((o) => !o.selectable)!.date;
+
+    await act(() => result.current.pickDate(agotada));
+
+    expect(result.current.pendingDate!.id).toBe('f-1');
+  });
+
+  test('confirmar cierra la hoja y deja la pendiente como elegida', async () => {
+    const { result } = await loaded();
+    await act(() => result.current.openDateSheet());
+    await act(() => result.current.pickDate(result.current.dates[2]!));
+
+    await act(() => result.current.confirmDate());
+
+    expect(result.current.dateSheetOpen).toBe(false);
+    expect(result.current.selectedDate!.id).toBe('f-3');
+  });
+
+  test('cerrar sin confirmar no cambia la fecha y la próxima apertura arranca de la elegida', async () => {
+    const { result } = await loaded();
+    await act(() => result.current.openDateSheet());
+    await act(() => result.current.pickDate(result.current.dates[2]!));
+
+    await act(() => result.current.closeDateSheet());
+
+    expect(result.current.dateSheetOpen).toBe(false);
+    expect(result.current.selectedDate!.id).toBe('f-1');
+    await act(() => result.current.openDateSheet());
+    expect(result.current.pendingDate!.id).toBe('f-1');
+  });
+
+  test('sin fechas reservables la hoja no se abre', async () => {
+    catalog.details.set('plan-1', testPlan({ dates: [soldOut()] }));
+    const { result } = await loaded();
+
+    await act(() => result.current.openDateSheet());
+
+    expect(result.current.dateSheetOpen).toBe(false);
+    expect(result.current.dateGroups).toHaveLength(1);
+  });
+
+  test('recargar cierra la hoja', async () => {
+    const { result } = await loaded();
+    await act(() => result.current.openDateSheet());
+
+    await act(() => result.current.load());
+
+    expect(result.current.dateSheetOpen).toBe(false);
+  });
+});
+
 describe('desmontar (dispose)', () => {
   test('una carga que termina después de desmontar no lanza', async () => {
     const { result, unmount } = await setup();
