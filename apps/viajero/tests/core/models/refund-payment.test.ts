@@ -1,4 +1,4 @@
-import { Booking } from '@/core/models/booking';
+import { Booking, Payment } from '@/core/models/booking';
 import { PaymentMethodOption } from '@/core/models/enums';
 import { RefundStatus, CancellationPreview } from '@/core/models/refund';
 
@@ -69,6 +69,16 @@ describe('reembolsos y pagos de la reserva', () => {
     // el más reciente
     expect(b.refund!.status).toBe(RefundStatus.approved);
     expect(b.refundLabel).toBe('Reembolso de prueba aprobado · 50 % · $ 150.000');
+  });
+
+  test('medio y referencia como los mockups: «Nequi, ref. SIM-DIV-FUT01 (prueba)»', () => {
+    const payment = (metodo: string, referencia: string) =>
+      Payment.fromMap({ id: 'p', booking_id: 'b', metodo, estado: 'aprobado', monto: 1, referencia, provider: 'wompi', simulated: false });
+    expect(payment('nequi', 'SIM-DIV-FUT01').methodAndReference).toBe('Nequi, ref. SIM-DIV-FUT01 (prueba)');
+    expect(payment('tarjeta', 'DIV-1-1').methodAndReference).toBe('Tarjeta, ref. DIV-1-1 (prueba)');
+    expect(payment('raro', 'X-1').methodAndReference).toBe('Otro medio, ref. X-1 (prueba)');
+    // Sin referencia no queda un «ref.» vacío.
+    expect(payment('pse', '').methodAndReference).toBe('PSE (prueba)');
   });
 
   test('cancelada con pago y sin reembolso → «Sin reembolso»; sin pago → nada', () => {
