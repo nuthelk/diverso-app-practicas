@@ -7,8 +7,13 @@ import { Icon } from './Icon';
 import { Text } from './Text';
 
 const BOX = 22;
-/** 13/500/19 del texto de las casillas del registro. */
-const labelType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('500'), lineHeight: 19, letterSpacing: 0 };
+/** 13/500/19 del registro (`small`) y 14/500/21 de la tarjeta del consentimiento (`regular`). */
+const labelTypes = {
+  small: { fontSize: 13, fontFamily: manropeFamily('500'), lineHeight: 19, letterSpacing: 0 },
+  regular: { fontSize: 14, fontFamily: manropeFamily('500'), lineHeight: 21, letterSpacing: 0 },
+} as const satisfies Record<string, TypeStyle & { lineHeight: number }>;
+
+export type CheckboxTextSize = keyof typeof labelTypes;
 
 export interface CheckboxProps {
   checked: boolean;
@@ -19,6 +24,8 @@ export interface CheckboxProps {
   children?: ReactNode;
   /** Pendiente tras un intento de envío: el borde pasa a `danger`. */
   error?: boolean;
+  /** Tamaño del texto: 13/19 (registro, por defecto) o 14/21 (consentimiento). */
+  textSize?: CheckboxTextSize;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -29,9 +36,20 @@ export interface CheckboxProps {
  * marcada, `brand` con el check `onBrand`. Toda la fila se toca y para el lector de pantalla es UNA
  * casilla; la caja llega a 44 de alto táctil sin cambiar el dibujo.
  */
-export function Checkbox({ checked, onChange, label, children, error = false, disabled = false, style, testID }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  children,
+  error = false,
+  textSize = 'small',
+  disabled = false,
+  style,
+  testID,
+}: CheckboxProps) {
   const p = useTheme().palette;
   const slop = touchSlop(BOX);
+  const type = labelTypes[textSize];
   return (
     <Pressable
       testID={testID}
@@ -54,7 +72,8 @@ export function Checkbox({ checked, onChange, label, children, error = false, di
       >
         {checked ? <Icon name="check" size={15} color={p.onBrand} /> : null}
       </View>
-      <Text height={null} style={[labelType, styles.label, { color: p.body }]}>
+      {/* La primera línea queda centrada con la caja. */}
+      <Text height={null} style={[type, styles.label, { marginTop: (BOX - type.lineHeight) / 2, color: p.body }]}>
         {children ?? label}
       </Text>
     </Pressable>
@@ -71,6 +90,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // La primera línea (19) queda centrada con la caja (22).
-  label: { flex: 1, marginTop: (BOX - 19) / 2 },
+  label: { flex: 1 },
 });

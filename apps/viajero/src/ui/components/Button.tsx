@@ -22,8 +22,10 @@ import { Text } from './Text';
  * - `dangerOutline`: «Cancelar» una reserva, «Cerrar sesión».
  * - `danger`: el relleno rojo que confirma algo que no se deshace («Sí, cancelar»).
  * - `text`: «Ya tengo cuenta — entrar», «Seguir explorando», el orden de una lista.
+ * - `mutedText`: de texto pero apagado (`muted`), para la salida secundaria («Cerrar sesión» del
+ *   consentimiento).
  */
-export type ButtonVariant = 'primary' | 'outline' | 'tonal' | 'dangerOutline' | 'danger' | 'text';
+export type ButtonVariant = 'primary' | 'outline' | 'tonal' | 'dangerOutline' | 'danger' | 'text' | 'mutedText';
 
 /** `large` 56 (CTA y barras), `medium` 54 (pares de botones de hojas y barras), `small` 40 (en tarjetas). */
 export type ButtonSize = 'large' | 'medium' | 'small';
@@ -74,6 +76,8 @@ function colorsOf(variant: ButtonVariant, p: Palette, pressed: boolean): Colors 
       return { background: p.danger, content: p.surface };
     case 'text':
       return { background: 'transparent', content: p.brand };
+    case 'mutedText':
+      return { background: 'transparent', content: p.muted };
   }
 }
 
@@ -119,7 +123,7 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const [pressed, setPressed] = useState(false);
-  const spec = variant === 'text' ? textSizes[size] : sizes[size];
+  const spec = variant === 'text' || variant === 'mutedText' ? textSizes[size] : sizes[size];
   const colors = colorsOf(variant, theme.palette, pressed);
   const blocked = disabled || loading;
   const slop = touchSlop(spec.height);

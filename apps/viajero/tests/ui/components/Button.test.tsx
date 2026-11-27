@@ -80,6 +80,8 @@ describe('Button', () => {
     // oscuro el rojo es claro y el texto va del color de la superficie (como `onError` de la capa vieja).
     ['danger', (p) => ({ background: p.danger, content: p.surface })],
     ['text', (p) => ({ background: 'transparent', content: p.brand })],
+    // «Cerrar sesión» del consentimiento (`FinalConsentimiento`): de texto, pero apagado.
+    ['mutedText', (p) => ({ background: 'transparent', content: p.muted })],
   ];
 
   describe.each([

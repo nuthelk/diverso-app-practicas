@@ -58,6 +58,13 @@ describe('Checkbox', () => {
     expect(text).toMatchObject({ fontSize: 13, lineHeight: 19, fontFamily: 'Manrope_500Medium', color: lightPalette.body });
   });
 
+  it('texto 14/500/21 en la tarjeta del consentimiento (`textSize="regular"`)', async () => {
+    await renderWithTheme(<Checkbox label={TERMS} checked={false} onChange={() => {}} textSize="regular" />);
+    expect(styleOf(screen.getByText(TERMS))).toMatchObject({ fontSize: 14, lineHeight: 21, fontFamily: 'Manrope_500Medium' });
+    // La primera línea (21) sigue centrada con la caja (22).
+    expect(styleOf(screen.getByText(TERMS)).marginTop).toBe(0.5);
+  });
+
   it('con error el borde pasa a `danger`', async () => {
     await renderWithTheme(<Checkbox label={TERMS} checked={false} onChange={() => {}} error />);
     expect(styleOf(screen.getByTestId('checkbox-box')).borderColor).toBe(lightPalette.danger);

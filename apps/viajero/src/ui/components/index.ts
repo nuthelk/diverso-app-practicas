@@ -35,7 +35,7 @@ export { Card, type CardProps, type CardVariant } from './Card';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
 export { Field, type FieldAction, type FieldProps } from './Field';
-export { Checkbox, type CheckboxProps } from './Checkbox';
+export { Checkbox, type CheckboxProps, type CheckboxTextSize } from './Checkbox';
 export { Chip, type ChipProps, type ChipSize } from './Chip';
 export { StatusPill, statusPillColors, type StatusPillProps, type StatusPillSize, type StatusTone } from './StatusPill';
 export { Stepper, type StepperProps } from './Stepper';
