@@ -173,6 +173,10 @@ export const Easings = {
   ease: [0.25, 0.1, 0.25, 1],
   /** `ease-out` de CSS: el destello menta de la fecha elegida. */
   easeOut: [0, 0, 0.58, 1],
+  /** `ease-in-out` de CSS: el pulso del paso activo del pago (`fpgPulse`). */
+  easeInOut: [0.42, 0, 0.58, 1],
+  /** `linear` de CSS: el arco del pago gira a velocidad constante (`fpgSpin`). */
+  linear: [0, 0, 1, 1],
 } as const satisfies Record<string, BezierPoints>;
 
 export type EasingName = keyof typeof Easings;
@@ -217,6 +221,14 @@ export const Timings = {
   reducedFade: { duration: 150, easing: 'ease' },
   /** La fecha elegida destella en menta al cambiar (`background-color 600ms ease-out`, en cada sentido). */
   dateFlash: { duration: 600, easing: 'easeOut' },
+  /** Anillo que se expande y se apaga detrás del check de la confirmación (`fcRing`). */
+  checkRing: { duration: 900, easing: 'emphasized' },
+  /** El «tick» del check que se dibuja (`fcTick`). */
+  checkTick: { duration: 360, easing: 'emphasized' },
+  /** Una vuelta del arco de «Confirmando tu pago» (`fpgSpin`, en bucle). */
+  paymentSpin: { duration: 1100, easing: 'linear' },
+  /** Medio pulso del paso activo del pago: .35 → 1 (`fpgPulse` de 1600 ms, en bucle de ida y vuelta). */
+  paymentPulse: { duration: 800, easing: 'easeInOut' },
 } as const satisfies Record<string, TimingToken>;
 
 /** Una entrada (opacidad 0 → 1 y desplazamiento → 0, curva enfática). */

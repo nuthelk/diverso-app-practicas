@@ -31,7 +31,14 @@ describe('curvas (cubic-bezier del mockup)', () => {
       fanLift: [0.5, 0, 0.2, 1],
       ease: [0.25, 0.1, 0.25, 1],
       easeOut: [0, 0, 0.58, 1],
+      easeInOut: [0.42, 0, 0.58, 1],
+      linear: [0, 0, 1, 1],
     });
+  });
+
+  it('`linear` es la identidad (el arco del pago gira a velocidad constante)', () => {
+    const fn = easingFor('linear').factory();
+    for (const t of [0, 0.25, 0.5, 0.9, 1]) expect(fn(t)).toBeCloseTo(t, 5);
   });
 
   it('x de los puntos de control dentro de [0, 1] (lo que exige un cubic-bezier)', () => {
@@ -80,6 +87,10 @@ describe('duraciones', () => {
       fieldFocus: { duration: 160, easing: 'ease' },
       reducedFade: { duration: 150, easing: 'ease' },
       dateFlash: { duration: 600, easing: 'easeOut' },
+      checkRing: { duration: 900, easing: 'emphasized' },
+      checkTick: { duration: 360, easing: 'emphasized' },
+      paymentSpin: { duration: 1100, easing: 'linear' },
+      paymentPulse: { duration: 800, easing: 'easeInOut' },
     });
   });
 
