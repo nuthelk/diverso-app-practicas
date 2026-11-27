@@ -2,7 +2,10 @@ import {
   CARD_PHOTO_RADIUS,
   containerTransformFrame,
   forgetOrigin,
+  forgetPlanPresentations,
   measureNow,
+  peekOrigin,
+  planPresentsWithTransform,
   planScreenOptions,
   planTransitionSupport,
   rememberOrigin,
@@ -154,9 +157,9 @@ describe('corte por plataforma (un solo lugar)', () => {
     expect(planTransitionSupport('ios')).toEqual({ transform: false, animatedReturn: false });
   });
 
-  it('con transform la ficha es un transparentModal sin animación nativa ni gesto, con fondo transparente', () => {
+  it('abierta desde una tarjeta la ficha es un transparentModal sin animación nativa ni gesto, con fondo transparente', () => {
     for (const os of ['android', 'web'] as const) {
-      expect(planScreenOptions(os)).toEqual({
+      expect(planScreenOptions(os, { withTransform: true })).toEqual({
         presentation: 'transparentModal',
         animation: 'none',
         gestureEnabled: false,
@@ -165,7 +168,60 @@ describe('corte por plataforma (un solo lugar)', () => {
     }
   });
 
-  it('en iOS es una card normal con fundido nativo (sin transparentModal)', () => {
+  it('sin tarjeta (enlace directo, comparador, reservas, recarga) es una card con fundido nativo, como el plan B', () => {
+    for (const os of ['android', 'web'] as const) {
+      expect(planScreenOptions(os)).toEqual({ presentation: 'card', animation: 'fade', animationDuration: 320 });
+      expect(planScreenOptions(os, { withTransform: false })).toEqual({ presentation: 'card', animation: 'fade', animationDuration: 320 });
+    }
+  });
+
+  it('en iOS es una card normal con fundido nativo (sin transparentModal), aunque venga de una tarjeta', () => {
     expect(planScreenOptions('ios')).toEqual({ presentation: 'card', animation: 'fade', animationDuration: 320 });
+    expect(planScreenOptions('ios', { withTransform: true })).toEqual({ presentation: 'card', animation: 'fade', animationDuration: 320 });
+  });
+});
+
+describe('presentación de cada ficha: se decide UNA vez por instancia de la ruta', () => {
+  afterEach(forgetPlanPresentations);
+
+  it('peekOrigin mira el origen pendiente sin consumirlo', () => {
+    rememberOrigin(origin('plan-1'));
+    expect(peekOrigin('plan-1')).toEqual(origin('plan-1'));
+    expect(peekOrigin('plan-2')).toBeNull();
+    expect(takeOrigin('plan-1')).toEqual(origin('plan-1'));
+    expect(peekOrigin('plan-1')).toBeNull();
+  });
+
+  it('con un origen pendiente para ese plan (se abrió desde una tarjeta) va con transform, sin consumirlo', () => {
+    rememberOrigin(origin('plan-1'));
+    expect(planPresentsWithTransform('route-a', 'plan-1', 'android')).toBe(true);
+    expect(takeOrigin('plan-1')).toEqual(origin('plan-1'));
+  });
+
+  it('sin origen, o con el de otro plan, va sin transform', () => {
+    expect(planPresentsWithTransform('route-a', 'plan-1', 'android')).toBe(false);
+    rememberOrigin(origin('plan-2'));
+    expect(planPresentsWithTransform('route-b', 'plan-1', 'android')).toBe(false);
+  });
+
+  it('la decisión queda FIJA para esa instancia aunque las opciones se re-evalúen (react-native-screens no la re-presenta)', () => {
+    rememberOrigin(origin('plan-1'));
+    expect(planPresentsWithTransform('route-a', 'plan-1', 'android')).toBe(true);
+    // La ficha se monta y consume el origen; las opciones se vuelven a pedir.
+    takeOrigin('plan-1');
+    expect(planPresentsWithTransform('route-a', 'plan-1', 'android')).toBe(true);
+    expect(planPresentsWithTransform('route-a', 'plan-1', 'android')).toBe(true);
+
+    // Y al revés: decidida sin origen, uno que llegue después no la cambia.
+    expect(planPresentsWithTransform('route-b', 'plan-1', 'android')).toBe(false);
+    rememberOrigin(origin('plan-1'));
+    expect(planPresentsWithTransform('route-b', 'plan-1', 'android')).toBe(false);
+    // Una instancia nueva sí decide con ese origen.
+    expect(planPresentsWithTransform('route-c', 'plan-1', 'android')).toBe(true);
+  });
+
+  it('en iOS (plan B) nunca, aunque haya origen', () => {
+    rememberOrigin(origin('plan-1'));
+    expect(planPresentsWithTransform('route-a', 'plan-1', 'ios')).toBe(false);
   });
 });

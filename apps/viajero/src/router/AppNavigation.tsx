@@ -7,7 +7,7 @@ import { useSession } from '@/features/auth/view-models/SessionProvider';
 import { useClearComparedOnSessionChange } from '@/features/catalog/compare-selection';
 import { useConsent } from '@/features/legal/view-models/ConsentProvider';
 import type { ConsentState } from '@/features/legal/view-models/consent-view-model';
-import { planScreenOptions } from '@/features/plan/plan-transition';
+import { planPresentsWithTransform, planScreenOptions } from '@/features/plan/plan-transition';
 import { screenOptions, useTheme } from '@/ui/theme';
 
 import { isScreenVisible, sessionRedirect } from './session-redirect';
@@ -75,33 +75,38 @@ const routeOptions = (name: string): RouteOptions | undefined => (OPTIONS_BY_ROU
 /**
  * Opciones de la pantalla [routeName] del Stack raíz en [os]. Todas son cards EXPLÍCITAS: sin
  * `presentation`, una ruta empujada sobre un modal se presenta como modal (y Expo Router avisa), y
- * checkout se empuja sobre la ficha, que es un `transparentModal`. [first]: es la primera de la pila
- * (la ficha abierta en frío no puede ser un `transparentModal`, ver `planScreenOptions`).
+ * checkout se empuja sobre la ficha, que puede ser un `transparentModal`. [withTransform]: la ficha
+ * se abrió desde una tarjeta (ver `planScreenOptions`).
  */
 export function stackScreenOptions(
   routeName: string,
   pageBackground: string,
   os: typeof Platform.OS = Platform.OS,
-  { first = false }: { first?: boolean } = {},
+  { withTransform = false }: { withTransform?: boolean } = {},
 ): NativeStackNavigationOptions {
   return {
     headerShown: false,
     contentStyle: { backgroundColor: pageBackground },
     presentation: 'card',
     ...screenOptions.sharedAxisX,
-    ...(routeName === 'plan/[id]' ? planScreenOptions(os, { first }) : routeOptions(routeName)),
+    ...(routeName === 'plan/[id]' ? planScreenOptions(os, { withTransform }) : routeOptions(routeName)),
   };
 }
 
-/** Lo que se usa de la `navigation` de una pantalla para saber dónde está en su pila. */
-interface StackPosition {
-  getState: () => { routes: readonly { key: string }[] };
-}
-
-/** El `screenOptions` del Stack raíz: [stackScreenOptions] sabiendo si la pantalla es la primera de la pila. */
+/**
+ * El `screenOptions` del Stack raíz: [stackScreenOptions] con la presentación de cada ficha decidida
+ * una vez por instancia (`planPresentsWithTransform`, por `route.key`). No lee el estado de
+ * navegación: hacerlo durante el render avisa («navigation.getState() was called during render») y
+ * puede dar un valor viejo.
+ */
 export function rootScreenOptions(pageBackground: string, os: typeof Platform.OS = Platform.OS) {
-  return ({ route, navigation }: { route: { key?: string; name: string }; navigation: StackPosition }) =>
-    stackScreenOptions(route.name, pageBackground, os, { first: route.key !== undefined && navigation.getState().routes[0]?.key === route.key });
+  // `navigation` llega (el Stack la pasa) pero no se usa a propósito.
+  return ({ route }: { route: { key?: string; name: string; params?: object }; navigation?: unknown }) => {
+    const planId = (route.params as { id?: unknown } | undefined)?.id;
+    const withTransform =
+      route.name === 'plan/[id]' && route.key !== undefined && typeof planId === 'string' && planPresentsWithTransform(route.key, planId, os);
+    return stackScreenOptions(route.name, pageBackground, os, { withTransform });
+  };
 }
 
 export function AppNavigation({ ready }: { ready: boolean }) {

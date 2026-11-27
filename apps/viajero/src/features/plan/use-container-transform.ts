@@ -108,11 +108,15 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
   const [layout, setLayout] = useState<Size | null>(null);
   const size: Size = layout ?? { width: windowSize.width, height: windowSize.height };
 
-  // Una sola vez al montarse (`takeOrigin` lo consume). En iOS no hay transform: se descarta.
+  // Una sola vez al montarse (`takeOrigin` lo consume). En iOS no hay transform: se descarta. Con
+  // origen, la ruta ya se decidió `transparentModal` (`planPresentsWithTransform` lo miró sin consumirlo).
   const [origin] = useState(() => {
     const taken = takeOrigin(planId);
     return support.transform ? taken : null;
   });
+  // La vuelta animada es de la ficha abierta desde una tarjeta: sin origen es una card que se va con su
+  // fundido nativo (y el back de Android lo atiende el navegador).
+  const animatedReturn = support.animatedReturn && origin !== null;
   // Reduce motion puede llegar un instante después de montar (la consulta a `AccessibilityInfo`):
   // la entrada se recalcula y el efecto la retoma desde donde va.
   const entry: PlanMotion = reduceMotion ? 'fade' : origin !== null ? 'transform' : 'rise';
@@ -153,11 +157,11 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
 
   /**
    * «Atrás» del usuario sobre la ficha: la vuelta y, al terminar, [onBack]. Una segunda vez mientras
-   * vuelve no hace nada (sale una sola vez). Sin vuelta animada (web, iOS), navega en el acto.
+   * vuelve no hace nada (sale una sola vez). Sin vuelta animada (sin tarjeta, web, iOS), navega en el acto.
    */
   const back = () => {
     if (leaving.current) return;
-    if (!support.animatedReturn) {
+    if (!animatedReturn) {
       onBack();
       return;
     }
@@ -189,7 +193,6 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
   useEffect(() => {
     latestBack.current = back;
   });
-  const { animatedReturn } = support;
   useFocusEffect(
     useCallback(() => {
       if (!animatedReturn) return undefined;

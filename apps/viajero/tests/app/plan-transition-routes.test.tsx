@@ -5,7 +5,7 @@ import * as Reanimated from 'react-native-reanimated';
 
 import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus } from '@/core';
 import { goTo } from '@/features/checkout/go-to';
-import type { PlanTransitionSupport } from '@/features/plan/plan-transition';
+import { forgetOrigin, forgetPlanPresentations, rememberOrigin, type PlanTransitionSupport } from '@/features/plan/plan-transition';
 import { AppRoutes } from '@/router';
 
 import { settle, startApp, visibleScreen } from '../support/app';
@@ -70,6 +70,17 @@ async function navigate(action: () => void) {
   await settle();
 }
 
+/**
+ * Abre la ficha de p1 como lo hace una tarjeta: `openPlan` deja el origen y empuja la ruta (en Jest
+ * `measureInWindow` no responde, así que el origen se deja a mano). Sin origen la ficha es una card.
+ */
+async function openFromCard() {
+  await navigate(() => {
+    rememberOrigin({ planId: 'p1', rect: { x: 16, y: 300, width: 220, height: 260 }, photoUri: null, photo: null });
+    router.push(AppRoutes.plan('p1') as never);
+  });
+}
+
 beforeEach(() => {
   mockSupport = { transform: true, animatedReturn: true };
   backListeners.length = 0;
@@ -89,6 +100,10 @@ beforeEach(() => {
   }) as typeof Reanimated.withTiming);
 });
 afterEach(() => {
+  forgetOrigin();
+  // Cada prueba arma otra app y las claves de ruta se repiten (`plan/[id]:0-1`): sin esto valdría la
+  // presentación decidida en la prueba anterior.
+  forgetPlanPresentations();
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -96,7 +111,7 @@ afterEach(() => {
 describe('lo que saca a la ficha de la pila sin ser «atrás» pasa en el acto', () => {
   test('pestañas → ficha → checkout → goTo(/reserva/abc): termina en /reserva/abc (no en Explorar)', async () => {
     const r = await openApp();
-    await navigate(() => router.push(AppRoutes.plan('p1') as never));
+    await openFromCard();
     await navigate(() => router.push(AppRoutes.checkout('p1', 'd1') as never));
     expect(r.getPathname()).toBe('/checkout/p1/d1');
 
@@ -109,7 +124,7 @@ describe('lo que saca a la ficha de la pila sin ser «atrás» pasa en el acto',
 
   test('con checkout encima, el back de Android vuelve a la ficha sin animar (no es la enfocada)', async () => {
     const r = await openApp();
-    await navigate(() => router.push(AppRoutes.plan('p1') as never));
+    await openFromCard();
     await navigate(() => router.push(AppRoutes.checkout('p1', 'd1') as never));
 
     await act(async () => {
@@ -125,7 +140,7 @@ describe('lo que saca a la ficha de la pila sin ser «atrás» pasa en el acto',
 describe('el «atrás» del usuario sobre la ficha sigue animando y vuelve a la lista', () => {
   test('«Volver» espera la animación de salida y después vuelve a Explorar', async () => {
     const r = await openApp();
-    await navigate(() => router.push(AppRoutes.plan('p1') as never));
+    await openFromCard();
     expect(r.getPathname()).toBe('/plan/p1');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
@@ -141,7 +156,7 @@ describe('el «atrás» del usuario sobre la ficha sigue animando y vuelve a la 
 
   test('el back de Android sobre la ficha hace la misma vuelta', async () => {
     const r = await openApp();
-    await navigate(() => router.push(AppRoutes.plan('p1') as never));
+    await openFromCard();
 
     let handled = false;
     await act(async () => {
@@ -157,18 +172,71 @@ describe('el «atrás» del usuario sobre la ficha sigue animando y vuelve a la 
   });
 });
 
-describe('enlace directo en frío a la ficha (la primera de la pila)', () => {
-  test('/plan/:id: «atrás» hace la vuelta y lleva a Explorar', async () => {
+describe('la presentación de la ficha con la navegación real', () => {
+  /**
+   * Lo que respondió `planPresentsWithTransform` en cada evaluación de las opciones, por ruta. Jest corre
+   * como iOS: se le pide la respuesta de Android para ver el orden real (opciones antes que `takeOrigin`).
+   */
+  function recordPresentations() {
+    const actual = jest.requireActual('@/features/plan/plan-transition') as typeof import('@/features/plan/plan-transition');
+    const answers = new Map<string, boolean[]>();
+    jest.spyOn(require('@/features/plan/plan-transition'), 'planPresentsWithTransform').mockImplementation((...args: unknown[]) => {
+      const [routeKey, planId] = args as [string, string];
+      const answer = actual.planPresentsWithTransform(routeKey, planId, 'android');
+      answers.set(routeKey, [...(answers.get(routeKey) ?? []), answer]);
+      return answer;
+    });
+    return answers;
+  }
+
+  test('desde una tarjeta: transparentModal decidido ANTES de que la ficha consuma el origen, y fijo toda su vida', async () => {
+    const answers = recordPresentations();
+    await openApp();
+    await openFromCard();
+    await navigate(() => router.push(AppRoutes.checkout('p1', 'd1') as never));
+    await navigate(() => router.back());
+
+    const forPlan = [...answers.values()];
+    expect(forPlan).toHaveLength(1);
+    // Se re-evaluó varias veces (al montar, con checkout encima, al volver) y siempre igual.
+    expect(forPlan[0]!.length).toBeGreaterThan(1);
+    expect(forPlan[0]!.every((answer) => answer)).toBe(true);
+  });
+
+  test('sin tarjeta (enlace directo en frío): card toda su vida', async () => {
+    const answers = recordPresentations();
+    await openApp(AppRoutes.plan('p1'));
+
+    const forPlan = [...answers.values()];
+    expect(forPlan).toHaveLength(1);
+    expect(forPlan[0]!.every((answer) => !answer)).toBe(true);
+  });
+});
+
+describe('sin tarjeta (enlace directo en frío, comparador, reservas): la ficha es una card', () => {
+  test('/plan/:id en frío: «atrás» no espera animación (la card se va con su fundido nativo) y lleva a Explorar', async () => {
     const r = await openApp(AppRoutes.plan('p1'));
     expect(r.getPathname()).toBe('/plan/p1');
     expect(router.canGoBack()).toBe(false);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
     await settle();
-    expect(r.getPathname()).toBe('/plan/p1');
 
-    await finishExits();
+    expect(pausedExits).toHaveLength(0);
     expect(r.getPathname()).toBe('/');
     expect(visibleScreen('CatalogView')).toBeOnTheScreen();
+  });
+
+  test('empujada sin origen, el back de Android lo atiende el navegador', async () => {
+    const r = await openApp();
+    await navigate(() => router.push(AppRoutes.plan('p1') as never));
+
+    await act(async () => {
+      pressAndroidBack();
+    });
+    await settle();
+
+    expect(pausedExits).toHaveLength(0);
+    expect(r.getPathname()).toBe('/');
   });
 });

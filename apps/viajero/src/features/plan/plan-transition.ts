@@ -63,6 +63,46 @@ export function takeOrigin(planId: string): PlanOrigin | null {
   return origin?.planId === planId ? origin : null;
 }
 
+/** El origen pendiente si es el de [planId], SIN consumirlo (para decidir la presentación de la ruta). */
+export function peekOrigin(planId: string): PlanOrigin | null {
+  return pending?.planId === planId ? pending : null;
+}
+
+/**
+ * La presentación ya decidida de cada instancia de la ficha, por clave de ruta y plan. Las claves de
+ * Expo Router salen de un contador del estado del Stack (`plan/[id]:0-7`): no se repiten mientras viva
+ * la app, y el plan en la clave cubre igual un estado del Stack que se rearme.
+ */
+const presentations = new Map<string, boolean>();
+/** Tope de decisiones recordadas: cada una es una ficha abierta en la sesión; las viejas ya no se piden. */
+const MAX_PRESENTATIONS = 100;
+
+/**
+ * Si la instancia [routeKey] de la ficha de [planId] se presenta con *container transform*
+ * (`transparentModal`): solo si se abrió desde una tarjeta, o sea si al pedir sus opciones por PRIMERA
+ * vez hay un origen pendiente para ese plan (`peekOrigin`: la ficha lo consume después, al montarse).
+ * La decisión queda fija para esa instancia: el Stack re-evalúa las opciones (foco, checkout encima,
+ * atrás…) cuando el origen ya se consumió, y pasar de `transparentModal` a card haría que
+ * react-native-screens re-presente la pantalla. No lee el estado de navegación.
+ */
+export function planPresentsWithTransform(routeKey: string, planId: string, os: typeof Platform.OS = Platform.OS): boolean {
+  const key = `${routeKey}|${planId}`;
+  const decided = presentations.get(key);
+  if (decided !== undefined) return decided;
+  const withTransform = planTransitionSupport(os).transform && peekOrigin(planId) !== null;
+  if (presentations.size >= MAX_PRESENTATIONS) {
+    const oldest = presentations.keys().next().value;
+    if (oldest !== undefined) presentations.delete(oldest);
+  }
+  presentations.set(key, withTransform);
+  return withTransform;
+}
+
+/** Olvida las presentaciones decididas (pruebas). */
+export function forgetPlanPresentations(): void {
+  presentations.clear();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Corte por plataforma: el ÚNICO lugar que decide qué hace cada una.
 // ---------------------------------------------------------------------------------------------
@@ -96,17 +136,15 @@ export function planTransitionSupport(os: typeof Platform.OS = Platform.OS): Pla
 }
 
 /**
- * Opciones de la ruta `plan/[id]` en el Stack raíz. Con transform: `transparentModal` (la lista queda
- * montada debajo y se ve mientras la foto crece), sin animación nativa (la hace Reanimated), sin
- * gesto (la vuelta también es nuestra) y con fondo transparente. En iOS, una card con fundido.
- *
- * Si la ficha es la [first] de la pila (enlace directo en frío o recarga web) no hay nada que dejar
- * ver: una card sin animación nativa con el fondo de la página (un `transparentModal` ahí se pinta
- * igual como card y Expo Router avisa). Entra con la entrada por defecto y «atrás» lleva a Explorar.
+ * Opciones de la ruta `plan/[id]` en el Stack raíz. Abierta desde una tarjeta ([withTransform], ver
+ * `planPresentsWithTransform`): `transparentModal` (la lista queda montada debajo y se ve mientras la
+ * foto crece), sin animación nativa (la hace Reanimated), sin gesto (la vuelta también es nuestra) y
+ * con fondo transparente. Sin tarjeta (enlace directo, comparador, reservas, recarga) y siempre en
+ * iOS: una card con fundido nativo y la entrada por defecto adentro, como el plan B. Una ficha abierta
+ * desde una tarjeta nunca es la primera de la pila, así que nunca es un `transparentModal` sin nada debajo.
  */
-export function planScreenOptions(os: typeof Platform.OS = Platform.OS, { first = false }: { first?: boolean } = {}) {
-  if (!planTransitionSupport(os).transform) return { presentation: 'card' as const, ...screenOptions.fadeThrough };
-  if (first) return { presentation: 'card' as const, animation: 'none' as const, gestureEnabled: false };
+export function planScreenOptions(os: typeof Platform.OS = Platform.OS, { withTransform = false }: { withTransform?: boolean } = {}) {
+  if (!planTransitionSupport(os).transform || !withTransform) return { presentation: 'card' as const, ...screenOptions.fadeThrough };
   return {
     presentation: 'transparentModal' as const,
     animation: 'none' as const,

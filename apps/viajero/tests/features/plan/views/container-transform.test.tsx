@@ -264,15 +264,14 @@ describe('sin origen (comparador, reservas, enlace directo)', () => {
     expect(content()).toMatchObject({ opacity: 1, translateY: 0, scale: 1 });
   });
 
-  test('atrás también espera: se va con fundido y recién entonces navega', async () => {
+  test('atrás navega en el acto: es una card y se va con el fundido nativo (no escucha el back de Android)', async () => {
     await renderPlan();
     await advanceTime(600);
 
     await pressBack();
-    expect(fakeRouter.back).not.toHaveBeenCalled();
-    await advanceTime(300);
     expect(fakeRouter.back).toHaveBeenCalledTimes(1);
-    expect(content()).toMatchObject({ opacity: 0, translateY: 24, scale: 1 });
+    expect(content()).toMatchObject({ opacity: 1, translateY: 0, scale: 1 });
+    expect(backListeners).toHaveLength(0);
   });
 });
 
