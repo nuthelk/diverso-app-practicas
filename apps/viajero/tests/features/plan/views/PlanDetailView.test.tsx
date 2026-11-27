@@ -28,6 +28,12 @@ import { enableReduceMotion } from '../../../support/reduce-motion';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
+// `StatusBar` de expo-status-bar no pinta nada: el doble deja ver qué estilo pide.
+jest.mock('expo-status-bar', () => {
+  const { createElement } = require('react');
+  const { View: RNView } = require('react-native');
+  return { StatusBar: ({ style }: { style?: string }) => createElement(RNView, { testID: 'status-bar', barStyle: style }) };
+});
 
 /**
  * Ficha del plan: la barra de reserva con la fecha elegida (`FinalPlan`: caja mes/día, fecha larga,
@@ -331,6 +337,32 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
     // Los botones de vidrio quedan fijos, fuera del scroll.
     expect(within(scroll).queryByRole('button', { name: 'Volver' })).toBeNull();
     expect(within(scroll).queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+  });
+
+  test('con la foto bajo la barra de estado los íconos son claros; al subir la hoja, los del tema', async () => {
+    await renderPlanDetail(catalogWithDates());
+    const statusBar = () => screen.queryByTestId('status-bar', { includeHiddenElements: true });
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(screen.getByTestId('plan-detail-scroll'), {
+        nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 600, height: 3000 }, layoutMeasurement: { width: 600, height: 1000 } },
+      });
+
+    expect(statusBar()?.props.barStyle).toBe('light');
+
+    // La hoja (y = 312 − scroll) llega a la zona segura de arriba (24 en las pruebas).
+    await scrollTo(312 - 24);
+    expect(statusBar()).toBeNull();
+
+    await scrollTo(100);
+    expect(statusBar()?.props.barStyle).toBe('light');
+  });
+
+  test('mientras carga o con error no hay foto: la barra de estado es la del tema', async () => {
+    const catalog = catalogWithDates();
+    catalog.failure = new Error('sin red');
+    await renderPlanDetail(catalog);
+
+    expect(screen.queryByTestId('status-bar', { includeHiddenElements: true })).toBeNull();
   });
 
   test('la hoja monta 28 sobre el final de la foto (y = 312 con scroll 0) con las esquinas de 28', async () => {

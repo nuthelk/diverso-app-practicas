@@ -1,5 +1,6 @@
-import { useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +15,7 @@ import { Radii, TypeScale, useTheme } from '@/ui/theme';
 
 import { BookingBar } from '../components/BookingBar';
 import { DateSheet } from '../components/DateSheet';
-import { PlanGallery } from '../components/PlanGallery';
+import { HERO_HEIGHT, PlanGallery } from '../components/PlanGallery';
 import {
   CancellationPolicyCard,
   DetailSection,
@@ -36,6 +37,14 @@ const GLASS_INSET = 16;
 const GLASS_BELOW_STATUS_BAR = 5;
 /** Aire entre el aviso y la barra de reserva. */
 const SNACKBAR_ABOVE_BAR = 20;
+
+/**
+ * La foto sigue bajo la barra de estado: la hoja (que empieza en y = 340 − 28 − scroll) todavía no
+ * llegó a la zona segura de arriba. Mientras tanto los íconos van claros sobre el degradado.
+ */
+export function photoUnderStatusBar(scrollY: number, topInset: number): boolean {
+  return HERO_HEIGHT - SHEET_OVERLAP - scrollY > topInset;
+}
 
 export interface PlanDetailViewProps {
   planId: string;
@@ -60,6 +69,15 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   const vm = usePlanDetailViewModel({ catalog, reviews, planId });
   const selection = useCompareSelection();
   const [barHeight, setBarHeight] = useState<number | null>(null);
+  const [photoOnTop, setPhotoOnTop] = useState(true);
+  // La barra de estado de RN es una pila: si checkout queda encima, la clara de la ficha no manda.
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const { load } = vm;
   const goBack = () => safeGoBack(router, AppRoutes.explore);
   const glassTop = Math.max(GLASS_INSET, insets.top + GLASS_BELOW_STATUS_BAR);
@@ -100,7 +118,13 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     body = (
       <>
         <View testID="plan-detail-content" style={styles.flex}>
-          <ScrollView testID="plan-detail-scroll" style={styles.flex} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            testID="plan-detail-scroll"
+            style={styles.flex}
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={(event) => setPhotoOnTop(photoUnderStatusBar(event.nativeEvent.contentOffset.y, insets.top))}
+          >
             <PlanGallery plan={plan} />
             <View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }]}>
               <PlanDetailContent plan={plan} reviews={vm.reviews} />
@@ -126,6 +150,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
           onClose={vm.closeDateSheet}
         />
         <SnackbarHost bottomOffset={barHeight === null ? undefined : barHeight + SNACKBAR_ABOVE_BAR} />
+        {focused && photoOnTop ? <StatusBar style="light" /> : null}
       </>
     );
   }
