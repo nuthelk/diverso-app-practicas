@@ -14,7 +14,7 @@ import { Radii, TypeScale, useTheme } from '@/ui/theme';
 
 import { BookingBar } from '../components/BookingBar';
 import { DateSheet } from '../components/DateSheet';
-import { HERO_HEIGHT, PlanGallery } from '../components/PlanGallery';
+import { PlanGallery } from '../components/PlanGallery';
 import {
   CancellationPolicyCard,
   DetailSection,
@@ -42,9 +42,10 @@ export interface PlanDetailViewProps {
 }
 
 /**
- * Ficha del plan (`/plan/:id`, `FinalPlan`): la foto de 340 fija arriba (galería con las fotos
- * reales y el degradado), los botones de vidrio «Volver» y «Agregar a comparar» encima, y la hoja
- * que empieza 28 antes del final de la foto (radio 28) y scrollea: categoría · duración · lugar,
+ * Ficha del plan (`/plan/:id`, `FinalPlan`): arriba del scroll la foto de 340 (galería con las fotos
+ * reales y el degradado) y la hoja que la monta 28 (radio 28); foto y hoja suben juntas, así en un
+ * teléfono bajo se lee con toda la altura menos la barra. Los botones de vidrio «Volver» y «Agregar
+ * a comparar» quedan fijos encima. La hoja trae: categoría · duración · lugar,
  * título, puntaje, agencia, «La experiencia», «Incluye», «Itinerario», «Punto de encuentro»,
  * «Política de cancelación» y al final las reseñas (OK-7). Debajo del scroll (no encima), la barra
  * con la fecha elegida, el precio y «Reservar»; «Cambiar» abre «Elige la fecha». Comparar usa la
@@ -99,12 +100,12 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     body = (
       <>
         <View testID="plan-detail-content" style={styles.flex}>
-          <PlanGallery plan={plan} />
-          <View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }]}>
-            <ScrollView testID="plan-detail-scroll" showsVerticalScrollIndicator={false}>
+          <ScrollView testID="plan-detail-scroll" style={styles.flex} showsVerticalScrollIndicator={false}>
+            <PlanGallery plan={plan} />
+            <View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }]}>
               <PlanDetailContent plan={plan} reviews={vm.reviews} />
-            </ScrollView>
-          </View>
+            </View>
+          </ScrollView>
         </View>
         {/* Debajo del scroll, no encima: el contenido termina donde empieza la barra. */}
         <BookingBar
@@ -194,13 +195,12 @@ const MAX_CONTENT_WIDTH = 720;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   glass: { position: 'absolute', zIndex: 2 },
-  // La foto queda fija detrás; la hoja tapa sus últimos 28 con las esquinas redondeadas.
+  // La hoja monta los últimos 28 de la foto con las esquinas redondeadas (y = 312 con scroll 0, como
+  // el mockup) y scrollea con ella.
   sheet: {
-    flex: 1,
-    marginTop: HERO_HEIGHT - SHEET_OVERLAP,
+    marginTop: -SHEET_OVERLAP,
     borderTopLeftRadius: Radii.sheet,
     borderTopRightRadius: Radii.sheet,
-    overflow: 'hidden',
   },
   // En pantallas anchas (web) una columna de lectura centrada: sin esto las líneas cruzaban toda la
   // ventana. La foto sigue a todo el ancho; en el celular el tope no se nota.

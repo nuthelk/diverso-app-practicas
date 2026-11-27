@@ -11,10 +11,11 @@ const GRADIENT_HEIGHT = 120;
 const HERO_GRADIENT = 'linear-gradient(180deg, rgba(16, 38, 29, 0.35), rgba(16, 38, 29, 0))';
 
 /**
- * Foto de la ficha: 340 a todo el ancho, fija detrás de la hoja. Con varias fotos, galería que se
- * desliza de lado y se detiene en cada una (sin indicador, como antes); sin fotos, el emoji de la
- * categoría sobre menta (`PlanPhoto`). Decorativa para el lector de pantalla. El contenedor es un
- * nodo nativo medible (`collapsable={false}`): T10 anima desde aquí el *container transform*.
+ * Foto de la ficha: 340 a todo el ancho, arriba del scroll de la ficha (sube con la hoja). Con
+ * varias fotos, galería que se desliza de lado y se detiene en cada una (sin indicador, como antes;
+ * es otro eje, el scroll vertical no se la come); sin fotos, el emoji de la categoría sobre menta
+ * (`PlanPhoto`). Decorativa para el lector de pantalla. El contenedor es un nodo nativo medible
+ * (`collapsable={false}`): T10 anima desde aquí el *container transform* (con scroll 0 está en y = 0).
  */
 export function PlanGallery({ plan }: { plan: Plan }) {
   const { width } = useWindowDimensions();
@@ -49,6 +50,6 @@ export function PlanGallery({ plan }: { plan: Plan }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { position: 'absolute', top: 0, left: 0, right: 0, height: HERO_HEIGHT, overflow: 'hidden' },
+  hero: { height: HERO_HEIGHT, overflow: 'hidden' },
   gradient: { position: 'absolute', top: 0, left: 0, right: 0, height: GRADIENT_HEIGHT },
 });

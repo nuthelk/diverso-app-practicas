@@ -281,7 +281,11 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
   test('foto de 340 a todo el ancho: galería paginada con las fotos reales y el degradado de arriba', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(['https://f.test/1.jpg', 'https://f.test/2.jpg']) } }));
 
-    expect(styleOf(screen.getByTestId('plan-hero'))).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0, height: 340 });
+    const hero = screen.getByTestId('plan-hero');
+    expect(styleOf(hero)).toMatchObject({ height: 340 });
+    expect(styleOf(hero).position).not.toBe('absolute');
+    // Nodo nativo medible para el container transform (T10).
+    expect(hero.props.collapsable).toBe(false);
     const gallery = screen.getByTestId('plan-gallery');
     expect(gallery.props.horizontal).toBe(true);
     expect(gallery.props.pagingEnabled).toBe(true);
@@ -307,11 +311,27 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
     expect(styleOf(compare)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, right: 16 });
   });
 
-  test('la hoja empieza 28 antes del final de la foto (y = 312) con las esquinas de 28', async () => {
+  test('la galería va DENTRO del scroll de la ficha: foto y hoja suben juntas (en 360 × 640 la foto fija dejaba ~118 dp para leer)', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(['https://f.test/1.jpg', 'https://f.test/2.jpg']) } }), new FakeReviews(), 360);
+
+    const scroll = screen.getByTestId('plan-detail-scroll');
+    expect(scroll.props.horizontal).toBeFalsy();
+    // Primero la foto y después la hoja, los dos en el mismo scroll vertical.
+    expect(within(scroll).getByTestId('plan-hero')).toBeOnTheScreen();
+    expect(within(scroll).getByTestId('plan-detail-sheet')).toBeOnTheScreen();
+    // La galería sigue siendo un scroll horizontal paginado (otro eje: el vertical no se la come).
+    const gallery = within(scroll).getByTestId('plan-gallery');
+    expect(gallery.props).toMatchObject({ horizontal: true, pagingEnabled: true });
+    // Los botones de vidrio quedan fijos, fuera del scroll.
+    expect(within(scroll).queryByRole('button', { name: 'Volver' })).toBeNull();
+    expect(within(scroll).queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+  });
+
+  test('la hoja monta 28 sobre el final de la foto (y = 312 con scroll 0) con las esquinas de 28', async () => {
     await renderPlanDetail(catalogWithDates());
 
     expect(styleOf(screen.getByTestId('plan-detail-sheet'))).toMatchObject({
-      marginTop: 312,
+      marginTop: -28,
       borderTopLeftRadius: 28,
       borderTopRightRadius: 28,
       backgroundColor: lightPalette.background,
