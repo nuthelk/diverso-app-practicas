@@ -39,7 +39,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
   const initial = useRef(preloadedBooking(bookingId)).current;
   const vm = useBookingDetailViewModel({ bookings, bookingId, initial });
   const { openPayment, paymentModal } = useOpenPayment(gateway);
-  const { cancelWithConfirmation, completePayment, dialog } = useBookingActions(vm, openPayment);
+  const { cancelWithConfirmation, completePayment, cancelSheet } = useBookingActions(vm, openPayment);
   const onReturn = useOnReturn();
   const { load, changed, paymentAttempted, reviewPublished } = vm;
   const mounted = useRef(true);
@@ -108,7 +108,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
           onSeePlan={(planId) => router.push(AppRoutes.plan(planId) as Href)}
         />
         <SnackbarHost />
-        {dialog}
+        {cancelSheet}
         {paymentModal}
       </View>
     );

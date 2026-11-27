@@ -37,7 +37,7 @@ export function BookingsView() {
   const { bookings, gateway } = useDependencies();
   const vm = useBookingsViewModel({ bookings });
   const { openPayment, paymentModal } = useOpenPayment(gateway);
-  const { cancelWithConfirmation, completePayment, dialog } = useBookingActions(vm, openPayment);
+  const { cancelWithConfirmation, completePayment, cancelSheet } = useBookingActions(vm, openPayment);
   const onReturn = useOnReturn();
   const [tab, setTab] = useState(0);
   const { load, refresh } = vm;
@@ -142,7 +142,7 @@ export function BookingsView() {
       />
       <View style={styles.flex}>{body}</View>
       <SnackbarHost bottomOffset={tabBarClearance} />
-      {dialog}
+      {cancelSheet}
       {paymentModal}
     </View>
   );
