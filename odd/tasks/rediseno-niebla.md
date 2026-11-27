@@ -251,7 +251,7 @@ Necesidades de datos:
 - T12 [x] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: 8359ea3, 9c1263d, 803da78, 1704fb3, eda8fab, 551d368, 5f68319, 5199b13 (ver L15; el pago de prueba de punta a punta queda para el orquestador)
 - T13 [x] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: 42f5284, 5fc39a8, fdd5882, 0742b0c, b3e9ab6 (ver L16)
 - T14 [x] Detalle de reserva + reseña con estrellas — S4 — worker — commit: 915c38f, d1c76cf, 2908381 (ver L17)
-- T15 [ ] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: pendiente
+- T15 [x] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: f9db15a, e71a3e0, 66e0772, 1074e9b (ver L18)
 - T16 [ ] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: pendiente
 - T17 [ ] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: pendiente
 - T18 [ ] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: pendiente (OK-2 y OK-3 aprobados: instala `expo-image-picker` + `expo-file-system` y reconstruye el dev build de Android)
@@ -1682,3 +1682,84 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   comparación con `FinalReservaDetalle` y `FinalResena` en claro y oscuro, el resorte real de las estrellas, la etiqueta
   que entra, el teclado sobre el comentario, la barra de arriba y los íconos de la barra de estado del detalle, el fundido
   del estado y TalkBack/VoiceOver quedan para el orquestador y T21.
+- L18 (T15, 2026-11-27; commits f9db15a RNT en el VM y textos, e71a3e0 `useHeroTopBar`, 66e0772 lista como
+  `FinalAgencias`, 1074e9b página como `FinalAgencia`). Qué quedó: `src/features/agencies/agency-format.ts` con
+  `AGENCY_SORT_OPTIONS` (las opciones del segmentado, de `LABEL_AGENCY_SORT`), `verifiedCountLabel(n)` («11
+  verificadas», «1 verificada»), `agencyRatingLabel(a)` («4.7 (17)»; null sin reseñas) y `agencyAccessibilityLabel(a)`.
+  `useAgencyViewModel` suma `rntNumber`: el del primer plan cuya agencia embebida traiga un RNT no vacío
+  (`plans[0].agency` en la práctica); null sin planes o sin agencia embebida. `components/AgencyParts.tsx`: `AgencyCover`
+  (la portada llena su marco; sin foto o si falla, `mint` con la tienda `onMint`; el fallo se recuerda por URL),
+  `AgencyAvatarRing({ agency, size, ring, color })` (`AgencyAvatar` de size − 2 × ring dentro de un aro del color de lo
+  que tiene detrás) y `AgencyMeta({ agency, size: 'card' | 'page' })`. `AgencyCard` reescrita (`agency-card-{id}`, con
+  `-cover`, `-avatar` y `-meta`; `AGENCY_CARD_COVER_HEIGHT` 112; `memo`), `AgenciesView` (`agencies-header`,
+  `agencies-sort`, `agencies-scroll`, `agencies-list`, `agencies-list-item-{id}`), `AgencyContent` reescrita
+  (`AGENCY_HERO_HEIGHT` 220; `agency-scroll`, `agency-hero`, `agency-hero-gradient`, `agency-sheet`, `agency-column`,
+  `agency-avatar-ring`, `agency-meta`, `agency-rnt-card`, `agency-rnt-icon`, `agency-plans-rail`, `agency-top-bar`) y
+  `AgencyView` (marco con «Volver» + esqueleto). `src/features/plan/use-hero-top-bar.ts`: `useHeroTopBar(altoDeLaFoto)`
+  → `{ metrics, scrollY, onScroll, photoOnTop, lightStatusBar }`, lo que tenía `BookingDetail` (que ahora lo usa). En
+  pruebas, `tests/support/paint-order.ts` con `paintsAbove(arriba, abajo)`.
+  Decisiones y desvíos: (a) **Avatar encima de la portada**: RN no tiene contextos de apilamiento como CSS; entre
+  hermanos gana el `zIndex` y, si empatan, el que va después en el árbol. En la tarjeta el cuerpo (con el avatar) va
+  DESPUÉS de la portada y con `zIndex: 1`; en la página la hoja va después de la portada dentro del scroll y con `zIndex:
+  1`. `paintsAbove` sube hasta el ancestro común y compara esos dos hermanos (también contra la foto y el degradado). Un
+  `zIndex` en el avatar mismo no serviría (no escapa de su padre); ninguno lleva `elevation` (en Android también
+  ordena). (b) Se conserva `AgencyAvatar` (logo o iniciales sobre `agencyColor`), como la ficha (L12 h), y no las
+  iniciales sobre la marca del mockup. El aro va por dentro del tamaño, como el `border-box` del mockup (52 = 46 + 2 × 3,
+  68 = 60 + 2 × 4): las iniciales salen de 17,5 y 22,8 (mockup 16 y 22) porque `AgencyAvatar` usa 0,38 × su lado. (c)
+  Meta: «4.7 (17)» en un solo texto (antes «4.5» y «(2)» por separado: dos aserciones de `agencies.test` cambiaron), sin
+  el pin de la ciudad (el mockup no lo trae), `flexWrap` con 10/2 en la tarjeta y 12/2 en la página; la ciudad con
+  `flexShrink: 1` y sin `numberOfLines`, así una que sola no cabe también se parte. «Nueva» es `NewPlanBadge` (la píldora
+  menta de los planes). (d) La tarjeta es un botón con el resumen como nombre («Café y Montaña Tours, verificada RNT,
+  puntaje 4.7 con 17 reseñas, Fredonia, 3 planes»; «nueva» sin reseñas): antes solo el nombre, y el lector no oía ni el
+  puntaje ni la ciudad. (e) «N verificadas» = la cantidad de agencias (`agencias_publicas` solo devuelve las de
+  `agencia_habilitada`); sin agencias o cargando no se muestra. El segmentado (`radio`, «Ordenar agencias») se oculta
+  solo sin agencias y sin carga, como antes. (f) Lista: título + segmentado fijos fuera del scroll como Mis reservas
+  (`inset + 7`, 16, 14); el `ScrollView` envuelve también el esqueleto, el error y el vacío para que se pueda tirar para
+  actualizar en todos los estados (como antes). Se re-escalona con `key={sort}`: entran las primeras 6 (`Entrances.agencies`
+  480 ms / 14 px, `Stagger.tightStep` 50 ms), como `PlanCardList`; recargar no re-anima. En > 640, `Grid` (no se pierde la
+  vista ancha de web). Esqueleto 3 × 186 de radio 26 (antes 210/28). Error y vacío con `StatusMessage` (`wifi-off`,
+  `storefront`) y los mismos textos; `Reintentar` tonal `medium`. (g) Página: como el detalle de la reserva (L17 d),
+  «Volver» de vidrio FIJO (el mockup lo pone dentro de la foto que scrollea) y `PlanTopBar` con el nombre cuando la hoja
+  llega a los botones (umbral 220 − 28 − 82 − 16 = 94 con 24 de zona segura); íconos claros en la barra de estado sobre la
+  portada. Sale `CollapsibleHeader` de la agencia. En pantallas anchas, columna de 720 centrada (como la ficha) y la
+  portada a todo el ancho. (h) RNT: la tarjeta «Agencia verificada» va siempre (toda agencia pública está habilitada) y la
+  línea «Registro Nacional de Turismo {rnt}» solo si el VM lo tiene; una sola parada para el lector. Sale el
+  `VerifiedBadge` («Verificada RNT») de la página. (i) Carril: `PlanRailCard variant="agency"` en un `Rail` de 220 con los
+  primeros `SECTION_RAIL_LIMIT` (10), como los de Explorar; el título cuenta todos («Planes publicados (12)») y «Ver todos»
+  los lista. Va dentro de la hoja con margen −16 (de borde a borde) y −2 arriba (los 2 de `Rail` para la escala ya
+  cuentan en los 16 del mockup); abajo 36 + los 4 de `Rail` + zona segura. «Ver todos» (14/700 de la marca, nombre
+  accesible «Ver todos los planes de {agencia}») hace `push(AppRoutes.agencyPlans(id))` y la lista de T8 vuelve con
+  «Volver» a la página. Sin planes: «Planes publicados (0)», «Esta agencia no tiene planes disponibles por ahora.» (15/500
+  `muted`) y ni «Ver todos» ni carril. Las tarjetas ya pasan la ref y la foto a `openPlan` (L13 l): el transform no pidió
+  nada más. Sin comparar en el carril (como el mockup y como antes). (j) Cargando, error o no encontrada: la fila de 52
+  con «Volver» tonal (antes `TopBar`), y un esqueleto de portada + hoja (oculto al lector) o `StatusMessage` con los
+  mismos textos. El back de Android sigue siendo el del navegador, como antes (abierta en frío sin historial cierra la
+  app, como L13 vio en la ficha): no se tocó. (k) `useHeroTopBar`: el scroll en el hilo de UI, el umbral en un shared
+  value (L12), el foco (la barra de estado es una pila) y `photoOnTop` eran idénticos en el detalle de la reserva y la
+  página; se extrajo en vez de copiarlo (refactor sin cambio de conducta: sus pruebas no cambiaron). (l) Quedan sin uso
+  en `src` para T20: `CollapsibleHeader` (+ `headerMetrics`), `features/catalog/components/PlanCard.tsx` (solo lo prueba
+  `score-and-headers.test`), `pageTitleStyle` y `VerifiedBadge` (solo desde `PlanCard`). `Grid` sigue (la lista ancha de
+  Agencias y `PlanCardList`).
+  Gotchas: (1) En RNTL 14 un elemento anfitrión tiene `parent` y `children` (solo anfitriones) y es el MISMO objeto
+  mientras su nodo vive (test-renderer guarda un `WeakMap`): así sube `paintsAbove` y así se prueba que reordenar
+  re-monta las tarjetas (`not.toBe` el elemento anterior, con un `toBe` antes de cambiar el orden para que no pase de
+  casualidad). (2) El `radiogroup` del segmentado no sale en `getByRole` (no es `accessible`, L6 gotcha 6): por `testID`.
+  (3) `getAllByTestId(/^agency-card-/)` ahora también encuentra `-cover`, `-avatar` y `-meta`: las pruebas que cuentan
+  tarjetas usan `/^agency-card-ag-[a-z]+$/`. (4) ESLint no está instalado en `apps/viajero` (`expo lint` lo instalaría):
+  `npx eslint` lo baja a la caché de npx y falla por no haber `eslint.config.*`; no usarlo.
+  Para T16 en adelante: `useHeroTopBar(alto)` + `PlanTopBar({ testID })` sirven para cualquier foto + hoja; `paintsAbove`
+  para probar superposiciones (el avatar de Perfil, T18).
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 155 suites + 1 omitida,
+  2073 pasan, 6 omitidos; antes de T15 eran 152 y 2022), sin avisos de `act`. Pruebas nuevas o rehechas:
+  `agency-format.test.ts` (6), el VM de la agencia (+4: `rntNumber`), `agencies-list-design.test.tsx` (20: cabecera y
+  contador, esqueleto, `radiogroup`, orden con `sortAgencies`, re-escalonado, tarjeta, portada sin foto, avatar y su aro,
+  avatar encima de la portada, tipografía, meta que se parte, «Nueva», botón y su nombre, holgura, recarga, error, vacío,
+  rejilla, oscuro), `agency-page-design.test.tsx` (20: portada, «Volver», barra de estado y barra de arriba, hoja, avatar
+  y su aro, avatar encima de la portada, nombre y meta, RNT, descripción, «Ver todos», carril, `openPlan` con la ref de la
+  foto, tope de 10, sin planes, recarga, cargando, error, no encontrada, oscuro, columna ancha), `agencies.test.tsx` (+1 de
+  punta a punta con el router real: «Ver todos» → `/agencia/{id}/planes` → «Volver»; textos nuevos) y
+  `score-and-headers.test.tsx` (Agencias y la página ya sin `TopBar` ni cabecera colapsable). Sin emulador, adb ni la app
+  real (prohibido en esta tarea): la comparación con `FinalAgencias` y `FinalAgencia` en claro y oscuro, el avatar encima
+  de la portada en Android e iOS, el corte de la meta con ciudades largas, el thumb y el re-escalonado reales, el snap del
+  carril, el transform desde el carril de la agencia, la barra de arriba y los íconos de la barra de estado, y
+  TalkBack/VoiceOver quedan para el orquestador y T21.
