@@ -1,11 +1,5 @@
 import { File } from 'expo-file-system';
-import {
-  launchCameraAsync,
-  launchImageLibraryAsync,
-  requestCameraPermissionsAsync,
-  type ImagePickerAsset,
-  type ImagePickerOptions,
-} from 'expo-image-picker';
+import type { ImagePickerAsset, ImagePickerOptions } from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 import type { ProfilePhotoType } from '@/core';
@@ -82,15 +76,24 @@ export function photoContentType(asset: Pick<ImagePickerAsset, 'uri' | 'mimeType
  * toda la biblioteca. La cámara sí lo pide cada vez (el sistema solo muestra el diálogo la primera).
  * Los bytes se leen con `File` de `expo-file-system` (la API vieja lanza salvo desde `/legacy`); en
  * web, que no tiene `expo-file-system`, con `fetch` de la URL que da el navegador.
+ *
+ * `expo-image-picker` se carga al usarlo, no al importar: su módulo busca el nativo al cargarse y
+ * lanza si no está, así que con un dev build sin reconstruir (o una actualización OTA sobre un
+ * binario viejo) la app no se cae al abrir Perfil; solo falla «Cambiar foto», con su aviso.
  */
 export const devicePhotoPicker: PhotoPicker = {
   async pick(source) {
+    // `require` y no `import()`: Jest (sin módulos ESM) no resuelve la importación dinámica. Mismo
+    // patrón que `react-native-webview` en `WompiPaymentModal.native`.
+    const ImagePicker = require('expo-image-picker') as typeof import('expo-image-picker');
     if (source === 'camera') {
-      const permission = await requestCameraPermissionsAsync();
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) return { status: 'denied' };
     }
     const result =
-      source === 'camera' ? await launchCameraAsync(PHOTO_PICKER_OPTIONS) : await launchImageLibraryAsync(PHOTO_PICKER_OPTIONS);
+      source === 'camera'
+        ? await ImagePicker.launchCameraAsync(PHOTO_PICKER_OPTIONS)
+        : await ImagePicker.launchImageLibraryAsync(PHOTO_PICKER_OPTIONS);
     const asset = result.canceled ? undefined : result.assets[0];
     if (asset === undefined) return { status: 'canceled' };
     const contentType = photoContentType(asset);
