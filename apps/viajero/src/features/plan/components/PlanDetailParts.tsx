@@ -6,10 +6,10 @@ import { Icon, Skeleton, Text, type IconName } from '@/ui/components';
 import { NewPlanBadge } from '@/ui/components/plan';
 import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { HERO_HEIGHT } from './PlanGallery';
+import { HERO_HEIGHT, SHEET_OVERLAP } from './PlanGallery';
 
-/** La hoja empieza 28 antes del final de la foto (y = 312 en `FinalPlan`) y tapa ese tramo con su radio. */
-export const SHEET_OVERLAP = 28;
+// Vive con la foto (los puntos de la galería van sobre lo que tapa la hoja); se reexporta aquí.
+export { SHEET_OVERLAP };
 
 const chipType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('700'), letterSpacing: 0 };
 const ratingType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), letterSpacing: 0 };

@@ -3,8 +3,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 
 import { TypeScale, useTheme } from '@/ui/theme';
 
-import { HERO_HEIGHT } from './PlanGallery';
-import { SHEET_OVERLAP } from './PlanDetailParts';
+import { HERO_HEIGHT, SHEET_OVERLAP } from './PlanGallery';
 
 /** Botones de vidrio de la ficha: 48 a 16 de los bordes; arriba, 5 bajo la barra de estado (52 sobre los 47 del mockup). */
 export const GLASS_SIZE = 48;

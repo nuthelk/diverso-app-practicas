@@ -282,6 +282,35 @@ describe('con reduce motion', () => {
     expect(opacity()).toBe(1);
   });
 
+  test('los puntos de la galería cambian de una (sin seguir al dedo)', async () => {
+    enableReduceMotion();
+    const plan = new Plan({
+      id: 'plan-1',
+      agencyId: 'ag-1',
+      title: 'Guatapé Premium con vuelo panorámico',
+      destination: 'Guatapé',
+      category: ExperienceCategory.adventure,
+      priceCop: 389000,
+      status: PlanStatus.published,
+      photos: ['https://f.test/1.jpg', 'https://f.test/2.jpg'],
+      dates: mockupDates(),
+    });
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': plan } }));
+    const widthOf = (i: number) =>
+      (getAnimatedStyle(screen.getByTestId(`gallery-dot-${i}`, { includeHiddenElements: true })) as { width?: number }).width;
+    const swipe = async (x: number) => {
+      await fireEvent.scroll(screen.getByTestId('plan-gallery'), {
+        nativeEvent: { contentOffset: { x, y: 0 }, contentSize: { width: 1200, height: 340 }, layoutMeasurement: { width: 600, height: 340 } },
+      });
+      await advanceTime(16);
+    };
+
+    await swipe(240);
+    expect([widthOf(0), widthOf(1)]).toEqual([18, 6]);
+    await swipe(360);
+    expect([widthOf(0), widthOf(1)]).toEqual([6, 18]);
+  });
+
   test('la fecha cambia sin destello', async () => {
     enableReduceMotion();
     await renderPlanDetail(catalogWithDates());
@@ -323,6 +352,78 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
     expect(String(styleOf(screen.getByTestId('plan-hero-gradient', { includeHiddenElements: true })).backgroundImage)).toMatch(
       /^linear-gradient\(180deg/,
     );
+  });
+
+  describe('indicador de páginas de la galería', () => {
+    const THREE = ['https://f.test/1.jpg', 'https://f.test/2.jpg', 'https://f.test/3.jpg'];
+    const dot = (i: number) => screen.getByTestId(`gallery-dot-${i}`, { includeHiddenElements: true });
+    const shapeOf = (i: number) => {
+      const s = getAnimatedStyle(dot(i)) as { width?: number; opacity?: number };
+      return { width: s.width, opacity: s.opacity };
+    };
+    /** Desliza la galería (600 de ancho en estas pruebas) hasta [page] fotos. */
+    async function swipeTo(page: number) {
+      await fireEvent.scroll(screen.getByTestId('plan-gallery'), {
+        nativeEvent: { contentOffset: { x: page * 600, y: 0 }, contentSize: { width: 1800, height: 340 }, layoutMeasurement: { width: 600, height: 340 } },
+      });
+      await advanceTime(16);
+    }
+
+    test('con una sola foto no hay puntos ni etiqueta de foto', async () => {
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(['https://f.test/1.jpg']) } }));
+
+      expect(screen.queryByTestId('gallery-dots', { includeHiddenElements: true })).toBeNull();
+      expect(screen.queryByLabelText(/^Foto 1 de/)).toBeNull();
+    });
+
+    test('con 3 fotos: tres puntos abajo al centro, sobre lo que tapa la hoja, ocultos al lector; el primero activo', async () => {
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(THREE) } }));
+
+      const dots = screen.getByTestId('gallery-dots', { includeHiddenElements: true });
+      expect(styleOf(dots)).toMatchObject({ position: 'absolute', left: 0, right: 0, bottom: 28 + 12, justifyContent: 'center' });
+      expect(dots.props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(dots.props.accessibilityElementsHidden).toBe(true);
+      expect(within(screen.getByTestId('plan-hero')).getByTestId('gallery-dots', { includeHiddenElements: true })).toBeTruthy();
+      expect([0, 1, 2].map(shapeOf)).toEqual([
+        { width: 18, opacity: 1 },
+        { width: 6, opacity: 0.6 },
+        { width: 6, opacity: 0.6 },
+      ]);
+      expect(styleOf(dot(1))).toMatchObject({ height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' });
+      expect(String(styleOf(dot(1)).boxShadow)).toMatch(/rgba\(/);
+    });
+
+    test('al pasar a otra foto el activo la sigue', async () => {
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(THREE) } }));
+
+      await swipeTo(1);
+      expect([0, 1, 2].map(shapeOf)).toEqual([
+        { width: 6, opacity: 0.6 },
+        { width: 18, opacity: 1 },
+        { width: 6, opacity: 0.6 },
+      ]);
+
+      await swipeTo(2);
+      expect(shapeOf(2)).toEqual({ width: 18, opacity: 1 });
+      expect(shapeOf(1)).toEqual({ width: 6, opacity: 0.6 });
+    });
+
+    test('a mitad del deslizamiento los dos puntos van a medias (sigue al dedo)', async () => {
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(THREE) } }));
+
+      await swipeTo(0.5);
+
+      expect(shapeOf(0).width).toBeCloseTo(12, 5);
+      expect(shapeOf(1).width).toBeCloseTo(12, 5);
+    });
+
+    test('cada foto se anuncia «Foto n de total»', async () => {
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(THREE) } }));
+
+      expect(screen.getByLabelText('Foto 1 de 3')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Foto 2 de 3').props.accessibilityRole).toBe('image');
+      expect(screen.getByLabelText('Foto 3 de 3')).toBeOnTheScreen();
+    });
   });
 
   test('sin fotos: el emoji de la categoría sobre menta', async () => {
