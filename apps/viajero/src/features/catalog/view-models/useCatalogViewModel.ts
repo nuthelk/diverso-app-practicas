@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
   CatalogSort,
+  normalizeSearch,
   type CatalogRepository,
   type ExperienceCategory,
   type Plan,
@@ -9,7 +10,23 @@ import {
 } from '@/core';
 import { MAX_COMPARE } from '@/router';
 
+import { buildCatalogSections, type CatalogSection } from '../catalog-sections';
+
 export { MAX_COMPARE };
+
+/**
+ * Qué muestra Explorar: las secciones (sin texto, categoría ni filtros) o la lista de resultados de
+ * la consulta, con su cantidad y orden.
+ */
+export type CatalogMode = 'sections' | 'results';
+
+/** El botón de orden de los resultados va en círculo (como en `FinalPlanesAgencia`). */
+const NEXT_SORT: Record<CatalogSort, CatalogSort> = {
+  rating: CatalogSort.priceAsc,
+  priceAsc: CatalogSort.priceDesc,
+  priceDesc: CatalogSort.rating,
+  newest: CatalogSort.rating,
+};
 
 interface CatalogState {
   plans: readonly Plan[];
@@ -19,7 +36,12 @@ interface CatalogState {
   error: string | null;
   /** Detalle técnico del último error (para soporte). */
   errorDetails: string | null;
+  /** Lo que hay escrito en el buscador (escribir no busca). */
   text: string;
+  /** El texto con el que se pidió la última consulta: decide el modo, no lo que se va escribiendo. */
+  searchedText: string;
+  /** Reloj de la última carga correcta: las secciones se calculan con él (D-e). */
+  loadedAt: Date | null;
   category: ExperienceCategory | null;
   destination: string | null;
   maxPrice: number | null;
@@ -29,6 +51,8 @@ interface CatalogState {
   compareIds: readonly string[];
 }
 
+const defaultClock = () => new Date();
+
 const initialState: CatalogState = {
   plans: [],
   destinations: [],
@@ -36,6 +60,8 @@ const initialState: CatalogState = {
   error: null,
   errorDetails: null,
   text: '',
+  searchedText: '',
+  loadedAt: null,
   category: null,
   destination: null,
   maxPrice: null,
@@ -53,10 +79,21 @@ const initialState: CatalogState = {
  *   lo anterior).
  * - La selección para comparar se purga de los planes que ya no aparecen; el 4.º se ignora.
  *
+ * - Explorar (D-e): `sections` se calculan sobre los planes de la última carga con el reloj de esa
+ *   carga ([clock]); `mode` es `results` si la consulta lleva texto, categoría o filtros de la hoja.
+ *
  * Igual que en los demás view models, el estado vive en `useState` + un ref espejo que leen los
- * comandos (un comando lanzado desde un cierre viejo ve el estado actual).
+ * comandos (un comando lanzado desde un cierre viejo ve el estado actual). El `try/finally` de `load`
+ * hace desistir a React Compiler: lo que la vista necesita estable va con `useCallback`/`useMemo`.
  */
-export function useCatalogViewModel({ catalog }: { catalog: Pick<Public<CatalogRepository>, 'search' | 'destinations'> }) {
+export function useCatalogViewModel({
+  catalog,
+  clock = defaultClock,
+}: {
+  catalog: Pick<Public<CatalogRepository>, 'search' | 'destinations'>;
+  /** «Ahora» de las secciones (inyectable en pruebas). */
+  clock?: () => Date;
+}) {
   const [state, setState] = useState<CatalogState>(initialState);
   const latest = useRef<CatalogState>(initialState);
 
@@ -66,7 +103,7 @@ export function useCatalogViewModel({ catalog }: { catalog: Pick<Public<CatalogR
   }, []);
 
   const load = useCallback(async (): Promise<void> => {
-    update({ loading: true, error: null, errorDetails: null });
+    update({ loading: true, error: null, errorDetails: null, searchedText: latest.current.text });
     const e = latest.current;
     try {
       const results = await catalog.search({
@@ -80,7 +117,12 @@ export function useCatalogViewModel({ catalog }: { catalog: Pick<Public<CatalogR
       const destinations = await catalog.destinations();
       // La selección puede referenciar planes que ya no aparecen.
       const compareIds = latest.current.compareIds.filter((id) => results.some((p) => p.id === id));
-      update({ plans: Object.freeze([...results]), destinations: Object.freeze([...destinations]), compareIds });
+      update({
+        plans: Object.freeze([...results]),
+        destinations: Object.freeze([...destinations]),
+        compareIds,
+        loadedAt: clock(),
+      });
     } catch (error) {
       console.warn('CatalogViewModel.load:', error);
       update({
@@ -90,7 +132,7 @@ export function useCatalogViewModel({ catalog }: { catalog: Pick<Public<CatalogR
     } finally {
       update({ loading: false });
     }
-  }, [catalog, update]);
+  }, [catalog, clock, update]);
 
   const setText = useCallback((text: string) => update({ text }), [update]);
 
@@ -106,6 +148,17 @@ export function useCatalogViewModel({ catalog }: { catalog: Pick<Public<CatalogR
     (c: ExperienceCategory | null) => updateAndLoad({ category: c === latest.current.category ? null : c }),
     [updateAndLoad],
   );
+
+  /** Elige exactamente [c] («Todos» = null; un mosaico de categoría). Si ya estaba, no consulta. */
+  const selectCategory = useCallback(
+    async (c: ExperienceCategory | null) => {
+      if (c === latest.current.category) return;
+      await updateAndLoad({ category: c });
+    },
+    [updateAndLoad],
+  );
+
+  const cycleSort = useCallback(() => updateAndLoad({ sort: NEXT_SORT[latest.current.sort] }), [updateAndLoad]);
 
   const applyFilters = useCallback(
     ({ destination = null, maxPrice = null, date = null }: { destination?: string | null; maxPrice?: number | null; date?: Date | null } = {}) =>
@@ -127,6 +180,16 @@ export function useCatalogViewModel({ catalog }: { catalog: Pick<Public<CatalogR
     [state.plans, state.compareIds],
   );
 
+  const sections = useMemo<readonly CatalogSection[]>(
+    () => (state.loadedAt === null ? [] : buildCatalogSections(state.plans, state.loadedAt)),
+    [state.plans, state.loadedAt],
+  );
+
+  const activeFilterCount =
+    (state.destination !== null ? 1 : 0) + (state.maxPrice !== null ? 1 : 0) + (state.date !== null ? 1 : 0);
+  const mode: CatalogMode =
+    normalizeSearch(state.searchedText) !== '' || state.category !== null || activeFilterCount > 0 ? 'results' : 'sections';
+
   return {
     plans: state.plans,
     destinations: state.destinations,
@@ -139,16 +202,24 @@ export function useCatalogViewModel({ catalog }: { catalog: Pick<Public<CatalogR
     maxPrice: state.maxPrice,
     date: state.date,
     sort: state.sort,
+    /** Las secciones de Explorar de la última carga (misma referencia mientras no se recargue). */
+    sections,
+    mode,
     /** Los planes elegidos para comparar, en el orden de `plans`. */
     selection,
+    /** Los ids elegidos, en el orden en que se eligieron (misma referencia mientras no cambien). */
+    compareIds: state.compareIds,
     isComparing: (p: Plan) => state.compareIds.includes(p.id),
     /** Filtros de la hoja activos (destino, precio, fecha); categoría y texto no cuentan. */
-    activeFilterCount: (state.destination !== null ? 1 : 0) + (state.maxPrice !== null ? 1 : 0) + (state.date !== null ? 1 : 0),
+    activeFilterCount,
     load,
     setText,
     /** Al enviar el teclado. */
     search: load,
     toggleCategory,
+    selectCategory,
+    /** Siguiente orden de los resultados (Mejor calificados → Menor precio → Mayor precio). */
+    cycleSort,
     setDestination: (destination: string | null) => updateAndLoad({ destination }),
     setMaxPrice: (maxPrice: number | null) => updateAndLoad({ maxPrice }),
     setDate: (date: Date | null) => updateAndLoad({ date }),
