@@ -1,18 +1,11 @@
 import { useEffect } from 'react';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-  type EntryAnimationsValues,
-  type LayoutAnimation,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { DocumentType, LABEL_DOCUMENT_TYPE, valuesOf } from '@/core';
 import { Icon, Text } from '@/ui/components';
+import { menuEntering } from '@/ui/components/motion';
 import {
-  easingFor,
   manropeFamily,
   Radii,
   timingConfig,
@@ -40,28 +33,6 @@ const optionType = (selected: boolean): TypeStyle => ({
   fontFamily: manropeFamily(selected ? '800' : '600'),
   letterSpacing: 0,
 });
-
-/**
- * Entrada del menú (`fdMenu`, 260 ms con el resorte de las hojas): de opacidad 0, 6 px más arriba y
- * al 97 % a su lugar, creciendo desde arriba. La curva se arma fuera del worklet (L16, gotcha 3).
- */
-function createMenuEntering() {
-  const easing = easingFor(Timings.menu.easing);
-  const duration = Timings.menu.duration;
-  return (_values: EntryAnimationsValues): LayoutAnimation => {
-    'worklet';
-    const config = { duration, easing, reduceMotion: ReduceMotion.Never };
-    return {
-      initialValues: { opacity: 0, transform: [{ translateY: -6 }, { scale: 0.97 }] },
-      animations: {
-        opacity: withTiming(1, config),
-        transform: [{ translateY: withTiming(0, config) }, { scale: withTiming(1, config) }],
-      },
-    };
-  };
-}
-
-const menuEntering = createMenuEntering();
 
 /**
  * «Tipo de documento» de `FinalDatos`: un campo de 60 con el tipo elegido y la flecha, que abre un

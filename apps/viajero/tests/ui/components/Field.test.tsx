@@ -115,6 +115,49 @@ describe('Field', () => {
     expect(styleOf(screen.getByTestId('field')).opacity).toBe(0.5);
   });
 
+  describe('contorneado (`outlined`, la hoja «Editar perfil» de `FinalPerfil`)', () => {
+    it('sin relleno y con borde `borderStrong` en reposo; mismo alto, radio y tipografía', async () => {
+      await renderWithTheme(<Field testID="field" variant="outlined" label="Nombre" value="Ana" onChangeText={noop} />);
+      const box = styleOf(screen.getByTestId('field'));
+      expect(box).toMatchObject({
+        height: 60,
+        borderRadius: 18,
+        borderWidth: 1.5,
+        borderColor: lightPalette.borderStrong,
+        backgroundColor: 'transparent',
+      });
+      expect(styleOf(screen.getByText('Nombre', hidden))).toMatchObject({ fontSize: 12, color: lightPalette.muted });
+      expect(styleOf(screen.getByLabelText('Nombre'))).toMatchObject({ fontSize: 16, color: lightPalette.ink });
+    });
+
+    it('enfocado: borde `brand` y halo, sin cambiar el fondo; al salir vuelve a `borderStrong`', async () => {
+      await renderWithTheme(<Field testID="field" variant="outlined" label="Nombre" value="Ana" onChangeText={noop} />);
+      await fireEvent(screen.getByLabelText('Nombre'), 'focus');
+      let box = styleOf(screen.getByTestId('field'));
+      expect(box).toMatchObject({ borderColor: lightPalette.brand, backgroundColor: 'transparent' });
+      expect(box.boxShadow).toBe(lightShadows.focusRing.boxShadow);
+
+      await fireEvent(screen.getByLabelText('Nombre'), 'blur');
+      box = styleOf(screen.getByTestId('field'));
+      expect(box.borderColor).toBe(lightPalette.borderStrong);
+      expect(box.boxShadow).toBeUndefined();
+    });
+
+    it('con error el borde es `danger`', async () => {
+      await renderWithTheme(
+        <Field testID="field" variant="outlined" label="Teléfono" value="12" onChangeText={noop} error="Revisa el celular." />,
+      );
+      expect(styleOf(screen.getByTestId('field')).borderColor).toBe(lightPalette.danger);
+    });
+
+    it('en oscuro, el borde de la paleta oscura', async () => {
+      await renderWithTheme(<Field testID="field" variant="outlined" label="Nombre" value="Ana" onChangeText={noop} />, {
+        mode: 'dark',
+      });
+      expect(styleOf(screen.getByTestId('field')).borderColor).toBe(darkPalette.borderStrong);
+    });
+  });
+
   it('en oscuro, los colores de la paleta oscura', async () => {
     await renderWithTheme(<Field testID="field" label="Correo" value="ana@correo.com" onChangeText={noop} />, {
       mode: 'dark',

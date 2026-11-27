@@ -22,6 +22,12 @@ export interface FieldAction {
   onPress: () => void;
 }
 
+/**
+ * - `filled`: caja `background` sin borde en reposo (registro, login, «Completa tus datos»).
+ * - `outlined`: sin relleno y con borde `borderStrong` (la hoja «Editar perfil», sobre `surface`).
+ */
+export type FieldVariant = 'filled' | 'outlined';
+
 export interface FieldProps
   extends Omit<
     TextInputProps,
@@ -36,6 +42,7 @@ export interface FieldProps
   > {
   /** Etiqueta de arriba; también es el nombre accesible del campo. */
   label: string;
+  variant?: FieldVariant;
   value: string;
   onChangeText: (text: string) => void;
   /** Ícono a la izquierda (registro y login). */
@@ -61,12 +68,14 @@ const HEIGHT = 60;
 const valueType: TypeStyle = { fontSize: 16, fontFamily: manropeFamily('600'), letterSpacing: 0 };
 
 /**
- * Campo relleno Niebla: caja `background` de radio 18 con la etiqueta 12/600 arriba y el valor
- * 16/600 abajo. Foco: borde `brand`, halo de 3 px al 16 % y fondo `surface` (`FinalDatos`); con
- * error, todo en `danger` y el mensaje debajo (también como pista del campo). Toda la caja enfoca.
+ * Campo Niebla: caja de radio 18 con la etiqueta 12/600 arriba y el valor 16/600 abajo. Relleno
+ * (`background`) o contorneado (`borderStrong`, `FinalPerfil`). Foco: borde `brand` y halo de 3 px
+ * al 16 %; el relleno pasa a `surface` (`FinalDatos`). Con error, todo en `danger` y el mensaje
+ * debajo (también como pista del campo). Toda la caja enfoca.
  */
 export function Field({
   label,
+  variant = 'filled',
   value,
   onChangeText,
   icon,
@@ -87,6 +96,9 @@ export function Field({
   const hasError = !!error;
   const accent = hasError ? p.danger : p.brand;
   const halo = hasError ? { boxShadow: `0 0 0 3px ${withAlpha(p.danger, 0.16)}` } : theme.shadows.focusRing;
+  const outlined = variant === 'outlined';
+  const restingBorder = outlined ? p.borderStrong : 'transparent';
+  const background = outlined ? 'transparent' : focused ? p.surface : p.background;
   return (
     <View style={style}>
       <Pressable
@@ -99,8 +111,8 @@ export function Field({
           {
             height: icon ? HEIGHT_WITH_ICON : HEIGHT,
             paddingRight: action ? 6 : 16,
-            backgroundColor: focused ? p.surface : p.background,
-            borderColor: hasError || focused ? accent : 'transparent',
+            backgroundColor: background,
+            borderColor: hasError || focused ? accent : restingBorder,
             opacity: disabled ? 0.5 : 1,
           },
           focused ? halo : null,

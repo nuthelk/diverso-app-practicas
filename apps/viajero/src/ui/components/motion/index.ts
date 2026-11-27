@@ -19,6 +19,7 @@ export {
   type BottomSheetProps,
   type SheetMotion,
 } from './BottomSheet';
+export { menuEntering } from './menu-entering';
 export { mixColor } from './mix-color';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
 export { Rail, RAIL_GAP, RAIL_PADDING, railSnapInterval, type RailProps } from './Rail';
