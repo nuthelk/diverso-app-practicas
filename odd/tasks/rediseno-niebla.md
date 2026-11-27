@@ -1996,3 +1996,19 @@ Respuestas del usuario del 2026-11-27. Pendiente: OK-1 (se pregunta en T19).
   claro y oscuro, el menú con su resorte y los toques sobre la parte que sobresale de la tarjeta (Android con Fabric),
   el teclado sobre la barra, las máscaras con el teclado real, la transición registro → datos, el atrás de Android y
   TalkBack/VoiceOver quedan para el orquestador y T21; el registro de punta a punta contra la base, para T19.
+  Verificación del orquestador (2026-11-27, emulador Pixel 9 Pro XL 448×997 dp, cuenta demo, sin crear cuentas ni
+  pagar): tsc limpio y jest 170 suites + 1 omitida, 2289 pasan. En el dispositivo, `/registro/datos` sin `desde`:
+  «Paso 2 de 2», máscaras de fecha y celular con el teclado real, el menú abre con la flecha girada, las opciones que
+  sobresalen de la tarjeta SÍ reciben toques (Pasaporte cambia el placeholder a «AB123456»), el atrás de Android con el
+  menú abierto lo cierra sin salir, el aviso «Este documento solo lleva números.» con letras en CC, «Guardar y
+  continuar» con datos válidos muestra la caja «No pudimos guardar tus datos…» sin llamar al servidor (`save:
+  StateError`), y «Completar después» → Explorar. Con `desde` de checkout: sin barra ni «Completar después», con el
+  texto «Antes de pagar…»; abierta por enlace desde Explorar, «Volver» vuelve a Explorar (hay historial, `safeGoBack`).
+  Dos arreglos (7a08f31): (1) abrir el menú no soltaba el campo enfocado: con el teclado en pantalla de un teléfono, el
+  teclado se quedaba sobre las opciones (el emulador con teclado físico lo escondía; `mInputShown` seguía en true) →
+  `Keyboard.dismiss()` al tocar el campo del tipo; (2) en un teléfono alto el contenido del scroll terminaba bajo la
+  tarjeta y el fondo `absoluteFill` que cierra el menú no cubría el hueco hasta la barra (tocar ahí no lo cerraba y el
+  toque siguiente caía en una opción) → `flexGrow: 1` en el contenido. No visto en el dispositivo: `/registro` (hay que
+  cerrar sesión y volver a entrar con la contraseña de la cuenta demo), el modo oscuro de las dos pantallas, el
+  teclado en pantalla sobre la barra y la transición registro → datos: quedan para T21. Un caso suelto (la fecha tomó
+  el foco y cerró el menú justo después de un Fast Refresh) no se repitió en dos intentos.
