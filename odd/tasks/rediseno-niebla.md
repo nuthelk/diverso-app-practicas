@@ -242,7 +242,7 @@ Necesidades de datos:
 - T3 [x] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: 669f415, ccf630d, bfe1a70, 6f95d46, 391adf7 (ver L6)
 - T4 [x] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: fa2d30a, 8781735, 888e104 (ver L7)
 - T5 [x] Tarjetas de plan y de categoría + `CompareToggle` + `openPlan()` sin animación — S2 — worker — commit: bd3ae33, 15f838b, 27474ad, d6446b7 (ver L8)
-- T6 [ ] Reglas puras de las secciones de Explorar — D-e — worker — commit: pendiente
+- T6 [x] Reglas puras de las secciones de Explorar — D-e — worker — commit: cdf1d25 (ver L9)
 - T7 [ ] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: pendiente
 - T8 [ ] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: pendiente
 - T9 [ ] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: pendiente
@@ -914,3 +914,34 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   web: las medidas están en las pruebas (220 × 260/240, 296 con foto 278 × 156, 296 × 104 con 88, 140 × 100), pero el
   corte real de los títulos con Manrope, el degradado `backgroundImage` en Android, la carga real de expo-image y
   TalkBack/VoiceOver sobre las tarjetas quedan para T7 (primera pantalla que las usa) y T21.
+- L9 (T6, 2026-11-27; commit cdf1d25). Qué quedó: `src/features/catalog/catalog-sections.ts` con
+  `buildCatalogSections(plans, now)` → `CatalogSection[]` (`PlanSection { key, title, subtitle, entries, rail }` con
+  `entries: SectionEntry { plan, departure? }[]` ya ordenadas y `rail` = las primeras `SECTION_RAIL_LIMIT` (10), o
+  `CategoriesSection { key: 'categories', title, tiles: { category, photo }[] }`), `sectionSubtitle(key, entries, now)`,
+  `weekendDays(now)` y `findPlanSection(sections, key)` (para T8). En `src/router/routes.ts` (y su índice):
+  `PLAN_SECTION_SLUGS` (`weekend` → `fin-de-semana`, `mostBooked` → `mas-reservados`, `shortTrips` → `pocas-horas`,
+  `topRated` → `mejor-calificados`), `type PlanSectionKey`, `planSectionFromSlug(slug)` (null si no es una) y
+  `AppRoutes.planSection(key)` / `AppRoutes.planSectionPattern` (`/planes/:seccion`). Reglas tal cual D-e (y OK-6:
+  «Lo más reservado» por `reviewsCount`); secciones en el orden del mockup y las vacías fuera.
+  Decisiones y desvíos: (a) «Solo cuentan las salidas reservables» vale para TODAS las secciones: un plan sin ninguna
+  salida reservable (agotado, ya salido o sin fechas) no entra en ninguna, porque no se podría reservar desde el
+  carril. Consecuencia para T7: hay catálogos con planes y sin secciones (ver L10). (b) El subtítulo del fin de semana
+  mira TODAS las salidas reservables del sábado y domingo de los planes de la sección, no solo la primera de cada uno
+  (un plan que sale los dos días dice «sábado 28 y domingo 29»). (c) Orden del fin de semana: por el DÍA de la primera
+  salida del finde (no la hora) y luego calificación; los empates conservan el orden del servidor (`sort` estable).
+  (d) La foto del mosaico es la del mejor calificado de la categoría QUE TENGA foto (si el mejor no tiene, la del
+  siguiente; sin ninguna, null y el mosaico pinta el emoji). (e) «5 estrellas en reseñas verificadas» si todos dan
+  «5.0» con `toFixed(1)` (como el puntaje de las tarjetas), o sea desde 4.95. (f) La clave de sección vive en
+  `routes.ts` (el slug es contrato de URL) y `catalog-sections.ts` la reexporta: así el router no importa de
+  `features`; `catalog-sections` la toma de `@/router/routes` y no del índice (que trae el guard), como `open-plan`.
+  Gotchas: (1) Jest corre con la zona del equipo (`America/Bogota` en este): las pruebas usan `localDate` para los
+  días y `utcDate(h + 5)` para «las h en Bogotá», y se corrieron también con `TZ=UTC`, `Asia/Tokyo` y
+  `America/Los_Angeles` (verde). (2) `todayInBogota(now)` devuelve la medianoche LOCAL del día de Bogotá: comparar con
+  `isSameDay` contra `PlanDate.date` (también medianoche local) y sacar el día de la semana con `getDay()` es
+  coherente en cualquier zona. Prueba aparte: con el reloj del dispositivo en 2031 (temporizadores falsos) el
+  resultado no cambia.
+  Para T8: `/planes/[seccion]` = `planSectionFromSlug(param)` (null → 404) y luego
+  `findPlanSection(buildCatalogSections(plans, now), key)`; una sección válida sin planes hoy da null (decidir entre
+  «Sin resultados» y 404; lo natural es la lista vacía). Los ítems del fin de semana traen su `departure`.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde (129 suites + 1 omitida, 1543 pasan, 6 omitidos;
+  antes 1518), sin intermitentes.
