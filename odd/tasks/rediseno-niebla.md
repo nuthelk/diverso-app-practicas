@@ -246,7 +246,7 @@ Necesidades de datos:
 - T7 [x] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: 1d225f0, 502ee17, 9b0d9af (ver L10)
 - T8 [x] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: e25a3e0, 3ce2182, 2565502, 04edb86, 72aec9e (ver L11)
 - T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f, 6c96d66, 2a3f614, 9f5ba44 (ver L12)
-- T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
+- T10 [x] Container transform tarjeta → ficha (spike en Android; iOS con el plan B, pendiente de validar en iOS real) — S4, D-a — worker — commit: 1c5d70f, 169c0a7, 8cc7524, c91f4cc, 48bc8f0 (ver L13)
 - T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
 - T12 [ ] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: pendiente
 - T13 [ ] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: pendiente
@@ -587,7 +587,8 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
 ## Riesgos
 
 - R1 iOS: empujar checkout sobre un `transparentModal` puede presentarse como modal o romper el atrás → spike al
-  inicio de T10 con plan B (fundido en iOS).
+  inicio de T10 con plan B (fundido en iOS). T10: sin Mac ni dispositivo iOS para el spike, iOS quedó con el plan B
+  por defecto (card con fundido, sin transform); pendiente de validar en iOS real (L13).
 - R2 `measureInWindow` con edge-to-edge en Android (SDK 58): la ficha también es pantalla completa, pero se verifica
   que el offset de la barra de estado coincida; recorte por layout puede dar tirones en gama baja (alternativa en D-a).
 - R3 Jest con Reanimated 4/worklets y RNGH 3: la app hoy no usa Reanimated en tests; si `setUpTests()` no alcanza para
@@ -1208,3 +1209,96 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   galería real (y su swipe horizontal dentro del scroll vertical), el cambio de la barra de estado al scrollear, el degradado `backgroundImage` y el recorte de la hoja en Android, la hoja con el resorte `dateSheet`, el
   back de Android con la hoja abierta, el snackbar sobre la barra y TalkBack/VoiceOver quedan para la primera corrida en
   el dev build (Fast Refresh en el Metro de 8083) y T21.
+- L13 (T10, 2026-11-27; commits 1c5d70f cuadro + almacén del origen + corte por plataforma, 169c0a7 `openPlan` mide y
+  recuerda el origen, 8cc7524 la ficha crece desde la tarjeta y vuelve antes de salir, c91f4cc la ficha como
+  `transparentModal`, 48bc8f0 íconos claros sobre la foto de la tarjeta mientras carga). Qué quedó:
+  `src/features/plan/plan-transition.ts` con `Rect`, `Size`, `PlanPhotoRef` (se mudó desde `open-plan`, que lo reexporta),
+  `PlanOrigin { planId, rect, photoUri, photo }`, `rememberOrigin` / `forgetOrigin` / `takeOrigin(planId)` (consume
+  siempre; devuelve solo si es el mismo plan, así un origen viejo nunca anima otra apertura), `planTransitionSupport(os)`
+  → `{ transform, animatedReturn }` (el ÚNICO corte por plataforma), `planScreenOptions(os)`, `measureNow(node)`
+  (`measureInWindow`, que en Fabric responde en el acto; si no respondió, `getBoundingClientRect` de web; null si no hay
+  medida), `visibleRect`, `CARD_PHOTO_RADIUS` (20), `HeroBox` y `containerTransformFrame(origin, window, hero, progress)`
+  (worklet pura: recorte del rectángulo VISIBLE de la tarjeta con radio 20 a la ventana con radio 0; la ficha escala
+  `máx(w/W, h/alto de la foto)` con el centro de su foto sobre el de la tarjeta; traslación relativa al recorte; escala y
+  traslación vuelven por separado, como `translate() scale()` en CSS). `openPlan(router, planId, photo?, photoUri?)` mide
+  antes de navegar (sin foto, sin medida o en iOS, navega sin origen y olvida uno viejo); las 4 tarjetas pasan
+  `plan.mainPhoto`. `src/features/plan/use-container-transform.ts` con `useContainerTransform({ planId, heroRef, scrollY,
+  galleryX, coveredTop })`, la pura `planReturn({ hero, card, coveredTop, window })`, `PlanMotion` (`transform | rise |
+  fade`), `VEIL_OPACITY` (.65) y `RISE_DISTANCE` (24). En la ficha: raíz `plan-transition` transparente, velo
+  `plan-transition-veil` (`background`, no recibe toques), recorte `plan-transition-clip` (`overflow: hidden`, Reanimated
+  anima left/top/width/height/radio) y dentro `plan-transition-content` del tamaño de la pantalla (`onLayout`, si no la
+  ventana) con `transformOrigin: 'left top'`; los botones de vidrio y `PlanTopBar` en una capa `plan-detail-glass`, la
+  hoja (`plan-detail-sheet`) y la barra (`plan-detail-bar`) animadas. `PlanGallery({ plan, heroRef, scrollX })`,
+  `PlanHeroStandIn` y `PlanDetailSkeleton({ heroPhoto })`. En `AppNavigation`: `stackScreenOptions(routeName,
+  pageBackground, os)` exportada. En `tests/support/fake-expo-router.ts`: `usePreventRemove`, `fakeRemoval` (`prevented`,
+  `callback`, `performed`) y `leaveScreen(action)` (el back de Android); `fakeRouter.back` pasa por la prevención.
+  Decisiones y desvíos: (a) **iOS = plan B por defecto, pendiente de validar en iOS real**: sin Mac ni dispositivo no
+  hubo spike de R1. La ficha es una card con el fundido nativo de `fadeThrough` (320 ms) y adentro la entrada por defecto;
+  sin `transparentModal`, sin transform y sin `usePreventRemove` (la vuelta es la nativa, con el gesto). Habilitarlo es
+  cambiar la línea `'ios'` de `planTransitionSupport`. (b) **Web: crece al entrar, pero la vuelta no se intercepta**:
+  `usePreventRemove` en web también registra `beforeunload` (`usePreventBeforeUnload.web.js`), así que recargar la ficha
+  preguntaría «¿Salir del sitio?»; ahí atrás es instantáneo. No se probó en web. (c) **Spike en Android** (sin commit de
+  UI; capturas `t10-spike-01…09.png` del scratchpad): con `plan/[id]` como `transparentModal` + `animation: 'none'` la
+  lista queda montada debajo (se vio a través de la ficha con opacidad .6), «Reservar» empuja checkout como pantalla
+  normal, atrás (botón y gesto) vuelve a la ficha y luego a la lista, y el back con «Elige la fecha» abierta cierra la
+  hoja y no la ficha. Único hallazgo: Expo Router avisaba «Route checkout/[planId]/[fechaId] has no presentation option,
+  so it is shown as a modal because a modal screen is below it. This may change in a future version»: todas las rutas
+  del Stack raíz llevan ahora `presentation: 'card'` explícita (`stackScreenOptions`) y el aviso no volvió. (d) **La foto
+  de la tarjeta viaja con el origen** (`photoUri`, por eso `openPlan` suma un parámetro) y el marcador de carga la pinta
+  en la foto (expo-image ya la tiene en caché): el plan y sus reseñas llegan DESPUÉS de los 480 ms y sin esto crecía un
+  rectángulo gris. Con esa foto los íconos de la barra de estado van claros también mientras carga (48bc8f0). (e) **La
+  vuelta desde la ficha scrolleada** (decisión 3): se mide `plan-hero` (si no hay medida, su top es −scroll). La foto «se
+  ve» si la hoja (en y + 340 − 28) no llegó a la barra de arriba (82 con 24 de zona segura), que es justo cuando la barra
+  termina de ser opaca; entonces vuelve desde el rectángulo real, con top negativo. El `ScrollView` recorta lo que de la
+  foto quedó arriba y al achicarse la ficha eso se veía como un hueco del color del fondo: al volver con top < 0 se monta
+  una copia (`PlanHeroStandIn`) FUERA y detrás del scroll, en el lugar real de la foto, con la foto de la galería que se
+  estaba viendo (`galleryX`) y el mismo degradado; mientras la ficha no se achica, la foto del scroll la tapa entera. (f)
+  **La tarjeta al volver**: montada, se vuelve a medir (la lista pudo moverse); desmontada (ref null) o fuera de la
+  ventana → fundido; montada pero sin medida (solo en Jest) → el rectángulo guardado. Así se leyó la decisión 3, que dice
+  las dos cosas para «no montada». Cortada por el borde de la ventana, el recorte empieza en lo visible (el `max(0, …)`
+  del mockup); NO se recorta contra la barra de pestañas (el `max(76, …)` del mockup), así que una tarjeta en parte bajo
+  la barra (la ancha de «Lo más reservado», 17 dp) queda un instante encima de ella al terminar la vuelta. (g) **«Fundido»
+  = espejo de la entrada por defecto**: opacidad → 0 y baja 24 px en 240 ms enfática (el cierre de la hoja del mockup);
+  sin origen se entra con opacidad + subida de 24 px en 420 ms enfática. Reduce motion: fundido de 150 ms (`reducedFade`)
+  al entrar y al volver, sin escala ni recorte, y la hoja, la barra y los botones ya están. (h) Solo `GO_BACK` y `POP`
+  hacen la vuelta; cualquier otra acción (el guard con `POP_TO_TOP`/`REPLACE`) sale en el acto, y un segundo atrás
+  durante la vuelta se ignora (sale una sola vez). (i) **Tiempos**: foto 480 ms enfática (`Timings.containerTransform`);
+  velo 0 → .65 con `Timings.dim` (420); hoja y barra, opacidad + subida de 24 px en 420 ms enfática tras 200 y 280 ms
+  (una curva para las dos; el CSS funde la opacidad en 320); vidrio y barra de arriba, opacidad 240 ms `ease` tras 300;
+  al volver, hoja y barra en 240 ms y vidrio en 120, a la vez que la foto. (j) **Rendimiento (D-a/R2): se quedó el
+  recorte con top/left/width/height.** Con `dumpsys gfxinfo` en el emulador, la vuelta sola (~35 cuadros) dio p50 23–24
+  ms, p90 30–32 ms y ~12 % de cuadros con tirón; con la animación del recorte desactivada a propósito (solo el transform
+  del contenido) dio lo mismo (p50 23–24 ms, 11 %), así que el costo es dibujar la ficha escalada en la GPU del emulador
+  (p50 GPU 14 ms), no el layout por cuadro, y pasar a recorte con `transform` + `borderRadius` no ganaría nada.
+  Referencia: scrollear la lista da p50 17 ms y 2,6 %. A medir en un teléfono real (T21). (k) **R2 cerrado en Android**:
+  `measureInWindow` y la ficha comparten coordenadas con edge-to-edge: `plan-hero` midió (0, 0, 448, 340) con scroll 0
+  y (0, −150,67) con scroll 150,67, y la pantalla (`onLayout`) = la ventana, 448 × 997,33 dp. (l) La página de la
+  agencia (T15) no necesita nada más: su carril (`PlanRailCard variant="agency"`) y `/agencia/[id]/planes`
+  (`PlanListCard`) ya pasan ref e imagen. (m) Abierta en frío (enlace directo o recarga web) la ficha es la primera del
+  stack: entra con la entrada por defecto y, en desarrollo, Expo Router avisa que la pinta como card. No se probó.
+  Gotchas: (1) `repeat` de `usePreventRemove` (expo-router 58) despacha en el acto: `preventRemove` tiene que pasar a
+  false en el mismo manejador (`setReleased(true)` + `repeat()`) o avisa en desarrollo. (2) Fast Refresh remonta la lista
+  de debajo: si se edita con la ficha abierta, el ref de la tarjeta queda null y la vuelta es con fundido (se vio una
+  vez; en uso normal no pasa). (3) En Jest reduce motion llega un render después de montar (la consulta a
+  `AccessibilityInfo`): la entrada se deriva en cada render y el efecto la retoma desde donde va; la prueba avanza 16 ms.
+  (4) En Jest el `measureInWindow` del `View` de prueba no responde: `measureNow` da null, la foto sale de −scroll y la
+  tarjeta del rectángulo guardado; las pruebas de la tarjeta usan un ref doble que sí mide. (5) jest-expo corre como
+  iOS: las pruebas de la ficha mockean `planTransitionSupport` (variable `mockSupport`) y las de `openPlan` usan
+  `jest.replaceProperty(Platform, 'OS', 'android')` (no pintan nada). (6) La densidad del AVD es 3 (480), no 3,5: la
+  ventana mide 448 × 997 dp.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 144 suites + 1 omitida,
+  1828 pasan, 6 omitidos; antes de T10 eran 141 suites y 1777). Pruebas nuevas: `plan-transition.test.ts` (20),
+  `open-plan.test.tsx` (+5), `views/container-transform.test.tsx` (22: crece desde la tarjeta, velo, entrada escalonada,
+  foto mientras carga, otro `planId`, sin origen, reduce motion, atrás espera, back de Android, doble atrás, guard,
+  tarjeta re-medida, ficha scrolleada con la copia y su foto de galería, foto tapada, tarjeta desmontada o fuera, iOS y
+  web) y `tests/router/stack-screen-options.test.ts` (4); las de las tarjetas comprueban la imagen. Emulador (Metro de
+  8083 con Fast Refresh, sin rebuild): abrir y volver desde «Para este fin de semana» (`t10-11-open-*.png`), «Lo más
+  reservado» (`t10-16-wide-*.png`, con el gesto atrás), «En pocas horas» (`t10-18-compact-*.png`), «Mejor calificados»
+  (`t10-32-top-rated-*.png`), resultados de «Aventura» (`t10-23-result-*.png`, `t10-25-*.png`) y `/planes/pocas-horas`
+  scrolleada (`t10-20-t8-*.png`); vuelta desde la ficha scrolleada 150 dp (`t10-15-scrolled-back-a.png`: la foto entera
+  achicándose, sin hueco arriba); checkout desde la ficha y atrás (`t10-24-checkout.png`, `t10-25-back-from-checkout.png`);
+  «Elige la fecha» + back cierra solo la hoja (`t10-25-datesheet*.png`); comparador → ficha sin origen y vuelta con
+  fundido (`t10-28-noorigin-*.png`). A mitad de camino, con la duración ×8 temporal (revertida, sin commit):
+  `t10-13-slow-open-a.png` (abriendo), `t10-14-slow-back-a.png` (volviendo) y `t10-crop-corner.png` (el radio del
+  recorte). Sin avisos de JS en logcat después del cambio de `presentation`. Sin verificar: iOS (plan B sin validar), web,
+  reduce motion y TalkBack en el dispositivo, modo oscuro, enlace directo en frío y el rendimiento en un teléfono real.
