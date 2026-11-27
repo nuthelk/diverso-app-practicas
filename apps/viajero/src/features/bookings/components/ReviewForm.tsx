@@ -1,151 +1,148 @@
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatLongDate } from '@/core';
-import { FilledButton, Icon, Text, TextField } from '@/ui/components';
-import { AppInsets, AppText, withAlpha, Durations, useTheme } from '@/ui/theme';
+import { formatLongDate, type Booking } from '@/core';
+import { Button, Card, Icon, Text } from '@/ui/components';
+import { PlanPhoto } from '@/ui/components/plan';
+import { RatingLabel, RatingPicker } from '@/ui/components/rating/Rating';
+import { manropeFamily, tracking, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { MAX_STARS, type ReviewViewModel } from '../view-models/useReviewViewModel';
+import type { ReviewViewModel } from '../view-models/useReviewViewModel';
 
-const LABELS: Record<number, string> = { 1: 'Muy mala', 2: 'Mala', 3: 'Regular', 4: 'Buena' };
-const labelFor = (rating: number) => LABELS[rating] ?? '¡Excelente!';
+/** Máximo del comentario (lo que admite el servidor). */
+export const MAX_COMMENT = 500;
+const COMMENT_LABEL = 'Cuenta cómo te fue (opcional)';
+
+const type = (fontSize: number, weight: '500' | '600' | '700' | '800', lineHeight?: number, letterSpacing = 0): TypeStyle => ({
+  fontSize,
+  fontFamily: manropeFamily(weight),
+  ...(lineHeight === undefined ? null : { lineHeight }),
+  letterSpacing,
+});
+const planTitleType = type(16, '800', 20);
+const planDateType = type(13, '600');
+const questionType = type(21, '800', undefined, tracking(-0.01, 21));
+const fieldLabelType = type(14, '700');
+const fieldType = type(15, '500', 22);
+const counterType = type(12, '600');
+const verifiedType = type(13, '600');
 
 /**
- * Formulario de la reseña verificada (el `ReviewView` de Flutter): título del plan y fecha,
- * cinco estrellas (42, «N de 5 estrellas»), la etiqueta de la calificación con un fundido de
- * 150 ms, el comentario opcional (5 líneas, máx. 500 con contador) y «Publicar reseña». Mientras
- * envía —o ya publicada— todo queda bloqueado y el botón muestra un indicador.
+ * Formulario de la reseña verificada (`FinalResena`): el resumen del plan (foto de 64, título y
+ * fecha larga), «¿Cómo estuvo tu experiencia?», las cinco estrellas (`RatingPicker`) y su etiqueta que
+ * entra de abajo, el comentario opcional (150 de alto, máx. 500 con contador) y, fijos abajo,
+ * «Publicar reseña» y «Reseña verificada…». Mientras envía —o ya publicada— todo queda bloqueado y el
+ * botón muestra el progreso.
  */
 export function ReviewForm({ vm, onSubmit }: { vm: ReviewViewModel; onSubmit: (comment: string) => void }) {
   const theme = useTheme();
-  const cs = theme.colorScheme;
+  const p = theme.palette;
+  const insets = useSafeAreaInsets();
   const [comment, setComment] = useState('');
-  const plan = vm.booking?.plan ?? null;
-  const date = vm.booking?.planDate?.date ?? null;
+  const [focused, setFocused] = useState(false);
   const locked = vm.submitting || vm.published;
-  const disabledButtonColor = withAlpha(cs.onSurface, 0.38);
 
   return (
     // Ni iOS ni Android (edge-to-edge desde el SDK 58) achican la ventana con el teclado: sin
     // `padding` en AMBAS taparía el comentario y «Publicar reseña». En web no hace nada.
     <KeyboardAvoidingView testID="review-keyboard" style={styles.flex} behavior="padding">
-      <ScrollView contentContainerStyle={[AppInsets.screen, styles.center]} keyboardShouldPersistTaps="handled">
+      <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.column}>
-          {plan !== null ? (
-            <>
-              <Text
-                height={1.2}
-                style={{ fontSize: AppText.headingM, fontWeight: '800', letterSpacing: -0.5, textAlign: 'center' }}
-              >
-                {plan.title}
-              </Text>
-              {date !== null ? (
-                <>
-                  <View style={{ height: 4 }} />
-                  <Text style={{ fontSize: AppText.detail, color: cs.onSurfaceVariant, textAlign: 'center' }}>
-                    {formatLongDate(date)}
-                  </Text>
-                </>
-              ) : null}
-            </>
-          ) : null}
-          <View style={{ height: 30 }} />
-          <Text style={{ fontSize: AppText.subtitle, fontWeight: '700', color: cs.onSurface, textAlign: 'center' }}>
-            ¿Cómo estuvo tu experiencia?
-          </Text>
-          <View style={{ height: 18 }} />
-          <View style={styles.stars}>
-            {Array.from({ length: MAX_STARS }, (_, i) => {
-              const filled = i < vm.rating;
-              return (
-                <Pressable
-                  key={i}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${i + 1} de 5 estrellas`}
-                  accessibilityState={{ disabled: locked, selected: filled }}
-                  disabled={locked}
-                  onPress={() => vm.rate(i + 1)}
-                  style={styles.star}
-                >
-                  <Icon
-                    name={filled ? 'star_rounded' : 'star_outline_rounded'}
-                    size={42}
-                    color={filled ? theme.diverso.gold : cs.outline}
-                  />
-                </Pressable>
-              );
-            })}
+          {vm.booking !== null ? <PlanSummary booking={vm.booking} /> : null}
+          <View style={styles.rating}>
+            <Text height={null} accessibilityRole="header" style={[questionType, styles.centered, { color: p.ink }]}>
+              ¿Cómo estuvo tu experiencia?
+            </Text>
+            <RatingPicker value={vm.rating} onChange={vm.rate} disabled={locked} />
+            <RatingLabel rating={vm.rating} />
           </View>
-          <RatingLabel text={labelFor(vm.rating)} color={cs.primary} />
-          <View style={{ height: 28 }} />
-          <TextField
-            value={comment}
-            onChangeText={setComment}
-            label="Cuenta cómo te fue (opcional)"
-            lines={5}
-            maxLength={500}
-            disabled={locked}
-          />
-          <View style={{ height: 18 }} />
-          <FilledButton
-            accessibilityLabel="Publicar reseña"
-            onPress={locked ? null : () => onSubmit(comment)}
-            style={{ paddingLeft: 16 }}
-          >
-            {locked ? (
-              <View style={styles.indicator}>
-                <ActivityIndicator size="small" color={disabledButtonColor} style={{ transform: [{ scale: 0.85 }] }} />
-              </View>
-            ) : (
-              <Icon name="send_rounded" size={17} color={cs.onPrimary} />
-            )}
-            <Text>Publicar reseña</Text>
-          </FilledButton>
-          <View style={{ height: 14 }} />
-          <View style={styles.footer}>
-            <Icon name="verified_rounded" size={13} color={cs.tertiary} />
-            <View style={{ width: 5 }} />
-            <Text style={[styles.shrink, { fontSize: AppText.caption, color: cs.onSurfaceVariant }]}>
-              Reseña verificada: solo quien viajó puede opinar
+          <View style={styles.field}>
+            <Text height={null} style={[fieldLabelType, { color: p.ink }]}>
+              {COMMENT_LABEL}
+            </Text>
+            <TextInput
+              value={comment}
+              onChangeText={setComment}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              accessibilityLabel={COMMENT_LABEL}
+              placeholder="Lo que más te gustó, lo que mejorarías…"
+              placeholderTextColor={p.muted}
+              multiline
+              numberOfLines={5}
+              maxLength={MAX_COMMENT}
+              editable={!locked}
+              textAlignVertical="top"
+              cursorColor={p.brand}
+              selectionColor={p.brand}
+              style={[
+                fieldType,
+                styles.input,
+                { color: p.ink, backgroundColor: p.surface, borderColor: focused ? p.brand : p.borderStrong },
+                focused ? theme.shadows.focusRing : null,
+              ]}
+            />
+            <Text height={null} style={[counterType, styles.counter, { color: p.muted }]}>
+              {`${comment.length}/${MAX_COMMENT}`}
             </Text>
           </View>
         </View>
       </ScrollView>
+      <View style={[styles.footer, { paddingBottom: Math.max(16, insets.bottom) }]}>
+        <View style={[styles.column, styles.footerColumn]}>
+          <Button icon="send" label="Publicar reseña" loading={locked} onPress={() => onSubmit(comment)} />
+          <View style={styles.verified}>
+            <Icon name="shield-check" size={15} color={p.brand} />
+            <Text height={null} style={[verifiedType, styles.shrink, { color: p.muted }]}>
+              Reseña verificada: solo quien viajó puede opinar
+            </Text>
+          </View>
+        </View>
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
-/** `AnimatedSwitcher(150 ms)`: cada etiqueta nueva entra con un fundido. */
-function RatingLabel({ text, color }: { text: string; color: string }) {
-  const opacity = useRef(new Animated.Value(1)).current;
-  const previous = useRef(text);
-  useEffect(() => {
-    if (previous.current === text) return;
-    previous.current = text;
-    opacity.setValue(0);
-    const animation = Animated.timing(opacity, {
-      toValue: 1,
-      duration: Durations.starsLabel,
-      useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [text, opacity]);
+/** El plan que se reseña: foto de 64 (radio 16), título 16/800 y la fecha larga de la salida. */
+function PlanSummary({ booking }: { booking: Booking }) {
+  const p = useTheme().palette;
+  const plan = booking.plan;
+  if (plan === null) return null;
+  const date = booking.planDate?.date ?? booking.departure;
   return (
-    <Animated.View style={[styles.label, { opacity }]}>
-      <Text style={{ color, fontWeight: '700', fontSize: AppText.emphasis }}>{text}</Text>
-    </Animated.View>
+    <Card testID="review-plan" variant="inner" style={styles.summary}>
+      <View testID="review-plan-photo" style={styles.photo}>
+        <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
+      </View>
+      <View style={styles.summaryTexts}>
+        <Text height={null} style={[planTitleType, { color: p.ink }]}>
+          {plan.title}
+        </Text>
+        {date !== null ? (
+          <Text height={null} style={[planDateType, { color: p.muted }]}>
+            {formatLongDate(date)}
+          </Text>
+        ) : null}
+      </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
-  column: { width: '100%', maxWidth: 460, alignItems: 'stretch' },
-  stars: { flexDirection: 'row', justifyContent: 'center' },
-  star: { paddingHorizontal: 6, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  label: { alignItems: 'center' },
-  indicator: { width: 17, height: 17, alignItems: 'center', justifyContent: 'center' },
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  content: { paddingTop: 16, paddingHorizontal: 16, paddingBottom: 24 },
+  column: { width: '100%', maxWidth: 460, alignSelf: 'center' },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 },
+  photo: { width: 64, height: 64, borderRadius: 16, overflow: 'hidden' },
+  summaryTexts: { flex: 1, minWidth: 0, gap: 3 },
+  rating: { alignItems: 'center', gap: 14, marginTop: 34 },
+  centered: { textAlign: 'center' },
+  field: { gap: 8, marginTop: 32 },
+  input: { height: 150, borderRadius: 20, borderWidth: 1.5, paddingVertical: 14, paddingHorizontal: 16 },
+  counter: { alignSelf: 'flex-end' },
+  footer: { paddingTop: 12, paddingHorizontal: 16 },
+  footerColumn: { gap: 14 },
+  verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   shrink: { flexShrink: 1 },
 });

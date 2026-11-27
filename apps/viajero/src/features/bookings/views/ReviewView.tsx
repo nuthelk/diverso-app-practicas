@@ -1,13 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
 import { goTo } from '@/features/checkout/go-to';
 import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
-import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
-import { CircularProgressIndicator, EmptyState, FilledButton, TextButton } from '@/ui/components';
+import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { ReviewForm } from '../components/ReviewForm';
@@ -19,15 +18,15 @@ export interface ReviewViewProps {
 }
 
 /**
- * `/resena/:bookingId` (`ReviewLoader` + `ReviewView` de Flutter): carga la reserva por id, así
- * la pantalla se reconstruye igual tras recargar la página en web; la reserva adelantada por
- * «Mis reservas» o el detalle solo evita la espera. Si la reserva no se puede reseñar (aún no
- * viajó, ya reseñada, no confirmada) lo dice en vez de dejar escribir una reseña que el servidor
- * rechazaría. Al publicar avisa «¡Gracias!…», devuelve `true` a quien la abrió (el `pop(true)`)
- * y vuelve; abierta en frío, va a «Mis reservas».
+ * `/resena/:bookingId` (`FinalResena`; `ReviewLoader` + `ReviewView` de Flutter): carga la reserva por
+ * id, así la pantalla se reconstruye igual tras recargar la página en web; la reserva adelantada por
+ * «Mis reservas» o el detalle solo evita la espera. Si la reserva no se puede reseñar (aún no viajó,
+ * ya reseñada, no confirmada) lo dice en vez de dejar escribir una reseña que el servidor rechazaría.
+ * Al publicar avisa «¡Gracias!…», devuelve `true` a quien la abrió (`returnResult`, el `pop(true)`) y
+ * vuelve; abierta en frío, va a «Mis reservas».
  */
 export function ReviewView({ bookingId }: ReviewViewProps) {
-  const theme = useTheme();
+  const p = useTheme().palette;
   const router = useRouter();
   const { bookings, reviews } = useDependencies();
   const preloaded = useRef(preloadedBooking(bookingId)).current;
@@ -56,30 +55,30 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
   if (vm.loading) {
     body = (
       <View style={styles.center}>
-        <CircularProgressIndicator />
+        <ActivityIndicator testID="review-loading" size="large" color={p.brand} />
       </View>
     );
   } else if (vm.error !== null) {
     body = (
-      <EmptyState
-        icon="cloud_off_rounded"
+      <StatusMessage
+        icon="wifi-off"
         title="No pudimos cargar la reserva"
         message={vm.error}
         action={
           <View style={styles.actions}>
-            <FilledButton variant="tonal" text="Reintentar" onPress={() => void load()} />
-            <TextButton text="Ver mis reservas" onPress={goToBookings} />
+            <Button variant="tonal" size="medium" label="Reintentar" onPress={() => void load()} />
+            <Button variant="text" label="Ver mis reservas" onPress={goToBookings} />
           </View>
         }
       />
     );
   } else if (!vm.canReview) {
     body = (
-      <EmptyState
-        icon="rate_review_outlined"
+      <StatusMessage
+        icon="star"
         title="Esta reserva no se puede reseñar"
         message="Solo se reseñan los viajes ya realizados que aún no tienen reseña."
-        action={<FilledButton variant="tonal" text="Ver mis reservas" onPress={goToBookings} />}
+        action={<Button variant="tonal" size="medium" label="Ver mis reservas" onPress={goToBookings} />}
       />
     );
   } else {
@@ -87,8 +86,8 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
   }
 
   return (
-    <View testID="screen-ReviewView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
-      <TopBar title="Tu reseña" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
+    <View testID="screen-ReviewView" style={[styles.flex, { backgroundColor: p.background }]}>
+      <ScreenHeader title="Tu reseña" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
       <View style={styles.flex}>{body}</View>
       <SnackbarHost />
     </View>
@@ -98,5 +97,5 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { alignItems: 'center' },
+  actions: { alignItems: 'center', gap: 4 },
 });
