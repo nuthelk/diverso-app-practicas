@@ -1,11 +1,14 @@
-import { renderHook } from '@testing-library/react-native';
-import { createRef } from 'react';
+import { fireEvent, renderHook, screen } from '@testing-library/react-native';
+import { createRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 
 import { openPlan, useOpenPlan } from '@/features/plan/open-plan';
 import { AppRoutes } from '@/router';
+import { PlanCompactCard } from '@/ui/components/plan';
 
 import { fakeRouter, resetFakeRouter } from '../../support/fake-expo-router';
+import { cardPlan } from '../../ui/components/plan/plan-fixtures';
+import { renderWithTheme } from '../../ui/support/render-with-theme';
 
 jest.mock('expo-router', () => require('../../support/fake-expo-router'));
 
@@ -18,7 +21,7 @@ beforeEach(resetFakeRouter);
  */
 describe('openPlan', () => {
   it('navega a la ficha del plan (`AppRoutes.plan`) con push: atrás vuelve a la lista', () => {
-    openPlan(fakeRouter, 'plan-7', createRef<View>());
+    openPlan(fakeRouter, 'plan-7', createRef<ComponentRef<typeof View>>());
     expect(fakeRouter.push).toHaveBeenCalledTimes(1);
     expect(fakeRouter.push).toHaveBeenCalledWith(AppRoutes.plan('plan-7'));
   });
@@ -30,7 +33,13 @@ describe('openPlan', () => {
 
   it('useOpenPlan usa el router de la pantalla', async () => {
     const { result } = await renderHook(() => useOpenPlan());
-    result.current('plan-9', createRef<View>());
+    result.current('plan-9', createRef<ComponentRef<typeof View>>());
     expect(fakeRouter.push).toHaveBeenCalledWith(AppRoutes.plan('plan-9'));
+  });
+
+  it('tocar una tarjeta abre su ficha', async () => {
+    await renderWithTheme(<PlanCompactCard plan={cardPlan()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir Fin de semana en Guatapé — 2 días' }));
+    expect(fakeRouter.push).toHaveBeenCalledWith(AppRoutes.plan('plan-1'));
   });
 });

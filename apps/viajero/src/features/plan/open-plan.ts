@@ -1,5 +1,5 @@
 import { useRouter, type Href } from 'expo-router';
-import type { RefObject } from 'react';
+import type { ComponentRef, RefObject } from 'react';
 import type { View } from 'react-native';
 
 // De `routes` directo (no del índice de `@/router`): el índice trae el guard, que depende de otras
@@ -16,7 +16,7 @@ export interface OpenPlanRouter {
  * botón, que se achica al presionar) con `collapsable={false}`, para que Android no lo aplane y
  * `measureInWindow` tenga un nodo nativo que medir.
  */
-export type PlanPhotoRef = RefObject<View | null>;
+export type PlanPhotoRef = RefObject<ComponentRef<typeof View> | null>;
 
 /**
  * Abre la ficha de [planId] (`/plan/:id`) con `push`, así atrás vuelve a la lista y a su scroll.

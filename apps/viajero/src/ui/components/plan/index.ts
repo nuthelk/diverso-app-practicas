@@ -6,7 +6,17 @@
  */
 export { CompareToggle, COMPARE_ADD_LABEL, COMPARE_REMOVE_LABEL, COMPARE_TOGGLE_SIZE, type CompareToggleProps } from './CompareToggle';
 export { ON_PHOTO, PHOTO_BADGE_HEIGHT, RatingBadge, RntBadge, SpotsBadge } from './PhotoBadges';
+export { PLAN_COMPACT_CARD_HEIGHT, PLAN_COMPACT_CARD_WIDTH, PlanCompactCard } from './PlanCompactCard';
 export { PlanPhoto, type PlanPhotoProps } from './PlanPhoto';
+export {
+  AGENCY_RAIL_PHOTO_HEIGHT,
+  PLAN_RAIL_CARD_WIDTH,
+  PLAN_RAIL_PHOTO_HEIGHT,
+  PlanRailCard,
+  type PlanRailCardProps,
+  type PlanRailCardVariant,
+} from './PlanRailCard';
+export { PLAN_WIDE_CARD_WIDTH, PlanWideCard, type PlanWideCardBadge, type PlanWideCardProps } from './PlanWideCard';
 export { NEW_PLAN_LABEL, NewPlanBadge, PlanRating, type PlanRatingVariant } from './PlanRating';
 export {
   cardPrice,
