@@ -52,16 +52,23 @@ describe('bug A: «Cuenta demo»', () => {
     expect(screen.getByText('Cuenta demo')).toBeOnTheScreen();
   });
 
-  test('al pasar a «Crear cuenta nueva» el botón demo desaparece', async () => {
+});
+
+describe('crear cuenta (T17: su propia ruta)', () => {
+  test('«Crear cuenta nueva» abre /registro encima del login (sin cambiar esta pantalla)', async () => {
     await renderLogin({ demoAccount: true });
 
     await tap('Crear cuenta nueva');
 
-    expect(screen.queryByText('Cuenta demo')).toBeNull();
+    expect(fakeRouter.push.mock.calls).toEqual([['/registro']]);
+    expect(screen.getByRole('header', { name: 'Entra para seguir explorando Antioquia.' })).toBeOnTheScreen();
+    expect(screen.queryByText('Crea tu cuenta')).toBeNull();
+    expect(screen.queryByLabelText('Tu nombre')).toBeNull();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });
 });
 
-describe('entrar y crear cuenta', () => {
+describe('entrar', () => {
   test('entrar con datos válidos llama a signIn con el correo recortado', async () => {
     const auth = await renderLogin({ demoAccount: false });
 
@@ -95,56 +102,13 @@ describe('entrar y crear cuenta', () => {
     expect(screen.getByText('Correo o contraseña incorrectos, o no hay conexión.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
   });
-
-  test('crear cuenta sin marcar las casillas no registra y las resalta', async () => {
-    const auth = await renderLogin({ demoAccount: false });
-
-    await tap('Crear cuenta nueva');
-    await typeInto('Tu nombre', 'Ana');
-    await typeInto('Correo', 'ana@correo.test');
-    await typeInto('Contraseña', 'secreto1');
-    await tap('Crear cuenta');
-
-    expect(auth.signUps).toEqual([]);
-    expect(screen.getByText('Debes aceptar ambos documentos para crear tu cuenta.')).toBeOnTheScreen();
-  });
-
-  test('crear cuenta con las dos casillas registra con autorización expresa', async () => {
-    const auth = await renderLogin({ demoAccount: false });
-
-    await tap('Crear cuenta nueva');
-    await typeInto('Tu nombre', 'Ana');
-    await typeInto('Correo', 'ana@correo.test');
-    await typeInto('Contraseña', 'secreto1');
-    for (const checkbox of screen.getAllByRole('checkbox')) await fireEvent.press(checkbox);
-    await tap('Crear cuenta');
-
-    expect(auth.signUps).toEqual([
-      { name: 'Ana', email: 'ana@correo.test', password: 'secreto1', acceptsDocuments: true },
-    ]);
-  });
-
-  test('un nombre de menos de 2 letras avisa «Escribe tu nombre»', async () => {
-    await renderLogin({ demoAccount: false });
-    await tap('Crear cuenta nueva');
-    await typeInto('Tu nombre', ' A ');
-    await tap('Crear cuenta');
-    expect(screen.getByText('Escribe tu nombre')).toBeOnTheScreen();
-  });
 });
 
 describe('textos y enlaces', () => {
-  test('entrar lleva la frase como título; crear cuenta, «Crea tu cuenta» para marcar el cambio de modo', async () => {
+  test('entrar lleva la frase como título', async () => {
     await renderLogin({ demoAccount: false });
     expect(screen.queryByText('Bienvenido de vuelta')).toBeNull();
     expect(screen.getByRole('header', { name: 'Entra para seguir explorando Antioquia.' })).toBeOnTheScreen();
-
-    await tap('Crear cuenta nueva');
-
-    expect(screen.getByRole('header', { name: 'Crea tu cuenta' })).toBeOnTheScreen();
-    expect(screen.queryByText('Entra para seguir explorando Antioquia.')).toBeNull();
-    expect(screen.getByText('Explora y reserva planes de agencias verificadas.')).toBeOnTheScreen();
-    expect(screen.getByText('Ya tengo cuenta — entrar')).toBeOnTheScreen();
   });
 
   test('el pie abre la política de datos y los términos', async () => {
@@ -212,39 +176,10 @@ describe('avisos de los campos', () => {
     expect(screen.queryByText('Correo inválido')).toBeNull();
     expect(screen.queryByText('Mínimo 6 caracteres')).toBeNull();
   });
-
-  test('cambiar entre «Entrar» y «Crear cuenta» limpia los avisos del intento anterior', async () => {
-    await renderLogin({ demoAccount: false });
-    await tap('Entrar');
-    expect(screen.getByText('Correo inválido')).toBeOnTheScreen();
-
-    await tap('Crear cuenta nueva');
-
-    expect(screen.queryByText('Correo inválido')).toBeNull();
-    expect(screen.queryByText('Mínimo 6 caracteres')).toBeNull();
-
-    await tap('Crear cuenta');
-    expect(screen.getByText('Escribe tu nombre')).toBeOnTheScreen();
-
-    await tap('Ya tengo cuenta — entrar');
-
-    expect(screen.queryByText('Escribe tu nombre')).toBeNull();
-    expect(screen.queryByText('Correo inválido')).toBeNull();
-  });
-
-  test('tras cambiar de modo, escribir vuelve a no mostrar avisos hasta el próximo envío', async () => {
-    await renderLogin({ demoAccount: false });
-    await tap('Entrar');
-    await tap('Crear cuenta nueva');
-
-    await typeInto('Correo', 'ana');
-
-    expect(screen.queryByText('Correo inválido')).toBeNull();
-  });
 });
 
 describe('atrás del sistema (Android)', () => {
-  // «Crea tu cuenta» es un modo de la misma pantalla: sin esto el atrás cerraría la app.
+  // Crear la cuenta ya no es un modo de esta pantalla (es `/registro`): el login no intercepta el atrás.
   type Listener = Parameters<typeof BackHandler.addEventListener>[1];
   let listeners: Listener[] = [];
   let spy: jest.SpyInstance;
@@ -266,26 +201,10 @@ describe('atrás del sistema (Android)', () => {
     return consumed;
   };
 
-  test('en «Crea tu cuenta» vuelve a «Entrar» en vez de cerrar la app', async () => {
-    await renderLogin({ demoAccount: false });
-    await tap('Crear cuenta nueva');
-    expect(screen.getByText('Crea tu cuenta')).toBeOnTheScreen();
-
-    expect(await pressBack()).toBe(true);
-
-    expect(screen.queryByText('Crea tu cuenta')).toBeNull();
-    expect(screen.getByText('Crear cuenta nueva')).toBeOnTheScreen();
-    expect(screen.getByText('Entrar')).toBeOnTheScreen();
-  });
-
-  test('en «Entrar» no lo intercepta: el sistema hace lo de siempre', async () => {
+  test('no lo intercepta: el sistema hace lo de siempre', async () => {
     await renderLogin({ demoAccount: false });
     expect(await pressBack()).toBe(false);
-
-    // Tras ir y volver de «Crea tu cuenta» tampoco queda ninguna escucha que lo consuma.
-    await tap('Crear cuenta nueva');
-    await tap('Ya tengo cuenta — entrar');
-    expect(await pressBack()).toBe(false);
+    expect(listeners).toHaveLength(0);
   });
 });
 

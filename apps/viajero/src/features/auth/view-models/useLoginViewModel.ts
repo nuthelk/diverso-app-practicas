@@ -27,12 +27,7 @@ export type LoginPhase = (typeof LoginPhase)[keyof typeof LoginPhase];
 export const AUTH_HOLD_LIMIT_MS = 2000;
 
 interface LoginState {
-  isSignUp: boolean;
   phase: LoginPhase;
-  acceptsDataPolicy: boolean;
-  acceptsTerms: boolean;
-  /** Ya se intentó crear la cuenta: las casillas sin marcar se resaltan. */
-  signUpAttempted: boolean;
   /** Mensaje para el usuario si el último envío falló. */
   error: string | null;
   /** En «listo», la pausa ya se soltó: la pantalla se está yendo (si hay sesión). */
@@ -40,11 +35,7 @@ interface LoginState {
 }
 
 const initialState: LoginState = {
-  isSignUp: false,
   phase: LoginPhase.form,
-  acceptsDataPolicy: false,
-  acceptsTerms: false,
-  signUpAttempted: false,
   error: null,
   leaving: false,
 };
@@ -53,16 +44,16 @@ const initialState: LoginState = {
 const noHold: AuthScreenHold = { hold: () => {}, release: () => {} };
 
 /**
- * ViewModel del acceso (`LoginViewModel`): alterna entre entrar y crear cuenta, guarda las
- * casillas de autorización (Ley 1581) y envía el formulario. Los campos de texto y su validación
- * viven en la vista.
+ * ViewModel del acceso (`LoginViewModel`): envía el formulario de entrar. Los campos de texto y
+ * su validación viven en la vista. Crear la cuenta es otra pantalla (`/registro`,
+ * `useSignUpViewModel`, T17).
  *
  * Al entrar pausa el guard (D-l, [authScreen]): la pausa se prende ANTES de `signIn` (la sesión
  * puede llegar antes de que responda) y se suelta cuando la vista avisa que el abanico empezó a
  * subir ([startLeaving]), al fallar, a los [AUTH_HOLD_LIMIT_MS] como tope o al instante con
  * [reduceMotion]. Así el guard no saca a nadie del login mientras carga ni a mitad de la reunión,
  * y la pantalla siguiente entra con su fundido mientras el abanico todavía se ve (sin cuadros
- * vacíos). Crear cuenta no pausa: el registro pasa a su propia ruta en T17.
+ * vacíos).
  *
  * [hasSession]: si ya hay sesión. Al soltar la pausa la pantalla sigue en «listo» mientras se va;
  * sin sesión nadie la va a sacar, y vuelve al formulario.
@@ -131,63 +122,29 @@ export function useLoginViewModel({
     if (stranded) update({ phase: LoginPhase.form, leaving: false });
   });
 
-  const toggleMode = () => update({ isSignUp: !latest.current.isSignUp, error: null, signUpAttempted: false });
-  const setAcceptsDataPolicy = (value: boolean) => update({ acceptsDataPolicy: value });
-  const setAcceptsTerms = (value: boolean) => update({ acceptsTerms: value });
-
   /**
-   * Entra o crea la cuenta con lo escrito en el formulario. Al crear cuenta la autorización debe
-   * ser expresa: sin las dos casillas no se envía nada. En éxito no navega: el guard saca al
-   * usuario de aquí al cambiar la sesión (al entrar, cuando se suelta la pausa).
+   * Entra con lo escrito en el formulario. En éxito no navega: el guard saca al usuario de aquí al
+   * cambiar la sesión, cuando se suelta la pausa.
    */
   const submit = async ({
     isFormValid,
-    name,
     email,
     password,
   }: {
     isFormValid: boolean;
-    name: string;
     email: string;
     password: string;
   }): Promise<void> => {
-    const e = latest.current;
-    if (e.phase !== LoginPhase.form) return;
-    if (e.isSignUp) {
-      update({ signUpAttempted: true });
-      if (!e.acceptsDataPolicy || !e.acceptsTerms) return;
-    }
-    if (!isFormValid) return;
-    const holds = !e.isSignUp;
-    if (holds) {
-      holding.current = true;
-      authScreen.hold();
-    }
+    if (latest.current.phase !== LoginPhase.form || !isFormValid) return;
+    holding.current = true;
+    authScreen.hold();
     update({ phase: LoginPhase.loading, error: null, leaving: false });
     try {
-      if (e.isSignUp) {
-        await auth.signUpTraveler({
-          name: name.trim(),
-          email: email.trim(),
-          password,
-          acceptsDocuments: e.acceptsDataPolicy && e.acceptsTerms,
-        });
-      } else {
-        await auth.signIn({ email: email.trim(), password });
-      }
+      await auth.signIn({ email: email.trim(), password });
     } catch (error) {
       console.warn('LoginViewModel.submit:', error);
       releaseHold(authScreen);
-      update({
-        phase: LoginPhase.form,
-        error: e.isSignUp
-          ? 'No pudimos crear la cuenta. ¿Ese correo ya está registrado?'
-          : 'Correo o contraseña incorrectos, o no hay conexión.',
-      });
-      return;
-    }
-    if (!holds) {
-      update({ phase: LoginPhase.form });
+      update({ phase: LoginPhase.form, error: 'Correo o contraseña incorrectos, o no hay conexión.' });
       return;
     }
     // Se desmontó mientras respondía: la pausa ya se soltó y no hay animación que esperar.
@@ -204,11 +161,8 @@ export function useLoginViewModel({
     ...state,
     /** Hay un envío en curso (el botón muestra el progreso). */
     loading: state.phase === LoginPhase.loading,
-    /** «Cuenta demo» solo se ofrece al entrar, y solo si el flag lo permite. */
-    offersDemoAccount: demoAccount && !state.isSignUp,
-    toggleMode,
-    setAcceptsDataPolicy,
-    setAcceptsTerms,
+    /** «Cuenta demo» solo si el flag lo permite. */
+    offersDemoAccount: demoAccount,
     submit,
     startLeaving,
   };

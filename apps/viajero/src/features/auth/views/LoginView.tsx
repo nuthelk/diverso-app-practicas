@@ -1,10 +1,11 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
+import { AppRoutes } from '@/router';
 import { Text } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';
 import { timingConfig, Timings, TypeScale, useReduceMotion, useTheme } from '@/ui/theme';
@@ -47,13 +48,14 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
   const theme = useTheme();
   const p = theme.palette;
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { height } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const { auth } = useDependencies();
   const authScreen = useAuthScreenHold();
   const hasSession = useSession().userId !== null;
   const vm = useLoginViewModel({ auth, demoAccount: showDemoAccount, authScreen, reduceMotion, hasSession });
-  const [fields, setFields] = useState<LoginFields>({ name: '', email: '', password: '' });
+  const [fields, setFields] = useState<LoginFields>({ email: '', password: '' });
   const [errors, setErrors] = useState<LoginErrors>({});
   /**
    * Tras un envío fallido los avisos se recalculan al escribir (`AutovalidateMode.onUserInteraction`
@@ -65,42 +67,19 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
   const updateFields = (changes: Partial<LoginFields>) => {
     const next = { ...fields, ...changes };
     setFields(next);
-    if (autoValidate) setErrors(validateFields(next, vm.isSignUp));
+    if (autoValidate) setErrors(validateFields(next));
   };
 
-  /** `Form.validate()`: valida los campos visibles; si algo falla, pasa a revalidar al escribir. */
+  /** `Form.validate()`: valida los campos; si algo falla, pasa a revalidar al escribir. */
   const validate = (): boolean => {
-    const next = validateFields(fields, vm.isSignUp);
+    const next = validateFields(fields);
     setErrors(next);
-    const isValid = !next.name && !next.email && !next.password;
+    const isValid = !next.email && !next.password;
     if (!isValid) setAutoValidate(true);
     return isValid;
   };
 
-  const submit = () =>
-    void vm.submit({ isFormValid: validate(), name: fields.name, email: fields.email, password: fields.password });
-
-  /** Otro modo, otro formulario: los avisos del intento anterior no aplican. */
-  const toggleMode = () => {
-    setErrors({});
-    setAutoValidate(false);
-    vm.toggleMode();
-  };
-
-  // «Crea tu cuenta» es un modo de esta misma pantalla, no otra en la pila: el atrás de Android
-  // vuelve a «Entrar» en vez de cerrar la app. En «Entrar» no se toca (el sistema hace lo suyo).
-  const backToSignIn = useEffectEvent(toggleMode);
-  const { isSignUp } = vm;
-  useFocusEffect(
-    useCallback(() => {
-      if (!isSignUp) return;
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        backToSignIn();
-        return true;
-      });
-      return () => subscription.remove();
-    }, [isSignUp]),
-  );
+  const submit = () => void vm.submit({ isFormValid: validate(), email: fields.email, password: fields.password });
 
   const contentTop = insets.top + TOP_GAP;
   return (
@@ -119,13 +98,8 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
             <LoginFormStage phase={vm.phase} reduceMotion={reduceMotion}>
               <Appear entrance="login" delay={TITLE_DELAY} style={styles.titleBlock}>
                 <Text accessibilityRole="header" style={[TypeScale.headline, styles.centered, { color: p.ink }]}>
-                  {vm.isSignUp ? 'Crea tu cuenta' : 'Entra para seguir explorando Antioquia.'}
+                  Entra para seguir explorando Antioquia.
                 </Text>
-                {vm.isSignUp ? (
-                  <Text style={[TypeScale.body, styles.centered, styles.subtitle, { color: p.body }]}>
-                    Explora y reserva planes de agencias verificadas.
-                  </Text>
-                ) : null}
               </Appear>
               <Appear entrance="login" delay={CARD_DELAY}>
                 <LoginForm
@@ -134,7 +108,7 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
                   errors={errors}
                   onFieldChange={(field, value) => updateFields({ [field]: value })}
                   onSubmit={submit}
-                  onToggleMode={toggleMode}
+                  onCreateAccount={() => router.push(AppRoutes.signUp as Href)}
                   onUseDemoAccount={() => updateFields({ email: DEMO_EMAIL, password: DEMO_PASSWORD })}
                 />
               </Appear>
@@ -183,10 +157,9 @@ function LoginFormStage({ phase, reduceMotion, children }: { phase: LoginPhase; 
   );
 }
 
-/** Avisos de cada campo visible (`validator` de cada `TextFormField`); `null` si está bien. */
-function validateFields(fields: LoginFields, isSignUp: boolean): LoginErrors {
+/** Avisos de cada campo (`validator` de cada `TextFormField`); `null` si está bien. */
+function validateFields(fields: LoginFields): LoginErrors {
   return {
-    name: isSignUp && fields.name.trim().length < 2 ? 'Escribe tu nombre' : null,
     email: !fields.email.includes('@') ? 'Correo inválido' : null,
     password: fields.password.length < 6 ? 'Mínimo 6 caracteres' : null,
   };
@@ -198,6 +171,5 @@ const styles = StyleSheet.create({
   // El título va a 40 de los bordes de la pantalla (16 de la columna + 24).
   titleBlock: { marginTop: TITLE_GAP, marginBottom: CARD_GAP, paddingHorizontal: 24 },
   centered: { textAlign: 'center' },
-  subtitle: { marginTop: 8 },
   appearance: { position: 'absolute', right: 16 },
 });

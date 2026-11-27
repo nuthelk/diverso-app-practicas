@@ -12,9 +12,9 @@ import { FakeAuth } from '../../../support/fake-auth';
 import { createGate } from '../../../support/gate';
 
 /**
- * `useLoginViewModel` con un `FakeAuth`: entrar, crear cuenta con autorización expresa, errores
- * con el mismo texto de siempre, cuenta demo solo si el flag lo permite y protección tras
- * desmontar. Port 1:1 de `login_view_model_test.dart`.
+ * `useLoginViewModel` con un `FakeAuth`: entrar, errores con el mismo texto de siempre, cuenta demo
+ * solo si el flag lo permite y protección tras desmontar. Port 1:1 de `login_view_model_test.dart`.
+ * Crear la cuenta salió a `/registro` (T17): `sign-up-view-model.test.ts`.
  */
 
 let auth: FakeAuth;
@@ -34,36 +34,23 @@ async function setup({ demoAccount }: { demoAccount?: boolean } = {}) {
 
 type Vm = ReturnType<typeof useLoginViewModel>;
 
-function submit(
-  vm: Vm,
-  { valid = true, name = '  Ana  ', email = ' ana@correo.test ' }: { valid?: boolean; name?: string; email?: string } = {},
-) {
-  return act(() => vm.submit({ isFormValid: valid, name, email, password: 'secreto' }));
+function submit(vm: Vm, { valid = true, email = ' ana@correo.test ' }: { valid?: boolean; email?: string } = {}) {
+  return act(() => vm.submit({ isFormValid: valid, email, password: 'secreto' }));
 }
 
 describe('estado inicial', () => {
-  test('entrar, sin cargar, sin error y sin casillas marcadas', async () => {
+  test('el formulario, sin cargar ni error', async () => {
     const { result } = await setup();
-    expect(result.current.isSignUp).toBe(false);
+    expect(result.current.phase).toBe(LoginPhase.form);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();
-    expect(result.current.acceptsDataPolicy).toBe(false);
-    expect(result.current.acceptsTerms).toBe(false);
-    expect(result.current.signUpAttempted).toBe(false);
   });
 
-  test('toggleMode cambia entre entrar y crear cuenta y limpia error e intento', async () => {
+  test('ya no tiene modo «crear cuenta» (es la ruta /registro)', async () => {
     const { result } = await setup();
-    await act(() => result.current.toggleMode());
-    expect(result.current.isSignUp).toBe(true);
-
-    await submit(result.current);
-    expect(result.current.signUpAttempted).toBe(true);
-
-    await act(() => result.current.toggleMode());
-    expect(result.current.isSignUp).toBe(false);
-    expect(result.current.signUpAttempted).toBe(false);
-    expect(result.current.error).toBeNull();
+    expect(result.current).not.toHaveProperty('isSignUp');
+    expect(result.current).not.toHaveProperty('toggleMode');
+    expect(result.current).not.toHaveProperty('acceptsTerms');
   });
 });
 
@@ -92,7 +79,7 @@ describe('entrar', () => {
 
     let first!: Promise<void>;
     await act(async () => {
-      first = vm.submit({ isFormValid: true, name: '', email: 'ana@correo.test', password: 'secreto' });
+      first = vm.submit({ isFormValid: true, email: 'ana@correo.test', password: 'secreto' });
     });
     expect(result.current.loading).toBe(true);
     // Incluso con el `vm` de antes del render (cierre viejo) el segundo envío se ignora.
@@ -126,71 +113,15 @@ describe('entrar', () => {
   });
 });
 
-describe('crear cuenta', () => {
-  test('sin las dos casillas no se envía nada, pero se marca el intento', async () => {
-    const { result } = await setup();
-    await act(() => result.current.toggleMode());
-    await act(() => result.current.setAcceptsDataPolicy(true));
-
-    await submit(result.current);
-
-    expect(auth.signUps).toEqual([]);
-    expect(result.current.signUpAttempted).toBe(true);
-    expect(result.current.loading).toBe(false);
-  });
-
-  test('con las dos casillas y el formulario válido registra con autorización expresa', async () => {
-    const { result } = await setup();
-    await act(() => result.current.toggleMode());
-    await act(() => result.current.setAcceptsDataPolicy(true));
-    await act(() => result.current.setAcceptsTerms(true));
-
-    await submit(result.current);
-
-    expect(auth.signUps).toEqual([
-      { name: 'Ana', email: 'ana@correo.test', password: 'secreto', acceptsDocuments: true },
-    ]);
-    expect(result.current.error).toBeNull();
-  });
-
-  test('con las casillas pero el formulario inválido tampoco registra', async () => {
-    const { result } = await setup();
-    await act(() => result.current.toggleMode());
-    await act(() => result.current.setAcceptsDataPolicy(true));
-    await act(() => result.current.setAcceptsTerms(true));
-
-    await submit(result.current, { valid: false });
-
-    expect(auth.signUps).toEqual([]);
-  });
-
-  test('si falla (correo ya registrado) muestra el mensaje de registro', async () => {
-    auth.signInFailure = new Error('User already registered');
-    const { result } = await setup();
-    await act(() => result.current.toggleMode());
-    await act(() => result.current.setAcceptsDataPolicy(true));
-    await act(() => result.current.setAcceptsTerms(true));
-
-    await submit(result.current);
-
-    expect(result.current.error).toBe('No pudimos crear la cuenta. ¿Ese correo ya está registrado?');
-    expect(result.current.loading).toBe(false);
-  });
-});
-
 describe('cuenta demo (bug A)', () => {
-  test('con el flag apagado (release) nunca se ofrece, ni al entrar ni al registrarse', async () => {
+  test('con el flag apagado (release) nunca se ofrece', async () => {
     const { result } = await setup({ demoAccount: false });
     expect(result.current.offersDemoAccount).toBe(false);
-    await act(() => result.current.toggleMode());
-    expect(result.current.offersDemoAccount).toBe(false);
   });
 
-  test('con el flag encendido (debug) se ofrece solo al entrar', async () => {
+  test('con el flag encendido (debug) se ofrece', async () => {
     const { result } = await setup({ demoAccount: true });
     expect(result.current.offersDemoAccount).toBe(true);
-    await act(() => result.current.toggleMode());
-    expect(result.current.offersDemoAccount).toBe(false);
   });
 
   test('por defecto sigue a __DEV__ (las pruebas corren en desarrollo)', async () => {
@@ -210,7 +141,7 @@ test('desmontar: una respuesta que llega después no avisa a nadie ni lanza', as
   const { result, unmount } = await setup();
   let pending!: Promise<void>;
   await act(async () => {
-    pending = result.current.submit({ isFormValid: true, name: '', email: 'a@b.c', password: 'secreto' });
+    pending = result.current.submit({ isFormValid: true, email: 'a@b.c', password: 'secreto' });
   });
   await unmount();
   auth.gate.resolve();
@@ -236,7 +167,7 @@ describe('fases y pausa del guard (D-l)', () => {
     return { ...r, calls: authScreen.calls, phases };
   }
 
-  const enter = (vm: Vm) => vm.submit({ isFormValid: true, name: '', email: 'ana@correo.test', password: 'secreto' });
+  const enter = (vm: Vm) => vm.submit({ isFormValid: true, email: 'ana@correo.test', password: 'secreto' });
 
   afterEach(() => jest.useRealTimers());
 
@@ -382,20 +313,5 @@ describe('fases y pausa del guard (D-l)', () => {
 
     expect(auth.signIns).toHaveLength(1);
     expect(calls).toEqual(['hold']);
-  });
-
-  test('crear cuenta no pausa el guard (el registro en su ruta lo decide T17)', async () => {
-    const { result, calls, phases } = await setupWithHold();
-    await act(() => result.current.toggleMode());
-    await act(() => result.current.setAcceptsDataPolicy(true));
-    await act(() => result.current.setAcceptsTerms(true));
-
-    await enterAndRespond(result.current, (vm) =>
-      vm.submit({ isFormValid: true, name: 'Ana', email: 'ana@correo.test', password: 'secreto' }),
-    );
-
-    expect(auth.signUps).toHaveLength(1);
-    expect(calls).toEqual([]);
-    expect(phases).toEqual([LoginPhase.form, LoginPhase.loading, LoginPhase.form]);
   });
 });

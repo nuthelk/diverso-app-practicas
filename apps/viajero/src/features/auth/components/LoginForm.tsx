@@ -1,23 +1,19 @@
-import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { ConsentCheckboxes } from '@/features/legal/components/ConsentCheckboxes';
-import { AppRoutes } from '@/router';
 import { Button, Card, Field, Icon, Text } from '@/ui/components';
 import { PressableScale } from '@/ui/components/motion';
-import { manropeFamily, pillRadius, Radii, touchSlop, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
+import { manropeFamily, pillRadius, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { LoginPhase, type LoginViewModel } from '../view-models/useLoginViewModel';
+import { LegalLinks } from './LegalLinks';
 
 export interface LoginFields {
-  name: string;
   email: string;
   password: string;
 }
 
 export interface LoginErrors {
-  name?: string | null;
   email?: string | null;
   password?: string | null;
 }
@@ -26,8 +22,6 @@ export interface LoginErrors {
 const SECONDARY_HEIGHT = 46;
 /** 15/700 de los dos botones de la fila. */
 const secondaryType: TypeStyle = TypeScale.label;
-/** 13/600 de los enlaces legales. */
-const legalType: TypeStyle = TypeScale.meta;
 /** 14/600/20 del aviso de error. */
 const errorType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), lineHeight: 20, letterSpacing: 0 };
 
@@ -35,10 +29,7 @@ const errorType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), l
  * Tarjeta del acceso (`FinalLogin`): blanca y flotante, radio 28 y relleno 18, con Correo,
  * Contraseña (mostrar/ocultar), «Entrar» con el progreso, la fila «Crear cuenta nueva» + «Cuenta
  * demo» y los enlaces legales. Los campos y sus avisos son de la pantalla; lo demás sale del view
- * model.
- *
- * Mientras exista el modo «crear cuenta» en esta pantalla (hasta que T17 lo pase a `/registro`), la
- * misma tarjeta suma el nombre y las casillas de autorización y cambia los textos.
+ * model. «Crear cuenta nueva» lleva a `/registro` (T17).
  */
 export function LoginForm({
   vm,
@@ -46,7 +37,7 @@ export function LoginForm({
   errors,
   onFieldChange,
   onSubmit,
-  onToggleMode,
+  onCreateAccount,
   onUseDemoAccount,
 }: {
   vm: LoginViewModel;
@@ -54,8 +45,7 @@ export function LoginForm({
   errors: LoginErrors;
   onFieldChange: (field: keyof LoginFields, value: string) => void;
   onSubmit: () => void;
-  /** Cambia entre entrar y crear cuenta (la pantalla limpia además los avisos de los campos). */
-  onToggleMode: () => void;
+  onCreateAccount: () => void;
   onUseDemoAccount: () => void;
 }) {
   const p = useTheme().palette;
@@ -65,18 +55,6 @@ export function LoginForm({
 
   return (
     <Card floating testID="login-card" style={styles.card}>
-      {vm.isSignUp ? (
-        <Field
-          label="Tu nombre"
-          icon="user"
-          value={fields.name}
-          onChangeText={(v) => onFieldChange('name', v)}
-          error={errors.name}
-          autoCapitalize="words"
-          autoComplete="name"
-          textContentType="name"
-        />
-      ) : null}
       <Field
         label="Correo"
         icon="mail"
@@ -97,8 +75,8 @@ export function LoginForm({
         error={errors.password}
         secureTextEntry={!showPassword}
         autoCapitalize="none"
-        autoComplete={vm.isSignUp ? 'new-password' : 'current-password'}
-        textContentType={vm.isSignUp ? 'newPassword' : 'password'}
+        autoComplete="current-password"
+        textContentType="password"
         onSubmitEditing={onSubmit}
         action={{
           icon: showPassword ? 'eye-off' : 'eye',
@@ -106,15 +84,6 @@ export function LoginForm({
           onPress: () => setShowPassword((prev) => !prev),
         }}
       />
-      {vm.isSignUp ? (
-        <ConsentCheckboxes
-          acceptsDataPolicy={vm.acceptsDataPolicy}
-          acceptsTerms={vm.acceptsTerms}
-          showError={vm.signUpAttempted}
-          onDataPolicyChange={vm.setAcceptsDataPolicy}
-          onTermsChange={vm.setAcceptsTerms}
-        />
-      ) : null}
       {vm.error !== null ? (
         <View accessible accessibilityRole="alert" style={[styles.error, { backgroundColor: p.dangerContainer }]}>
           <Icon name="alert-circle" size={20} color={p.onDangerContainer} />
@@ -123,22 +92,12 @@ export function LoginForm({
           </Text>
         </View>
       ) : null}
-      <Button
-        label={vm.isSignUp ? 'Crear cuenta' : 'Entrar'}
-        onPress={onSubmit}
-        loading={busy}
-        style={styles.cta}
-      />
+      <Button label="Entrar" onPress={onSubmit} loading={busy} style={styles.cta} />
       <View style={styles.row}>
-        <Button
-          variant="text"
-          label={vm.isSignUp ? 'Ya tengo cuenta — entrar' : 'Crear cuenta nueva'}
-          onPress={onToggleMode}
-          style={styles.half}
-        />
+        <Button variant="text" label="Crear cuenta nueva" onPress={onCreateAccount} style={styles.half} />
         {vm.offersDemoAccount ? <DemoAccountButton onPress={onUseDemoAccount} /> : null}
       </View>
-      <LegalLinks />
+      <LegalLinks style={styles.legal} />
     </Card>
   );
 }
@@ -173,33 +132,6 @@ function DemoAccountButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** «Política de datos» y «Términos y condiciones»: enlaces a los documentos (13/600 `muted`). */
-function LegalLinks() {
-  const p = useTheme().palette;
-  const router = useRouter();
-  const slop = touchSlop(18);
-  const link = (label: string, route: string) => (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={label}
-      hitSlop={{ top: slop, bottom: slop, left: 8, right: 8 }}
-      onPress={() => router.push(route as Href)}
-    >
-      {({ pressed }) => (
-        <Text height={null} style={[legalType, { color: pressed ? p.ink : p.muted }]}>
-          {label}
-        </Text>
-      )}
-    </Pressable>
-  );
-  return (
-    <View style={styles.legal}>
-      {link('Política de datos', AppRoutes.legal('privacidad'))}
-      {link('Términos y condiciones', AppRoutes.legal('terminos-viajeros'))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { padding: 18, gap: 10 },
   cta: { marginTop: 4 },
@@ -215,7 +147,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
   },
-  legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24, rowGap: 4, paddingTop: 2 },
+  legal: { paddingTop: 2 },
   error: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
   errorText: { flex: 1 },
 });

@@ -1,10 +1,19 @@
-import { screen, within } from 'expo-router/testing-library';
+import { fireEvent, screen, within } from 'expo-router/testing-library';
 
 import { AppRoutes } from '@/router';
 
-import { startApp, visibleScreen } from '../support/app';
+import { settle, startApp, visibleScreen } from '../support/app';
 import { FakeAuth } from '../support/fake-auth';
+import { FakeProfileRepository, testProfile } from '../support/fake-profile-repository';
 import { testDependencies } from '../support/test-dependencies';
+
+/** Como supabase-js con la confirmación de correo apagada: crear la cuenta deja la sesión abierta. */
+class SigningUpAuth extends FakeAuth {
+  override async signUpTraveler(data: { name: string; email: string; password: string; acceptsDocuments: boolean }) {
+    await super.signUpTraveler(data);
+    this.changeSession('nuevo-1');
+  }
+}
 
 /**
  * Expo Router arma el estado inicial con las rutas en su orden canónico. Si los navegadores las
@@ -49,5 +58,80 @@ describe('registro y «Completa tus datos»', () => {
     const r = await startApp(AppRoutes.travelerDetails, signedOut());
     expect(r.getPathname()).toBe('/login');
     expect(visibleScreen('TravelerDetailsView')).toBeNull();
+  });
+
+  test('/registro sin sesión monta «Crea tu cuenta»', async () => {
+    const r = await startApp(AppRoutes.signUp, signedOut());
+    expect(r.getPathname()).toBe('/registro');
+    expect(visibleScreen('SignUpView')).toBeOnTheScreen();
+  });
+
+  test('/registro con sesión lleva a «Completa tus datos»', async () => {
+    const r = await startApp(AppRoutes.signUp);
+    expect(r.getPathname()).toBe('/registro/datos');
+    expect(visibleScreen('TravelerDetailsView')).toBeOnTheScreen();
+    expect(visibleScreen('SignUpView')).toBeNull();
+  });
+
+  /** Del login a «Crea tu cuenta», con los campos y las dos casillas, y «Crear cuenta». */
+  async function createAccount(auth: FakeAuth) {
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta nueva' }));
+    await settle();
+    const signUp = within(visibleScreen('SignUpView')!);
+    await fireEvent.changeText(signUp.getByLabelText('Nombre completo'), 'Ana María');
+    await fireEvent.changeText(signUp.getByLabelText('Correo'), 'ana@correo.test');
+    await fireEvent.changeText(signUp.getByLabelText('Contraseña'), 'secreto1');
+    for (const box of signUp.getAllByRole('checkbox')) await fireEvent.press(box);
+    await fireEvent.press(signUp.getByRole('button', { name: 'Crear cuenta' }));
+    await settle();
+    expect(auth.signUps).toHaveLength(1);
+  }
+
+  test('login → «Crear cuenta nueva» → «Volver» regresa al login', async () => {
+    const r = await startApp(AppRoutes.login, signedOut());
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta nueva' }));
+    await settle();
+    expect(r.getPathname()).toBe('/registro');
+
+    await fireEvent.press(within(visibleScreen('SignUpView')!).getByRole('button', { name: 'Volver' }));
+    await settle();
+    expect(r.getPathname()).toBe('/login');
+    expect(visibleScreen('SignUpView')).toBeNull();
+  });
+
+  test('crear la cuenta lleva a «Completa tus datos» y «Completar después», a Explorar (sin guardar)', async () => {
+    const auth = new SigningUpAuth({ userId: null });
+    const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails: false }) });
+    const r = await startApp(AppRoutes.login, testDependencies({ auth, profiles }));
+
+    await createAccount(auth);
+    expect(r.getPathname()).toBe('/registro/datos');
+    expect(visibleScreen('TravelerDetailsView')).toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Paso 2 de 2' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Completar después' }));
+    await settle();
+    expect(r.getPathname()).toBe('/');
+    expect(visibleScreen('CatalogView')).toBeOnTheScreen();
+    expect(profiles.savedDetails).toEqual([]);
+  });
+
+  test('crear la cuenta, completar los datos y «Guardar y continuar» lleva a Explorar con los datos guardados', async () => {
+    const auth = new SigningUpAuth({ userId: null });
+    const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails: false }) });
+    const r = await startApp(AppRoutes.login, testDependencies({ auth, profiles }));
+
+    await createAccount(auth);
+    const details = within(visibleScreen('TravelerDetailsView')!);
+    await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
+    await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
+    await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
+    await settle();
+
+    expect(profiles.savedDetails).toHaveLength(1);
+    expect(profiles.profile.hasTravelerDetails).toBe(true);
+    expect(r.getPathname()).toBe('/');
+    expect(visibleScreen('CatalogView')).toBeOnTheScreen();
   });
 });
