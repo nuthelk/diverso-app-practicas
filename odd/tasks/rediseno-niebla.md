@@ -245,7 +245,7 @@ Necesidades de datos:
 - T6 [x] Reglas puras de las secciones de Explorar — D-e — worker — commit: cdf1d25 (ver L9)
 - T7 [x] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: 1d225f0, 502ee17, 9b0d9af (ver L10)
 - T8 [x] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: e25a3e0, 3ce2182, 2565502, 04edb86, 72aec9e (ver L11)
-- T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f, 6c96d66 (ver L12)
+- T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f, 6c96d66, 2a3f614, 9f5ba44 (ver L12)
 - T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
 - T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
 - T12 [ ] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: pendiente
@@ -1144,7 +1144,20 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   y React solo se entera al cruzar el umbral (`scheduleOnRN`), para los íconos y para que la barra opaca reciba los
   toques (transparente deja pasarlos a la galería). Con reduce motion, de una en el umbral. En Jest, `fireEvent.scroll`
   sobre el `Animated.ScrollView` sí llega al manejador; el cruce se vacía avanzando el reloj (microtarea de
-  `scheduleOnRN`). (c) Botones de vidrio primero en el árbol (TalkBack los lee antes
+  `scheduleOnRN`). **Sin dependencias en los hooks de Reanimated** (2a3f614): Metro avisaba en Android
+  «[Reanimated] Dependencies should only be used on the web and are always ignored on native» por
+  `useAnimatedScrollHandler({…}, [threshold])`; en nativo el worklet se quedaba con el umbral del primer render. El
+  umbral viaja ahora en un shared value (se actualiza en un efecto cuando cambia la zona segura) y el worklet lo lee con
+  `.get()`. Jest corre la variante `.native` de Reanimated y reproduce el aviso: `plan-detail-warnings.test.tsx` (archivo
+  propio por el `warnOnce`) falla si vuelve. `useAnimatedStyle` en nativo sí arma sus dependencias con el cierre del
+  worklet (`updater.__closure`), así que leer valores del render ahí está bien. **Puntos de página de la galería**
+  (9f5ba44; con «Guatapé Premium con vuelo panorámico», de 2 fotos, no había cómo saber que se desliza): solo con más de
+  una foto, abajo al centro sobre lo que tapa la hoja (`bottom` = `SHEET_OVERLAP` + 12); inactivos blancos al 60 % de 6 ×
+  6, el activo blanco de 18 × 6, radio 3 y sombra suave (`0 1px 3px rgba(0,0,0,.35)`). El activo sigue al dedo:
+  `useAnimatedScrollHandler` en la galería escribe `scrollX` y cada punto interpola ancho y opacidad con
+  `dotActivity(scrollX / ancho, i)` (a mitad de camino, los dos a medias); con reduce motion cambia de una en la foto más
+  cercana. Los puntos van ocultos al lector y cada foto es una `image` «Foto n de total» (con una sola foto sigue
+  decorativa). `SHEET_OVERLAP` se mudó a `PlanGallery` (`PlanDetailParts` lo reexporta) para no armar un import circular. (c) Botones de vidrio primero en el árbol (TalkBack los lee antes
   que la hoja) y encima con `zIndex: 2`; arriba `máx(16, inset + 5)` (los 52 del mockup sobre sus 47); flecha de 22.
   «Volver» está también mientras carga y con error (antes el esqueleto no tenía cómo volver). (d) Fechas: la hoja lista
   las agotadas (deshabilitadas, .5) y saca las que ya partieron (hora de Bogotá); la barra solo ofrece reservables y con
@@ -1183,8 +1196,8 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   `Agency.isVerified`: las pruebas de la vista usan fechas fijas sin inyectar el reloj. (5) `getAnimatedStyle` de un
   `PressableScale` junta sus estilos animados (fondo del destello + escala): el `backgroundColor` se lee directo. (6)
   Volvió el gotcha 9 de L4: un heredoc con backticks rompió un `node -e`; se empalmó desde un archivo del scratchpad.
-  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 140 suites + 1 omitida,
-  1770 pasan, 6 omitidos; antes de T9 eran 136 suites y 1689), sin intermitentes en 2 corridas seguidas, ~40 s, sin
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 141 suites + 1 omitida,
+  1777 pasan, 6 omitidos; antes de T9 eran 136 suites y 1689), sin intermitentes en 2 corridas seguidas, ~40 s, sin
   avisos de `act`; las pruebas de la ficha y de las fechas también con `TZ=UTC`, `Asia/Tokyo` y `America/Los_Angeles`.
   Pruebas nuevas: `date-options.test.ts` (17), `compare-selection.test.ts` (6), `components/DateSheet.test.tsx` (7), 8
   del VM de la ficha y 2 del de Explorar, `PlanDetailView.test.tsx` reescrita (56: barra con la fecha en 2 líneas, hoja,
