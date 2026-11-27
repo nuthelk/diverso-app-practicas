@@ -1,3 +1,5 @@
+import { darkPalette } from '@/ui/theme';
+
 import appConfig from '../app.json';
 
 /**
@@ -21,6 +23,11 @@ test('expo-image-picker con los permisos de cámara y galería en español y sin
     cameraPermission: 'Diverso usa la cámara solo para tomar la foto de tu perfil.',
     microphonePermission: false,
   });
+});
+
+test('la splash oscura va sobre el fondo Niebla oscuro (la imagen es transparente), como la primera pantalla', () => {
+  const splash = pluginOptions('expo-splash-screen') as { dark: { backgroundColor: string } };
+  expect(splash.dark.backgroundColor).toBe(darkPalette.background);
 });
 
 test('expo-file-system y expo-image-picker son dependencias directas de la versión del SDK 58', () => {
