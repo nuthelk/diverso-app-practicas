@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { DiversoError, formatLongDate, type BookingRepository, type CatalogRepository, type Public } from '@/core';
@@ -16,6 +16,15 @@ import { FakeBookings, testPendingBooking } from '../support/fake-bookings';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
+/** WebView falso (el módulo nativo no existe en Jest): guarda las props para simular la carga. */
+let webview: Record<string, any> | null = null;
+jest.mock('react-native-webview', () => ({
+  WebView: (props: Record<string, unknown>) => {
+    webview = props;
+    return null;
+  },
+}));
+
 /**
  * Diseño del checkout (`FinalCheckout`, T12): resumen con foto de 84, «Personas» con el `Stepper`,
  * la tarjeta «Pagar con Wompi» con los medios y el desplegable «Modo de prueba…», el aviso de los
@@ -28,7 +37,10 @@ const styleOf = (el: { props: Record<string, unknown> }) => StyleSheet.flatten(e
 
 const planDate = testPlanDate('fecha-1', { spots: 16 });
 
-beforeEach(resetFakeRouter);
+beforeEach(() => {
+  resetFakeRouter();
+  webview = null;
+});
 
 async function openCheckout({
   mode = 'light',
@@ -225,6 +237,29 @@ describe('Resumen y barra', () => {
     expect(pay).toBeDisabled();
     expect(pay.props.accessibilityState).toMatchObject({ busy: true });
     expect(within(screen.getByTestId('pay-bar')).getByTestId('button-spinner')).toBeOnTheScreen();
+  });
+});
+
+describe('WebView de Wompi', () => {
+  test('cabecera Niebla: «Cerrar» tonal con la ✕, el título 19/800 y el progreso de la marca sobre `tonal`', async () => {
+    const gateway = new FakePaymentGateway();
+    gateway.checkoutUrl = 'https://checkout.wompi.co/p/?reference=DIV-1';
+    await openCheckout({ gateway });
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar con Wompi' }));
+
+    const title = screen.getByRole('header', { name: 'Pago de prueba con Wompi' });
+    expect(styleOf(title)).toMatchObject({ fontSize: 19, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
+    const close = screen.getByRole('button', { name: 'Cerrar' });
+    expect(styleOf(close)).toMatchObject({ width: 44, height: 44, backgroundColor: lightPalette.tonal });
+    expect(within(close).getByTestId('icon-x', { includeHiddenElements: true })).toBeTruthy();
+    expect(styleOf(screen.getByTestId('payment-page'))).toMatchObject({ backgroundColor: lightPalette.background });
+
+    const progress = screen.getByTestId('payment-progress');
+    expect(styleOf(progress)).toMatchObject({ backgroundColor: lightPalette.tonal, height: 3 });
+    await act(async () => webview!.onLoadProgress({ nativeEvent: { progress: 0.4 } }));
+    expect(styleOf(screen.getByTestId('payment-progress-fill'))).toMatchObject({ width: '40%', backgroundColor: lightPalette.brand });
+    await act(async () => webview!.onLoadProgress({ nativeEvent: { progress: 1 } }));
+    expect(screen.queryByTestId('payment-progress')).toBeNull();
   });
 });
 
