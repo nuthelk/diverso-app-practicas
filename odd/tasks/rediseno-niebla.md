@@ -245,7 +245,7 @@ Necesidades de datos:
 - T6 [x] Reglas puras de las secciones de Explorar — D-e — worker — commit: cdf1d25 (ver L9)
 - T7 [x] Explorar (secciones, chips, búsqueda, modo resultados, bandeja de comparar) + hoja de Filtros — S4, D-e — worker — commit: 1d225f0, 502ee17, 9b0d9af (ver L10)
 - T8 [x] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: e25a3e0, 3ce2182, 2565502, 04edb86, 72aec9e (ver L11)
-- T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f (ver L12)
+- T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f, 6c96d66 (ver L12)
 - T10 [ ] Container transform tarjeta → ficha (spike iOS primero) — S4, D-a — worker — commit: pendiente
 - T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
 - T12 [ ] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: pendiente
@@ -1131,7 +1131,20 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   barra de estado los íconos van claros (`StatusBar style="light"` con el foco de la pantalla; `photoUnderStatusBar(scrollY,
   inset)`: la hoja, en 312 − scroll, todavía no llegó al inset) y al subir la hoja vuelven los del tema; esto se había
   perdido en 2079457. Pantallas anchas: la columna de 720 de antes; la foto a todo el ancho. `CollapsibleHeader` ya no
-  se usa en la ficha (la agencia sí, hasta T15). (c) Botones de vidrio primero en el árbol (TalkBack los lee antes
+  se usa en la ficha (la agencia sí, hasta T15). **Barra superior al scrollear** (6c96d66; medido en el emulador a 360
+  × 640 dp: al subir la hoja, los botones de vidrio flotaban sobre los chips y el título, y el contenido pasaba bajo la
+  barra de estado con la foto asomando arriba): `PlanTopBar`, capa fija arriba DETRÁS de los botones (`zIndex` 1 contra
+  2), alto = zona segura + la fila de los botones con el mismo margen arriba y abajo (82 con 24 de zona segura), fondo
+  `background`, borde inferior hairline `border` y el título del plan en una línea entre los dos botones (oculto al
+  lector: ya está en la hoja). Opacidad 0 con la foto debajo y 1 en un tramo de 32 px (`TOP_BAR_FADE`) centrado en el
+  umbral (`planTopBarMetrics(inset).threshold`: la hoja, en 312 − scroll, llega a la fila de los botones; termina de
+  aparecer cuando toca el borde de abajo de la barra). Los íconos claros de la barra de estado pasan a los del tema en
+  ese MISMO umbral (antes cambiaban cuando la hoja llegaba a la zona segura, ~58 px más tarde). Animada con
+  `useAnimatedScrollHandler` (`Animated.ScrollView` de Reanimated): la opacidad sale de un shared value en el hilo de UI
+  y React solo se entera al cruzar el umbral (`scheduleOnRN`), para los íconos y para que la barra opaca reciba los
+  toques (transparente deja pasarlos a la galería). Con reduce motion, de una en el umbral. En Jest, `fireEvent.scroll`
+  sobre el `Animated.ScrollView` sí llega al manejador; el cruce se vacía avanzando el reloj (microtarea de
+  `scheduleOnRN`). (c) Botones de vidrio primero en el árbol (TalkBack los lee antes
   que la hoja) y encima con `zIndex: 2`; arriba `máx(16, inset + 5)` (los 52 del mockup sobre sus 47); flecha de 22.
   «Volver» está también mientras carga y con error (antes el esqueleto no tenía cómo volver). (d) Fechas: la hoja lista
   las agotadas (deshabilitadas, .5) y saca las que ya partieron (hora de Bogotá); la barra solo ofrece reservables y con
@@ -1170,8 +1183,8 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   `Agency.isVerified`: las pruebas de la vista usan fechas fijas sin inyectar el reloj. (5) `getAnimatedStyle` de un
   `PressableScale` junta sus estilos animados (fondo del destello + escala): el `backgroundColor` se lee directo. (6)
   Volvió el gotcha 9 de L4: un heredoc con backticks rompió un `node -e`; se empalmó desde un archivo del scratchpad.
-  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 139 suites + 1 omitida,
-  1761 pasan, 6 omitidos; antes de T9 eran 136 suites y 1689), sin intermitentes en 2 corridas seguidas, ~40 s, sin
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 140 suites + 1 omitida,
+  1770 pasan, 6 omitidos; antes de T9 eran 136 suites y 1689), sin intermitentes en 2 corridas seguidas, ~40 s, sin
   avisos de `act`; las pruebas de la ficha y de las fechas también con `TZ=UTC`, `Asia/Tokyo` y `America/Los_Angeles`.
   Pruebas nuevas: `date-options.test.ts` (17), `compare-selection.test.ts` (6), `components/DateSheet.test.tsx` (7), 8
   del VM de la ficha y 2 del de Explorar, `PlanDetailView.test.tsx` reescrita (56: barra con la fecha en 2 líneas, hoja,
