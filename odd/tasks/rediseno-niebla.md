@@ -237,7 +237,7 @@ Necesidades de datos:
 
 ## Tasks
 
-- T1 [ ] Tokens Niebla claro/oscuro, Manrope, íconos Feather, base de movimiento, Jest con Reanimated/RNGH y `GestureHandlerRootView` — S2, D-d, D-g, D-h, D-k — worker — commit: pendiente
+- T1 [x] Tokens Niebla claro/oscuro, Manrope, íconos Feather, base de movimiento, Jest con Reanimated/RNGH y `GestureHandlerRootView` — S2, D-d, D-g, D-h, D-k — worker — commit: e38032a, 90b8880, e1453c2, 67feb0c, 1ef3803, 3ef73cf (ver L4)
 - T2 [ ] Primitivas compartidas (Card, Button, IconButton, Field, Checkbox, Chip, StatusPill, Stepper, ScreenHeader, BottomActionBar, Snackbar) — S2 — worker — commit: pendiente
 - T3 [ ] Componentes con movimiento (PressableScale, Appear/Stagger, SegmentedControl, BottomSheet, Rail) — S4, D-c — worker — commit: pendiente
 - T4 [ ] Barra de pestañas flotante + `useTabBarClearance` — S3, D-b — worker — commit: pendiente
@@ -618,3 +618,54 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   secciones no necesitan backend; `agencias_publicas` no trae el RNT pero los planes embebidos sí; `plans` solo es
   legible con sesión (por eso el login usa fotos locales); `profiles_update_own` ya permite editar columnas nuevas sin
   cambiar el `rol`; el último número de migración es 0018 (0014 y 0017 solo tienen pruebas).
+- L4 (T1, 2026-11-27; commits e38032a paleta + capa Material derivada, 90b8880 radios/sombras/tipografía + Manrope y
+  Feather cargadas, e1453c2 Jest con Reanimated real, 67feb0c movimiento + `useReduceMotion`, 1ef3803 íconos Feather,
+  3ef73cf `GestureHandlerRootView`). Qué quedó: `theme.palette` (`lightPalette`/`darkPalette`, tabla S2), `theme.shadows`
+  (`floating`, `tabBar`, `thumb`, `menu`, `barUp`, `focusRing`), `Radii` + `pillRadius(alto)`, `TypeScale` (16 estilos:
+  `display`, `screenTitle`, `planTitle`, `headline`, `sheetTitle`, `sectionTitle`, `subtitle`, `cardTitle`, `body`, `label`,
+  `chip`, `tabLabel`, `meta`, `caption`, `dateBox`, `dateBoxSmall`; ya con familia Manrope y tracking en px),
+  `manropeFamily(peso)`, `tracking(em, tamaño)`, `contrastRatio`; movimiento: `Easings` (puntos del CSS), `Timings`,
+  `Entrances`, `Stagger` + `staggerDelay`, `PressScale` + `pressScaleFor`, `SnackbarDurations`, `easingFor`,
+  `timingConfig(token, reduceMotion)` y `useReduceMotion()`; `Icon` con familia `FE` y 44 nombres nuevos en kebab-case.
+  Decisiones y desvíos: (a) `checkboxBorder` claro pasa de #8A9A92 (mockup) a #819189: el del mockup da 2,95:1 sobre
+  blanco y 2,69:1 sobre `background`, debajo del 3:1 de WCAG 1.4.11; los demás pares de la tabla cumplen (texto ≥ 4,5,
+  íconos/bordes de control ≥ 3; `outline`, `borderStrong`, `border`, `divider`, `handle` y `dangerBorder` son
+  decorativos y no se miden). (b) Capa Material (D-k): `primary`=`brand`, `*Container`=`mint`, `secondaryContainer`=
+  `tonal`, `tertiary`=`brand` (Niebla tiene un solo acento), contenedores de superficie blanco → `tonal` →
+  `borderStrong`, `pageBackground`=`background`, texto por defecto=`ink`; `outline` va a `muted` y no al `outline` de
+  la paleta porque las pantallas viejas lo usan como color de TEXTO («Precio final…», versión legal, «—» del
+  comparador). `DiversoColors` (oro de estrellas, estados) quedó igual: lo borra T20. (c) Manrope en todas las
+  plataformas y SIN `fontWeight` (en web un peso sobre un archivo de un solo peso sintetiza negritas; Android no elige
+  archivo por peso): `resolveTextStyle` resuelve el peso a la familia (un `Text` anidado hereda la del padre) y perdió
+  el parámetro `platform`; el `TextInput` del `TextField` viejo también pasa a Manrope. Las pruebas viejas que fijaban
+  `fontWeight` (Jest corre como iOS, que antes usaba la fuente del sistema) ahora fijan `fontFamily`. 900 → 800 (Manrope
+  no tiene 900). Roboto sigue cargándose en Android/web aunque ya nadie la usa: la quita T20 con su paquete. (d)
+  `planTitle` y `headline` llevan −2 % de tracking (el mockup lo trae; S2 no lo decía). (e) Sombras oscuras = negra +
+  borde 1 px `border` (en claro sin borde, para no mover 1 px las medidas del mockup); `barUp` oscura sin borde (la
+  barra ya trae el suyo); `focusRing` derivado (marca al 16 %). (f) `Timings` suma a los de S2 los que están en el
+  CSS de los mockups: menú 260 y pop del avatar 420 con la curva de hojas, abanico 900/420 con `fan` y 700 con
+  `fanLift` (.5,0,.2,1), velo 240, apagado de la lista 420, chip 220, presión 160 (tarjetas) y 140 (CTA, `ease`), color
+  200, foco 160 y `reducedFade` 150. `timingConfig` pone `reduceMotion: ReduceMotion.Never` y duración 0 si
+  `useReduceMotion()` es true: así manda el hook reactivo y no el valor de arranque de Reanimated (D-h). (g)
+  `useReduceMotion` es un almacén único (`useSyncExternalStore`): una sola suscripción a `AccessibilityInfo` para toda
+  la app, arranca con `useReducedMotion()` de Reanimated (sin un cuadro animado de más), un evento gana a una
+  respuesta vieja de la consulta y al irse el último suscriptor se olvida el valor.
+  Gotchas: (1) Reanimated 4.7 real en Jest necesita su resolver (`react-native-reanimated/jest/resolver`, publicado en
+  el paquete) compuesto con el de `@react-native/jest-preset` (`tests/support/jest-resolver.js`); sin él revienta al
+  construir el módulo nativo de worklets (`loadUnpackersWithCode`). (2) RNGH 3.3 instala sus «UI runtime bindings»
+  llamando a `getUIRuntimeHolder()` de worklets, que en la implementación JS lanza «not supported on web» en una
+  microtarea (la suite falla al final): el resolver usa su `installUIRuntimeBindings.web` (no-op). (3) TypeScript
+  resuelve los tipos web de Reanimated, donde `getAnimatedStyle` es un stub sin argumentos y no existe
+  `toHaveAnimatedStyle`: `tests/support/reanimated.ts` reexporta con los tipos de `jestUtils/index.native`. (4) Las
+  pruebas que montan rutas con `expo-router/testing-library` siguen reemplazando Reanimated por su mock (animaciones
+  instantáneas); las unitarias usan el real con `jest.useFakeTimers()`. (5) `AccessibilityInfo` del preset de RN es un
+  objeto de `jest.fn` compartidos: `jest.spyOn` no reinicia sus llamadas entre pruebas (se cuentan a mano). (6)
+  `SafeAreaProvider` sin `initialMetrics` no pinta a sus hijos en Jest: usar `react-native-safe-area-context/jest/mock`.
+  (7) `expo-font` en iOS registra cada `Manrope_*` como alias de una sola cara, así que un `fontWeight` igual al del
+  archivo no cambiaría de cara; igual no se manda, por web y Android. (8) La splash oscura de `app.json` sigue en
+  #101312 (el fondo viejo): cambiarla pide rebuild nativo, va con el de T18. (9) El escape `${…}` dentro de un heredoc
+  de bash rompió dos ediciones: los scripts de edición se escriben con la herramienta de archivos.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde tras cada commit (al final 104 suites, 1254 pasan, 6
+  omitidos; antes de T1 eran 98/1095), sin intermitentes; la suite tarda ~30 s (antes ~26 s) por cargar Reanimated en
+  cada archivo. No se probó en el emulador ni en web (sin emulador en esta tarea): «arranca con Manrope» y «las
+  pantallas viejas se ven con la paleta nueva» quedan para la primera corrida en el dev build (T4 o T21).
