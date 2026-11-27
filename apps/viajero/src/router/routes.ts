@@ -70,6 +70,7 @@ export const AppRoutes = {
   // Patrones con parámetros (en Expo Router son los archivos de `src/app`).
   legalPattern: '/legal/:doc',
   agencyPattern: '/agencia/:id',
+  agencyPlansPattern: '/agencia/:id/planes',
   planPattern: '/plan/:id',
   planSectionPattern: '/planes/:seccion',
   checkoutPattern: '/checkout/:planId/:fechaId',
@@ -80,6 +81,10 @@ export const AppRoutes = {
   // Ubicaciones concretas.
   legal: (doc: string) => `/legal/${doc}`,
   agency: (id: string) => `/agencia/${id}`,
+
+  /** Todos los planes publicados de una agencia («Ver todos» de su página). */
+  agencyPlans: (id: string) => `/agencia/${id}/planes`,
+
   plan: (id: string) => `/plan/${id}`,
 
   /** Todos los planes de una sección de Explorar («Ver todos»). */

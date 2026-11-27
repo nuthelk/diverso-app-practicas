@@ -6,7 +6,8 @@ import { setPlansToCompare, forgetPlansToCompare } from '@/features/catalog/plan
 import { AppRoutes } from '@/router';
 
 import { startApp, settle, visibleScreen } from '../support/app';
-import { FakeCatalogRepository, FakeReviews } from '../support/fake-catalog-repository';
+import { FakeAuth } from '../support/fake-auth';
+import { FakeCatalogRepository, FakeReviews, testPlanDate } from '../support/fake-catalog-repository';
 import { testDependencies } from '../support/test-dependencies';
 
 /**
@@ -58,6 +59,94 @@ describe('cada id de la URL llega a su repositorio', () => {
     const { catalog } = await openApp(AppRoutes.plan('p1'));
     expect(visibleScreen('PlanDetailView')).toBeOnTheScreen();
     expect(catalog.requestedPlanIds).toEqual(['p1']);
+  });
+});
+
+describe('listas de planes (T8)', () => {
+  /** Un plan reservable con reseñas: entra en «Lo más reservado» con el reloj de hoy. */
+  const reviewed = (id: string, agencyId = 'a1') =>
+    new Plan({
+      id,
+      agencyId,
+      title: `Plan ${id}`,
+      destination: 'Guatapé',
+      category: ExperienceCategory.adventure,
+      priceCop: 150000,
+      status: PlanStatus.published,
+      averageRating: 4.6,
+      reviewsCount: 4,
+      dates: [testPlanDate(`${id}-d`, { days: 3 })],
+    });
+
+  test('/agencia/:id/planes pide esa agencia y lista sus planes', async () => {
+    const catalog = new FakeCatalogRepository({
+      publicAgencies: [new AgencySummary({ id: 'a1', name: 'Rutas de Antioquia', city: 'Medellín' })],
+      plansByAgency: { a1: [reviewed('p1'), reviewed('p2')] },
+    });
+    const { r } = await openApp(AppRoutes.agencyPlans('a1'), catalog);
+
+    expect(r.getPathname()).toBe('/agencia/a1/planes');
+    expect(visibleScreen('PlanListView')).toBeOnTheScreen();
+    expect(catalog.requestedAgencyIds).toEqual(['a1']);
+    expect(screen.getByText('Rutas de Antioquia')).toBeOnTheScreen();
+    expect(screen.getByTestId('plan-list-card-p1')).toBeOnTheScreen();
+    expect(screen.getByTestId('plan-list-card-p2')).toBeOnTheScreen();
+  });
+
+  test('/agencia/:id sigue siendo la página de la agencia (misma URL tras pasar a `[id]/index`)', async () => {
+    const { r } = await openApp(AppRoutes.agency('a1'));
+    expect(r.getPathname()).toBe('/agencia/a1');
+    expect(visibleScreen('AgencyView')).toBeOnTheScreen();
+    expect(visibleScreen('PlanListView')).toBeNull();
+  });
+
+  test.each([
+    ['fin-de-semana', 'Para este fin de semana'],
+    ['mas-reservados', 'Lo más reservado'],
+    ['pocas-horas', 'En pocas horas'],
+    ['mejor-calificados', 'Mejor calificados'],
+  ])('/planes/%s monta la lista de «%s»', async (slug, title) => {
+    const { catalog } = await openApp(`/planes/${slug}`);
+
+    expect(visibleScreen('PlanListView')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
+    expect(catalog.searches).toHaveLength(1);
+  });
+
+  test('/planes/x (no es una sección) es una 404 y no consulta nada', async () => {
+    const { catalog } = await openApp('/planes/x');
+
+    expect(screen.getByText('No encontramos esta página')).toBeOnTheScreen();
+    expect(screen.getByText('/planes/x')).toBeOnTheScreen();
+    expect(visibleScreen('PlanListView')).toBeNull();
+    expect(catalog.searches).toEqual([]);
+  });
+
+  test('sin sesión, las listas también llevan al login (el guard las cubre como al resto)', async () => {
+    const r = await startApp(AppRoutes.planSection('mostBooked'), testDependencies({ auth: new FakeAuth({ userId: null }) }));
+    expect(r.getPathname()).toBe('/login');
+    expect(visibleScreen('PlanListView')).toBeNull();
+  });
+
+  test('«Ver todos» de Explorar abre la lista de la sección y «Volver» regresa a Explorar', async () => {
+    const catalog = new FakeCatalogRepository({ plans: [reviewed('p1'), reviewed('p2')] });
+    const { r } = await openApp(AppRoutes.explore, catalog);
+    expect(visibleScreen('CatalogView')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver todos: Lo más reservado' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/planes/mas-reservados');
+    expect(visibleScreen('PlanListView')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Lo más reservado' })).toBeOnTheScreen();
+    expect(screen.getByTestId('plan-list-card-p1')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/');
+    expect(visibleScreen('CatalogView')).toBeOnTheScreen();
+    expect(visibleScreen('PlanListView')).toBeNull();
   });
 });
 

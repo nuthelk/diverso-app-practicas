@@ -69,6 +69,9 @@ describe('cada ruta de la tabla resuelve con sus parámetros', () => {
     // Pantallas reales (T5): que el id llegue al repositorio lo prueba `catalog-routes.test.tsx`.
     [AppRoutes.agency('a1'), 'AgencyView', []],
     [AppRoutes.plan('p1'), 'PlanDetailView', []],
+    // Listas de planes (T8): qué carga cada una lo prueba `catalog-routes.test.tsx`.
+    [AppRoutes.agencyPlans('a1'), 'PlanListView', ['Planes publicados']],
+    [AppRoutes.planSection('weekend'), 'PlanListView', ['Para este fin de semana']],
     // Pantallas reales (T6), con dobles que rechazan: el id que llega a cada repositorio lo prueba
     // `features/checkout/payment-routes.test.tsx`.
     [AppRoutes.checkout('p1', 'f1'), 'CheckoutView', ['No pudimos cargar el plan']],
