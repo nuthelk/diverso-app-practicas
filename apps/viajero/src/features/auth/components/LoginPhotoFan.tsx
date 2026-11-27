@@ -37,20 +37,23 @@ export const LOGIN_FAN_HEIGHT = LOGO_SIZE + LOGO_GAP + STAGE_HEIGHT;
 const FAN_ANGLE = 9;
 const SPREAD_ANGLE = 12;
 const SPREAD_SHIFT = 6;
-/** «Listo»: el abanico sube 60 y crece a 1,25 mientras se apaga (`.is-done .fl-fan`). */
+/** «Listo»: el abanico sube 60 y crece a 1,25 (`.is-done .fl-fan`). */
 const LIFT_DISTANCE = 60;
 const LIFT_SCALE = 1.25;
-/** Demoras del mockup: los costados entran a los 150 y 230 ms; al entrar, sube a los 260 y se apaga a los 420. */
+/** Demoras del mockup: los costados entran a los 150 y 230 ms; al entrar, sube a los 260. */
 const LEFT_DELAY = 150;
 const RIGHT_DELAY = 230;
 const LIFT_DELAY = 260;
-const FADE_DELAY = 420;
 /** La foto del centro entra subiendo 24 y creciendo desde .94 (`flFanC`). */
 const CENTER_RISE = 24;
 const CENTER_FROM_SCALE = 0.94;
 
-/** Cuándo termina «listo» (el abanico terminó de subir): ahí avisa para soltar la pausa del guard. */
-export const FAN_LIFT_END = LIFT_DELAY + Timings.fanGather.duration;
+/**
+ * Cuándo empieza a subir el abanico en «listo» (ms): ahí avisa para soltar la pausa del guard. La
+ * pantalla siguiente tarda en montarse y entra con su fundido: soltando aquí, entra mientras el
+ * abanico sigue a la vista (al terminar la subida, a los 960, ya quedaba un hueco de fondo solo).
+ */
+export const FAN_LIFT_START = LIFT_DELAY;
 
 export type FanSide = 'left' | 'right';
 /** Reunidas detrás de la del centro (antes de entrar y al entrar), en abanico, o separadas («cargando»). */
@@ -136,8 +139,11 @@ function useSideStyle({ x, y, rotate }: SideValues) {
  * - Al montarse entran en abanico: los costados salen de detrás de la del centro hacia −9° / 9° con
  *   el resorte `fan` (900 ms, a los 150 y 230 ms) y la del centro sube y crece (700 ms enfática).
  * - «Cargando»: se separan a ±12° (420 ms con el resorte); un error las vuelve al abanico.
- * - «Listo»: se reúnen detrás de la del centro, y el bloque entero sube 60, crece a 1,25 y se apaga.
- *   Cuando termina de subir ([FAN_LIFT_END]) llama a [onGathered]: ahí se suelta la pausa del guard.
+ * - «Listo»: se reúnen detrás de la del centro y el bloque entero sube 60 y crece a 1,25. Cuando
+ *   EMPIEZA a subir ([FAN_LIFT_START]) llama a [onLiftStart]: ahí se suelta la pausa del guard.
+ *   No se apaga solo (el mockup lo funde de 420 a 920 ms): la pantalla siguiente tarda en aparecer
+ *   y, si el abanico ya no estuviera, quedaría un hueco de fondo solo. Lo tapa el fundido de la
+ *   pantalla que entra, y el login sigue montado hasta que la navegación lo quita (`AuthScreenLayout`).
  *
  * Reduce motion: sin resortes ni giros, el abanico aparece quieto en −9° / 0° / 9° y no cambia (el
  * view model suelta la pausa al instante, así que no hay nada que avisar). Decorativo: el lector
@@ -148,11 +154,11 @@ function useSideStyle({ x, y, rotate }: SideValues) {
  */
 export function LoginPhotoFan({
   phase,
-  onGathered,
+  onLiftStart,
   liftOriginY = LOGIN_FAN_HEIGHT / 2,
 }: {
   phase: LoginPhase;
-  onGathered?: () => void;
+  onLiftStart?: () => void;
   liftOriginY?: number;
 }) {
   const theme = useTheme();
@@ -162,25 +168,26 @@ export function LoginPhotoFan({
   const right = useSideValues(fanPose('right', start));
   const centerIn = useSharedValue(reduceMotion ? 1 : 0);
   const lift = useSharedValue(0);
-  const fade = useSharedValue(1);
+  /** Llega a 1 cuando arranca la subida (sin duración): su final es el aviso de [onLiftStart]. */
+  const liftStarted = useSharedValue(0);
   const entered = useRef(false);
 
-  // El aviso va con el último `onGathered` (la vista puede pasar uno nuevo en cada render).
-  const latestOnGathered = useRef(onGathered);
+  // El aviso va con el último `onLiftStart` (la vista puede pasar uno nuevo en cada render).
+  const latestOnLiftStart = useRef(onLiftStart);
   useEffect(() => {
-    latestOnGathered.current = onGathered;
+    latestOnLiftStart.current = onLiftStart;
   });
-  const notifyGathered = () => latestOnGathered.current?.();
+  const notifyLiftStart = () => latestOnLiftStart.current?.();
 
   useEffect(() => {
     if (reduceMotion) {
       // Quieto en el abanico (reduce motion puede llegar un render después de montar: salta ahí).
       placeSide(left, fanPose('left', 'fanned'));
       placeSide(right, fanPose('right', 'fanned'));
-      for (const value of [centerIn, lift, fade]) cancelAnimation(value);
+      for (const value of [centerIn, lift, liftStarted]) cancelAnimation(value);
       centerIn.set(1);
       lift.set(0);
-      fade.set(1);
+      liftStarted.set(0);
       return;
     }
     const pose = poseForPhase(phase);
@@ -194,22 +201,23 @@ export function LoginPhotoFan({
     moveSide(left, fanPose('left', pose), Timings.fanSpread);
     moveSide(right, fanPose('right', pose), Timings.fanSpread);
     if (phase === LoginPhase.done) {
-      lift.set(
+      lift.set(play(1, Timings.fanGather, LIFT_DELAY));
+      liftStarted.set(
         withDelay(
           LIFT_DELAY,
-          withTiming(1, timingConfig(Timings.fanGather, false), (finished) => {
+          withTiming(1, { duration: 0, reduceMotion: ReduceMotion.Never }, (finished) => {
             'worklet';
-            if (finished) scheduleOnRN(notifyGathered);
+            if (finished) scheduleOnRN(notifyLiftStart);
           }),
           ReduceMotion.Never,
         ),
       );
-      fade.set(play(0, Timings.fanFade, FADE_DELAY));
     } else {
+      // Volver antes de subir cancela el aviso (el callback termina sin `finished`).
+      liftStarted.set(0);
       lift.set(play(0, Timings.loginFormOut));
-      fade.set(play(1, Timings.loginFormFade));
     }
-  }, [phase, reduceMotion, left, right, centerIn, lift, fade]);
+  }, [phase, reduceMotion, left, right, centerIn, lift, liftStarted]);
 
   const leftStyle = useSideStyle(left);
   const rightStyle = useSideStyle(right);
@@ -222,10 +230,7 @@ export function LoginPhotoFan({
   });
   const fanStyle = useAnimatedStyle(() => {
     const t = lift.get();
-    return {
-      opacity: fade.get(),
-      transform: [{ translateY: -LIFT_DISTANCE * t }, { scale: 1 + (LIFT_SCALE - 1) * t }],
-    };
+    return { opacity: 1, transform: [{ translateY: -LIFT_DISTANCE * t }, { scale: 1 + (LIFT_SCALE - 1) * t }] };
   });
 
   // Solo la sombra: en oscuro el token trae además un borde, que achicaría la foto.

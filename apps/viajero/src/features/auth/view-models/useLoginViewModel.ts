@@ -22,7 +22,7 @@ export type LoginPhase = (typeof LoginPhase)[keyof typeof LoginPhase];
 
 /**
  * Tope de la pausa del guard después de entrar (D-l): si la animación de «listo» no avisa que
- * terminó (dura ~1 s), a los 2 s se suelta igual y el guard sigue.
+ * empezó a subir (a los 260 ms), a los 2 s se suelta igual y el guard sigue.
  */
 export const AUTH_HOLD_LIMIT_MS = 2000;
 
@@ -35,6 +35,8 @@ interface LoginState {
   signUpAttempted: boolean;
   /** Mensaje para el usuario si el último envío falló. */
   error: string | null;
+  /** En «listo», la pausa ya se soltó: la pantalla se está yendo (si hay sesión). */
+  leaving: boolean;
 }
 
 const initialState: LoginState = {
@@ -44,6 +46,7 @@ const initialState: LoginState = {
   acceptsTerms: false,
   signUpAttempted: false,
   error: null,
+  leaving: false,
 };
 
 /** Sin pantalla que pausar (pruebas del VM sin `SessionProvider`). */
@@ -55,10 +58,14 @@ const noHold: AuthScreenHold = { hold: () => {}, release: () => {} };
  * viven en la vista.
  *
  * Al entrar pausa el guard (D-l, [authScreen]): la pausa se prende ANTES de `signIn` (la sesión
- * puede llegar antes de que responda) y se suelta cuando la vista avisa que terminó la reunión del
- * abanico ([finishEntrance]), al fallar, a los [AUTH_HOLD_LIMIT_MS] como tope o al instante con
- * [reduceMotion]. Así el guard no saca a nadie del login a mitad de la animación. Crear cuenta no
- * pausa: el registro pasa a su propia ruta en T17.
+ * puede llegar antes de que responda) y se suelta cuando la vista avisa que el abanico empezó a
+ * subir ([startLeaving]), al fallar, a los [AUTH_HOLD_LIMIT_MS] como tope o al instante con
+ * [reduceMotion]. Así el guard no saca a nadie del login mientras carga ni a mitad de la reunión,
+ * y la pantalla siguiente entra con su fundido mientras el abanico todavía se ve (sin cuadros
+ * vacíos). Crear cuenta no pausa: el registro pasa a su propia ruta en T17.
+ *
+ * [hasSession]: si ya hay sesión. Al soltar la pausa la pantalla sigue en «listo» mientras se va;
+ * sin sesión nadie la va a sacar, y vuelve al formulario.
  *
  * [demoAccount] decide si se ofrece «Cuenta demo»; por defecto solo en desarrollo (`__DEV__`,
  * el `kDebugMode` de Flutter): en producción la clave de la cuenta de pruebas no debe estar a un
@@ -74,12 +81,14 @@ export function useLoginViewModel({
   demoAccount = __DEV__,
   authScreen = noHold,
   reduceMotion = false,
+  hasSession = false,
 }: {
   auth: Public<AuthRepository>;
   demoAccount?: boolean;
   authScreen?: AuthScreenHold;
   /** Reduce motion del sistema: no hay animación de «listo» que esperar. */
   reduceMotion?: boolean;
+  hasSession?: boolean;
 }) {
   const [state, setState] = useState<LoginState>(initialState);
   const latest = useRef<LoginState>(initialState);
@@ -106,15 +115,21 @@ export function useLoginViewModel({
   useEffect(() => () => releaseHold(authScreen), [authScreen]);
 
   /**
-   * La vista avisa que terminó la animación de «listo»: se suelta la pausa y el guard sigue. Con
-   * sesión, el guard desmonta esta pantalla en ese mismo render; si sigue montada es que no hubo
-   * sesión, y se vuelve al formulario para no dejarla vacía.
+   * La vista avisa que el abanico empezó a subir: se suelta la pausa y el guard sigue. La pantalla
+   * se queda en «listo» (el login sigue montado mientras entra la siguiente, `AuthScreenLayout`).
    */
-  const finishEntrance = () => {
-    if (latest.current.phase !== LoginPhase.done) return;
+  const startLeaving = () => {
+    if (latest.current.phase !== LoginPhase.done || latest.current.leaving) return;
     releaseHold(authScreen);
-    update({ phase: LoginPhase.form });
+    update({ leaving: true });
   };
+
+  // Sin sesión, soltar la pausa no lleva a ningún lado (no debería pasar): de vuelta al formulario
+  // para no dejar la pantalla vacía. Se mira después del render, con la sesión ya al día.
+  const stranded = state.phase === LoginPhase.done && state.leaving && !hasSession;
+  useEffect(() => {
+    if (stranded) update({ phase: LoginPhase.form, leaving: false });
+  });
 
   const toggleMode = () => update({ isSignUp: !latest.current.isSignUp, error: null, signUpAttempted: false });
   const setAcceptsDataPolicy = (value: boolean) => update({ acceptsDataPolicy: value });
@@ -148,7 +163,7 @@ export function useLoginViewModel({
       holding.current = true;
       authScreen.hold();
     }
-    update({ phase: LoginPhase.loading, error: null });
+    update({ phase: LoginPhase.loading, error: null, leaving: false });
     try {
       if (e.isSignUp) {
         await auth.signUpTraveler({
@@ -179,10 +194,10 @@ export function useLoginViewModel({
     if (!holding.current) return;
     update({ phase: LoginPhase.done });
     if (reduceMotion) {
-      finishEntrance();
+      startLeaving();
       return;
     }
-    holdLimit.current = setTimeout(finishEntrance, AUTH_HOLD_LIMIT_MS);
+    holdLimit.current = setTimeout(startLeaving, AUTH_HOLD_LIMIT_MS);
   };
 
   return {
@@ -195,7 +210,7 @@ export function useLoginViewModel({
     setAcceptsDataPolicy,
     setAcceptsTerms,
     submit,
-    finishEntrance,
+    startLeaving,
   };
 }
 

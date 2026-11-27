@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
-import { FAN_LIFT_END } from '@/features/auth/components/LoginPhotoFan';
+import { FAN_LIFT_START } from '@/features/auth/components/LoginPhotoFan';
 import { SessionProvider, useSession } from '@/features/auth/view-models/SessionProvider';
 import { LoginView } from '@/features/auth/views/LoginView';
 import { darkPalette, lightPalette } from '@/ui/theme';
@@ -21,8 +21,17 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
  * El login como `FinalLogin` («F · Profundidad»): el abanico de fotos con el colibrí, el título, la
  * tarjeta blanca flotante con los campos, «Entrar», «Crear cuenta nueva» y «Cuenta demo», los
  * enlaces legales y «Apariencia». Y sus fases con la pausa del guard (D-l): «cargando» separa las
- * fotos, «listo» las reúne mientras el formulario baja, y recién al terminar se suelta la pausa.
+ * fotos, «listo» las reúne mientras el formulario baja, y la pausa se suelta cuando el abanico
+ * empieza a subir: la pantalla siguiente entra con su fundido mientras el abanico sigue a la vista.
  */
+
+/** Como supabase-js: la sesión nueva se avisa antes de que `signIn` responda. */
+class SigningInAuth extends FakeAuth {
+  override async signIn(credentials: { email: string; password: string }): Promise<void> {
+    this.changeSession('viajero-1');
+    this.signIns.push(credentials);
+  }
+}
 
 function HoldProbe() {
   return <Text testID="hold">{String(useSession().holdAuthScreen)}</Text>;
@@ -196,9 +205,9 @@ describe('fases y pausa del guard (D-l)', () => {
     auth.gate.resolve();
   });
 
-  test('«listo»: el formulario baja 60 y se apaga, no recibe toques, y la pausa se suelta al terminar el abanico', async () => {
+  test('«listo»: la pausa se suelta cuando el abanico EMPIEZA a subir (260 ms), no al terminar, con el abanico entero', async () => {
     jest.useFakeTimers();
-    await renderLogin();
+    await renderLogin({ auth: new SigningInAuth({ userId: null }) });
     await advanceTime(1200);
 
     await fillAndEnter();
@@ -206,13 +215,41 @@ describe('fases y pausa del guard (D-l)', () => {
     expect(held()).toBe('true');
     expect(form().props.pointerEvents).toBe('none');
 
-    await advanceTime(450);
-    expect(animatedTransform(form(), 'translateY')).toBe(60);
-    expect(getAnimatedStyle(form()).opacity).toBe(0);
+    await advanceTime(FAN_LIFT_START - 20);
     expect(held()).toBe('true');
 
-    await advanceTime(FAN_LIFT_END - 450 + 40);
+    await advanceTime(60);
     expect(held()).toBe('false');
+    // Ahí recién arranca la subida: el abanico se ve entero mientras entra Explorar.
+    const fan = screen.getByTestId('login-fan', { includeHiddenElements: true });
+    expect(getAnimatedStyle(fan).opacity).toBe(1);
+    expect(animatedTransform(fan, 'translateY')).toBeGreaterThan(-6);
+  });
+
+  test('«listo» con sesión: el formulario baja 60, se apaga y no recibe toques mientras la pantalla se va', async () => {
+    jest.useFakeTimers();
+    await renderLogin({ auth: new SigningInAuth({ userId: null }) });
+    await advanceTime(1200);
+
+    await fillAndEnter();
+    await advanceTime(600);
+
+    expect(held()).toBe('false');
+    expect(form().props.pointerEvents).toBe('none');
+    expect(animatedTransform(form(), 'translateY')).toBe(60);
+    expect(getAnimatedStyle(form()).opacity).toBe(0);
+  });
+
+  test('«listo» sin sesión (no debería pasar): al soltar la pausa vuelve el formulario', async () => {
+    jest.useFakeTimers();
+    await renderLogin();
+    await advanceTime(1200);
+
+    await fillAndEnter();
+    await advanceTime(FAN_LIFT_START + 40);
+
+    expect(held()).toBe('false');
+    expect(form().props.pointerEvents).toBe('auto');
   });
 
   test('un error suelta la pausa y deja el formulario como estaba', async () => {

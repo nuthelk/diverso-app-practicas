@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import {
-  FAN_LIFT_END,
+  FAN_LIFT_START,
   fanPose,
   LOGIN_FAN_HEIGHT,
   LoginPhotoFan,
@@ -19,23 +19,24 @@ import { renderWithTheme } from '../../../ui/support/render-with-theme';
 
 /**
  * El abanico de fotos del login (`FinalLogin`, «F · Profundidad»): entra en abanico con resorte,
- * se separa mientras carga y al entrar se reúne, sube y se desvanece, y avisa al terminar (la pausa
- * del guard, D-l). Con reduce motion queda quieto.
+ * se separa mientras carga y al entrar se reúne y sube; avisa cuando EMPIEZA a subir (ahí se suelta
+ * la pausa del guard, D-l) y no se apaga solo: lo tapa el fundido de la pantalla siguiente, así no
+ * queda ningún cuadro vacío entre las dos. Con reduce motion queda quieto.
  */
 
 let setPhase!: (phase: LoginPhase) => void;
 let rerender!: () => void;
-function Harness({ onGathered }: { onGathered?: () => void }) {
+function Harness({ onLiftStart }: { onLiftStart?: () => void }) {
   const [phase, set] = useState<LoginPhase>(LoginPhase.form);
   const [, setTick] = useState(0);
   setPhase = set;
   rerender = () => setTick((n) => n + 1);
-  // Un `onGathered` nuevo en cada render, como el de la vista.
-  return <LoginPhotoFan phase={phase} onGathered={() => onGathered?.()} liftOriginY={366} />;
+  // Un `onLiftStart` nuevo en cada render, como el de la vista.
+  return <LoginPhotoFan phase={phase} onLiftStart={() => onLiftStart?.()} liftOriginY={366} />;
 }
 
-async function renderFan(onGathered?: () => void) {
-  await renderWithTheme(<Harness onGathered={onGathered} />);
+async function renderFan(onLiftStart?: () => void) {
+  await renderWithTheme(<Harness onLiftStart={onLiftStart} />);
 }
 
 const photo = (side: 'left' | 'center' | 'right') => screen.getByTestId(`login-fan-${side}`, { includeHiddenElements: true });
@@ -156,9 +157,8 @@ describe('fases', () => {
     expect(shift('left', 'translateX')).toBe(0);
   });
 
-  test('«listo» las reúne al centro, el abanico sube 60 y crece a 1,25 mientras se apaga, y avisa al terminar', async () => {
-    const onGathered = jest.fn();
-    await renderFan(onGathered);
+  test('«listo» las reúne al centro y el abanico sube 60 y crece a 1,25', async () => {
+    await renderFan();
     await advanceTime(1200);
     await changePhase(LoginPhase.loading);
     await advanceTime(450);
@@ -169,41 +169,77 @@ describe('fases', () => {
     expect(shift('right', 'translateX')).toBe(-68);
     expect(rotation('left')).toBe('0deg');
     expect(shift('left', 'translateY')).toBe(-18);
-    // A los 450 ms el abanico recién empezó a subir (arranca a los 260) y sigue visible.
-    expect(getAnimatedStyle(fan()).opacity).toBeGreaterThan(0.5);
-    expect(onGathered).not.toHaveBeenCalled();
 
-    await advanceTime(FAN_LIFT_END - 450 - 20);
-    expect(onGathered).not.toHaveBeenCalled();
-
-    await advanceTime(60);
+    await advanceTime(700);
     expect(animatedTransform(fan(), 'translateY')).toBe(-60);
     expect(animatedTransform(fan(), 'scale')).toBe(1.25);
-    expect(getAnimatedStyle(fan()).opacity).toBe(0);
-    expect(onGathered).toHaveBeenCalledTimes(1);
-    expect(FAN_LIFT_END).toBe(260 + 700);
+  });
+
+  test('avisa cuando el abanico EMPIEZA a subir (260 ms después de «listo»), una sola vez y con el abanico entero', async () => {
+    const onLiftStart = jest.fn();
+    await renderFan(onLiftStart);
+    await advanceTime(1200);
+
+    await changePhase(LoginPhase.done);
+    await advanceTime(FAN_LIFT_START - 10);
+    expect(onLiftStart).not.toHaveBeenCalled();
+    expect(animatedTransform(fan(), 'translateY')).toBeCloseTo(0, 5);
+
+    await advanceTime(40);
+    expect(onLiftStart).toHaveBeenCalledTimes(1);
+    expect(FAN_LIFT_START).toBe(260);
+    // Recién arranca: el abanico sigue entero y casi en su lugar.
+    expect(getAnimatedStyle(fan()).opacity).toBe(1);
+    expect(animatedTransform(fan(), 'translateY')).toBeGreaterThan(-6);
+
+    await advanceTime(1500);
+    expect(onLiftStart).toHaveBeenCalledTimes(1);
+  });
+
+  test('no se apaga solo: queda arriba y entero hasta que la pantalla siguiente lo tapa (sin cuadros vacíos)', async () => {
+    await renderFan();
+    await advanceTime(1200);
+    await changePhase(LoginPhase.done);
+
+    for (let t = 0; t < 1500; t += 100) {
+      await advanceTime(100);
+      expect([t, getAnimatedStyle(fan()).opacity]).toEqual([t, 1]);
+    }
+  });
+
+  test('si vuelve al formulario antes de subir, no avisa', async () => {
+    const onLiftStart = jest.fn();
+    await renderFan(onLiftStart);
+    await advanceTime(1200);
+    await changePhase(LoginPhase.done);
+    await advanceTime(100);
+
+    await changePhase(LoginPhase.form);
+    await advanceTime(600);
+
+    expect(onLiftStart).not.toHaveBeenCalled();
+    expect(animatedTransform(fan(), 'translateY')).toBeCloseTo(0, 5);
   });
 });
 
 test('re-pintar sin cambiar de fase (escribir en el formulario) no reinicia la animación', async () => {
-  const onGathered = jest.fn();
-  await renderFan(onGathered);
+  const onLiftStart = jest.fn();
+  await renderFan(onLiftStart);
   await advanceTime(1200);
   await changePhase(LoginPhase.done);
 
-  await advanceTime(500);
+  await advanceTime(200);
   await act(async () => rerender());
-  await advanceTime(FAN_LIFT_END - 500 + 40);
+  await advanceTime(FAN_LIFT_START - 200 + 40);
 
-  expect(onGathered).toHaveBeenCalledTimes(1);
-  expect(getAnimatedStyle(fan()).opacity).toBe(0);
+  expect(onLiftStart).toHaveBeenCalledTimes(1);
 });
 
 describe('reduce motion', () => {
   test('el abanico aparece quieto en −9° / 0° / 9° y no se mueve en ninguna fase', async () => {
     enableReduceMotion();
-    const onGathered = jest.fn();
-    await renderFan(onGathered);
+    const onLiftStart = jest.fn();
+    await renderFan(onLiftStart);
     await settleReduceMotion();
     await advanceTime(16);
 
@@ -219,8 +255,8 @@ describe('reduce motion', () => {
     await changePhase(LoginPhase.done);
     await advanceTime(16);
     expect(rotation('left')).toBe('-9deg');
-    expect(getAnimatedStyle(fan()).opacity).toBe(1);
+    expect(animatedTransform(fan(), 'translateY')).toBeCloseTo(0, 5);
     // La pausa la suelta el view model al instante: el abanico no tiene nada que avisar.
-    expect(onGathered).not.toHaveBeenCalled();
+    expect(onLiftStart).not.toHaveBeenCalled();
   });
 });

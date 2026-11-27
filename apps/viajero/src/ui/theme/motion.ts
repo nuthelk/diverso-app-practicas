@@ -203,8 +203,6 @@ export const Timings = {
   fanGather: { duration: 700, easing: 'fanLift' },
   /** La foto del centro del abanico entra subiendo y creciendo (`flFanC`). */
   fanCenter: { duration: 700, easing: 'emphasized' },
-  /** «Listo»: el abanico se apaga mientras sube (`opacity 500ms`, sin curva: `ease`). */
-  fanFade: { duration: 500, easing: 'ease' },
   /** «Listo»: el formulario del login baja… */
   loginFormOut: { duration: 420, easing: 'emphasized' },
   /** …y se apaga (`opacity 320ms`, `ease`). */

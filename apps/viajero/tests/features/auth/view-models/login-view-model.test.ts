@@ -225,11 +225,11 @@ describe('fases y pausa del guard (D-l)', () => {
     return { calls, hold: () => void calls.push('hold'), release: () => void calls.push('release') };
   }
 
-  async function setupWithHold({ reduceMotion = false }: { reduceMotion?: boolean } = {}) {
+  async function setupWithHold({ reduceMotion = false, hasSession = false }: { reduceMotion?: boolean; hasSession?: boolean } = {}) {
     const authScreen = fakeHold();
     const phases: string[] = [];
     const r = await renderHook(() => {
-      const vm = useLoginViewModel({ auth, demoAccount: false, authScreen, reduceMotion });
+      const vm = useLoginViewModel({ auth, demoAccount: false, authScreen, reduceMotion, hasSession });
       if (phases[phases.length - 1] !== vm.phase) phases.push(vm.phase);
       return vm;
     });
@@ -268,16 +268,26 @@ describe('fases y pausa del guard (D-l)', () => {
     expect(calls).toEqual(['hold']);
   });
 
-  test('al terminar la reunión del abanico suelta la pausa UNA vez y vuelve al formulario', async () => {
-    const { result, calls } = await setupWithHold();
+  test('cuando el abanico empieza a subir suelta la pausa UNA vez y, con sesión, sigue en «listo» mientras la pantalla se va', async () => {
+    const { result, calls } = await setupWithHold({ hasSession: true });
     await act(() => enter(result.current));
     expect(result.current.phase).toBe(LoginPhase.done);
 
-    await act(async () => result.current.finishEntrance());
-    await act(async () => result.current.finishEntrance());
+    await act(async () => result.current.startLeaving());
+    await act(async () => result.current.startLeaving());
 
     expect(calls).toEqual(['hold', 'release']);
-    // Con sesión el guard ya desmontó el login al soltar la pausa: si sigue aquí, no hubo sesión.
+    // El guard ya la está sacando: volver al formulario se vería debajo de la pantalla que entra.
+    expect(result.current.phase).toBe(LoginPhase.done);
+  });
+
+  test('sin sesión, al soltar la pausa vuelve al formulario (nadie la va a sacar de aquí)', async () => {
+    const { result, calls } = await setupWithHold({ hasSession: false });
+    await act(() => enter(result.current));
+
+    await act(async () => result.current.startLeaving());
+
+    expect(calls).toEqual(['hold', 'release']);
     expect(result.current.phase).toBe(LoginPhase.form);
   });
 
@@ -299,7 +309,7 @@ describe('fases y pausa del guard (D-l)', () => {
     expect(result.current.phase).toBe(LoginPhase.form);
 
     // El aviso tardío de la animación ya no suelta otra vez.
-    await act(async () => result.current.finishEntrance());
+    await act(async () => result.current.startLeaving());
     expect(calls).toEqual(['hold', 'release']);
   });
 
@@ -307,7 +317,7 @@ describe('fases y pausa del guard (D-l)', () => {
     jest.useFakeTimers();
     const { result, calls } = await setupWithHold();
     await act(() => enter(result.current));
-    await act(async () => result.current.finishEntrance());
+    await act(async () => result.current.startLeaving());
 
     await act(async () => {
       jest.advanceTimersByTime(AUTH_HOLD_LIMIT_MS * 2);
@@ -364,7 +374,7 @@ describe('fases y pausa del guard (D-l)', () => {
 
   test('en «listo» no se vuelve a enviar y avisar de la animación fuera de «listo» no hace nada', async () => {
     const { result, calls } = await setupWithHold();
-    await act(async () => result.current.finishEntrance());
+    await act(async () => result.current.startLeaving());
     expect(calls).toEqual([]);
 
     await act(() => enter(result.current));

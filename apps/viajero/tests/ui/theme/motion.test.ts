@@ -77,7 +77,6 @@ describe('duraciones', () => {
       fanSpread: { duration: 420, easing: 'fan' },
       fanGather: { duration: 700, easing: 'fanLift' },
       fanCenter: { duration: 700, easing: 'emphasized' },
-      fanFade: { duration: 500, easing: 'ease' },
       loginFormOut: { duration: 420, easing: 'emphasized' },
       loginFormFade: { duration: 320, easing: 'ease' },
       containerTransform: { duration: 480, easing: 'emphasized' },

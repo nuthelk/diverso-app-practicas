@@ -12,7 +12,7 @@ import { timingConfig, Timings, TypeScale, useReduceMotion, useTheme } from '@/u
 import { AppearanceButton } from '../components/AppearanceButton';
 import { LoginForm, type LoginErrors, type LoginFields } from '../components/LoginForm';
 import { LoginPhotoFan } from '../components/LoginPhotoFan';
-import { useAuthScreenHold } from '../view-models/SessionProvider';
+import { useAuthScreenHold, useSession } from '../view-models/SessionProvider';
 import { DEMO_EMAIL, DEMO_PASSWORD, LoginPhase, useLoginViewModel } from '../view-models/useLoginViewModel';
 
 /** Arriba: el colibrí 9 bajo la zona segura (top 56 sobre los 47 de la barra del mockup); «Apariencia», 5. */
@@ -35,9 +35,10 @@ const COLUMN_MAX_WIDTH = 420;
  * título, la tarjeta flotante y «Apariencia». El estado vive en `useLoginViewModel` (MVVM); los
  * campos y su validación, aquí.
  *
- * Al entrar, el view model pausa el guard (D-l): el abanico se reúne y sube mientras el formulario
- * baja, y recién cuando el abanico termina ([LoginPhotoFan] avisa) se suelta la pausa y el guard
- * lleva a Explorar (o al consentimiento). Así no se pasa por pantallas vacías.
+ * Al entrar, el view model pausa el guard (D-l): el abanico se reúne mientras el formulario baja, y
+ * cuando el abanico empieza a subir ([LoginPhotoFan] avisa) se suelta la pausa y el guard lleva a
+ * Explorar (o al consentimiento), que entra con su fundido encima del abanico. Así no se pasa por
+ * pantallas vacías.
  *
  * [showDemoAccount] ofrece «Cuenta demo»; por defecto solo en desarrollo (`__DEV__`): en
  * producción la clave de la cuenta de pruebas no debe estar a un toque.
@@ -50,7 +51,8 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
   const reduceMotion = useReduceMotion();
   const { auth } = useDependencies();
   const authScreen = useAuthScreenHold();
-  const vm = useLoginViewModel({ auth, demoAccount: showDemoAccount, authScreen, reduceMotion });
+  const hasSession = useSession().userId !== null;
+  const vm = useLoginViewModel({ auth, demoAccount: showDemoAccount, authScreen, reduceMotion, hasSession });
   const [fields, setFields] = useState<LoginFields>({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState<LoginErrors>({});
   /**
@@ -113,7 +115,7 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
           keyboardDismissMode="interactive"
         >
           <View testID="login-column" style={styles.column}>
-            <LoginPhotoFan phase={vm.phase} onGathered={vm.finishEntrance} liftOriginY={height / 2 - contentTop} />
+            <LoginPhotoFan phase={vm.phase} onLiftStart={vm.startLeaving} liftOriginY={height / 2 - contentTop} />
             <LoginFormStage phase={vm.phase} reduceMotion={reduceMotion}>
               <Appear entrance="login" delay={TITLE_DELAY} style={styles.titleBlock}>
                 <Text accessibilityRole="header" style={[TypeScale.headline, styles.centered, { color: p.ink }]}>

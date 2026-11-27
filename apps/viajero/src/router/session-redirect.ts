@@ -67,7 +67,7 @@ export function sessionRedirect({
  * Pantallas de acceso que pueden pedir la pausa del guard. `/registro` todavía no existe (nace en
  * T17, que la suma aquí).
  */
-function isAuthScreen(path: string): boolean {
+export function isAuthScreen(path: string): boolean {
   return path === AppRoutes.login;
 }
 
