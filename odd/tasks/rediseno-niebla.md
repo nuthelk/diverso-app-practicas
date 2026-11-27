@@ -254,7 +254,7 @@ Necesidades de datos:
 - T15 [x] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: f9db15a, e71a3e0, 66e0772, 1074e9b (ver L18)
 - T16 [x] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: 022bf7e, 22cc8f5, 30659c7, 1d37654, ef451d3, e2ec382, 155e743, 6f779db (ver L19)
 - T17 [x] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: cb61a1d, 5828e05, 2423dd5, 271d511, 58bd4b7, 1624888, 15c5b4c, 76529e9, 7ca3b65, ba7b3b2 (ver L20; `profiles` va sobre un adaptador provisional de solo lectura hasta T19)
-- T18 [ ] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: pendiente (OK-2 y OK-3 aprobados: instala `expo-image-picker` + `expo-file-system` y reconstruye el dev build de Android)
+- T18 [x] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: 6e51517, ed4b3b8, 83325e3, 32484d8, 7ddfc66, 3340317, 72d4ea2, 3a7356e, f160ee3 (ver L21; OK-2 instalado; el rebuild del dev build de Android (OK-3) queda para el orquestador; guardar y la foto, de punta a punta tras T19)
 - T19 [ ] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: pendiente (push a la nube: OK-1)
 - T20 [ ] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: pendiente
 - T21 [ ] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: —
@@ -532,6 +532,10 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
   existen y están probados con una API en memoria; `ProfileApiSupabase` va en ese mismo archivo y
   REEMPLAZA a `ProvisionalProfileApi` (`src/composition/provisional-profile-api.ts`, borrarlo junto con
   su prueba) en `real-dependencies.ts`. Con 0019 aplicada, el checkout empieza a exigir los datos.
+  Dejado por T18 (L21): Perfil ya llama a `profiles.updateBasics`, `uploadPhoto`, `removePhoto` y `photoUrl`
+  (hoy el adaptador provisional las rechaza y la hoja muestra el aviso amable); con la API real empiezan a
+  escribir. `useProfileViewModel` lee lo básico de `auth.currentProfile()` y el perfil de viajero de
+  `profiles.current()`: con 0019 puede quedarse solo con el segundo (ver «Para T19» de L21).
 - Tests primero: SQL (el viajero escribe y lee solo `profile-photos/<su id>/…`; otro usuario no lee ni escribe ahí;
   `.svg`/`.html` rechazados; `foto_path` ajeno o inexistente → `FOTO_PATH_INVALIDO`; tipo sin número →
   `profiles_documento_completo`; nacimiento futuro → `FECHA_NACIMIENTO_INVALIDA`; otro usuario no ve el documento;
@@ -2012,3 +2016,139 @@ Respuestas del usuario del 2026-11-27. Pendiente: OK-1 (se pregunta en T19).
   cerrar sesión y volver a entrar con la contraseña de la cuenta demo), el modo oscuro de las dos pantallas, el
   teclado en pantalla sobre la barra y la transición registro → datos: quedan para T21. Un caso suelto (la fecha tomó
   el foco y cerró el menú justo después de un Fast Refresh) no se repitió en dos intentos.
+- L21 (T18, 2026-11-27; commits 6e51517 `expo-image-picker` + `expo-file-system` y el plugin con los permisos en
+  español, ed4b3b8 splash oscura sobre el fondo Niebla, 83325e3 cámara y galería (`devicePhotoPicker`), 32484d8 view
+  model con borrador, guardar y foto, 7ddfc66 `Field` contorneado + `menuEntering` compartido, 3340317 `ProfileAvatar`
+  y `EditProfileSheet`, 72d4ea2 Perfil como `FinalPerfil`, 3a7356e leer la foto con `fetch` en web, f160ee3
+  `expo-image-picker` cargado al elegir la foto). Qué quedó: dependencias (OK-2, con `npx expo install`)
+  `expo-image-picker ~58.0.10` y `expo-file-system ~58.0.15` directas; en `app.json` el plugin `expo-image-picker` con
+  `photosPermission` «Diverso usa tu galería solo para elegir la foto de tu perfil.», `cameraPermission` «Diverso usa la
+  cámara solo para tomar la foto de tu perfil.» y `microphonePermission: false` (bloquea `RECORD_AUDIO`: no hay video), y
+  la splash oscura en `#0E1613` (`darkPalette.background`; L4 gotcha 8, la imagen es transparente). En
+  `features/profile`: `photo-picker.ts` (`PhotoSource` `camera | library`, `PickedPhoto { uri, contentType }`,
+  `PickPhotoResult` `picked | canceled | denied | unsupported`, la interfaz `PhotoPicker { pick, read }`,
+  `PHOTO_PICKER_OPTIONS` = `mediaTypes: ['images']`, `allowsEditing`, `aspect: [1, 1]`, `quality: .5`,
+  `photoContentType(asset)` y `devicePhotoPicker`); `profile-format.ts` (`travelerSinceText(createdAt)` «Viajero desde
+  noviembre de 2026» con el mes de Bogotá y `phoneText(phone)` «+57 310 456 7890»); `useProfileViewModel({ auth,
+  profiles }, { photoPicker })` con `phone`, `travelerSince`, `showDetailsNotice`, `photoUrl`, `photoKey`, `avatarPop`,
+  `canEdit`, `edit` (`open`, `name`, `phone`, `phoneError`, `saving`, `message`, `pop`, `initial`, `hasPhoto`,
+  `photoUri`, `photoKey`), `openEdit`, `cancelEdit`, `setDraftName`, `setDraftPhone`, `pickPhoto(source)`,
+  `removePhoto`, `save(): 'saved' | 'unchanged' | 'failed' | null` y los textos `LOAD_ERROR`, `SAVE_ERROR`,
+  `PHOTO_UPLOAD_ERROR`, `PHOTO_REMOVE_ERROR`, `CAMERA_DENIED_MESSAGE`; `components/ProfileAvatar({ size, initial,
+  photoUri, photoKey, pop })` (`-photo`), `components/EditProfileSheet({ draft, email, onChangeName, onChangePhone,
+  onPickPhoto, onRemovePhoto, onCancel, onSave })` (`edit-profile-sheet`, `-avatar`, `-name`, `-phone`, `-email`,
+  `photo-source-menu`), `InfoCard` restilada (`trust-card`, `-icon`) y `ProfileView` (`profile-scroll`,
+  `profile-column`, `profile-card`, `profile-avatar`, `traveler-details-notice`, `section-basic-info`, `basic-info`,
+  `basic-info-{name,email,phone}`, `basic-info-icon`, `appearance-picker`, `legal-documents`, `sign-out-button`,
+  `status-bar-backdrop`). Sale `AppearancePicker`. En `ui`: `Field({ variant: 'filled' | 'outlined' })` (`FieldVariant`)
+  y `menuEntering` en `ui/components/motion` (sale de `DocumentTypeSelect`, que ahora lo importa). En pruebas:
+  `tests/support/fake-image-picker.ts` y `fake-file-system.ts` (para `jest.mock(…, () => require(…))`), y
+  `FakeProfileRepository` suma `photoFailure`, `photoUrlFailure`, `uploadedBytes`, `signedPaths` y `signedPhotoUrl`.
+  Decisiones y desvíos: (a) **Dos fuentes hasta T19** (lo pedía el encargo: Perfil no puede romperse sin 0019): lo
+  básico (nombre, teléfono, alta) sale de `auth.currentProfile()`, que funciona hoy, y el perfil de VIAJERO (datos del
+  paso 2 y foto) de `profiles.current()`, en paralelo. Si el de viajero no se lee (con `ProvisionalProfileApi` y una
+  base sin 0019 lanza `StateError`), la pantalla se ve igual, con la inicial y SIN el aviso «Completa tus datos» (no
+  se sabe si faltan); se registra solo `loggableError`. Si falla lo básico pero el de viajero se lee, se muestra este;
+  si fallan los dos, «No pudimos cargar tu perfil.» con «Reintentar» y «Editar perfil» deshabilitado. (b) **Nombre y
+  teléfono**: hoy NO hay ningún camino que los escriba (`AuthRepository` solo lee `profiles`), así que «Guardar cambios»
+  llama a `profiles.updateBasics` y, hasta T19, el adaptador provisional lo rechaza sin tocar el servidor: la hoja
+  muestra «No pudimos guardar los cambios. Revisa tu conexión e intenta de nuevo.». No se agregó ninguna escritura
+  nueva contra la base real. (c) **Borrador** (el mockup): nada toca el perfil hasta guardar, «Cancelar», el velo y el
+  atrás lo descartan (no mientras guarda). Guardar escribe solo lo que cambió: primero nombre y celular, después la
+  foto (`uploadPhoto` o `removePhoto`). El nombre vacío conserva el anterior (`d.name.trim() || st.name` del mockup);
+  el celular vacío se guarda como null (deja de tener los datos del paso 2: vuelve el aviso), uno inválido no se envía
+  y muestra en su campo el aviso de «Completa tus datos»; el celular solo se valida si cambió (un dato viejo que no es
+  celular no traba guardar el nombre). Sin cambios, la hoja se cierra sin escribir ni avisar (el mockup avisa siempre).
+  Si los datos se guardan y la foto falla, los datos quedan guardados, la hoja sigue abierta con el aviso de la foto y
+  reintentar solo sube la foto. (d) **Foto**: «Cambiar foto» siempre (abre el menú «Tomar foto» / «Elegir de la
+  galería») y «Quitar foto» (de texto) al lado solo si hay foto; el mockup tiene un solo botón que alterna entre los
+  dos textos (para cambiar una foto habría que quitarla primero). El menú va en el flujo de la hoja, debajo de la fila
+  de la foto (no flota: no tapa los campos ni necesita un fondo que lo cierre), con el estilo del menú del tipo de
+  documento (radio 20, relleno 6, sombra `menu`, opciones de 48 con radio 14) y su entrada `menuEntering`; ícono de
+  18 de la marca en cada opción. La foto elegida se ve en el avatar de 72 (pop) y se sube al guardar: bytes con
+  `new File(uri).arrayBuffer()` (en web, `fetch(uri)`: `expo-file-system` no corre ahí) y `uploadPhoto({ bytes,
+  contentType })`; el avatar pasa a la URL firmada nueva (si no se puede firmar, a la foto local recién subida). Un
+  error de subida (o el archivo ya no está) no toca la anterior: aviso «No pudimos subir la foto. Tu foto anterior
+  sigue igual.». La galería NO pide permiso (Android y iOS usan su selector de fotos); la cámara sí
+  (`requestCameraPermissionsAsync`), y negado da «Para tomar la foto, permite el acceso a la cámara en los ajustes del
+  teléfono.» sin abrirla. Si la cámara o la galería fallan al abrir: «No pudimos abrir la cámara/tu galería. Intenta de
+  nuevo.»; un formato que el bucket no acepta (HEIC, GIF): «Esa foto no tiene un formato compatible. Elige una JPG, PNG
+  o WebP.» (el tipo sale de `mimeType` o de la extensión). `expo-image-picker` se carga con `require` al elegir la
+  foto, no al importar (como `react-native-webview`): su JS lanza al cargarse si falta el nativo, así que un dev build
+  sin reconstruir o una OTA sobre un binario viejo no se cae al abrir Perfil; solo falla «Cambiar foto». (e) Los
+  avisos de la hoja van en una caja `dangerContainer` con `alert` dentro de la hoja (como el login): el snackbar
+  quedaría debajo del `Modal`. «Perfil actualizado.» sale al cerrar, 3,2 s (`SnackbarDurations.short`), a 112 (sobre la
+  barra); sigue en 14/600 (el `Snackbar` de T2; el mockup de Perfil usa 14/700). (f) **Avatar** (`ProfileAvatar`): la
+  foto con `expo-image` (`cacheKey` = la ruta, la URL firmada cambia cada hora) sobre `mint` mientras carga, o la
+  inicial 800 en `onBrand` sobre la marca (36 en 92, 28 en 72); si la foto no carga, la inicial. La inicial va oculta al
+  lector (el nombre está al lado); la foto se anuncia «Foto de perfil». Pop .85 → 1 en 420 ms (`Timings.avatarPop`) cada
+  vez que sube el contador (guardar en el de 92, elegir foto en el de 72), nunca al montar; sin pop con reduce motion.
+  (g) **Aviso «Completa tus datos»** (no está en `FinalPerfil`): tarjeta `warning` (radio 22, relleno 16) con
+  `alert-circle` en un círculo `surface` de 40, «Completa tus datos» 15/800 y «Las agencias los necesitan para el seguro
+  y la lista de viajeros. Sin ellos no puedes pagar.» 13/500/20 en `onWarning`, flecha; un solo botón (el texto va de
+  pista) con la presión de las tarjetas. Lleva a `AppRoutes.travelerDetailsFrom(AppRoutes.profile)`; al guardar ahí
+  vuelve a Perfil. **Perfil se recarga cada vez que toma el foco** (`useFocusEffect`, antes `useEffect`): así el aviso
+  desaparece al volver, también si los datos se completaron desde el checkout; mientras recarga se ve lo anterior. (h)
+  **Diseño `FinalPerfil`**: «Perfil» 28/36/800 a `inset + 7` dentro del scroll (como el mockup; la barra de estado se
+  tapa con el fondo, como Explorar), 16 a los lados, 22 entre bloques y abajo la holgura de la barra (112); tarjeta de
+  lista (26) con relleno 22/16/18, avatar 92 con el botón de cámara de 36 (`inverse`, borde 3 `surface`, a −2/−2, área
+  táctil 44), nombre 20/800, «Viajero desde…» 14/600 `muted` (sin fecha de alta no se muestra) y «Editar perfil»
+  contorneado de 42 (radio 21, 18 a los lados, lápiz 16). Secciones con título 16/800 (`cardTitle`, interlínea 21) a
+  10; «Información básica» en una tarjeta interna con filas 14/16, ícono 18 de la marca en un círculo `background` de 36,
+  etiqueta 12/700 `muted` y valor 15/700 de una línea; cada fila es una sola parada del lector («Teléfono: +57 310 456
+  7890»); sin teléfono «Sin agregar». «Apariencia» con `SegmentedControl` `radio` (`THEME_MODES`/`themeModeLabel`, sin
+  persistir, como antes). «Confianza»: `InfoCard` con `shield-check` y `lock` 20 en círculos menta de 40, título 15/800 y
+  texto 13/500/20 `body`. «Documentos legales»: filas 15/700 + «Versión v2-2026-10» 12/600 y la flecha 18 `muted`, con
+  el nombre «Política de tratamiento de datos, versión v2-2026-10» para el lector. «Cerrar sesión» `dangerOutline` de 52
+  (16/800, el mockup 15/800; L5 b) con `log-out` 18 y el progreso mientras cierra. (i) **Hoja**: `BottomSheet` «Editar
+  perfil» (velo «Cerrar sin guardar») con 16 entre piezas; Nombre y Teléfono con el `Field` contorneado nuevo (borde
+  `borderStrong`, sin relleno; foco con la marca y el halo), 12/600 y 16/600 como el relleno (el mockup 700, L5 d);
+  Teléfono con «+57», `phone-pad`, la máscara «310 456 7890» y el placeholder «300 000 0000»; el correo en una caja
+  `background` de radio 18 (una sola parada: «Correo: … El correo es tu usuario para entrar y no se cambia desde
+  aquí.»); «Cancelar» contorneado y «Guardar cambios» el CTA, de 54 (1 : 1,3), con progreso al guardar y todo
+  bloqueado mientras tanto. El botón de cámara de la tarjeta abre la hoja (como el mockup), no el menú.
+  Gotchas: (1) `git rm` deja el borrado preparado: el `git commit` siguiente lo incluyó aunque no estaba en su `git add`
+  (el commit de los componentes borraba `AppearancePicker` con la vista vieja usándolo); se rehízo con `git reset --soft
+  HEAD~2` y dos commits nuevos. (2) `import()` dinámico no corre en Jest («A dynamic import callback was invoked without
+  --experimental-vm-modules»): la carga perezosa va con `require` tipado. (3) `jest.doMock` dentro de
+  `jest.isolateModulesAsync` no se deshace al salir: el doble que lanza contaminó las pruebas siguientes del archivo; la
+  prueba del dev build sin el nativo va en su propio archivo (`photo-picker-without-native.test.ts`). (4) En las
+  pruebas `global` no tiene tipo (tsc): `globalThis.fetch`. (5) El nombre sale dos veces (tarjeta e «Información
+  básica»): un `getByText(nombre)` encuentra dos; `consent-guard-review.test` busca «Santiago» dentro de `profile-card`.
+  (6) jest-expo ya simula los módulos nativos (`ExponentImagePicker`), así que las pruebas que solo montan la app no
+  necesitan `jest.mock`; las que eligen fotos usan los dobles de `tests/support`. (7) Para comprobar que la prueba de
+  rutas de la recarga sirve, con `useEffect` en lugar de `useFocusEffect` falla (el aviso sigue al volver).
+  Quedan sin uso para T20: `SectionLabel`, `OutlinedButton`, `TextButton`, `Divider` y `SegmentedButton` (solo los
+  exporta `ui/components/index.ts`) y `features/shell/components/ButtonSpinner`.
+  Para T19 (qué falta para que la foto funcione de punta a punta): `ProfileApiSupabase` en lugar de
+  `ProvisionalProfileApi` (`profile()` con la fila completa; `updateProfile`; `uploadPhoto` a `profile-photos` con
+  `contentType`; `removePhotos`; `signedPhotoUrl` con `createSignedUrl(path, 3600)`); el bucket privado y sus políticas
+  para `<uid>/<timestamp>.<ext>` (jpg/png/webp, 5 MB) y el trigger de `foto_path` de 0019. La app no comprueba el
+  tamaño antes de subir (con recorte cuadrado y calidad .5 suele quedar muy por debajo de 5 MB); si el bucket la
+  rechaza, el aviso de subida. Con 0019 aplicada `profiles.current()` se lee: aparecen el aviso «Completa tus datos» y
+  la foto, y el view model puede dejar `auth.currentProfile()` y leer solo `profiles.current()` (cambian las pruebas que
+  usan el nombre de `FakeAuth`, como la de «Santiago»). Hasta entonces cada vez que Perfil toma el foco queda un
+  `console.warn` con `StateError` (perfil de viajero ilegible). No se maneja `getPendingResultAsync` (Android que mata la
+  actividad mientras la cámara está abierta: la foto se pierde y hay que elegirla de nuevo). El dev build se
+  reconstruye por `expo-image-picker`, sus permisos y la splash (OK-3).
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 178 suites + 1 omitida,
+  2406 pasan, 6 omitidos; antes de T18 eran 170 y 2291), sin avisos de `act`. Pruebas nuevas o rehechas:
+  `tests/app-config.test.ts` (3: plugin con los permisos, splash oscura, versiones), `profile/photo-picker.test.ts` (10:
+  opciones, galería sin permiso, cancelar, HEIC, cámara con permiso y negado, error al abrir, `photoContentType`, `File`
+  y `fetch` en web), `profile/photo-picker-without-native.test.ts` (1), `profile/profile-format.test.ts` (6: medianoche
+  UTC y año nuevo en Bogotá, teléfonos), `profile/view-models/profile-view-model.test.ts` (43, rehecha: borrador que no
+  toca el perfil, nombre vacío, sin cambios, celular vacío e inválido, error al guardar sin datos en el registro, doble
+  toque, foto cancelada, elegida, subida, URL sin firmar, error de subida y de lectura sin borrar la anterior, datos
+  guardados con la foto fallida, permiso negado, errores al abrir, quitar, perfil ilegible sin aviso ni error),
+  `profile/components/ProfileAvatar.test.tsx` (8), `profile/components/EditProfileSheet.test.tsx` (14),
+  `profile/views/ProfileView.test.tsx` (22, rehecha: «Viajero desde» con 1 dic 03:30 UTC → noviembre, información
+  básica, aviso con y sin datos y con perfil ilegible, apariencia, cerrar sesión, editar y guardar con el pop y el
+  snackbar de 3,2 s, error amable, foto de la galería de punta a punta con los dobles, subida fallida, permiso negado,
+  quitar foto), `profile/views/profile-design.test.tsx` (23: claro y oscuro con `StyleSheet.flatten`), `Field.test.tsx`
+  (+4), `motion/menu-entering.test.ts` (1), `route-names.test.tsx` (+1: Perfil → aviso → guardar → Perfil sin el
+  aviso, con el router real) y `consent-guard-review.test.tsx` (el nombre dentro de la tarjeta). Las rutas no
+  cambiaron. Sin emulador, adb ni la app real (prohibido en esta tarea; tampoco se reconstruyó el dev build ni se tocó
+  Supabase): la comparación con `FinalPerfil` en claro y oscuro, la hoja con su resorte y el teclado, el menú de la
+  foto, la cámara y la galería reales con sus permisos en español, el recorte cuadrado, el pop, el snackbar, la splash
+  oscura y TalkBack/VoiceOver quedan para el orquestador (tras el rebuild, OK-3) y T21; guardar y la foto de punta a
+  punta, para T19.
