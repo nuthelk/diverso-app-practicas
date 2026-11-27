@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -99,7 +99,11 @@ export function DocumentTypeSelect({
         accessibilityLabel={`Tipo de documento: ${label}`}
         accessibilityHint={open ? 'Cierra la lista de tipos de documento' : 'Abre la lista de tipos de documento'}
         accessibilityState={{ expanded: open }}
-        onPress={onToggle}
+        onPress={() => {
+          // El menú abre hacia abajo: con el teclado del celular arriba, tapaba las últimas opciones.
+          Keyboard.dismiss();
+          onToggle();
+        }}
         style={[
           styles.trigger,
           { backgroundColor: p.background, borderColor: open ? p.brand : 'transparent' },

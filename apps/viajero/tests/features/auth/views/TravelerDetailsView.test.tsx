@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { BackHandler, StyleSheet } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet } from 'react-native';
 
 import { DocumentType, localDate } from '@/core';
 import { TravelerDetailsView } from '@/features/auth/views/TravelerDetailsView';
@@ -186,6 +186,20 @@ describe('tipo de documento', () => {
     expect(icons('check').map((i) => i.color)).toEqual([lightPalette.brand]);
   });
 
+  test('abrir el menú baja el teclado (si no, en el teléfono tapa las opciones de abajo)', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    try {
+      await renderDetails();
+      await typeInto('Teléfono celular', '3104567890');
+      expect(dismiss).not.toHaveBeenCalled();
+      await fireEvent.press(documentButton());
+      expect(dismiss).toHaveBeenCalledTimes(1);
+      expect(menu()).not.toBeNull();
+    } finally {
+      dismiss.mockRestore();
+    }
+  });
+
   test('menú flotante: blanco, radio 20, relleno 6 y la sombra `menu`, a 66 del campo', async () => {
     await renderDetails();
     await fireEvent.press(documentButton());
@@ -228,6 +242,16 @@ describe('tipo de documento', () => {
       keyboardType: 'default',
       autoCapitalize: 'characters',
     });
+  });
+
+  test('el fondo que cierra el menú llega hasta la barra aunque el contenido sea más bajo que la pantalla', async () => {
+    await renderDetails();
+    await fireEvent.press(documentButton());
+    // El fondo es `absoluteFill` del contenido del scroll: sin crecer, en un teléfono alto quedaba un
+    // hueco entre la tarjeta y la barra donde tocar no cerraba el menú.
+    const content = flat({ props: { style: screen.getByTestId('traveler-details-scroll').props.contentContainerStyle } });
+    expect(content).toMatchObject({ flexGrow: 1 });
+    expect(flat(screen.getByTestId('document-type-backdrop'))).toMatchObject({ position: 'absolute', top: 0, bottom: 0 });
   });
 
   test('tocar fuera del menú lo cierra; el atrás de Android también (sin salir de la pantalla)', async () => {

@@ -91,7 +91,9 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
       <ScrollView
         testID="traveler-details-scroll"
         style={styles.screen}
-        contentContainerStyle={{ paddingBottom: 24 + (vm.menuOpen ? MENU_ROOM : 0) }}
+        // `flexGrow`: el contenido llena al menos el alto visible, así el fondo que cierra el menú llega
+        // hasta la barra también en teléfonos altos (si no, debajo de la tarjeta quedaba un hueco sin él).
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 + (vm.menuOpen ? MENU_ROOM : 0) }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
