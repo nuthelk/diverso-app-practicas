@@ -142,7 +142,8 @@ describe('ConsentView', () => {
     await renderConsent(auth);
     await fireEvent.press(screen.getByText('Aceptar y continuar'));
     expect(auth.recordedConsents).toEqual([]);
-    expect(screen.getByText('Debes aceptar ambos documentos para crear tu cuenta.')).toBeOnTheScreen();
+    // Aquí no se crea una cuenta: el aviso dice «para continuar».
+    expect(screen.getByText('Debes aceptar ambos documentos para continuar.')).toBeOnTheScreen();
   });
 
   test('aceptar registra los documentos pendientes', async () => {

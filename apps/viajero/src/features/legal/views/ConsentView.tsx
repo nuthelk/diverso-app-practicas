@@ -1,28 +1,43 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ButtonSpinner } from '@/features/shell/components/ButtonSpinner';
-import { CircularProgressIndicator, FilledButton, Icon, Text, TextButton } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, useTheme } from '@/ui/theme';
+import { Button, Card, Icon, Text } from '@/ui/components';
+import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { ConsentCheckboxes } from '../components/ConsentCheckboxes';
 import { ConsentState } from '../view-models/consent-view-model';
 import { useConsent } from '../view-models/ConsentProvider';
 
+/** 28/800/34/−2 % del título (el `screenTitle` del sistema con la interlínea del mockup). */
+const titleType: TypeStyle = { ...TypeScale.screenTitle, lineHeight: 34 };
+/** 14/600/20 de los avisos de error. */
+const noticeType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), lineHeight: 20, letterSpacing: 0 };
+/** El escudo en un círculo menta de 72 con el ícono de 34. */
+const ICON_SIZE = 72;
 /**
- * Pide la autorización vigente a cuentas que no la tienen (creadas antes de la versión actual o
- * tras un cambio de los documentos). No se puede salir sin aceptar (ni con el botón atrás de
- * Android ni con el gesto de iOS: ver `gestureEnabled: false` en la tabla de rutas); la
- * alternativa es cerrar sesión.
+ * Aire de arriba y entre el párrafo y la tarjeta: los del mockup (top 120 sobre la barra de 47, la
+ * tarjeta en 400) en pantallas altas; en las bajas, menos, para que la tarjeta entre sin scrollear.
+ */
+const TALL_SCREEN = 760;
+function consentSpacing(windowHeight: number) {
+  return windowHeight >= TALL_SCREEN ? { top: 73, beforeCard: 73 } : { top: 32, beforeCard: 32 };
+}
+
+/**
+ * «Antes de continuar» (`FinalConsentimiento`): pide la autorización vigente a cuentas que no la
+ * tienen (creadas antes de la versión actual o tras un cambio de los documentos). No se puede salir
+ * sin aceptar (ni con el botón atrás de Android ni con el gesto de iOS: ver `gestureEnabled: false`
+ * en la tabla de rutas); la alternativa es cerrar sesión.
  *
  * Es el destino del guard por consentimiento: si no se pudo verificar qué falta aceptar, muestra
  * un aviso con «Reintentar» en vez de dejar pasar. Al aceptar, el guard saca al usuario de aquí.
  */
 export function ConsentView() {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
+  const p = useTheme().palette;
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const consent = useConsent();
   const [acceptsDataPolicy, setAcceptsDataPolicy] = useState(false);
   const [acceptsTerms, setAcceptsTerms] = useState(false);
@@ -48,76 +63,111 @@ export function ConsentView() {
     if (!saved) setError('No pudimos guardar tu autorización. Intenta de nuevo.');
   };
 
+  const unverified = consent.state === ConsentState.error;
+  const checking = consent.state === ConsentState.checking && !saving;
+  const spacing = consentSpacing(height);
+
   let content;
-  if (consent.state === ConsentState.error) {
+  if (unverified) {
     // No se pudo saber qué falta aceptar: no se deja pasar, se avisa y se ofrece reintentar.
     content = (
-      <>
-        <View style={[AppInsets.card, { backgroundColor: cs.errorContainer, borderRadius: AppRadii.field }]}>
-          <Text height={1.4} style={{ color: cs.onErrorContainer, fontSize: AppText.smallBody }}>
-            No pudimos verificar tu autorización. Revisa tu conexión e intenta de nuevo.
-          </Text>
-        </View>
-        <View style={{ height: 16 }} />
-        <FilledButton text="Reintentar" onPress={() => void consent.retry()} />
-      </>
+      <View accessible accessibilityRole="alert" style={[styles.notice, { backgroundColor: p.dangerContainer }]}>
+        <Icon name="alert-circle" size={20} color={p.onDangerContainer} />
+        <Text height={null} style={[noticeType, styles.noticeText, { color: p.onDangerContainer }]}>
+          No pudimos verificar tu autorización. Revisa tu conexión e intenta de nuevo.
+        </Text>
+      </View>
     );
-  } else if (consent.state === ConsentState.checking && !saving) {
+  } else if (checking) {
     content = (
-      <View style={styles.center} testID="consent-checking">
-        <CircularProgressIndicator />
+      <View style={styles.checking} testID="consent-checking">
+        <ActivityIndicator size="large" color={p.brand} />
       </View>
     );
   } else {
     content = (
-      <>
+      <Card testID="consent-card" style={styles.card}>
         <ConsentCheckboxes
+          variant="card"
           acceptsDataPolicy={acceptsDataPolicy}
           acceptsTerms={acceptsTerms}
           showError={attempted}
+          errorMessage="Debes aceptar ambos documentos para continuar."
           onDataPolicyChange={setAcceptsDataPolicy}
           onTermsChange={setAcceptsTerms}
         />
         {error !== null ? (
-          <>
-            <View style={{ height: 12 }} />
-            <Text style={{ color: cs.error, fontSize: AppText.smallBody }}>{error}</Text>
-          </>
+          <Text height={null} accessibilityLiveRegion="polite" style={[noticeType, { color: p.danger }]}>
+            {error}
+          </Text>
         ) : null}
-        <View style={{ height: 24 }} />
-        <FilledButton accessibilityLabel="Aceptar y continuar" onPress={saving ? null : () => void handleAccept()}>
-          {saving ? <ButtonSpinner /> : <Text>Aceptar y continuar</Text>}
-        </FilledButton>
-      </>
+      </Card>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
-      <View style={styles.center}>
-        <ScrollView style={styles.column} contentContainerStyle={AppInsets.screen}>
-          <View style={[AppInsets.card, styles.icon, { backgroundColor: cs.primaryContainer }]}>
-            <Icon name="privacy_tip_rounded" size={28} color={cs.onPrimaryContainer} />
+    <View testID="consent-screen" style={[styles.screen, { backgroundColor: p.background }]}>
+      <ScrollView
+        testID="consent-scroll"
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.top }]}
+      >
+        <View style={styles.column}>
+          <View style={styles.header}>
+            <View testID="consent-icon" style={[styles.icon, { backgroundColor: p.mint }]}>
+              <Icon name="shield-alert" size={34} color={p.onMint} />
+            </View>
+            <Text accessibilityRole="header" style={[titleType, styles.centered, { color: p.ink }]}>
+              Antes de continuar
+            </Text>
+            <Text style={[TypeScale.body, styles.centered, { color: p.body }]}>
+              Actualizamos nuestros documentos legales. Necesitamos tu autorización expresa para seguir gestionando tu cuenta y
+              tus reservas.
+            </Text>
           </View>
-          <View style={{ height: 18 }} />
-          <Text style={{ fontSize: AppText.headingXl, fontWeight: '800', letterSpacing: -0.6 }}>Antes de continuar</Text>
-          <View style={{ height: 8 }} />
-          <Text height={1.5} style={{ fontSize: AppText.body, color: cs.onSurfaceVariant }}>
-            Actualizamos nuestros documentos legales. Necesitamos tu autorización expresa para seguir gestionando tu cuenta y tus reservas.
-          </Text>
-          <View style={{ height: 20 }} />
+          <View style={{ height: spacing.beforeCard }} />
           {content}
-          <View style={{ height: 8 }} />
-          <TextButton text="Cerrar sesión" onPress={saving ? null : () => void consent.signOut()} />
-        </ScrollView>
+        </View>
+      </ScrollView>
+      <View
+        testID="consent-actions"
+        style={[styles.actions, { paddingBottom: Math.max(24, insets.bottom + 6) }]}
+      >
+        {unverified ? (
+          <Button label="Reintentar" onPress={() => void consent.retry()} />
+        ) : checking ? null : (
+          <Button label="Aceptar y continuar" loading={saving} onPress={() => void handleAccept()} />
+        )}
+        <Button
+          variant="mutedText"
+          label="Cerrar sesión"
+          disabled={saving}
+          onPress={() => void consent.signOut()}
+          style={styles.signOut}
+        />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  column: { width: '100%', maxWidth: 460, flexGrow: 0 },
-  icon: { alignSelf: 'flex-start', borderRadius: 18 },
+  scroll: { flexGrow: 1, paddingBottom: 24 },
+  // La columna del mockup (390 − 2 × 16); en pantallas anchas no se estira.
+  column: { width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 16 },
+  // El texto del encabezado va a 24 de los bordes (16 de la columna + 8).
+  header: { alignItems: 'center', gap: 16, paddingHorizontal: 8 },
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: ICON_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centered: { textAlign: 'center' },
+  card: { padding: 18, gap: 14 },
+  checking: { paddingVertical: 32, alignItems: 'center' },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
+  noticeText: { flex: 1 },
+  actions: { width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 8, gap: 8 },
+  signOut: { minHeight: 48 },
 });
