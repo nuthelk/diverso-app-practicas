@@ -41,3 +41,4 @@ export { StatusPill, type StatusPillProps, type StatusPillSize, type StatusTone 
 export { Stepper, type StepperProps } from './Stepper';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { BottomActionBar, type BottomActionBarProps } from './BottomActionBar';
+export { Snackbar, type SnackbarProps } from './Snackbar';

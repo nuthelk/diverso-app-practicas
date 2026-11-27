@@ -1,13 +1,19 @@
 import { act, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { SnackbarHost, SNACKBAR_DURATION_MS, showSnackbar, hideSnackbar } from '@/features/shared/snackbar';
+import { lightPalette, SnackbarDurations } from '@/ui/theme';
 
 import { renderWithTheme } from '../../ui/support/render-with-theme';
 import { rawText } from '../../support/raw-text';
 
 jest.mock('expo-router', () => require('../../support/fake-expo-router'));
 
-/** El SnackBar de Flutter: aviso flotante de toda la app, 4 s, uno nuevo reemplaza al anterior. */
+/**
+ * Aviso flotante de toda la app (el SnackBar de Flutter) con el dibujo Niebla: 3,8 s (3,2 s el corto,
+ * S2), uno nuevo reemplaza al anterior.
+ */
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
@@ -34,7 +40,8 @@ test('un monto o porcentaje del aviso no se separa de su signo al partirse la l�
   );
 });
 
-test('dura 4 s', async () => {
+test('dura 3,8 s por defecto', async () => {
+  expect(SNACKBAR_DURATION_MS).toBe(SnackbarDurations.long);
   await renderWithTheme(<SnackbarHost />);
   await act(async () => showSnackbar('Hola'));
 
@@ -47,6 +54,21 @@ test('dura 4 s', async () => {
     jest.advanceTimersByTime(1);
   });
   expect(screen.queryByText('Hola')).toBeNull();
+});
+
+test('el corto dura 3,2 s', async () => {
+  await renderWithTheme(<SnackbarHost />);
+  await act(async () => showSnackbar('Perfil actualizado.', SnackbarDurations.short));
+
+  await act(async () => {
+    jest.advanceTimersByTime(SnackbarDurations.short - 1);
+  });
+  expect(screen.getByText('Perfil actualizado.')).toBeOnTheScreen();
+
+  await act(async () => {
+    jest.advanceTimersByTime(1);
+  });
+  expect(screen.queryByText('Perfil actualizado.')).toBeNull();
 });
 
 test('uno nuevo reemplaza al anterior y reinicia el tiempo', async () => {
@@ -68,4 +90,23 @@ test('un aviso mostrado antes de montar la pantalla se ve al montarla (sobrevive
   showSnackbar('¡Gracias!');
   await renderWithTheme(<SnackbarHost />);
   expect(screen.getByText('¡Gracias!')).toBeOnTheScreen();
+});
+
+const layerBottom = () =>
+  (StyleSheet.flatten(screen.getByTestId('snackbar-layer').props.style) as { bottom: number }).bottom;
+
+test('pinta el aviso Niebla: 20 sobre la barra de pestañas; sin pestañas, además el inset de abajo', async () => {
+  showSnackbar('Hola');
+  await renderWithTheme(<SnackbarHost aboveBottomBar />);
+  expect((StyleSheet.flatten(screen.getByRole('alert').props.style) as { backgroundColor: string }).backgroundColor).toBe(
+    lightPalette.inverse,
+  );
+  expect(layerBottom()).toBe(20);
+
+  await renderWithTheme(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 34 }}>
+      <SnackbarHost />
+    </SafeAreaInsetsContext.Provider>,
+  );
+  expect(layerBottom()).toBe(20 + 34);
 });
