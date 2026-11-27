@@ -248,7 +248,7 @@ Necesidades de datos:
 - T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f, 6c96d66, 2a3f614, 9f5ba44 (ver L12)
 - T10 [x] Container transform tarjeta → ficha (spike en Android; iOS con el plan B, pendiente de validar en iOS real) — S4, D-a — worker — commit: 1c5d70f, 169c0a7, 8cc7524, c91f4cc, 48bc8f0 (ver L13)
 - T11 [x] Comparador (personas, total, «Mejor precio») + comparar desde las listas de T8 — S2 — worker — commit: 01a0262, b516874, 8c86064, a81474f, b85ac18 (ver L14)
-- T12 [ ] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: pendiente
+- T12 [x] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: 8359ea3, 9c1263d, 803da78, 1704fb3, eda8fab, 551d368, 5f68319, 5199b13 (ver L15; el pago de prueba de punta a punta queda para el orquestador)
 - T13 [ ] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: pendiente
 - T14 [ ] Detalle de reserva + reseña con estrellas — S4 — worker — commit: pendiente
 - T15 [ ] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: pendiente
@@ -423,7 +423,9 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
 - Tests primero: etiqueta de método y referencia; corte del itinerario y texto «+ 1 paso más»; paso activo según el
   estado del pago; el check no anima con reduce motion; copiar código. Los tests de flujo de checkout existentes no
   cambian de comportamiento.
-- Hecho: pago de prueba de punta a punta en el emulador (Wompi sandbox) con la UI nueva.
+- Hecho: pago de prueba de punta a punta en el emulador (Wompi sandbox) con la UI nueva. **Pendiente para el
+  orquestador** (2026-11-27): en T12 no se usó el emulador, adb ni la app real (tocar «Pagar con Wompi» crea una
+  reserva real en la base alojada); la verificación visual y el pago de prueba los hace el orquestador (pasos en L15).
 
 ### T13 Mis reservas
 - Alcance: «Mis reservas», `SegmentedControl` «Próximas (2)» / «Historial (16)», lista que entra desde la derecha o la
@@ -1390,3 +1392,116 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   la comparación visual contra `FinalComparar` en claro y oscuro, el corte real de títulos y precios con Manrope, el
   deslizamiento horizontal a 320, la insignia sobre la tarjeta en Android, la bandeja de las listas sobre la zona segura
   y TalkBack/VoiceOver quedan para la corrida en el dispositivo (Fast Refresh en el Metro de 8083) y T21.
+- L15 (T12, 2026-11-27; commits 8359ea3 tiempos del arco, el pulso y el check, 9c1263d `pay()` como única entrada al
+  pago, 803da78 `BottomActionBar` sobre el teclado, 1704fb3 checkout como `FinalCheckout`, eda8fab cabecera del WebView
+  de Wompi, 551d368 resultado como `FinalPago` con los pasos, 5f68319 textos de la confirmación, 5199b13 confirmación
+  como `FinalConfirmacion` con el pop del check y copiar el código). Qué quedó: en el tema, `Easings.easeInOut`
+  (`ease-in-out`) y `Easings.linear`, y `Timings.checkRing` (900 enfática), `checkTick` (360 enfática), `paymentSpin`
+  (1100 lineal) y `paymentPulse` (800 `ease-in-out`: medio ciclo del `fpgPulse` de 1600, en `withRepeat(…, -1, true)`).
+  `BottomActionBar` suma `keyboardHeight` (abajo 14 + máx(12, inset, teclado)). `useCheckoutViewModel`: `pay(target,
+  openPayment)` con `PaymentTarget = PlanDate | typeof PENDING_BOOKING` es la ÚNICA entrada al pago (OK-8): con la fecha
+  reserva una sola vez (`reserve`) y con `PENDING_BOOKING` retoma la pendiente (`resumePending`); sale `completePending`
+  (el aviso llama `vm.pay(PENDING_BOOKING, openPayment)`) y una prueba fija que no haya otro comando que pague. En
+  `src/features/checkout/components/`: `checkout-type.ts` (`font(tamaño, peso, interlínea?, tracking?)`),
+  `CheckoutSection` (encabezado 16/800 + 8), `PlanSummary` (radio 24, foto 84/18 con `PlanPhoto`, «{fecha larga},
+  {destino}», pin), `TravelersPicker` (`Stepper`, `maxTravelers`, `availableSpotsLabel`), `WompiPaymentCard` (borde 1,5
+  de la marca, candado sobre menta, 5 píldoras `background`, «Modo de prueba» `tonal` de radio 18 con `expanded` y la
+  flecha que da media vuelta, aviso de 30 min con el reloj), `PaymentSummary`, `PayBar` (sobre `BottomActionBar` con
+  `keyboardHeight`; `Button` primario con candado y `loading`), `PendingBookingNotice` y `PaymentErrorNotice`
+  restilados, `PaymentSpinner`, `PaymentStepList`, `ConfirmationCheck`, `BookingCode({ code, onCopy })`, `TripDetail` y
+  `ConfirmedItinerary({ preview })`; `WompiPaymentModal.native` con la fila de `ScreenHeader` («Cerrar» tonal con la ✕)
+  y el progreso de 3 de la marca sobre `tonal`. Puras: `payment-steps.ts` (`PAYMENT_STEP_LABELS`,
+  `activePaymentStep({ loading, result, failure })`, `paymentSteps(activo)`) y `confirmation-text.ts` (`paidWithLabel`,
+  `itineraryPreview` + `MAX_ITINERARY_STEPS` 5, `travelersLabel`). En `core`, `Payment.methodAndReference` («Nequi, ref.
+  SIM-DIV-FUT01 (prueba)»; sin referencia, «Nequi (prueba)»). `src/features/shared/clipboard.ts` (`copyText`). Sale
+  `features/checkout/components/Appear.tsx` (`Appear`, `ElasticScale` y `ZoomIn` con `Animated` de RN): nadie más lo usaba.
+  Decisiones y desvíos: (a) **OK-8**: `completePending` desaparece en vez de quedar como alias, para que no exista otro
+  comando que abra Wompi; en `checkout-pending.test` y el test del VM solo cambió la llamada, no lo que comprueban (+3:
+  sin pendiente no hace nada, un segundo toque en curso se ignora, el contrato de comandos). `retryPayment` de
+  `/pago/resultado` («Intentar de nuevo» de una reserva que ya existe) es de otro VM y no pasa por `pay`: esa reserva ya
+  se creó pasando por `pay`, pero T17 decide si también exige los datos ahí. No se adelantó nada de la verificación de T17.
+  (b) **Checkout**: el diseño del mockup con la cabecera fija (`ScreenHeader`), el scroll 12/16/24 con 16 entre bloques y
+  la barra DEBAJO del scroll (se conserva la garantía de que no tapa el final). Los totales van en `ink` (antes el del
+  resumen iba en la marca; el mockup no). El `Stepper` no tiene «deshabilitado»: sus límites salen de lo que decide el VM
+  (`canRemoveTraveler`/`canAddTraveler`), así con la reserva creada `min = max = pax` y los dos pasos quedan apagados.
+  «1 cupo disponible para esta fecha» en singular (antes «1 cupos»). Medios en píldoras sin íconos, como el mockup
+  (antes chips con ícono). «Pagar con Wompi» es el `large` (56/17; el mockup 56/16, L5 b). Procesando: el progreso en el
+  botón sin cambiar su ancho y el nombre accesible «Procesando…» (antes era el texto visible). Abajo la barra deja 26 (el
+  aire del mockup) en vez de 14: `PayBar.test` cambió ese número; con el teclado sigue 14 + su alto. Avisos sin mockup:
+  la pendiente es una tarjeta interna con el reloj sobre `warning` (el tono «Pendiente» de `StatusPill`) y tres botones
+  `medium` apilados («Completar pago» primario, «Ya pagué, verificar» contorno, «Cancelar y empezar de nuevo»
+  `dangerOutline`; antes tonal, texto y texto rojo); el error es una caja `dangerContainer` de radio 18 con
+  `alert-circle`, `accessible` (una sola parada, rol `alert`). «Ya pagué, verificar» tras cerrar Wompi: `outline` con
+  `rotate-ccw`. Carga y errores del checkout: progreso de la marca y `StatusMessage` (mismos textos, `wifi-off` y
+  `calendar`). Sin columna máxima en pantallas anchas, como antes. (c) **WebView de Wompi**: no tiene mockup ni lo nombra
+  T12, pero su cabecera Material rompía el flujo; solo cambió la cabecera (comportamiento igual: `decideNavigation`, ✕ =
+  cerrado, back de Android). (d) **Resultado**: se conserva «Volver» (el mockup no lo tiene) para no dejar sin salida en
+  iOS los ~15 s de sondeo ni perder «Volver sin historial → Mis reservas». Paso activo: el 2.º mientras se verifica o si
+  quedó pendiente, el 3.º con el pago aprobado (la app ya va a `/reserva/:id`); rechazado, error de Wompi o sin poder
+  verificar → sin pasos. «Pago pendiente» (tras los 5 intentos) muestra `StatusMessage` y los pasos con el 2.º en curso,
+  sin arco (ya no se pregunta). Rechazos y errores de verificación: `StatusMessage` con `credit-card`, `alert-circle` o
+  `clock` («Tu reserva había vencido») y botones `medium` (primario / texto); la acción principal se reconoce por el
+  fondo de la marca (`PaymentResultView.test` dejó de buscar el `filled-button` viejo). El arco sin SVG: pista y arco
+  son bordes de 6 sobre un círculo de 106 (el `r = 50` con trazo 6 en 112); un borde superior pinta de las 10:30 a la
+  1:30, así que arranca girado 45° (en reposo queda como el mockup, de las 12 a las 3); los extremos son rectos (no hay
+  `stroke-linecap` en un borde). Huecos con `flexGrow` y topes (80 arriba y 96 hasta los pasos, lo del mockup en 844)
+  que se achican en un teléfono bajo, donde la pantalla scrollea. El mensaje es región viva (`polite`, el `role="status"`
+  del mockup): «(intento N)» se anuncia en Android. Cada paso es una parada con su estado («…: hecho / en curso / por
+  hacer»). (e) **Confirmación**: el pop (620 ms tras 120, curva `pop`), el anillo (.8 → 1,6 de escala y .6 → 0 de
+  opacidad en 900 tras 300; con el `backwards` del CSS ya está en .6/.8 antes de arrancar) y el tick (el `check` de
+  Feather en un recorte de 40 que crece de izquierda a derecha en 360 tras 480) corren UNA vez al montar; con reduce
+  motion saltan al final, también si el valor llega un render tarde (L13 gotcha 3). Entradas con `Appear
+  entrance="confirmation"` (620 ms, 16 px) y las demoras exactas del mockup (380/440/520/600/680: no es un escalonado
+  uniforme, por eso `delay` y no `index`). Sale el «zoom» de pantalla viejo (`ZoomIn`, sin reduce motion); el Stack sigue
+  con su fundido nativo (`screenOptions.zoomIn`). Arriba `inset + 25` (los 72 del mockup con su barra de estado de 47),
+  columna máx. 460 como antes, barra con «Ver mis reservas» `medium` (54/16) y «Seguir explorando» de texto. «Pagado con
+  Nequi, ref. … (prueba)» con la coma del mockup (antes «·»): `payment-routes.test` cambió ese texto.
+  `Payment.referenceText` («· ref.») queda porque lo usa el detalle de reserva; T14 puede pasar a `methodAndReference`,
+  que es el texto de `FinalReservaDetalle`. «+ 1 paso más en la app» en singular; «Código de reserva» e «Itinerario»
+  como el mockup (antes en mayúsculas). Estados sin confirmación (carga, error, cancelada): solo «Volver» en la fila de
+  52 (la barra vacía de antes) y `StatusMessage` con «Ver mis reservas» tonal. (f) **Copiar el código**: no hay
+  `expo-clipboard` y en esta tarea no se podía instalar nada ni reconstruir el dev build, así que `copyText` usa el
+  `Clipboard` del núcleo de RN 0.88: deprecado pero presente (módulo nativo en Android e iOS, `react-native-web` en web).
+  En desarrollo avisa UNA vez «Clipboard has been extracted from react-native core…» al primer «Copiar código» (el
+  getter de `react-native` corre recién al usarlo; un import profundo avisaría al cargar la app). Pasarse a
+  `expo-clipboard` es cambiar solo `features/shared/clipboard.ts` + instalarlo y reconstruir (pide OK, podría ir con el
+  rebuild de T18). Tras copiar, snackbar «Código copiado.» a 20 sobre la barra (alto medido; el mockup no lo dibuja).
+  (g) `/exito` es un `Redirect` a Mis reservas (legado, lo cubre `startup.test`): no tiene interfaz que restilar.
+  Gotchas: (1) `withRepeat(…, -1)` con relojes reales (pruebas de la vista del resultado y de rutas) no colgó ni
+  enlenteció (4,5 s y 7,5 s): el efecto cancela la animación al desmontar. (2) Un `View` con rol `alert` no sale en
+  `getByRole` si no es `accessible` (como L6 gotcha 6). (3) Con el mock de Reanimated de las pruebas de rutas el check y
+  el arco terminan al instante: su movimiento se prueba solo en las unitarias con `jest.useFakeTimers()`. (4) La
+  opacidad del pulso hay que leerla ANTES de avanzar el reloj (a los 275 ms ya va por .51). (5) `jest.mock` de un módulo
+  que todavía no existe hace fallar la suite entera: así se vio el rojo de «copiar».
+  Para T13/T14/T17: T17 engancha «faltan datos del viajero» al principio de `pay()` (antes de `run`, de `reserve` y de
+  `resumePending`: si faltan, navegar y salir sin crear nada); la vista no cambia. T14 tiene `Payment.methodAndReference`.
+  T13/T14 pueden reusar `font()` de `checkout-type.ts` si les sirve, o el patrón de `TypeStyle` local.
+  Pago de prueba de punta a punta (para el orquestador, con la UI nueva y SOLO los datos de prueba del README, «Datos de
+  prueba de Wompi (sandbox)», que la app repite en «Modo de prueba»): ficha → elegir fecha → «Reservar» → en «Confirmar
+  y pagar» ajustar «¿Cuántos viajan?» con + / − (opcional; tocar «Modo de prueba — no se cobra dinero real» despliega
+  los datos) → «Pagar con Wompi» en la barra (crea la reserva) → en el WebView «Pago de prueba con Wompi» elegir el medio:
+  tarjeta `4242 4242 4242 4242` con vencimiento futuro y CVC de 3 dígitos cualquiera (`4111 1111 1111 1111` =
+  rechazada), Nequi `3991111111` (`3992222222` = rechazado), PSE banco `1` (`2` = rechazado), Daviplata OTP `574829`
+  (`932015` = rechazado) o Bancolombia eligiendo el resultado en la pantalla de simulación → la app intercepta
+  `https://diverso.app/pago/resultado?id=…` y muestra «Confirmando tu pago» (arco + 2.º paso latiendo) → aprobado:
+  `/reserva/:id` con el pop del check, el código (probar «Copiar código») y «Pagado con …, ref. … (prueba)». Cerrar con
+  la ✕ deja «Cerraste el pago…» y «Ya pagué, verificar»; volver a abrir el checkout de la misma fecha muestra la
+  pendiente con «Completar pago».
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 150 suites + 1 omitida,
+  1924 pasan, 6 omitidos; antes de T12 eran 144 suites y 1866). Pruebas nuevas o rehechas: `checkout-design.test.tsx`
+  (16: cabecera, resumen con foto y sin foto, personas y su bloqueo con la reserva creada, el singular, la tarjeta de
+  Wompi y sus píldoras, «Modo de prueba» con `expanded`, el aviso de 30 min, oscuro, resumen, barra, «Procesando…», la
+  cabecera del WebView y su progreso, la pendiente y el error), `payment-steps.test.ts` (7: paso activo según el estado
+  del pago), `payment-result-design.test.tsx` (9: arco, título, pasos, aprobado, pendiente, rechazado, oscuro, el giro
+  y el pulso, y sin movimiento con reduce motion), `confirmation-text.test.ts` (6: etiqueta de método y referencia, corte
+  del itinerario y «+ 1 paso más»), `BookingSuccessView.test.tsx` (12: título, código, copiar el código, detalle, sin
+  pago ni itinerario, «+ 1 paso más», «+ 2 pasos más», barra, oscuro, el check, su pop/anillo/tick y que no anima con
+  reduce motion), `BookingConfirmationView.test.tsx` (4), `clipboard.test.ts` (1), +1 en `refund-payment.test.ts`
+  (`methodAndReference`), +1 en `BottomActionBar.test.tsx` (teclado), +1 y los tokens nuevos en `motion.test.ts`, +3 en
+  `checkout-pending.test.tsx`. Los de flujo (`CheckoutView.test`, `checkout-pending.test`, `payment-routes.test`, los VM)
+  siguen con el mismo comportamiento; solo cambiaron `completePending` → `pay(PENDING_BOOKING, …)`, el «·» → «,» del pago,
+  el 14 → 26 de la barra y cómo se reconoce el botón principal. Sin emulador, adb ni la app real (prohibido en esta tarea:
+  «Pagar con Wompi» crea una reserva real en la base alojada; no se levantó Metro): la comparación con `FinalCheckout`,
+  `FinalPago` y `FinalConfirmacion` en claro y oscuro, el arco y el pulso reales, el pop del check, el portapapeles real
+  y su aviso de desarrollo, el teclado sobre la barra, TalkBack/VoiceOver y el pago de prueba de punta a punta (Wompi
+  sandbox) quedan para el orquestador y T21.
