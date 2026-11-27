@@ -36,3 +36,6 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
 export { Field, type FieldAction, type FieldProps } from './Field';
 export { Checkbox, type CheckboxProps } from './Checkbox';
+export { Chip, type ChipProps, type ChipSize } from './Chip';
+export { StatusPill, type StatusPillProps, type StatusPillSize, type StatusTone } from './StatusPill';
+export { Stepper, type StepperProps } from './Stepper';
