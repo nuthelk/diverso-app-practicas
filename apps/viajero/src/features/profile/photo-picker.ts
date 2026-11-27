@@ -6,6 +6,7 @@ import {
   type ImagePickerAsset,
   type ImagePickerOptions,
 } from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 import type { ProfilePhotoType } from '@/core';
 
@@ -79,7 +80,8 @@ export function photoContentType(asset: Pick<ImagePickerAsset, 'uri' | 'mimeType
  * Cámara y galería con `expo-image-picker` (módulo nativo: pide el dev build reconstruido, OK-3).
  * La galería no pide permiso: Android usa su selector de fotos y iOS el suyo, que no dan acceso a
  * toda la biblioteca. La cámara sí lo pide cada vez (el sistema solo muestra el diálogo la primera).
- * Los bytes se leen con `File` de `expo-file-system` (la API vieja lanza salvo desde `/legacy`).
+ * Los bytes se leen con `File` de `expo-file-system` (la API vieja lanza salvo desde `/legacy`); en
+ * web, que no tiene `expo-file-system`, con `fetch` de la URL que da el navegador.
  */
 export const devicePhotoPicker: PhotoPicker = {
   async pick(source) {
@@ -94,5 +96,7 @@ export const devicePhotoPicker: PhotoPicker = {
     const contentType = photoContentType(asset);
     return contentType === null ? { status: 'unsupported' } : { status: 'picked', photo: { uri: asset.uri, contentType } };
   },
-  read: (photo) => new File(photo.uri).arrayBuffer(),
+  // En web expo-file-system no funciona («not supported on web»): el selector da una URL `blob:`.
+  read: async (photo) =>
+    Platform.OS === 'web' ? (await fetch(photo.uri)).arrayBuffer() : new File(photo.uri).arrayBuffer(),
 };

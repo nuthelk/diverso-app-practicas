@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { devicePhotoPicker, PHOTO_PICKER_OPTIONS, photoContentType } from '@/features/profile/photo-picker';
 
 import { fakeFileSystem, resetFakeFileSystem } from '../../support/fake-file-system';
@@ -91,4 +93,20 @@ test('read: los bytes del archivo local con `File` de expo-file-system', async (
   const bytes = await devicePhotoPicker.read({ uri: 'file:///cache/a.jpg', contentType: 'image/jpeg' });
   expect(bytes).toBe(fakeFileSystem.bytes);
   expect(fakeFileSystem.reads).toEqual(['file:///cache/a.jpg']);
+});
+
+test('read en web (expo-file-system no corre ahí): los bytes de la URL `blob:` que da el navegador', async () => {
+  jest.replaceProperty(Platform, 'OS', 'web');
+  const bytes = new Uint8Array([9]).buffer;
+  const fetchSpy = jest.fn(async () => ({ arrayBuffer: async () => bytes }));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = fetchSpy as unknown as typeof fetch;
+  try {
+    await expect(devicePhotoPicker.read({ uri: 'blob:http://localhost/1', contentType: 'image/png' })).resolves.toBe(bytes);
+    expect(fetchSpy).toHaveBeenCalledWith('blob:http://localhost/1');
+    expect(fakeFileSystem.reads).toEqual([]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    jest.restoreAllMocks();
+  }
 });
