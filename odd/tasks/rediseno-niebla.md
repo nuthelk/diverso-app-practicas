@@ -1330,6 +1330,24 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   entra con la entrada por defecto y «atrás» lleva a Explorar con `safeGoBack`, pero sin Explorar visible debajo.
   Verificación: tsc limpio y jest 151 suites + 1 omitida, 1931 pasan, 6 omitidos (antes 150 / 1924). No se tocó el
   emulador.
+  **Los dos avisos de Metro con el enlace directo en frío (commit f2e07ba)**: 02d5224 leía `navigation.getState()` en el
+  `screenOptions` («navigation.getState() was called during render…») y el «uses presentation "transparentModal" but
+  is the first screen in its native stack» seguía, porque las opciones se evaluaban antes de que la posición fuera la
+  correcta. Ahora la ficha es `transparentModal` SOLO si se abrió desde una tarjeta: la primera vez que el Stack pide
+  las opciones de esa instancia, `planPresentsWithTransform(route.key, id)` mira con `peekOrigin` (sin consumir) si hay
+  un origen pendiente para ese plan, y la decisión queda FIJA para esa clave de ruta (las opciones se re-evalúan con
+  el origen ya consumido: pasar de `transparentModal` a card haría que react-native-screens re-presente la pantalla).
+  Una ficha abierta desde una tarjeta nunca es la primera de la pila, así que el aviso 2 desaparece de raíz, y no se
+  lee el estado de navegación. Sin tarjeta (enlace directo, comparador, reservas, recarga) es una card con el fundido
+  nativo de `fadeThrough` y la entrada por defecto adentro, igual que el plan B de iOS: «atrás» no espera animación
+  (se va con el fundido nativo) y el back de Android lo atiende el navegador. Se quitó el `first` de 02d5224. Las
+  claves de Expo Router salen de un contador del estado del Stack (`plan/[id]:0-7`) y no se repiten mientras vive la
+  app; la decisión se guarda por clave + plan, con tope de 100. Pruebas: decisión estable aunque las opciones se
+  re-evalúen después de `takeOrigin` (unitaria y con la navegación real: con `renderRouter` las opciones se piden ANTES
+  de que la ficha consuma el origen, y la respuesta no cambia al empujar checkout y volver), `rootScreenOptions` con
+  una `navigation` cuyo `getState` lanza, y la ficha sin tarjeta como card. Gotcha: en un archivo de pruebas las
+  claves se repiten entre apps (`plan/[id]:0-1`), así que hay que llamar a `forgetPlanPresentations()` en el
+  `afterEach`. Verificación: tsc limpio y jest 151 suites + 1 omitida, 1941 pasan, 6 omitidos. No se tocó el emulador.
 - L14 (T11, 2026-11-27; commits 01a0262 mejor precio con empate + tope de personas, b516874 la sesión como dueña de la
   selección y filtros que no la recortan, 8c86064 comparar desde las listas de T8 con la bandeja de Explorar, a81474f
   view model de la comparación, b85ac18 el comparador como `FinalComparar`). Qué quedó: en
