@@ -1,6 +1,12 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { DEMO_PASSWORD, DEMO_EMAIL, useLoginViewModel } from '@/features/auth/view-models/useLoginViewModel';
+import {
+  AUTH_HOLD_LIMIT_MS,
+  DEMO_PASSWORD,
+  DEMO_EMAIL,
+  LoginPhase,
+  useLoginViewModel,
+} from '@/features/auth/view-models/useLoginViewModel';
 
 import { FakeAuth } from '../../../support/fake-auth';
 import { createGate } from '../../../support/gate';
@@ -210,4 +216,176 @@ test('desmontar: una respuesta que llega después no avisa a nadie ni lanza', as
   auth.gate.resolve();
 
   await expect(pending).resolves.toBeUndefined();
+});
+
+describe('fases y pausa del guard (D-l)', () => {
+  /** Lo que la vista pide a `SessionProvider`, anotado en orden. */
+  function fakeHold() {
+    const calls: string[] = [];
+    return { calls, hold: () => void calls.push('hold'), release: () => void calls.push('release') };
+  }
+
+  async function setupWithHold({ reduceMotion = false }: { reduceMotion?: boolean } = {}) {
+    const authScreen = fakeHold();
+    const phases: string[] = [];
+    const r = await renderHook(() => {
+      const vm = useLoginViewModel({ auth, demoAccount: false, authScreen, reduceMotion });
+      if (phases[phases.length - 1] !== vm.phase) phases.push(vm.phase);
+      return vm;
+    });
+    return { ...r, calls: authScreen.calls, phases };
+  }
+
+  const enter = (vm: Vm) => vm.submit({ isFormValid: true, name: '', email: 'ana@correo.test', password: 'secreto' });
+
+  afterEach(() => jest.useRealTimers());
+
+  test('arranca en el formulario y sin pausa', async () => {
+    const { result, calls } = await setupWithHold();
+    expect(result.current.phase).toBe(LoginPhase.form);
+    expect(calls).toEqual([]);
+  });
+
+  test('entrar pausa el guard ANTES de signIn, pasa por «cargando» y queda en «listo» con la pausa puesta', async () => {
+    auth.gate = createGate();
+    const { result, calls, phases } = await setupWithHold();
+
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = enter(result.current);
+    });
+    // La sesión puede llegar antes de que `signIn` responda: la pausa ya tiene que estar puesta.
+    expect(calls).toEqual(['hold']);
+    expect(auth.signIns).toEqual([]);
+    expect(result.current.phase).toBe(LoginPhase.loading);
+    expect(result.current.loading).toBe(true);
+
+    auth.gate.resolve();
+    await act(() => pending);
+
+    expect(phases).toEqual([LoginPhase.form, LoginPhase.loading, LoginPhase.done]);
+    expect(result.current.loading).toBe(false);
+    expect(calls).toEqual(['hold']);
+  });
+
+  test('al terminar la reunión del abanico suelta la pausa UNA vez y vuelve al formulario', async () => {
+    const { result, calls } = await setupWithHold();
+    await act(() => enter(result.current));
+    expect(result.current.phase).toBe(LoginPhase.done);
+
+    await act(async () => result.current.finishEntrance());
+    await act(async () => result.current.finishEntrance());
+
+    expect(calls).toEqual(['hold', 'release']);
+    // Con sesión el guard ya desmontó el login al soltar la pausa: si sigue aquí, no hubo sesión.
+    expect(result.current.phase).toBe(LoginPhase.form);
+  });
+
+  test('si la animación nunca avisa, la pausa se suelta sola a los 2 s (tope)', async () => {
+    jest.useFakeTimers();
+    const { result, calls } = await setupWithHold();
+    await act(() => enter(result.current));
+
+    await act(async () => {
+      jest.advanceTimersByTime(AUTH_HOLD_LIMIT_MS - 1);
+    });
+    expect(calls).toEqual(['hold']);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(AUTH_HOLD_LIMIT_MS).toBe(2000);
+    expect(calls).toEqual(['hold', 'release']);
+    expect(result.current.phase).toBe(LoginPhase.form);
+
+    // El aviso tardío de la animación ya no suelta otra vez.
+    await act(async () => result.current.finishEntrance());
+    expect(calls).toEqual(['hold', 'release']);
+  });
+
+  test('si la animación avisa antes del tope, el tope ya no hace nada', async () => {
+    jest.useFakeTimers();
+    const { result, calls } = await setupWithHold();
+    await act(() => enter(result.current));
+    await act(async () => result.current.finishEntrance());
+
+    await act(async () => {
+      jest.advanceTimersByTime(AUTH_HOLD_LIMIT_MS * 2);
+    });
+
+    expect(calls).toEqual(['hold', 'release']);
+  });
+
+  /** Envía y deja ver «cargando» antes de que el servidor responda (si no, React junta los renders). */
+  async function enterAndRespond(vm: Vm, send: (vm: Vm) => Promise<void> = enter) {
+    auth.gate = createGate();
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = send(vm);
+    });
+    auth.gate.resolve();
+    await act(() => pending);
+  }
+
+  test('un error vuelve al formulario y suelta la pausa', async () => {
+    auth.signInFailure = new Error('Invalid login credentials');
+    const { result, calls, phases } = await setupWithHold();
+    await enterAndRespond(result.current);
+
+    expect(phases).toEqual([LoginPhase.form, LoginPhase.loading, LoginPhase.form]);
+    expect(calls).toEqual(['hold', 'release']);
+    expect(result.current.error).toBe('Correo o contraseña incorrectos, o no hay conexión.');
+  });
+
+  test('con reduce motion la pausa se suelta al instante (no hay animación que esperar)', async () => {
+    jest.useFakeTimers();
+    const { result, calls } = await setupWithHold({ reduceMotion: true });
+    await act(() => enter(result.current));
+
+    expect(calls).toEqual(['hold', 'release']);
+    expect(result.current.phase).toBe(LoginPhase.form);
+  });
+
+  test('desmontarse con la pausa puesta la suelta (una pausa olvidada dejaría a todos en el login)', async () => {
+    auth.gate = createGate();
+    const { result, calls, unmount } = await setupWithHold();
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = enter(result.current);
+    });
+
+    await unmount();
+    expect(calls).toEqual(['hold', 'release']);
+
+    auth.gate.resolve();
+    await expect(pending).resolves.toBeUndefined();
+    expect(calls).toEqual(['hold', 'release']);
+  });
+
+  test('en «listo» no se vuelve a enviar y avisar de la animación fuera de «listo» no hace nada', async () => {
+    const { result, calls } = await setupWithHold();
+    await act(async () => result.current.finishEntrance());
+    expect(calls).toEqual([]);
+
+    await act(() => enter(result.current));
+    await act(() => enter(result.current));
+
+    expect(auth.signIns).toHaveLength(1);
+    expect(calls).toEqual(['hold']);
+  });
+
+  test('crear cuenta no pausa el guard (el registro en su ruta lo decide T17)', async () => {
+    const { result, calls, phases } = await setupWithHold();
+    await act(() => result.current.toggleMode());
+    await act(() => result.current.setAcceptsDataPolicy(true));
+    await act(() => result.current.setAcceptsTerms(true));
+
+    await enterAndRespond(result.current, (vm) =>
+      vm.submit({ isFormValid: true, name: 'Ana', email: 'ana@correo.test', password: 'secreto' }),
+    );
+
+    expect(auth.signUps).toHaveLength(1);
+    expect(calls).toEqual([]);
+    expect(phases).toEqual([LoginPhase.form, LoginPhase.loading, LoginPhase.form]);
+  });
 });
