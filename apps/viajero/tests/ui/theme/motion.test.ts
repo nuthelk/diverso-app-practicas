@@ -93,6 +93,8 @@ describe('duraciones', () => {
       paymentPulse: { duration: 800, easing: 'easeInOut' },
       snackbarIn: { duration: 300, easing: 'emphasized' },
       snackbarOut: { duration: 460, easing: 'emphasized' },
+      starColor: { duration: 160, easing: 'ease' },
+      ratingLabel: { duration: 220, easing: 'easeOut' },
     });
   });
 
