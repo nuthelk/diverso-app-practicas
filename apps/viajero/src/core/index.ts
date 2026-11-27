@@ -17,6 +17,7 @@ export * from './config/diverso-config';
 export * from './models/enums';
 export * from './models/row';
 export * from './models/profile';
+export * from './models/traveler-details';
 export * from './models/agency-summary';
 export * from './models/plan';
 export * from './models/booking';

@@ -66,6 +66,28 @@ export const ExperienceCategory = {
 } as const;
 export type ExperienceCategory = (typeof ExperienceCategory)[keyof typeof ExperienceCategory];
 
+/**
+ * Tipo de documento del viajero (`public.document_type` de la migración 0019, D-f): la clave es
+ * del código y el valor es el texto de la BD (contrato), en el orden del menú de `FinalDatos`.
+ */
+export const DocumentType = {
+  citizenId: 'cc',
+  foreignerId: 'ce',
+  identityCard: 'ti',
+  passport: 'pasaporte',
+  temporaryProtectionPermit: 'ppt',
+} as const;
+export type DocumentType = (typeof DocumentType)[keyof typeof DocumentType];
+
+/** Nombre de cada tipo de documento como lo ve el viajero. */
+export const LABEL_DOCUMENT_TYPE: Record<DocumentType, string> = {
+  cc: 'Cédula de ciudadanía',
+  ce: 'Cédula de extranjería',
+  ti: 'Tarjeta de identidad',
+  pasaporte: 'Pasaporte',
+  ppt: 'Permiso por Protección Temporal (PPT)',
+};
+
 /** `ExperienceCategory.label` de Dart. */
 export const LABEL_EXPERIENCE_CATEGORY: Record<ExperienceCategory, string> = {
   aventura: 'Aventura',
