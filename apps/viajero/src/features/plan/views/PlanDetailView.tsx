@@ -120,7 +120,13 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   let compare = null;
   let topBarLayer = null;
   if (vm.loading) {
-    body = <PlanDetailSkeleton heroPhoto={transition.originPhoto} />;
+    // Abierta desde una tarjeta, el marcador ya lleva su foto: íconos claros como con el plan cargado.
+    body = (
+      <>
+        <PlanDetailSkeleton heroPhoto={transition.originPhoto} />
+        {focused && transition.originPhoto !== null ? <StatusBar style="light" /> : null}
+      </>
+    );
   } else if (vm.error !== null || vm.plan === null) {
     body = (
       <View style={[styles.flex, { paddingTop: glassTop + GLASS_SIZE }]}>

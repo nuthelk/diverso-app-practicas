@@ -22,7 +22,12 @@ import { renderScreen, restoreWindowSize, setWindowSize } from '../../../support
 import { testDependencies } from '../../../support/test-dependencies';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
-jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+// `StatusBar` de expo-status-bar no pinta nada: el doble deja ver qué estilo pide.
+jest.mock('expo-status-bar', () => {
+  const { createElement } = require('react');
+  const { View: RNView } = require('react-native');
+  return { StatusBar: ({ style }: { style?: string }) => createElement(RNView, { testID: 'status-bar', barStyle: style }) };
+});
 
 /** El corte por plataforma: Android salvo que una prueba diga otra cosa. */
 let mockSupport: PlanTransitionSupport = { transform: true, animatedReturn: true };
@@ -199,6 +204,17 @@ describe('al abrir desde una tarjeta', () => {
     const skeleton = screen.getByTestId('plan-detail-skeleton', { includeHiddenElements: true });
     const photo = within(skeleton).getByTestId('plan-detail-skeleton-photo', { includeHiddenElements: true });
     expect(JSON.stringify(photo.props.source)).toContain(PHOTOS[0]);
+    // Es una foto bajo la barra de estado: íconos claros, como con el plan cargado.
+    expect(screen.getByTestId('status-bar', { includeHiddenElements: true }).props.barStyle).toBe('light');
+  });
+
+  test('sin origen, mientras carga la barra de estado es la del tema (el marcador no es una foto)', async () => {
+    const catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } });
+    catalog.gate = createGate();
+    await renderPlan(catalog);
+
+    expect(screen.queryByTestId('plan-detail-skeleton-photo', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('status-bar', { includeHiddenElements: true })).toBeNull();
   });
 
   test('el origen solo vale para la ficha del mismo plan: otro entra con la entrada por defecto', async () => {
