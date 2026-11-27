@@ -13,3 +13,9 @@ export {
 } from './Appear';
 export { mixColor } from './mix-color';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedKind,
+  type SegmentOption,
+} from './SegmentedControl';
