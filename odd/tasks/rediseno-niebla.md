@@ -249,8 +249,8 @@ Necesidades de datos:
 - T10 [x] Container transform tarjeta → ficha (spike en Android; iOS con el plan B, pendiente de validar en iOS real) — S4, D-a — worker — commit: 1c5d70f, 169c0a7, 8cc7524, c91f4cc, 48bc8f0 (ver L13)
 - T11 [x] Comparador (personas, total, «Mejor precio») + comparar desde las listas de T8 — S2 — worker — commit: 01a0262, b516874, 8c86064, a81474f, b85ac18 (ver L14)
 - T12 [x] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: 8359ea3, 9c1263d, 803da78, 1704fb3, eda8fab, 551d368, 5f68319, 5199b13 (ver L15; el pago de prueba de punta a punta queda para el orquestador)
-- T13 [ ] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: pendiente
-- T14 [ ] Detalle de reserva + reseña con estrellas — S4 — worker — commit: pendiente
+- T13 [x] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: 42f5284, 5fc39a8, fdd5882, 0742b0c, b3e9ab6 (ver L16)
+- T14 [x] Detalle de reserva + reseña con estrellas — S4 — worker — commit: 915c38f, d1c76cf, 2908381 (ver L17)
 - T15 [ ] Agencias + página de agencia (carril y «Ver todos») — S4 — worker — commit: pendiente
 - T16 [ ] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: pendiente
 - T17 [ ] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: pendiente
@@ -1558,3 +1558,127 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   `FinalPago` y `FinalConfirmacion` en claro y oscuro, el arco y el pulso reales, el pop del check, el portapapeles real
   y su aviso de desarrollo, el teclado sobre la barra, TalkBack/VoiceOver y el pago de prueba de punta a punta (Wompi
   sandbox) quedan para el orquestador y T21.
+- L16 (T13, 2026-11-27; commits 42f5284 `Button` `danger`, 5fc39a8 textos de las tarjetas y del detalle, fdd5882
+  `CancelBookingSheet` en lugar del diálogo, 0742b0c Mis reservas como `FinalReservas`, b3e9ab6 entrada y salida del
+  snackbar). Qué quedó: `Button({ variant: 'danger' })` (fondo `danger`, texto `surface`; presionado a .8 como los demás).
+  En `src/features/bookings/booking-format.ts`: `departureText` («mié 2 dic, 09:00»; sin hora «sáb 5 sept»), `countdown`
+  («hoy», «mañana», «en N días»), `refundText` («Reembolso de prueba aprobado, 100 %, $ 330.000», el más reciente, con
+  «%» y «$» pegados; «Sin reembolso» si se canceló una pagada sin devolución; null si no aplica), `refundTone`
+  (`positive` aprobado/pendiente, `negative` rechazado/sin reembolso), `bookingStatus(b, now)` → `{ tone, label }`
+  (Confirmada, Realizada, Pendiente, Cancelada, Completada), `dateBox(b)` → `{ day, month }`, `BookingTab` +
+  `bookingTabOptions(próximas, historial)` («Próximas (2)» / «Historial (16)») y `previewRefunds(preview)`;
+  `cancellationMessage`, `cancellationPolicyText` y `travelersText` sin cambios. `components/CancelBookingSheet({ visible,
+  code, preview, onKeep, onConfirm, onClosed })` sobre `BottomSheet` (`cancel-booking-sheet`, velo «Mantener la reserva»,
+  caja `cancel-booking-refund`); `useBookingActions` devuelve `cancelSheet` (antes `dialog`): la MISMA hoja en la lista y en
+  el detalle, con su contenido montado hasta `onClosed` y una sola respuesta por apertura. `BookingCard` reescrita
+  (`booking-card-{id}`, `booking-header` de 118, `date-badge`, `booking-status`, `booking-code`, `booking-departure-{id}`,
+  `booking-footer-{id}`, `booking-footer-row-{id}`; exporta `refundColor(tono, paleta)`), `BookingPhoto` sobre la paleta,
+  `BookingsSkeleton` (3 × 236, radio 26). `BookingsView`: «Mis reservas» 28/800 a `inset + 7`, `SegmentedControl`
+  `bookings-tabs` (`tabs`) a 16, la lista `bookings-list` a 14 dentro de un `Appear` `bookings-list-entrance`
+  (`sideways`, `listEntranceFrom(tab)`), 14 entre tarjetas y padding 2/16/holgura; vacíos y error con `StatusMessage`.
+  `Snackbar`: `snackbarEntering` / `snackbarExiting` y `Timings.snackbarIn` (300) / `snackbarOut` (460); `SnackbarHost`
+  le da una `key` por aviso. Salen `CancellationDialog`, `BookingHeader` y `BookingTabs`.
+  Decisiones y desvíos: (a) «hoy» y «mañana» en minúscula (como los pide T13: siguen a la salida en la misma línea, «mié 2
+  dic, 09:00 en 6 días», a 8 en la marca); antes «Hoy»/«Mañana» con « · ». La salida lleva coma (mockup) en la tarjeta y
+  en el detalle. (b) Mes de la caja con `SHORT_MONTH_NAMES` en mayúscula («SEPT»), como la caja de «Elige la fecha» (L12
+  d; antes una lista fija con «SEP»). (c) La tarjeta ya no muestra el punto de encuentro (el mockup no lo trae; sigue en
+  el detalle): cambió la prueba de jerarquía. Historial: la tarjeta entera al 85 %; salen la foto desaturada
+  (`saturate(.45)`) y el texto al 72 %. «Realizada» va en el tono de «Completada». (d) Pendiente de pago (sin mockup):
+  «Cancelar» en el pie como las demás y debajo, a la derecha, «Ya pagué, verificar» (texto chico) y «Completar pago»
+  (primario chico). «Reseñar» es `tonal` chico con la estrella llena; «Ya dejaste tu reseña» 13/700 `muted`. (e) Presionar
+  la parte de arriba achica la tarjeta ENTERA a .985 en 160 ms (el `:active` del mockup es de la tarjeta): un
+  `Animated.View` con escala y no `PressableScale`, porque las acciones tienen que ser hermanas del botón (lector de
+  pantalla, L16 de la migración). (f) La lista entra entera de costado (no escalonada), como `frsIn`/`frsIn2`; se mueve
+  con el thumb: «Próximas» entra desde la derecha y «Historial» desde la izquierda. La `key` por pestaña re-monta la lista
+  (vuelve arriba al cambiar de pestaña); recargar al volver del detalle o la reseña no la re-monta (no pierde el scroll).
+  (g) Hoja: el reembolso en una caja `tonal` con `onMint` y `rotate-ccw` si devuelve algo (`previewRefunds`: `applies` y
+  % > 0) y en `dangerContainer`/`onDangerContainer` con `alert-circle` si no; antes el texto iba en `primary`/`error` solo
+  según `applies` (con `applies` y 0 % ahora va en rojo, como dice su texto). Botones `medium` (54/16) en el contenido,
+  no en un pie fijo (como el mockup). (h) `danger` sin token nuevo: el texto es `surface` (blanco sobre el rojo en claro,
+  el fondo oscuro sobre el rojo claro en oscuro; como `onError` de la capa vieja); el contraste lo cubre la prueba de
+  `Button`. (i) Snackbar (L6 h): entra subiendo 20 px en 300 ms y sale bajando 10 px en 460 ms, enfática, con
+  `entering`/`exiting` de Reanimated; con reduce motion de una. La salida se suma a los 3,8 s (no se recortó la duración
+  del anfitrión). Cambia en TODAS las pantallas con aviso. (j) Vacíos con `StatusMessage` (`file-text`, `compass`,
+  `wifi-off`, mismos textos); «Todavía no hay historial.» queda como texto 15/500 `muted`.
+  Gotchas: (1) `screen.unmount()` en medio de una prueba y volver a montar dio «overlapping act() calls» y la prueba
+  siguiente del archivo no encontraba nada: un montaje por prueba. (2) El `entering` de un `Animated.View` llega al
+  anfitrión en RNTL: `props.entering(values).initialValues` dice desde dónde entra (así se prueba la dirección de la
+  lista y el snackbar). (3) Los worklets de `entering`/`exiting` no pueden llamar a `easingFor` (JS normal): la
+  configuración se arma fuera, a nivel de módulo (como `appearEntering`). (4) La hoja en pruebas de rutas se cierra al
+  instante (el mock de Reanimated llama al callback de `withTiming`); en unitarias con reloj falso hay que avanzar 600 ms.
+  Para T14: `useBookingActions` ya da la hoja al detalle; `refundText`/`refundTone`/`refundColor`, `bookingStatus` y el
+  `danger` sirven allí.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 151 suites + 1 omitida,
+  1989 pasan, 6 omitidos; antes de T13 eran 1944). Pruebas nuevas o rehechas: `booking-format.test.ts` (+18: salida con
+  coma, «hoy»/«mañana»/«en 6 días», reembolso y su tono, estados, caja de fecha, contadores, `previewRefunds`),
+  `CancelBookingSheet.test.tsx` (9, reemplaza a `CancellationDialog.test`: diálogo, 100 %/50 %/0 % con sus colores,
+  botones, confirmar, mantener y el velo, oscuro), `cancel-booking.test.tsx` (+2: la lista y el detalle abren la MISMA
+  hoja; el velo la cierra sin cancelar), `BookingsView.test.tsx` (+15: diseño de la tarjeta, presión, acciones por
+  estado, cabecera y contadores, entrada de costado y reduce motion), `Button.test.tsx` (+3), `Snackbar.test.tsx` (+3) y
+  `motion.test.ts`. Sin emulador, adb ni la app real (prohibido en esta tarea: cancelar una reserva pagada pide un
+  reembolso real a Wompi sandbox): la comparación con `FinalReservas` y la hoja de `FinalReservaDetalle` en claro y oscuro,
+  el thumb y la entrada de costado reales, la hoja con su resorte, el back de Android con la hoja abierta, el snackbar
+  animado y TalkBack/VoiceOver quedan para el orquestador y T21.
+- L17 (T14, 2026-11-27; commits 915c38f estrellas y etiqueta, d1c76cf reseña como `FinalResena`, 2908381 detalle como
+  `FinalReservaDetalle`). Qué quedó: en `src/ui/components/rating/Rating.tsx` (se importa de ahí, no del índice):
+  `RATING_NAMES`, `MAX_RATING`, `ratingName(n)`, `RatingPicker({ value, onChange, disabled, accessibilityLabel =
+  'Calificación', testID = 'rating-picker' })` (radios `rating-star-{n}`, con `-glyph` y `-lit`) y `RatingLabel({ rating })`
+  + `ratingLabelEntering`; en el tema `Timings.starColor` (160 `ease`), `ratingLabel` (220 `ease-out`) y `statusColor` (300
+  `ease`). `ReviewForm` reescrito (`review-plan`, `review-plan-photo`, `MAX_COMMENT` 500) y `ReviewView` con
+  `ScreenHeader`, el progreso de la marca y `StatusMessage`. `BookingDetail` reescrito (`DETAIL_HERO_HEIGHT` 240;
+  `booking-detail-scroll`, `-hero`, `-hero-gradient`, `-sheet`, `-status`, `-code`, `-data`, `-payment`, `-bar` y
+  `booking-top-bar`) y `BookingDetailView` con el marco «Volver» + esqueleto; «Ver plan» es `openPlan(router, id)` sin
+  foto. `planTopBarMetrics(inset, alto de la foto = 340)` y `PlanTopBar({ testID })`; `statusPillColors(tono, paleta)`
+  exportado de `StatusPill`. Salen `InfoRow` y `Badges`.
+  Decisiones y desvíos: (a) Estrellas: `radio` «4 de 5: Buena» con `checked` solo la elegida, dentro de un `radiogroup`
+  «Calificación» (mockup); antes `button` «4 de 5 estrellas» con `selected` en todas las llenas (las pruebas cambiaron esos
+  nombres). Encendidas en la marca y apagadas en `starOff` (antes oro/`outline`). El color de un glifo no se anima: van dos
+  estrellas apiladas y la encendida se funde en 160 ms; la escala va con el pop de 260 ms (`Timings.starPop`): encendida
+  1,08, presionada .88; sin escala con reduce motion. (b) La etiqueta («¡Excelente!», 17/800 marca) se re-monta por
+  calificación con un `entering` de 6 px y 220 ms `ease-out`; tocar la misma estrella no la re-anima (el mockup sí). (c)
+  Comentario: campo propio (no hay primitiva multilínea): 150 de alto, radio 20, borde 1,5 `borderStrong`, foco con la
+  marca y el halo `focusRing`, el placeholder del mockup, etiqueta 14/700 arriba (también es el nombre accesible) y el
+  contador 12/600 abajo a la derecha. «Publicar reseña» es el primario grande con `send`; mientras envía, `loading`
+  (ocupado) y estrellas y campo bloqueados. El botón y «Reseña verificada…» van fijos abajo, fuera del scroll (el `bottom:
+  34px` del mockup → abajo máx(16, zona segura)). El resumen pone la fecha del plan o, si no viene, la salida congelada
+  (antes solo la del plan). (d) Detalle: la foto y la hoja scrollean juntas (el mockup pone «Volver» dentro de la foto que
+  scrollea); como la ficha (L12 b), «Volver» de vidrio 48 queda fijo arriba y, cuando la hoja llega a él, aparece
+  `PlanTopBar` (reusada con 240: umbral 240 − 28 − 82 − 16 = 114 con 24 de zona segura) y los íconos de la barra de
+  estado pasan de claros a los del tema. La barra va DEBAJO del scroll (no encima) para no tapar el final. (e) Barra:
+  cancelada no hay ninguna (como el mockup; antes quedaba «Ver plan»); si no, «Ver plan» y al lado «Cancelar» (aún no
+  sale), «Reseñar» (`tonal` con la estrella, ya viajó) o «Ya dejaste tu reseña» (13/700 `muted`); `medium` con `minHeight`
+  52 (16/800; el mockup 15/800). Pendiente de pago (sin mockup): «Completar pago» (primario) y «Ya pagué, verificar»
+  (texto) en el contenido, debajo de la tarjeta de datos, sin textos nuevos. (f) Tarjeta de datos: la salida 14/800 con
+  la cuenta en la marca (dos textos a 8, se parten), «2 personas, $ 330.000» con coma, el pago con
+  `Payment.methodAndReference` («Nequi, ref. … (prueba)», sin «Pagado con», como el mockup) y el reembolso con comas, los
+  dos con sangría de 25; ícono de una persona (`user`, el del mockup; la confirmación usa `users`). (g) Itinerario: se
+  reusa `ConfirmedItinerary` de la confirmación con TODOS los pasos (hora 13/800 de la marca en 44; sin línea de tiempo,
+  el mockup no la trae: la prueba de `itinerary-line` cambió por una de pasos en orden); la política es
+  `CancellationPolicyCard` de la ficha. (h) Estado: píldora propia que funde fondo y texto en 300 ms al cambiar de tono
+  (cancelar), con el color de origen y destino en shared values escritos en el mismo efecto (sin un cuadro con el color
+  nuevo antes de empezar); también se funde al cambiar el tema. El código va en `inverse`/`onInverse` (#10261D/#FFF del
+  mockup; en oscuro se invierte). (i) Cargando o con error: la fila de 52 con «Volver» tonal (como la confirmación) y un
+  esqueleto de foto + hoja (oculto al lector), o `StatusMessage` con «Reintentar» tonal (sale `TopBar`). (j) Quedan sin
+  uso para T20: `Payment.referenceText`, `ItineraryStepRow` y `CancellationCard` de `ui/components/plan/Plan.tsx` y
+  `theme.components.dialog`.
+  Gotchas: (1) El `rerender` de RNTL reemplaza el árbol entero, sin los providers de `renderWithTheme`: para cambiar la
+  calificación se usa un arnés con estado. (2) Un `getByText` exacto no encuentra un `Text` con hijos `Text` (el padre
+  suma todo): salida y cuenta regresiva son hermanos. (3) `PlanTopBar` y el esqueleto van ocultos al lector: las pruebas
+  los buscan con `includeHiddenElements` (y los títulos repetidos de la barra no cuentan). (4) La herramienta de edición
+  no encuentra textos con ` ` escrito como escape en el fuente: se editan por partes.
+  Para T15: `planTopBarMetrics(inset, alto)` + `PlanTopBar({ testID })` sirven para cualquier pantalla con foto + hoja; la
+  agencia aún usa `CollapsibleHeader`.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 152 suites + 1 omitida,
+  2022 pasan, 6 omitidos; antes de T14 eran 151 y 1989). Pruebas nuevas o rehechas: `rating.test.tsx` (+12: nombres,
+  `radiogroup` y `checked`, tocar, deshabilitado, medidas y colores, encender y crecer, presión, reduce motion, oscuro, la
+  etiqueta y su entrada), `ReviewView.test.tsx` (+4 y 3 rehechas: estrellas marcadas, contador que sigue lo escrito,
+  bloqueo mientras publica, resumen del plan, pregunta/campo/botón y el foco), `booking-detail-design.test.tsx` (15, nuevo: foto y vidrio,
+  hoja, datos, itinerario y política, barra, «Ver plan» sin origen, cancelada sin barra con reembolso, cancelar con el
+  fundido de 300 ms, ya viajó, reseñada, pendiente, barra de estado y barra de arriba, oscuro, cargando),
+  `BookingDetailView.test.tsx` (pago y reembolso con comas, cancelada sin barra, itinerario), `PlanTopBar.test.tsx` (+1) y
+  `motion.test.ts`. El «resultado al volver» (`returnResult`) no cambió: siguen verdes `cancel-booking.test` (el detalle
+  recarga la lista solo con cambios), «reseñar desde el detalle y publicar» y «al volver de la reseña Mis reservas se
+  recarga». Sin emulador, adb ni la app real (prohibido: publicar una reseña o cancelar escriben en la base alojada): la
+  comparación con `FinalReservaDetalle` y `FinalResena` en claro y oscuro, el resorte real de las estrellas, la etiqueta
+  que entra, el teclado sobre el comentario, la barra de arriba y los íconos de la barra de estado del detalle, el fundido
+  del estado y TalkBack/VoiceOver quedan para el orquestador y T21.
