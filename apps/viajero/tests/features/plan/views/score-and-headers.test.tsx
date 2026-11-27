@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus } from '@/core';
@@ -19,8 +19,8 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 /**
  * Lo que de `puntaje_nueva_test.dart` y `cabeceras_test.dart` toca las pantallas de T5: la
  * tarjeta y la ficha dicen «Nueva» sin 0.0; Agencias (Niebla, T15) lleva el título fijo arriba, fuera
- * de la lista; la agencia usa la cabecera colapsable (sin título con la foto a la vista, sólida
- * con título y «Volver» al colapsar). La ficha Niebla (T9) ya no: hoja sobre la foto fija.
+ * de la lista. Ni la ficha (T9) ni la página de la agencia (T15) usan ya la cabecera colapsable: la
+ * hoja monta la foto y «Volver» flota encima.
  */
 
 const plan = ({ reviews = 0, rating = 0 }: { reviews?: number; rating?: number } = {}) =>
@@ -46,18 +46,6 @@ function planDependencies(p = plan()) {
     plansByAgency: { 'ag-rutas': [p] },
   });
   return testDependencies({ catalog, reviews: new FakeReviews() as never });
-}
-
-async function scrollTo(y: number) {
-  await act(async () => {
-    fireEvent.scroll(screen.getByTestId('header-scroll'), {
-      nativeEvent: {
-        contentOffset: { x: 0, y },
-        contentSize: { width: 600, height: 3000 },
-        layoutMeasurement: { width: 600, height: 1000 },
-      },
-    });
-  });
 }
 
 beforeEach(async () => {
@@ -143,17 +131,12 @@ describe('cabecera colapsable', () => {
     expect(screen.getByRole('button', { name: 'Volver' })).toBeOnTheScreen();
   });
 
-  test('página de la agencia: sin nombre en la cabecera con la portada; al colapsar, sólida con nombre y «Volver»', async () => {
+  test('página de la agencia (Niebla): sin cabecera colapsable; el nombre encabeza la hoja y «Volver» flota sobre la portada', async () => {
     await renderScreen(<AgencyView agencyId="ag-rutas" />, { dependencies: planDependencies() });
 
+    expect(screen.queryByTestId('header-scroll')).toBeNull();
     expect(screen.queryByTestId('header-title')).toBeNull();
-    expect(screen.getByText(agency.name)).toBeOnTheScreen();
-
-    await scrollTo(2500);
-
-    expect(screen.getByTestId('header-title')).toHaveTextContent(agency.name);
+    expect(within(screen.getByTestId('agency-scroll')).getByRole('header', { name: agency.name })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Volver' })).toBeOnTheScreen();
-    // El nombre de la cabecera va entre el botón de volver (64) y el borde derecho (20).
-    expect(screen.getByTestId('header-title-box')).toHaveStyle({ left: 64, right: 20 });
   });
 });

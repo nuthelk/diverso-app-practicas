@@ -1,27 +1,31 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
-import { TopBar } from '@/features/shell/components/TopBar';
+import { SHEET_OVERLAP } from '@/features/plan/components/PlanGallery';
 import { AppRoutes, safeGoBack } from '@/router';
-import { EmptyState, FilledButton, Skeleton } from '@/ui/components';
-import { AppInsets, AppRadii, useTheme } from '@/ui/theme';
+import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
+import { Radii, useTheme } from '@/ui/theme';
 
-import { AgencyContent } from '../components/AgencyContent';
+import { AGENCY_HERO_HEIGHT, AgencyContent } from '../components/AgencyContent';
 import { useAgencyViewModel } from '../view-models/useAgencyViewModel';
 
 export interface AgencyViewProps {
   agencyId: string;
 }
 
+/** Alto de la fila de «Volver» de las pantallas sin agencia (cargando, error, no encontrada). */
+const FRAME_ROW = 52;
+
 /**
- * Página de una agencia (`/agencia/:id`, `agencia_view.dart`): portada, logo o iniciales,
- * nombre, puntaje, ciudad, descripción y sus planes publicados. Carga todo por id: sobrevive a
- * una recarga en web. «Volver» sin historial lleva a la lista de agencias.
+ * Página de una agencia (`/agencia/:id`, `FinalAgencia`): portada, avatar, nombre, puntaje, ciudad,
+ * la tarjeta del RNT, la descripción y el carril de sus planes con «Ver todos» → `/agencia/:id/planes`.
+ * Carga todo por id: sobrevive a una recarga en web. «Volver» sin historial lleva a la lista de
+ * agencias. Mientras carga, con error o si no existe: la fila de «Volver» y el marcador o el aviso.
  */
 export function AgencyView({ agencyId }: AgencyViewProps) {
-  const theme = useTheme();
   const router = useRouter();
   const { catalog } = useDependencies();
   const vm = useAgencyViewModel({ catalog, agencyId });
@@ -32,64 +36,86 @@ export function AgencyView({ agencyId }: AgencyViewProps) {
     void load();
   }, [load]);
 
-  let body: ReactNode;
-  if (vm.loading && vm.agency === null) {
-    body = (
-      <AgencyNotice onBack={goBack}>
-        <ScrollView contentContainerStyle={AppInsets.content}>
-          <Skeleton height={160} radius={AppRadii.card} />
-          <View style={{ height: 16 }} />
-          <Skeleton width={220} height={22} />
-          <View style={{ height: 10 }} />
-          <Skeleton width={140} height={14} />
-          <View style={{ height: 24 }} />
-          <Skeleton height={210} radius={AppRadii.card} />
-        </ScrollView>
-      </AgencyNotice>
+  if (vm.agency !== null) {
+    return (
+      <View testID="screen-AgencyView" style={styles.flex}>
+        <AgencyContent
+          agency={vm.agency}
+          plans={vm.plans}
+          rntNumber={vm.rntNumber}
+          onRefresh={load}
+          onBack={goBack}
+          onSeeAll={() => router.push(AppRoutes.agencyPlans(agencyId) as Href)}
+        />
+      </View>
     );
-  } else if (vm.error !== null && vm.agency === null) {
-    body = (
-      <AgencyNotice onBack={goBack}>
-        <EmptyState
-          icon="cloud_off_rounded"
+  }
+  if (vm.loading) {
+    return (
+      <Frame onBack={goBack}>
+        <PageSkeleton />
+      </Frame>
+    );
+  }
+  if (vm.error !== null) {
+    return (
+      <Frame onBack={goBack}>
+        <StatusMessage
+          icon="wifi-off"
           title="No pudimos cargar la agencia"
           message={vm.error}
           details={vm.errorDetails}
-          action={<FilledButton variant="tonal" icon="refresh_rounded" text="Reintentar" onPress={() => void vm.load()} />}
+          action={<Button variant="tonal" size="medium" label="Reintentar" onPress={() => void load()} />}
         />
-      </AgencyNotice>
+      </Frame>
     );
-  } else if (vm.agency === null) {
-    body = (
-      <AgencyNotice onBack={goBack}>
-        <EmptyState
-          icon="storefront_outlined"
-          title="Agencia no disponible"
-          message="Esta agencia no existe o ya no tiene planes publicados."
-        />
-      </AgencyNotice>
-    );
-  } else {
-    body = <AgencyContent agency={vm.agency} plans={vm.plans} onRefresh={vm.load} onBack={goBack} />;
   }
-
   return (
-    <View testID="screen-AgencyView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
-      {body}
+    <Frame onBack={goBack}>
+      <StatusMessage icon="storefront" title="Agencia no disponible" message="Esta agencia no existe o ya no tiene planes publicados." />
+    </Frame>
+  );
+}
+
+/** Marco de las pantallas sin agencia: solo «Volver» en la fila de 52 (como el detalle de la reserva). */
+function Frame({ onBack, children }: { onBack: () => void; children: ReactNode }) {
+  const p = useTheme().palette;
+  const top = useSafeAreaInsets().top;
+  return (
+    <View testID="screen-AgencyView" style={[styles.flex, { backgroundColor: p.background }]}>
+      <View style={[styles.frameRow, { marginTop: top }]}>
+        <IconButton icon="arrow-left" accessibilityLabel="Volver" onPress={onBack} />
+      </View>
+      <View style={styles.flex}>{children}</View>
     </View>
   );
 }
 
-/** Pantalla sin portada (cargando, error, no encontrada): solo la barra con «Volver». */
-function AgencyNotice({ onBack, children }: { onBack: () => void; children: ReactNode }) {
+/** Marcador mientras carga: la portada y la hoja encima con el avatar y sus primeras líneas. */
+function PageSkeleton() {
+  const p = useTheme().palette;
   return (
-    <View style={styles.flex}>
-      <TopBar title="" onBack={onBack} />
-      <View style={styles.flex}>{children}</View>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Skeleton height={AGENCY_HERO_HEIGHT - FRAME_ROW} radius={0} />
+      <View style={[styles.skeletonSheet, { backgroundColor: p.background }]}>
+        <Skeleton width={68} height={68} radius={34} />
+        <Skeleton width={240} height={28} radius={8} />
+        <Skeleton width={180} height={16} radius={8} />
+        <Skeleton height={72} radius={Radii.photo} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  frameRow: { minHeight: FRAME_ROW, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
+  skeletonSheet: {
+    marginTop: -SHEET_OVERLAP,
+    borderTopLeftRadius: Radii.sheet,
+    borderTopRightRadius: Radii.sheet,
+    paddingTop: 16,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
 });

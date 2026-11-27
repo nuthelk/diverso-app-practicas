@@ -1,142 +1,230 @@
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AgencySummary, Plan } from '@/core';
-import { Grid } from '@/features/catalog/components/Grid';
-import { PlanCard } from '@/features/catalog/components/PlanCard';
-import { AgencyAvatar, CollapsibleHeader, Icon, NewBadge, pageTitleStyle, SectionLabel, Text, VerifiedBadge } from '@/ui/components';
-import { AppInsets, AppText, AppTheme, useTheme } from '@/ui/theme';
+import { SECTION_RAIL_LIMIT } from '@/features/catalog/catalog-sections';
+import { SHEET_OVERLAP } from '@/features/plan/components/PlanGallery';
+import { GLASS_INSET, GLASS_SIZE, PlanTopBar } from '@/features/plan/components/PlanTopBar';
+import { useHeroTopBar } from '@/features/plan/use-hero-top-bar';
+import { Icon, IconButton, Text } from '@/ui/components';
+import { Rail, RAIL_PADDING } from '@/ui/components/motion';
+import { PLAN_RAIL_CARD_WIDTH, PlanRailCard } from '@/ui/components/plan';
+import { manropeFamily, Radii, touchSlop, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { AgencyCover } from './AgencyParts';
+import { AgencyAvatarRing, AgencyCover, AgencyMeta } from './AgencyParts';
 
-/** Puntaje (★ 4.5 (2) o «Nueva»), ciudad y «N planes» en una línea que se parte si no cabe. */
-function AgencyInfo({ agency }: { agency: AgencySummary }) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
-  const mutedText = { fontSize: AppText.largeCaption, color: cs.onSurfaceVariant };
+/** Portada de la página (`FinalAgencia`). */
+export const AGENCY_HERO_HEIGHT = 220;
+const AVATAR_SIZE = 68;
+const AVATAR_RING = 4;
+/** Cuánto sube el avatar sobre la portada, desde el borde de la hoja. */
+const AVATAR_OVERLAP = 26;
+/** Ancho máximo de la columna en pantallas anchas (web), como la ficha. */
+const MAX_CONTENT_WIDTH = 720;
+/** Aire bajo el carril (`padding-bottom: 40px`), menos los 4 que `Rail` ya deja para la escala al presionar. */
+const RAIL_BOTTOM = 36;
+
+/** Degradado oscuro arriba para que «Volver» y la barra de estado se lean sobre cualquier portada. */
+const HERO_GRADIENT: ViewStyle = { backgroundImage: 'linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)' };
+
+const type = (fontSize: number, weight: '600' | '800'): TypeStyle => ({ fontSize, fontFamily: manropeFamily(weight), letterSpacing: 0 });
+const sectionType = type(18, '800');
+const rntTitleType = type(15, '800');
+const rntNumberType = type(13, '600');
+
+export interface AgencyContentProps {
+  agency: AgencySummary;
+  plans: readonly Plan[];
+  /** De `plans[0].agency` (el VM); null si no hay planes que lo traigan. */
+  rntNumber: string | null;
+  onRefresh: () => Promise<void>;
+  onBack: () => void;
+  /** «Ver todos» → `/agencia/{id}/planes` (la lista de T8). */
+  onSeeAll: () => void;
+}
+
+/**
+ * La página de una agencia cargada (`FinalAgencia`): la portada de 220 con el degradado y «Volver» de
+ * vidrio fijo arriba; la hoja que la monta 28 (radio 28) con el avatar de 68 y aro de 4 del fondo
+ * subido 26 sobre la portada, el nombre 26/800, la meta «★ 4.6 (14) · Guatapé · 3 planes», la tarjeta
+ * «Agencia verificada · Registro Nacional de Turismo {rnt}», la descripción y «Planes publicados (N)»
+ * con «Ver todos»; debajo el carril de `PlanRailCard` de agencia (220 × 240), que abre la ficha desde
+ * la foto (container transform, T10).
+ *
+ * Como la ficha y el detalle de la reserva: portada y hoja suben juntas; cuando la hoja llega a
+ * «Volver» aparece detrás la barra con el nombre (`PlanTopBar`) y los íconos de la barra de estado
+ * pasan de claros a los del tema. El avatar queda ENCIMA de la portada: la hoja va después de ella en
+ * el árbol y con `zIndex: 1` (en el canvas la portada lo tapaba hasta el `z-index: 1`).
+ */
+export function AgencyContent({ agency, plans, rntNumber, onRefresh, onBack, onSeeAll }: AgencyContentProps) {
+  const p = useTheme().palette;
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const { metrics, scrollY, onScroll, photoOnTop, lightStatusBar } = useHeroTopBar(AGENCY_HERO_HEIGHT);
+  const [refreshing, setRefreshing] = useState(false);
+  const description = agency.description.trim();
+
+  // `.finally()` y no `try/finally`: así el componente puede pasar por React Compiler (L10 e).
+  const refresh = () => {
+    setRefreshing(true);
+    return onRefresh().finally(() => setRefreshing(false));
+  };
+
   return (
-    <View style={styles.info}>
-      {agency.isNew ? (
-        <NewBadge text={agency.ratingText} />
-      ) : (
-        <View style={styles.infoRow}>
-          <Icon name="star_rounded" size={17} color={theme.diverso.gold} />
-          <Text style={{ marginLeft: 2, fontSize: AppText.detail, fontWeight: '700', color: cs.onSurface }}>{agency.ratingText}</Text>
-          <Text style={[mutedText, { marginLeft: 3 }]}>{`(${agency.reviewsTotal})`}</Text>
+    <View style={[styles.flex, { backgroundColor: p.background }]}>
+      {lightStatusBar ? <StatusBar style="light" /> : null}
+      {/* Primero en el árbol: el lector lee «Volver» antes que la hoja. */}
+      <IconButton
+        variant="glass"
+        icon="arrow-left"
+        size={GLASS_SIZE}
+        iconSize={22}
+        accessibilityLabel="Volver"
+        onPress={onBack}
+        style={[styles.glass, { top: metrics.glassTop }]}
+      />
+      <PlanTopBar testID="agency-top-bar" title={agency.name} scrollY={scrollY} metrics={metrics} reduceMotion={reduceMotion} solid={!photoOnTop} />
+      <Animated.ScrollView
+        testID="agency-scroll"
+        style={styles.flex}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        alwaysBounceVertical
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[p.brand]} tintColor={p.brand} />}
+      >
+        <View testID="agency-hero" style={styles.hero}>
+          <AgencyCover agency={agency} />
+          <View
+            testID="agency-hero-gradient"
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[StyleSheet.absoluteFill, HERO_GRADIENT]}
+          />
         </View>
-      )}
-      {agency.city !== '' ? (
-        <View style={styles.infoRow}>
-          <Icon name="location_on_outlined" size={14} color={cs.onSurfaceVariant} />
-          <Text style={[mutedText, { marginLeft: 2 }]}>{agency.city}</Text>
+        <View testID="agency-sheet" style={[styles.sheet, { backgroundColor: p.background, paddingBottom: RAIL_BOTTOM + insets.bottom }]}>
+          <View testID="agency-column" style={styles.column}>
+            <View style={styles.about}>
+              <AgencyAvatarRing
+                testID="agency-avatar-ring"
+                agency={agency}
+                size={AVATAR_SIZE}
+                ring={AVATAR_RING}
+                color={p.background}
+                style={styles.avatar}
+              />
+              <Text accessibilityRole="header" style={[TypeScale.planTitle, { color: p.ink }]}>
+                {agency.name}
+              </Text>
+              <AgencyMeta testID="agency-meta" agency={agency} size="page" />
+              <RntCard rntNumber={rntNumber} />
+              {description !== '' ? <Text style={[TypeScale.body, { color: p.body }]}>{description}</Text> : null}
+            </View>
+            <View style={styles.plansHeader}>
+              <Text height={null} accessibilityRole="header" style={[sectionType, styles.shrink, { color: p.ink }]}>
+                {`Planes publicados (${plans.length})`}
+              </Text>
+              {plans.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ver todos los planes de ${agency.name}`}
+                  hitSlop={{ top: touchSlop(20), bottom: touchSlop(20), left: 8, right: 8 }}
+                  onPress={onSeeAll}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+                >
+                  <Text height={null} style={[TypeScale.chip, { color: p.brand }]}>
+                    Ver todos
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {plans.length === 0 ? (
+              <Text style={[TypeScale.body, { color: p.muted }]}>Esta agencia no tiene planes disponibles por ahora.</Text>
+            ) : (
+              <Rail
+                testID="agency-plans-rail"
+                itemWidth={PLAN_RAIL_CARD_WIDTH}
+                // Como los carriles de Explorar: «Ver todos» lista el resto.
+                data={plans.slice(0, SECTION_RAIL_LIMIT)}
+                keyExtractor={(plan) => plan.id}
+                renderItem={({ item }) => <PlanRailCard plan={item} variant="agency" />}
+                style={styles.rail}
+              />
+            )}
+          </View>
         </View>
-      ) : null}
-      <Text style={mutedText}>{agency.plansText}</Text>
+      </Animated.ScrollView>
     </View>
   );
 }
 
 /**
- * El cuerpo de la página de una agencia cargada (`contenido_agencia.dart`): cabecera colapsable
- * con la portada, logo, nombre, datos, sello, descripción y sus planes (sin botón de comparar).
+ * «Agencia verificada · Registro Nacional de Turismo {rnt}»: tarjeta blanca de radio 20 con el escudo
+ * sobre menta. `agencias_publicas` solo devuelve agencias habilitadas, así que el título siempre vale;
+ * el número sale del plan embebido y, sin planes que lo traigan, la tarjeta no inventa uno. Una sola
+ * parada para el lector.
  */
-export function AgencyContent({
-  agency,
-  plans,
-  onRefresh,
-  onBack,
-}: {
-  agency: AgencySummary;
-  plans: readonly Plan[];
-  onRefresh: () => Promise<void>;
-  onBack: () => void;
-}) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
-  const { width } = useWindowDimensions();
-  const isGrid = width > AppTheme.bpCompact;
-  const [refreshing, setRefreshing] = useState(false);
-  const description = agency.description.trim();
-
-  const refresh = async () => {
-    setRefreshing(true);
-    try {
-      await onRefresh();
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
+function RntCard({ rntNumber }: { rntNumber: string | null }) {
+  const p = useTheme().palette;
+  const registry = rntNumber === null ? null : `Registro Nacional de Turismo ${rntNumber}`;
   return (
-    <CollapsibleHeader
-      title={agency.name}
-      expandedHeight={220}
-      onBack={onBack}
-      background={<AgencyCover agency={agency} />}
-      scrollViewProps={{
-        refreshControl: <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[cs.primary]} tintColor={cs.primary} />,
-        alwaysBounceVertical: true,
-      }}
+    <View
+      testID="agency-rnt-card"
+      accessible
+      accessibilityLabel={registry === null ? 'Agencia verificada' : `Agencia verificada, ${registry}`}
+      style={[styles.rnt, { backgroundColor: p.surface, borderColor: p.border }]}
     >
-      <View style={styles.block}>
-        <View style={styles.row}>
-          <AgencyAvatar agency={agency} size={64} />
-          <View style={{ width: 14 }} />
-          <View style={styles.flex}>
-            <Text height={1.1} accessibilityRole="header" style={[pageTitleStyle(cs), { fontSize: AppText.headingXl }]}>
-              {agency.name}
-            </Text>
-            <View style={{ height: 8 }} />
-            <AgencyInfo agency={agency} />
-          </View>
-        </View>
-        <View style={{ height: 14 }} />
-        <View style={styles.start}>
-          <VerifiedBadge />
-        </View>
-        {description !== '' ? (
-          <>
-            <View style={{ height: 16 }} />
-            <Text height={1.5} style={{ fontSize: AppText.largeBody, color: cs.onSurfaceVariant }}>
-              {description}
-            </Text>
-          </>
-        ) : null}
-        <View style={{ height: 28 }} />
-        <SectionLabel text={`Planes publicados (${plans.length})`} />
+      <View testID="agency-rnt-icon" style={[styles.rntIcon, { backgroundColor: p.mint }]}>
+        <Icon name="shield-check" size={21} color={p.onMint} />
       </View>
-      {plans.length === 0 ? (
-        <View style={styles.empty}>
-          <Text>Esta agencia no tiene planes disponibles por ahora.</Text>
-        </View>
-      ) : (
-        <View style={AppInsets.list}>
-          {isGrid ? (
-            <Grid
-              items={plans}
-              usableWidth={width - 40}
-              keyOf={(p) => p.id}
-              render={(p) => <PlanCard plan={p} />}
-            />
-          ) : (
-            plans.map((p) => (
-              <View key={p.id} style={AppInsets.betweenCards}>
-                <PlanCard plan={p} />
-              </View>
-            ))
-          )}
-        </View>
-      )}
-    </CollapsibleHeader>
+      <View style={styles.rntTexts}>
+        <Text height={null} style={[rntTitleType, { color: p.ink }]}>
+          Agencia verificada
+        </Text>
+        {registry !== null ? (
+          <Text height={null} style={[rntNumberType, { color: p.muted }]}>
+            {registry}
+          </Text>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
+const RNT_ICON = 42;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'flex-start' },
-  start: { alignItems: 'flex-start' },
-  block: { paddingLeft: 22, paddingTop: 20, paddingRight: 22, paddingBottom: 8 },
-  empty: { paddingLeft: 22, paddingTop: 8, paddingRight: 22, paddingBottom: 32 },
-  infoRow: { flexDirection: 'row', alignItems: 'center' },
-  info: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 3 },
+  glass: { position: 'absolute', left: GLASS_INSET, zIndex: 2 },
+  hero: { height: AGENCY_HERO_HEIGHT, overflow: 'hidden' },
+  // Después de la portada y por encima de ella: el avatar sube 26 sobre la foto.
+  sheet: {
+    zIndex: 1,
+    marginTop: -SHEET_OVERLAP,
+    borderTopLeftRadius: Radii.sheet,
+    borderTopRightRadius: Radii.sheet,
+    paddingHorizontal: RAIL_PADDING,
+  },
+  // En pantallas anchas (web) una columna de lectura centrada; la portada sigue a todo el ancho.
+  column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', gap: 16 },
+  about: { gap: 10 },
+  avatar: { marginTop: -AVATAR_OVERLAP },
+  plansHeader: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginTop: 8 },
+  shrink: { flexShrink: 1 },
+  // El carril va de borde a borde (su propio aire de 16) y sus 2 de arriba ya cuentan en los 16 del mockup.
+  rail: { marginHorizontal: -RAIL_PADDING, marginTop: -2 },
+  rnt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: Radii.photo,
+    borderWidth: 1,
+  },
+  rntIcon: { width: RNT_ICON, height: RNT_ICON, borderRadius: RNT_ICON / 2, alignItems: 'center', justifyContent: 'center' },
+  rntTexts: { flex: 1, minWidth: 0, gap: 2 },
 });

@@ -167,7 +167,7 @@ describe('lista de agencias', () => {
     await fireEvent.press(screen.getByText('Rutas de Antioquia Cultural'));
     await settle();
     expect(r.getPathname()).toBe('/agencia/ag-rutas');
-    expect(screen.getByText('PLANES PUBLICADOS (2)')).toBeOnTheScreen();
+    expect(screen.getByText('Planes publicados (2)')).toBeOnTheScreen();
   });
 });
 
@@ -177,15 +177,15 @@ describe('página de agencia', () => {
     const page = within(screen.getByTestId('screen-AgencyView'));
     expect(page.getAllByText('Rutas de Antioquia Cultural').length).toBeGreaterThanOrEqual(1);
     expect(page.getByText('RA')).toBeOnTheScreen();
-    expect(page.getByText('4.5')).toBeOnTheScreen();
+    expect(page.getByText('4.5 (2)')).toBeOnTheScreen();
     expect(page.getByText('Medellín')).toBeOnTheScreen();
     expect(page.getByText('Cultura, memoria y patrimonio de Antioquia.')).toBeOnTheScreen();
-    expect(page.getAllByText('Verificada RNT')).toHaveLength(1);
-    expect(page.getByText('PLANES PUBLICADOS (2)')).toBeOnTheScreen();
+    expect(page.getByText('Agencia verificada')).toBeOnTheScreen();
+    expect(page.getByText('Planes publicados (2)')).toBeOnTheScreen();
     expect(page.getByText('Comuna 13 y memoria')).toBeOnTheScreen();
     expect(page.getByText('Santa Fe de Antioquia')).toBeOnTheScreen();
-    // Aquí no se compara: el botón del comparador no aparece en las tarjetas.
-    expect(page.queryByRole('button', { name: 'Agregar al comparador' })).toBeNull();
+    // Aquí no se compara: el carril de la agencia no trae el botón del comparador.
+    expect(page.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
   });
 
   test('tocar un plan abre /plan/:id como en el catálogo', async () => {
@@ -193,6 +193,21 @@ describe('página de agencia', () => {
     await fireEvent.press(screen.getByText('Comuna 13 y memoria'));
     await settle();
     expect(r.getPathname()).toBe('/plan/plan-1');
+  });
+
+  test('«Ver todos» abre la lista de sus planes (T8) y «Volver» regresa a la página', async () => {
+    const r = await openAt(testCatalog(), '/agencia/ag-rutas');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver todos los planes de Rutas de Antioquia Cultural' }));
+    await settle();
+    expect(r.getPathname()).toBe('/agencia/ag-rutas/planes');
+    // La página de la agencia sigue montada debajo (push del Stack): se busca dentro de la lista.
+    const list = within(screen.getByTestId('screen-PlanListView'));
+    expect(list.getByRole('header', { name: 'Planes publicados' })).toBeOnTheScreen();
+    expect(list.getByText('Comuna 13 y memoria')).toBeOnTheScreen();
+
+    await fireEvent.press(list.getByRole('button', { name: 'Volver' }));
+    await settle();
+    expect(r.getPathname()).toBe('/agencia/ag-rutas');
   });
 
   test('una agencia «Nueva» sin planes muestra «Nueva» y no se rompe', async () => {
