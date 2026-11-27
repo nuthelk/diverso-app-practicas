@@ -1,11 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
-import { CircularProgressIndicator, EmptyState, FilledButton, TextButton } from '@/ui/components';
+import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { PlanComparator } from '../components/PlanComparator';
@@ -18,12 +17,14 @@ export interface ComparatorViewProps {
 }
 
 /**
- * `/comparar?ids=a,b,c` (`comparator_loader.dart` + `comparator_view.dart`): carga los planes por
- * id, así la pantalla se reconstruye igual tras recargar en web. Los planes que dejó el catálogo
- * en memoria (el `extra`) solo evitan la espera si son exactamente los de la URL, en orden.
+ * `/comparar?ids=a,b,c` (`FinalComparar`, T11): «Volver» + «Comparar planes» y, debajo, la
+ * comparación. Carga los planes por id, así la pantalla se reconstruye igual tras recargar en web;
+ * los que dejó la bandeja en memoria (Explorar o una lista de planes) solo evitan la espera si son
+ * exactamente los de la URL, en orden. Mientras carga, el progreso de la marca; si falla, «No pudimos
+ * cargar la comparación» con «Reintentar» e «Ir al catálogo».
  */
 export function ComparatorView({ ids }: ComparatorViewProps) {
-  const theme = useTheme();
+  const p = useTheme().palette;
   const router = useRouter();
   const { catalog } = useDependencies();
   // Los ids y el `extra` se fijan al montar (como el `initState` de Flutter).
@@ -41,19 +42,19 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
   } else if (vm.error === null) {
     body = (
       <View style={styles.center}>
-        <CircularProgressIndicator />
+        <ActivityIndicator testID="comparator-loading" size="large" color={p.brand} />
       </View>
     );
   } else {
     body = (
-      <EmptyState
-        icon="cloud_off_rounded"
+      <StatusMessage
+        icon="wifi-off"
         title="No pudimos cargar la comparación"
         message={vm.error}
         action={
           <View style={styles.actions}>
-            <FilledButton variant="tonal" text="Reintentar" onPress={() => void vm.load()} />
-            <TextButton text="Ir al catálogo" onPress={() => router.replace(AppRoutes.explore as Href)} />
+            <Button variant="tonal" size="medium" icon="rotate-ccw" label="Reintentar" onPress={() => void vm.load()} />
+            <Button variant="text" label="Ir al catálogo" onPress={() => router.replace(AppRoutes.explore as Href)} />
           </View>
         }
       />
@@ -61,8 +62,8 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
   }
 
   return (
-    <View testID="screen-ComparatorView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
-      <TopBar title="Comparar planes" onBack={() => safeGoBack(router, AppRoutes.explore)} />
+    <View testID="screen-ComparatorView" style={[styles.flex, { backgroundColor: p.background }]}>
+      <ScreenHeader title="Comparar planes" onBack={() => safeGoBack(router, AppRoutes.explore)} />
       {body}
     </View>
   );
@@ -71,5 +72,5 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { alignItems: 'center' },
+  actions: { alignItems: 'center', gap: 4 },
 });
