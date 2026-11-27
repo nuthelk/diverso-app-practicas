@@ -3,15 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import type { CatalogSort, Plan } from '@/core';
 import { StatusMessage } from '@/ui/components';
-import { Appear } from '@/ui/components/motion';
-import { PlanListCard } from '@/ui/components/plan';
 
 import { SORT_LABELS } from '../plan-filters';
-import { Grid } from './Grid';
+import { PlanCardList } from './PlanCardList';
 import { ResultsToolbar } from './ResultsToolbar';
-
-/** Solo entran escalonadas las primeras (las que se ven al llegar); las de abajo ya están. */
-const STAGGERED = 6;
 
 export interface CatalogResultsProps {
   plans: readonly Plan[];
@@ -25,7 +20,7 @@ export interface CatalogResultsProps {
 }
 
 /**
- * Modo resultados de Explorar: cantidad + orden cíclico y los planes en `PlanListCard` (con
+ * Modo resultados de Explorar: cantidad + orden cíclico y los planes en `PlanCardList` (con
  * comparar), escalonados al llegar (420 ms, 12 px, 60 ms por ítem, como `FinalPlanesAgencia`); la
  * lista se re-escalona cuando cambian sus planes o su orden. Sin planes, «Sin resultados».
  *
@@ -46,32 +41,20 @@ export const CatalogResults = memo(function CatalogResults({
       </View>
     );
   }
-  const card = (plan: Plan, index: number) => {
-    const content = <PlanListCard plan={plan} isCompared={compareIds.includes(plan.id)} onToggleCompare={onToggleCompare} />;
-    return index < STAGGERED ? (
-      <Appear entrance="list" index={index}>
-        {content}
-      </Appear>
-    ) : (
-      content
-    );
-  };
   return (
     <View testID="results" style={styles.results}>
       <ResultsToolbar count={plans.length} sortLabel={SORT_LABELS[sort]} onCycleSort={onCycleSort} />
-      {/* Otra clave = otra lista: vuelve a entrar escalonada (cambió la consulta o el orden). */}
-      <View key={`${sort}:${plans.map((p) => p.id).join(',')}`} style={styles.list}>
-        {gridWidth !== null ? (
-          <Grid items={plans} usableWidth={gridWidth} keyOf={(p) => p.id} render={card} />
-        ) : (
-          plans.map((p, i) => <View key={p.id}>{card(p, i)}</View>)
-        )}
-      </View>
+      <PlanCardList
+        entries={plans.map((plan) => ({ plan }))}
+        compareIds={compareIds}
+        onToggleCompare={onToggleCompare}
+        gridWidth={gridWidth}
+        animationKey={`${sort}:${plans.map((p) => p.id).join(',')}`}
+      />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   results: { paddingHorizontal: 16, gap: 8 },
-  list: { gap: 14, paddingTop: 2 },
 });
