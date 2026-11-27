@@ -4,31 +4,48 @@ import { StyleSheet } from 'react-native';
 import {
   Agency,
   ExperienceCategory,
-  formatShortDate,
   ItineraryStep,
+  localDate,
   Plan,
   PlanDate,
   PlanStatus,
   Review,
+  utcDate,
   VerificationStatus,
 } from '@/core';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
 import { agencyColor } from '@/ui/components';
+import { lightPalette } from '@/ui/theme';
 
-import { FakeCatalogRepository, testPlanDate, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
+import { FakeCatalogRepository, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
+import { advanceTime, getAnimatedStyle } from '../../../support/reanimated';
+import { enableReduceMotion } from '../../../support/reduce-motion';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
- * Ficha del plan: la barra de reserva (fecha elegida → checkout, «¡Últimos N!», sin fechas),
- * error + reintentar, tarjeta de la agencia, reseñas y el orden de la pantalla (la barra va debajo
- * del scroll). Port de `detalle_fechas_test.dart`, `detalle_agencia_test.dart`,
- * `detalle_resena_test.dart` y `detalle_scroll_test.dart` (+ «Carga al volver a abrir…» y volver
- * seguro).
+ * Ficha del plan: la barra de reserva con la fecha elegida (`FinalPlan`: caja mes/día, fecha larga,
+ * cupos y «Cambiar», que abre «Elige la fecha»; confirmar otra fecha la cambia con un destello menta
+ * y «Reservar» lleva a checkout con ella), sin fechas, error + reintentar, tarjeta de la agencia,
+ * reseñas y el orden de la pantalla (la barra va debajo del scroll). Reloj fijo: jueves 26 de
+ * noviembre de 2026, 12:00 en Bogotá.
  */
+
+const THURSDAY = utcDate(2026, 11, 26, 17);
+
+const departure = (id: string, month: number, day: number, spots: number) =>
+  new PlanDate({ id, planId: 'plan-1', date: localDate(2026, month, day), totalSpots: 30, availableSpots: spots });
+
+/** Las salidas del mockup: domingo 29 (22), miércoles 2 (2: últimos), sábado 5 agotada y martes 8 (10). */
+const mockupDates = () => [
+  departure('nov-29', 11, 29, 22),
+  departure('dec-02', 12, 2, 2),
+  departure('dec-05', 12, 5, 0),
+  departure('dec-08', 12, 8, 10),
+];
 
 async function renderPlanDetail(catalog: FakeCatalogRepository, reviews = new FakeReviews(), width = 600) {
   await setWindowSize(width, 1000);
@@ -38,114 +55,175 @@ async function renderPlanDetail(catalog: FakeCatalogRepository, reviews = new Fa
   return catalog;
 }
 
-const catalogWithThreeDates = () =>
-  new FakeCatalogRepository({
-    details: {
-      'plan-1': testPlan({
-        dates: [testPlanDate('f-1', { days: 3 }), testPlanDate('f-2', { days: 5, spots: 2 }), testPlanDate('f-3', { days: 9 })],
-      }),
-    },
-  });
+const catalogWithDates = (dates = mockupDates()) => new FakeCatalogRepository({ details: { 'plan-1': testPlan({ dates }) } });
+
+const styleOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+const bar = () => within(screen.getByTestId('booking-bar'));
+const chosenDate = () => screen.getByTestId('chosen-date');
+const backgroundOf = (el: Parameters<typeof getAnimatedStyle>[0]) =>
+  (getAnimatedStyle(el) as { backgroundColor?: string }).backgroundColor;
+/** Lo que tarda en entrar o salir la hoja (460 ms, con aire). */
+const settle = () => advanceTime(600);
+
+async function openDates() {
+  await fireEvent.press(chosenDate());
+  await settle();
+}
+
+async function confirmDate(id: string) {
+  await openDates();
+  await fireEvent.press(screen.getByTestId(`date-option-${id}`));
+  await fireEvent.press(screen.getByTestId('date-sheet-confirm'));
+}
 
 beforeEach(() => {
+  jest.useFakeTimers({ now: THURSDAY });
   resetFakeRouter();
   jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(async () => {
   await restoreWindowSize();
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
-describe('barra de reserva (detalle_fechas_test)', () => {
-  test('sin elegir, «Reservar» lleva a la fecha más cercana', async () => {
-    await renderPlanDetail(catalogWithThreeDates());
+describe('barra de reserva (FinalPlan)', () => {
+  test('muestra la fecha más cercana: caja NOV/29, la fecha larga, sus cupos y «Cambiar»', async () => {
+    await renderPlanDetail(catalogWithDates());
 
-    await fireEvent.press(screen.getByText('Reservar'));
-
-    expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/f-1');
+    expect(bar().getByText('Fecha elegida')).toBeOnTheScreen();
+    expect(bar().getByText('NOV')).toBeOnTheScreen();
+    expect(bar().getByText('29')).toBeOnTheScreen();
+    expect(bar().getByText('Domingo 29 de noviembre')).toBeOnTheScreen();
+    expect(styleOf(bar().getByText('22 cupos')).color).toBe(lightPalette.brand);
+    expect(bar().getByText('Cambiar')).toBeOnTheScreen();
+    expect(chosenDate().props.accessibilityLabel).toBe('Fecha elegida: Domingo 29 de noviembre, 22 cupos');
   });
 
-  test('elegir otra fecha cambia el checkout y avisa «¡Últimos N!»', async () => {
-    await renderPlanDetail(catalogWithThreeDates());
-    expect(screen.getByText('¡Últimos 2!')).toBeOnTheScreen();
+  test('precio por persona y precio final', async () => {
+    await renderPlanDetail(catalogWithDates());
 
-    await fireEvent.press(screen.getByText('¡Últimos 2!'));
-    await fireEvent.press(screen.getByText('Reservar'));
+    expect(bar().getByText(/^\$\s178\.000$/)).toBeOnTheScreen();
+    expect(bar().getByText('por persona, precio final')).toBeOnTheScreen();
+  });
 
-    expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/f-2');
+  test('sin elegir, «Reservar» lleva a checkout con la fecha más cercana', async () => {
+    await renderPlanDetail(catalogWithDates());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+
+    expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/nov-29');
+  });
+
+  test('«Cambiar» abre «Elige la fecha» con la elegida marcada y «Mantener esta fecha»', async () => {
+    await renderPlanDetail(catalogWithDates());
+
+    await openDates();
+
+    expect(screen.getByRole('header', { name: 'Elige la fecha' })).toBeOnTheScreen();
+    expect(screen.getByTestId('date-option-nov-29').props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId('date-sheet-confirm')).toHaveTextContent('Mantener esta fecha');
+    // Agrupadas por mes, con las agotadas a la vista.
+    expect(screen.getByTestId('date-group-2026-11').props.accessibilityLabel).toBe('Noviembre 2026');
+    expect(within(screen.getByTestId('date-group-2026-12')).getByText('Agotado')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('date-group-2026-12')).getByText('Últimos 2 cupos')).toBeOnTheScreen();
+  });
+
+  test('elegir una agotada no cambia la marcada ni el botón', async () => {
+    await renderPlanDetail(catalogWithDates());
+    await openDates();
+
+    await fireEvent.press(screen.getByTestId('date-option-dec-05'));
+
+    expect(screen.getByTestId('date-option-dec-05').props.accessibilityState).toMatchObject({ checked: false, disabled: true });
+    expect(screen.getByTestId('date-option-nov-29').props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId('date-sheet-confirm')).toHaveTextContent('Mantener esta fecha');
+  });
+
+  test('confirmar otra fecha actualiza la barra y «Reservar» lleva a checkout con esa fecha', async () => {
+    await renderPlanDetail(catalogWithDates());
+    await openDates();
+    await fireEvent.press(screen.getByTestId('date-option-dec-02'));
+    expect(screen.getByTestId('date-sheet-confirm')).toHaveTextContent('Elegir miércoles 2 de diciembre');
+
+    await fireEvent.press(screen.getByTestId('date-sheet-confirm'));
+    await settle();
+
+    expect(screen.queryByRole('header', { name: 'Elige la fecha' })).toBeNull();
+    expect(bar().getByText('DIC')).toBeOnTheScreen();
+    expect(bar().getByText('Miércoles 2 de diciembre')).toBeOnTheScreen();
+    // Pocos cupos: en el ámbar de aviso.
+    expect(styleOf(bar().getByText('Últimos 2 cupos')).color).toBe(lightPalette.onWarning);
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/dec-02');
+  });
+
+  test('cerrar con el velo descarta la marcada', async () => {
+    await renderPlanDetail(catalogWithDates());
+    await openDates();
+    await fireEvent.press(screen.getByTestId('date-option-dec-08'));
+
+    await fireEvent.press(screen.getByTestId('date-sheet-scrim', { includeHiddenElements: true }));
+    await settle();
+
+    expect(bar().getByText('Domingo 29 de noviembre')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/nov-29');
+  });
+
+  test('al confirmar otra fecha la barra destella en menta (600 ms) y vuelve a blanco', async () => {
+    await renderPlanDetail(catalogWithDates());
+    expect(backgroundOf(chosenDate())).toBe(lightPalette.surface);
+
+    await confirmDate('dec-08');
+    await advanceTime(600);
+    expect(backgroundOf(chosenDate())).toBe(lightPalette.mint);
+
+    await advanceTime(100 + 600 + 16);
+    expect(backgroundOf(chosenDate())).toBe(lightPalette.surface);
+  });
+
+  test('«Mantener esta fecha» no destella', async () => {
+    await renderPlanDetail(catalogWithDates());
+
+    await confirmDate('nov-29');
+    await advanceTime(600);
+
+    expect(backgroundOf(chosenDate())).toBe(lightPalette.surface);
   });
 
   test('la fecha elegida sobrevive a que la ficha se reconstruya (más ancho)', async () => {
-    await renderPlanDetail(catalogWithThreeDates());
-    await fireEvent.press(screen.getByText('¡Últimos 2!'));
+    await renderPlanDetail(catalogWithDates());
+    await confirmDate('dec-02');
+    await settle();
 
     await setWindowSize(700, 1000);
-    await fireEvent.press(screen.getByText('Reservar'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
 
-    expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/f-2');
-  });
-
-  // En el emulador el chip de «jue, 26 nov» se comía «nov»: Android midió el texto unos px más
-  // angosto de lo que lo dibuja y partió la última palabra a una segunda línea (recortada). Una
-  // copia invisible da el ancho del chip y la visible se dibuja encima en UNA línea con holgura.
-  const styleOf = (el: { props: { style?: unknown } }) =>
-    StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
-
-  test('los textos del chip de fecha no se cortan: una línea con holgura sobre el ancho medido', async () => {
-    const dates = [testPlanDate('f-1', { days: 3 }), testPlanDate('f-2', { days: 5, spots: 2 })];
-    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': testPlan({ dates }) } }));
-
-    for (const [id, texts] of [
-      ['f-1', [formatShortDate(dates[0]!.date), '10 cupos']],
-      ['f-2', [formatShortDate(dates[1]!.date), '¡Últimos 2!']],
-    ] as const) {
-      const chip = within(screen.getByTestId(`date-${id}`));
-      for (const text of texts) {
-        const visible = chip.getByText(text);
-        expect(visible.props.numberOfLines).toBe(1);
-        expect(styleOf(visible)).toMatchObject({ position: 'absolute', left: 0, top: 0 });
-        expect(styleOf(visible).right as number).toBeLessThan(0);
-        // La copia que mide existe, no se ve ni se anuncia.
-        const copies = chip.getAllByText(text, { includeHiddenElements: true });
-        expect(copies).toHaveLength(2);
-        const measuring = copies.find((c) => c !== visible)!;
-        expect(styleOf(measuring).opacity).toBe(0);
-        expect(measuring.props.accessibilityElementsHidden).toBe(true);
-      }
-    }
-  });
-
-  test('elegir una fecha no cambia el tamaño de ningún chip (solo colores)', async () => {
-    await renderPlanDetail(catalogWithThreeDates());
-    const shapes = () =>
-      ['f-1', 'f-2', 'f-3'].map((id) =>
-        within(screen.getByTestId(`date-${id}`))
-          .getAllByText(/./, { includeHiddenElements: true })
-          .map((t) => {
-            const { color: _color, ...rest } = styleOf(t);
-            return rest;
-          }),
-      );
-    const before = shapes();
-
-    await fireEvent.press(screen.getByText('¡Últimos 2!'));
-
-    expect(shapes()).toEqual(before);
+    expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/dec-02');
   });
 
   test('plan sin fechas: avisa y no ofrece «Reservar»; «Ver otros planes» vuelve seguro', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': testPlan() } }));
 
-    expect(screen.getByText('Sin fechas disponibles por ahora')).toBeOnTheScreen();
-    expect(screen.queryByText('Reservar')).toBeNull();
+    expect(bar().getByText('Sin fechas disponibles por ahora')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+    expect(screen.queryByTestId('chosen-date')).toBeNull();
 
     // Abierta en frío no hay historial: en vez de un `pop` que no hace nada, va al catálogo.
-    await fireEvent.press(screen.getByText('Ver otros planes'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver otros planes' }));
     expect(fakeRouter.replace).toHaveBeenCalledWith('/');
   });
 
+  test('todas agotadas: lo mismo que sin fechas', async () => {
+    await renderPlanDetail(catalogWithDates([departure('dec-05', 12, 5, 0)]));
+
+    expect(bar().getByText('Sin fechas disponibles por ahora')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+  });
+
   test('error: muestra el aviso y «Reintentar» carga la ficha', async () => {
-    const catalog = catalogWithThreeDates();
+    const catalog = catalogWithDates();
     catalog.failure = new Error('sin red');
     await renderPlanDetail(catalog);
     expect(screen.getByText('No pudimos cargar el plan')).toBeOnTheScreen();
@@ -155,21 +233,34 @@ describe('barra de reserva (detalle_fechas_test)', () => {
     await fireEvent.press(screen.getByText('Reintentar'));
 
     expect(screen.queryByText('No pudimos cargar el plan')).toBeNull();
-    expect(screen.getByText('Reservar')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Reservar' })).toBeOnTheScreen();
     expect(catalog.requestedPlanIds).toEqual(['plan-1', 'plan-1']);
   });
 
   test('si fallan las reseñas falla toda la ficha', async () => {
     const reviews = new FakeReviews();
     reviews.failure = new Error('sin red');
-    await renderPlanDetail(catalogWithThreeDates(), reviews);
+    await renderPlanDetail(catalogWithDates(), reviews);
     expect(screen.getByText('No pudimos cargar el plan')).toBeOnTheScreen();
+  });
+});
+
+describe('con reduce motion', () => {
+  test('la fecha cambia sin destello', async () => {
+    enableReduceMotion();
+    await renderPlanDetail(catalogWithDates());
+
+    await confirmDate('dec-08');
+    await advanceTime(600);
+
+    expect(bar().getByText('Martes 8 de diciembre')).toBeOnTheScreen();
+    expect(backgroundOf(chosenDate())).toBe(lightPalette.surface);
   });
 });
 
 describe('volver', () => {
   test('sin historial «Volver» lleva al catálogo; con historial, atrás', async () => {
-    await renderPlanDetail(catalogWithThreeDates());
+    await renderPlanDetail(catalogWithDates());
     await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
     expect(fakeRouter.replace).toHaveBeenCalledWith('/');
 
@@ -327,7 +418,7 @@ describe('orden de la pantalla (detalle_scroll_test)', () => {
       includesTransport: true,
       meetingPoint: 'Parque de Santa Fe',
       itinerary: Array.from({ length: 12 }, (_, i) => new ItineraryStep({ time: `${String(i + 6).padStart(2, '0')}:00`, activity: `Parada ${i + 6}` })),
-      dates: [new PlanDate({ id: 'f-1', planId: 'plan-1', date: new Date(Date.now() + 3 * 24 * 3600 * 1000), totalSpots: 20, availableSpots: 20 })],
+      dates: [departure('f-1', 11, 29, 20)],
     });
 
   test('la barra de reserva va DESPUÉS del contenido desplazable (no encima): el final queda sobre ella', async () => {
@@ -335,12 +426,12 @@ describe('orden de la pantalla (detalle_scroll_test)', () => {
 
     const view = screen.getByTestId('screen-PlanDetailView');
     const content = within(screen.getByTestId('plan-detail-content'));
-    // Lo último del contenido está en el scroll; la barra con las fechas, fuera de él.
+    // Lo último del contenido está en el scroll; la barra con la fecha, fuera de él.
     expect(content.getByText(policy)).toBeOnTheScreen();
     expect(content.queryByTestId('booking-bar')).toBeNull();
-    expect(within(view).getByTestId('booking-dates')).toBeOnTheScreen();
+    expect(within(view).getByTestId('chosen-date')).toBeOnTheScreen();
     expect(screen.getByTestId('booking-bar')).not.toHaveStyle({ position: 'absolute' });
-    expect(screen.getByText('Reservar')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Reservar' })).toBeOnTheScreen();
   });
 
   test('secciones: experiencia, qué incluye, itinerario y punto de encuentro', async () => {

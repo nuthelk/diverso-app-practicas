@@ -20,6 +20,7 @@ import {
 import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
 
 import { BookingBar } from '../components/BookingBar';
+import { DateSheet } from '../components/DateSheet';
 import { PlanGallery } from '../components/PlanGallery';
 import { PlanDetailSkeleton, IncludesPill } from '../components/PlanDetailParts';
 import { ReviewItem } from '../components/ReviewItem';
@@ -76,11 +77,19 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
         {/* Debajo del scroll, no encima: el contenido termina donde empieza la barra. */}
         <BookingBar
           plan={plan}
-          dates={vm.dates}
           selectedDate={vm.selectedDate}
-          onSelect={vm.selectDate}
+          onChangeDate={vm.openDateSheet}
           onBook={(f) => router.push(AppRoutes.checkout(plan.id, f.id) as Href)}
           onSeeOtherPlans={goBack}
+        />
+        <DateSheet
+          visible={vm.dateSheetOpen}
+          groups={vm.dateGroups}
+          pendingId={vm.pendingDate?.id ?? null}
+          confirmLabel={vm.confirmLabel}
+          onPick={vm.pickDate}
+          onConfirm={vm.confirmDate}
+          onClose={vm.closeDateSheet}
         />
       </>
     );

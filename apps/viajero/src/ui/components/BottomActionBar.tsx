@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radii, useTheme } from '@/ui/theme';
@@ -14,6 +14,8 @@ export interface BottomActionBarProps {
   elevated?: boolean;
   /** Acomodo de los hijos (fila del checkout, columna de la confirmación…). */
   style?: StyleProp<ViewStyle>;
+  /** Para quien necesita su alto (un aviso que va encima de la barra). */
+  onLayout?: (event: LayoutChangeEvent) => void;
   testID?: string;
 }
 
@@ -22,13 +24,14 @@ export interface BottomActionBarProps {
  * relleno 14/16/26. Abajo, el inset de la barra de gestos (o el indicador de inicio) reemplaza los
  * 12 px de aire del mockup cuando es mayor: 14 + máx(12, inset).
  */
-export function BottomActionBar({ children, elevated = false, style, testID }: BottomActionBarProps) {
+export function BottomActionBar({ children, elevated = false, style, onLayout, testID }: BottomActionBarProps) {
   const theme = useTheme();
   const p = theme.palette;
   const bottom = useSafeAreaInsets().bottom;
   return (
     <View
       testID={testID}
+      onLayout={onLayout}
       style={[
         styles.bar,
         {

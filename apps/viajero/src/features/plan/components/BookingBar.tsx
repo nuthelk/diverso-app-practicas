@@ -1,174 +1,156 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View, type TextStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useRef } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
-import { formatCOP, formatShortDate, type Plan, type PlanDate } from '@/core';
-import { FilledButton, Icon, Text, TextButton } from '@/ui/components';
-import { AppRadii, AppText, withAlpha, Curves, Durations, useTheme } from '@/ui/theme';
+import type { Plan, PlanDate } from '@/core';
+import { BottomActionBar, Button, Icon, Text } from '@/ui/components';
+import { mixColor, PressableScale } from '@/ui/components/motion';
+import { cardPrice } from '@/ui/components/plan';
+import { manropeFamily, timingConfig, Timings, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
-/** Pocos cupos: desde aquí hacia abajo se avisa «¡Últimos N!». */
-const FEW_SPOTS = 4;
+import { dateOption } from '../date-options';
+import { dateBoxDayType } from './DateSheet';
 
-/**
- * Barra inferior de la ficha (`barra_reserva.dart`): fechas con sus cupos, precio y «Reservar» de
- * la fecha elegida. No guarda estado (la fecha la maneja el view model). Va DEBAJO del scroll y
- * respeta la barra de gestos (gotcha 14). Sin fechas, avisa y ofrece «Ver otros planes».
- */
-export function BookingBar({
-  plan,
-  dates,
-  selectedDate,
-  onSelect,
-  onBook,
-  onSeeOtherPlans,
-}: {
+/** El menta se queda este rato antes de volver (`setTimeout(…, 700)` del mockup menos los 600 de ida). */
+export const DATE_FLASH_HOLD = 100;
+
+const extraBold = (fontSize: number, lineHeight?: number): TypeStyle => ({
+  fontSize,
+  fontFamily: manropeFamily('800'),
+  ...(lineHeight === undefined ? null : { lineHeight }),
+  letterSpacing: 0,
+});
+const labelType: TypeStyle = { fontSize: 12, fontFamily: manropeFamily('700'), letterSpacing: 0 };
+const priceType = extraBold(24, 28);
+
+export interface BookingBarProps {
   plan: Plan;
-  dates: readonly PlanDate[];
-  /** Null solo cuando no hay fechas. */
+  /** Null cuando no hay ninguna salida reservable. */
   selectedDate: PlanDate | null;
-  onSelect: (planDate: PlanDate) => void;
+  /** «Cambiar»: abre «Elige la fecha». */
+  onChangeDate: () => void;
   onBook: (planDate: PlanDate) => void;
   onSeeOtherPlans: () => void;
-}) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
-  const insets = useSafeAreaInsets();
-  const surface = { backgroundColor: theme.pageBackground, borderTopColor: withAlpha(cs.outlineVariant, 0.5) };
+  onLayout?: (event: LayoutChangeEvent) => void;
+}
+
+/**
+ * Barra de la ficha (`FinalPlan`): el botón «Fecha elegida» (caja mes/día, fecha larga, cupos en la
+ * marca o en ámbar si quedan pocos, «Cambiar») y abajo el precio «por persona, precio final» con
+ * «Reservar». No guarda estado (la fecha la maneja el view model). Va DEBAJO del scroll, no encima
+ * (el final del contenido no queda tapado) y respeta la barra de gestos. Sin salidas reservables
+ * avisa y ofrece «Ver otros planes».
+ */
+export function BookingBar({ plan, selectedDate, onChangeDate, onBook, onSeeOtherPlans, onLayout }: BookingBarProps) {
+  const p = useTheme().palette;
 
   if (selectedDate === null) {
     return (
-      <View testID="booking-bar" style={[styles.surface, surface]}>
-        <View style={[styles.noDates, { paddingBottom: 16 + insets.bottom }]}>
-          <Icon name="event_busy_rounded" color={cs.onSurfaceVariant} />
-          <View style={{ width: 10 }} />
-          <Text style={{ flex: 1, fontWeight: '600' }}>Sin fechas disponibles por ahora</Text>
-          {/* Se encoge: en celulares angostos o con letra grande parte su texto en vez de desbordar. */}
-          <TextButton text="Ver otros planes" onPress={onSeeOtherPlans} style={styles.shrinkable} />
-        </View>
-      </View>
+      <BottomActionBar testID="booking-bar" style={styles.noDates} onLayout={onLayout}>
+        <Icon name="calendar" size={20} color={p.muted} />
+        <Text height={null} style={[TypeScale.label, styles.flex, { color: p.ink }]}>
+          Sin fechas disponibles por ahora
+        </Text>
+        {/* Se encoge: en celulares angostos o con letra grande parte su texto en vez de desbordar. */}
+        <Button variant="text" label="Ver otros planes" onPress={onSeeOtherPlans} style={styles.shrinkable} />
+      </BottomActionBar>
     );
   }
 
-  // SafeArea(minimum: 20, 10, 20, 12): el mayor entre el inset del sistema y el mínimo.
   return (
-    <View testID="booking-bar" style={[styles.surface, surface]}>
-      <View
-        style={{
-          paddingLeft: Math.max(20, insets.left),
-          paddingRight: Math.max(20, insets.right),
-          paddingTop: 10,
-          paddingBottom: Math.max(12, insets.bottom),
-        }}
-      >
-        <ScrollView
-          testID="booking-dates"
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ height: 62 }}
-          contentContainerStyle={styles.dates}
-        >
-          {dates.map((f) => (
-            <DateChip key={f.id} planDate={f} selected={f.id === selectedDate.id} onPress={() => onSelect(f)} />
-          ))}
-        </ScrollView>
-        <View style={{ height: 10 }} />
-        <View style={styles.row}>
-          <View>
-            <Text style={{ fontSize: AppText.headingL, fontWeight: '800', letterSpacing: -0.5, color: cs.onSurface }}>
-              {formatCOP(plan.priceCop)}
-            </Text>
-            <Text style={{ fontSize: AppText.micro, color: cs.onSurfaceVariant }}>por persona · precio final</Text>
-          </View>
-          <View style={{ flex: 1 }} />
-          <FilledButton icon="lock_outline_rounded" text="Reservar" onPress={() => onBook(selectedDate)} style={styles.book} />
+    <BottomActionBar testID="booking-bar" style={styles.column} onLayout={onLayout}>
+      <ChosenDateButton date={selectedDate} onPress={onChangeDate} />
+      <View style={styles.priceRow}>
+        <View style={styles.shrinkable}>
+          <Text height={null} numberOfLines={1} style={[priceType, { color: p.ink }]}>
+            {cardPrice(plan.priceCop)}
+          </Text>
+          <Text height={null} style={[TypeScale.caption, { color: p.muted }]}>
+            por persona, precio final
+          </Text>
         </View>
+        <Button label="Reservar" onPress={() => onBook(selectedDate)} style={styles.book} />
       </View>
-    </View>
+    </BottomActionBar>
   );
 }
-
-/** Chip de una fecha con sus cupos; el cambio de selección se anima 160 ms easeOut. */
-function DateChip({ planDate, selected, onPress }: { planDate: PlanDate; selected: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
-  const t = useRef(new Animated.Value(selected ? 1 : 0)).current;
-  useEffect(() => {
-    const animation = Animated.timing(t, {
-      toValue: selected ? 1 : 0,
-      duration: Durations.dateChip,
-      easing: Curves.easeOut.fn,
-      useNativeDriver: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [selected, t]);
-  const isFewSpots = planDate.availableSpots <= FEW_SPOTS;
-  const spotsText = isFewSpots ? `¡Últimos ${planDate.availableSpots}!` : `${planDate.availableSpots} cupos`;
-  return (
-    <Pressable
-      testID={`date-${planDate.id}`}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${formatShortDate(planDate.date)}, ${spotsText}`}
-      accessibilityState={{ selected }}
-    >
-      <Animated.View
-        style={[
-          styles.chip,
-          { backgroundColor: t.interpolate({ inputRange: [0, 1], outputRange: [cs.surfaceContainerHigh, cs.primary] }) },
-        ]}
-      >
-        <NoLineBreakText style={{ fontSize: AppText.detail, fontWeight: '700', color: selected ? cs.onPrimary : cs.onSurface }}>
-          {formatShortDate(planDate.date)}
-        </NoLineBreakText>
-        <NoLineBreakText
-          style={{
-            fontSize: AppText.note,
-            fontWeight: '600',
-            color: selected ? withAlpha(cs.onPrimary, 0.8) : isFewSpots ? theme.diverso.fewSpots : cs.onSurfaceVariant,
-          }}
-        >
-          {spotsText}
-        </NoLineBreakText>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
-/** Lo que el texto visible puede pasarse del ancho medido (cae sobre el padding de 14 del chip). */
-const SLACK = 8;
 
 /**
- * Texto de una línea que no se corta aunque Android lo mida unos px más angosto de lo que lo dibuja
- * (pasaba con «jue, 26 nov»: partía «nov» a una segunda línea que el chip recortaba). Una copia
- * invisible y oculta a los lectores de pantalla da el ancho; la visible va encima en UNA línea, con
- * [SLACK] de más a la derecha. El tamaño no depende de la selección: solo cambia el color.
+ * «Fecha elegida»: abre la hoja. Cuando la fecha cambia, el fondo pasa a menta en 600 ms `ease-out`,
+ * se queda 100 ms y vuelve igual (el `flash` del mockup). Con reduce motion no destella: el texto
+ * nuevo ya dice que cambió.
  */
-function NoLineBreakText({ style, children }: { style: TextStyle; children: ReactNode }) {
+function ChosenDateButton({ date, onPress }: { date: PlanDate; onPress: () => void }) {
+  const p = useTheme().palette;
+  const reduceMotion = useReduceMotion();
+  const option = dateOption(date);
+  const flash = useSharedValue(0);
+  const shownId = useRef(date.id);
+
+  useEffect(() => {
+    if (shownId.current === date.id) return;
+    shownId.current = date.id;
+    if (reduceMotion) return;
+    const timing = timingConfig(Timings.dateFlash, false);
+    flash.set(withSequence(withTiming(1, timing), withDelay(DATE_FLASH_HOLD, withTiming(0, timing))));
+  }, [date.id, reduceMotion, flash]);
+
+  const { surface, mint } = p;
+  const flashStyle = useAnimatedStyle(() => ({ backgroundColor: mixColor(flash.get(), surface, mint) }));
+
   return (
-    <View>
-      <Text
-        style={[style, styles.measure]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {children}
+    <PressableScale
+      testID="chosen-date"
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Fecha elegida: ${option.longLabel}, ${option.spotsLabel}`}
+      accessibilityHint="Abre «Elige la fecha»"
+      style={[styles.dateButton, { borderColor: p.borderStrong }, flashStyle]}
+    >
+      <View style={[styles.box, { backgroundColor: p.inverse }]}>
+        <Text height={null} style={[TypeScale.dateBoxSmall, { color: p.onInverse }]}>
+          {option.month}
+        </Text>
+        <Text height={null} style={[dateBoxDayType, { color: p.onInverse }]}>
+          {option.day}
+        </Text>
+      </View>
+      <View style={styles.dateTexts}>
+        <Text height={null} style={[labelType, { color: p.muted }]}>
+          Fecha elegida
+        </Text>
+        <Text height={null} numberOfLines={1} style={[extraBold(15), { color: p.ink }]}>
+          {option.longLabel}
+        </Text>
+        <Text height={null} style={[extraBold(12), { color: option.tone === 'fewSpots' ? p.onWarning : p.brand }]}>
+          {option.spotsLabel}
+        </Text>
+      </View>
+      <Text height={null} style={[extraBold(14), { color: p.brand }]}>
+        Cambiar
       </Text>
-      <Text numberOfLines={1} style={[style, styles.visible]}>
-        {children}
-      </Text>
-    </View>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  surface: { borderTopWidth: 1 },
-  noDates: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16 },
+  flex: { flex: 1 },
   shrinkable: { flexShrink: 1 },
-  dates: { gap: 8, alignItems: 'stretch' },
-  chip: { height: 62, justifyContent: 'center', paddingHorizontal: 14, borderRadius: AppRadii.field },
-  measure: { opacity: 0 },
-  visible: { position: 'absolute', left: 0, top: 0, right: -SLACK },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  book: { minWidth: 150, minHeight: 52 },
+  column: { gap: 12 },
+  noDates: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  book: { paddingHorizontal: 32 },
+  dateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 10,
+    paddingRight: 14,
+    borderRadius: 18,
+    borderWidth: 1.5,
+  },
+  box: { width: 44, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  dateTexts: { flex: 1, minWidth: 0, gap: 2 },
 });

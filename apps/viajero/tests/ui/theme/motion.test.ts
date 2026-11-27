@@ -30,6 +30,7 @@ describe('curvas (cubic-bezier del mockup)', () => {
       fan: [0.3, 1.3, 0.5, 1],
       fanLift: [0.5, 0, 0.2, 1],
       ease: [0.25, 0.1, 0.25, 1],
+      easeOut: [0, 0, 0.58, 1],
     });
   });
 
@@ -78,6 +79,7 @@ describe('duraciones', () => {
       color: { duration: 200, easing: 'ease' },
       fieldFocus: { duration: 160, easing: 'ease' },
       reducedFade: { duration: 150, easing: 'ease' },
+      dateFlash: { duration: 600, easing: 'easeOut' },
     });
   });
 

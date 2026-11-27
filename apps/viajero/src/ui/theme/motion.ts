@@ -171,6 +171,8 @@ export const Easings = {
   fanLift: [0.5, 0, 0.2, 1],
   /** `ease` de CSS: transiciones del mockup sin curva propia (presión del CTA, colores, foco). */
   ease: [0.25, 0.1, 0.25, 1],
+  /** `ease-out` de CSS: el destello menta de la fecha elegida. */
+  easeOut: [0, 0, 0.58, 1],
 } as const satisfies Record<string, BezierPoints>;
 
 export type EasingName = keyof typeof Easings;
@@ -213,6 +215,8 @@ export const Timings = {
   fieldFocus: { duration: 160, easing: 'ease' },
   /** Con reduce motion lo que se movía solo se funde (D-a: 150 ms). */
   reducedFade: { duration: 150, easing: 'ease' },
+  /** La fecha elegida destella en menta al cambiar (`background-color 600ms ease-out`, en cada sentido). */
+  dateFlash: { duration: 600, easing: 'easeOut' },
 } as const satisfies Record<string, TimingToken>;
 
 /** Una entrada (opacidad 0 → 1 y desplazamiento → 0, curva enfática). */
