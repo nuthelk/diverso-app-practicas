@@ -13,8 +13,11 @@ export type StatusTone = 'confirmed' | 'pending' | 'cancelled' | 'completed' | '
 /** `regular` 28 (sobre la foto de la reserva), `small` 22 (cupos en «Elige la fecha»). */
 export type StatusPillSize = 'regular' | 'small';
 
-/** Fondo y texto de cada tono (`FinalReservas`, `FinalPlan`). «Pendiente» no tiene mockup: ámbar de aviso. */
-function colorsOf(tone: StatusTone, p: Palette): [background: string, content: string] {
+/**
+ * Fondo y texto de cada tono (`FinalReservas`, `FinalPlan`). «Pendiente» no tiene mockup: ámbar de
+ * aviso. Exportado para quien funde el cambio de tono (el estado del detalle de la reserva al cancelar).
+ */
+export function statusPillColors(tone: StatusTone, p: Palette): [background: string, content: string] {
   switch (tone) {
     case 'confirmed':
     case 'available':
@@ -48,7 +51,7 @@ export interface StatusPillProps {
 
 /** Píldora de estado (solo informa: no es un control). Texto 12/800 con contraste ≥ 4,5:1. */
 export function StatusPill({ tone, label, size = 'regular', style, testID }: StatusPillProps) {
-  const [background, content] = colorsOf(tone, useTheme().palette);
+  const [background, content] = statusPillColors(tone, useTheme().palette);
   const { height, paddingHorizontal } = sizes[size];
   return (
     <View

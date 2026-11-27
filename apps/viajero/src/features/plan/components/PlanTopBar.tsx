@@ -26,11 +26,15 @@ export interface PlanTopBarMetrics {
   threshold: number;
 }
 
-export function planTopBarMetrics(topInset: number): PlanTopBarMetrics {
+/**
+ * Medidas de la barra con la zona segura [topInset]. [heroHeight] es el alto de la foto que la hoja
+ * monta 28: la de la ficha (340) o la del detalle de la reserva (240), que reusa esta barra.
+ */
+export function planTopBarMetrics(topInset: number, heroHeight: number = HERO_HEIGHT): PlanTopBarMetrics {
   const glassTop = Math.max(GLASS_INSET, topInset + GLASS_BELOW_STATUS_BAR);
   const height = glassTop + GLASS_SIZE + (glassTop - topInset);
   // Termina de aparecer justo cuando la hoja toca el borde de abajo de la barra.
-  const threshold = HERO_HEIGHT - SHEET_OVERLAP - height - TOP_BAR_FADE / 2;
+  const threshold = heroHeight - SHEET_OVERLAP - height - TOP_BAR_FADE / 2;
   return { glassTop, height, threshold };
 }
 
@@ -50,6 +54,8 @@ export interface PlanTopBarProps {
   reduceMotion: boolean;
   /** Ya es opaca: recibe los toques (no deja tocar lo que tapa). */
   solid: boolean;
+  /** Por defecto `plan-top-bar` (el detalle de la reserva la reusa con el suyo); el título lleva `{testID}-title`. */
+  testID?: string;
 }
 
 /**
@@ -59,19 +65,19 @@ export interface PlanTopBarProps {
  * botones flotan sobre los chips ni el contenido pasa bajo la barra de estado. Lleva el título en
  * una línea entre los dos botones; es decorativa para el lector (el título ya está en la hoja).
  */
-export function PlanTopBar({ title, scrollY, metrics, reduceMotion, solid }: PlanTopBarProps) {
+export function PlanTopBar({ title, scrollY, metrics, reduceMotion, solid, testID = 'plan-top-bar' }: PlanTopBarProps) {
   const p = useTheme().palette;
   const { threshold, height, glassTop } = metrics;
   const fade = useAnimatedStyle(() => ({ opacity: topBarOpacity(scrollY.get(), threshold, reduceMotion) }));
   return (
     <Animated.View
-      testID="plan-top-bar"
+      testID={testID}
       pointerEvents={solid ? 'auto' : 'none'}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.bar, { height, backgroundColor: p.background, borderBottomColor: p.border }, fade]}
     >
-      <View testID="plan-top-bar-title" style={[styles.titleRow, { top: glassTop, height: GLASS_SIZE }]}>
+      <View testID={`${testID}-title`} style={[styles.titleRow, { top: glassTop, height: GLASS_SIZE }]}>
         <Text numberOfLines={1} style={[TypeScale.sectionTitle, styles.title, { color: p.ink }]}>
           {title}
         </Text>

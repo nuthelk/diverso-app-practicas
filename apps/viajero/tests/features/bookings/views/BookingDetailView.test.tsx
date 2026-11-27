@@ -250,7 +250,8 @@ describe('detalle de la reserva', () => {
     expect(screen.getByText('Estación San Javier')).toBeOnTheScreen();
     expect(screen.getByText(/2 personas/)).toBeOnTheScreen();
     expect(screen.getByText(/\$ 190\.000/)).toBeOnTheScreen();
-    expect(screen.getByText('Pagado con Tarjeta · ref. DIV-REF-1 (prueba)')).toBeOnTheScreen();
+    // `FinalReservaDetalle`: el medio y la referencia, sin «Pagado con» (`Payment.methodAndReference`).
+    expect(screen.getByText('Tarjeta, ref. DIV-REF-1 (prueba)')).toBeOnTheScreen();
     expect(screen.getByText('EcoAndes Viajes')).toBeOnTheScreen();
     expect(screen.getByText('Desayuno típico')).toBeOnTheScreen();
     expect(screen.getByText('Reembolso total hasta 48 horas antes.')).toBeOnTheScreen();
@@ -277,15 +278,35 @@ describe('detalle de la reserva', () => {
     await openApp('/reservas/res-1', [withRefund]);
 
     expect(rawText(screen.getByText(/Reembolso de prueba pendiente/))).toBe(
-      'Reembolso de prueba pendiente · 100\u00A0% · $\u00A0399.000',
+      'Reembolso de prueba pendiente, 100\u00A0%, $\u00A0399.000',
     );
-    expect(rawText(screen.getByText(/2 personas/))).toBe('2 personas · $\u00A0190.000');
+    expect(rawText(screen.getByText(/2 personas/))).toBe('2 personas, $\u00A0190.000');
   });
 
-  test('itinerario: la línea de tiempo termina en el último paso (2 pasos, 1 tramo)', async () => {
+  test('cancelada: sin barra (ni «Ver plan» ni «Cancelar») y con la línea de reembolso', async () => {
+    const withRefund = new Booking({
+      ...bookingWith({ status: BookingStatus.cancelled }),
+      refunds: [new Refund({ id: 'r1', bookingId: 'res-1', amount: 190000, percentage: 100, status: RefundStatus.approved, reason: '', createdAt: new Date() })],
+    });
+    await openApp('/reservas/res-1', [withRefund]);
+
+    expect(screen.getByText('Cancelada')).toBeOnTheScreen();
+    expect(screen.queryByTestId('booking-detail-bar')).toBeNull();
+    expect(screen.queryByText('Ver plan')).toBeNull();
+    expect(screen.queryByText('Cancelar')).toBeNull();
+    expect(screen.getByText('Reembolso de prueba aprobado, 100 %, $ 190.000')).toBeOnTheScreen();
+  });
+
+  test('itinerario: cada paso con su hora, en orden, en la tarjeta «Itinerario»', async () => {
     await openApp('/reservas/res-1', [bookingWith()]);
 
-    expect(screen.getAllByTestId('itinerary-line')).toHaveLength(1);
+    const itinerary = within(screen.getByTestId('confirmed-itinerary'));
+    expect(itinerary.getByText('06:00')).toBeOnTheScreen();
+    expect(itinerary.getByText('Salida desde el metro')).toBeOnTheScreen();
+    expect(itinerary.getByText('09:30')).toBeOnTheScreen();
+    expect(itinerary.getByText('Desayuno típico')).toBeOnTheScreen();
+    // Todos los pasos (el detalle no corta como la confirmación).
+    expect(itinerary.queryByText(/pasos? más en la app/)).toBeNull();
   });
 
   test('carga en frío por id (sin extra) con BookingRepository.reserva', async () => {

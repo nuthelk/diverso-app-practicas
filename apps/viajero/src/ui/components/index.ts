@@ -37,7 +37,7 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './Icon
 export { Field, type FieldAction, type FieldProps } from './Field';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps, type ChipSize } from './Chip';
-export { StatusPill, type StatusPillProps, type StatusPillSize, type StatusTone } from './StatusPill';
+export { StatusPill, statusPillColors, type StatusPillProps, type StatusPillSize, type StatusTone } from './StatusPill';
 export { Stepper, type StepperProps } from './Stepper';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { BottomActionBar, type BottomActionBarProps } from './BottomActionBar';

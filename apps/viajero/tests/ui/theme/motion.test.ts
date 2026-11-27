@@ -95,6 +95,7 @@ describe('duraciones', () => {
       snackbarOut: { duration: 460, easing: 'emphasized' },
       starColor: { duration: 160, easing: 'ease' },
       ratingLabel: { duration: 220, easing: 'easeOut' },
+      statusColor: { duration: 300, easing: 'ease' },
     });
   });
 

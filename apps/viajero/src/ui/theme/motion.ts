@@ -237,6 +237,8 @@ export const Timings = {
   starColor: { duration: 160, easing: 'ease' },
   /** La etiqueta de la calificación («¡Excelente!») entra de abajo (`frLabA 220ms ease-out`). */
   ratingLabel: { duration: 220, easing: 'easeOut' },
+  /** El estado de la reserva cambia de color al cancelarla (`.frd-pill`: `background-color 300ms, color 300ms`). */
+  statusColor: { duration: 300, easing: 'ease' },
 } as const satisfies Record<string, TimingToken>;
 
 /** Una entrada (opacidad 0 → 1 y desplazamiento → 0, curva enfática). */

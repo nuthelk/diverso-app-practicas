@@ -16,6 +16,10 @@ describe('medidas', () => {
     expect(planTopBarMetrics(0)).toMatchObject({ glassTop: 16, height: 80 });
   });
 
+  test('con otra foto (la de 240 del detalle de la reserva) el umbral sale de su alto', () => {
+    expect(planTopBarMetrics(24, 240)).toEqual({ glassTop: 29, height: 82, threshold: 240 - 28 - 82 - TOP_BAR_FADE / 2 });
+  });
+
   test('el fundido es corto (24–40 px)', () => {
     expect(TOP_BAR_FADE).toBeGreaterThanOrEqual(24);
     expect(TOP_BAR_FADE).toBeLessThanOrEqual(40);

@@ -1,34 +1,65 @@
-import { StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { BookingStatus, RefundStatus, formatCOP, type Booking } from '@/core';
+import { BookingStatus, formatCOP, noLineBreaks, type Booking } from '@/core';
+import { ConfirmedItinerary } from '@/features/checkout/components/ConfirmedItinerary';
+import { CancellationPolicyCard } from '@/features/plan/components/PlanDetailParts';
+import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '@/features/plan/components/PlanTopBar';
+import { SnackbarHost } from '@/features/shared/snackbar';
+import { BottomActionBar, Button, Card, Icon, IconButton, statusPillColors, Text, type IconName } from '@/ui/components';
+import { mixColor } from '@/ui/components/motion';
 import {
-  CollapsibleHeader,
-  FilledButton,
-  Icon,
-  OutlinedButton,
-  ItineraryStepRow,
-  SectionLabel,
-  CancellationCard,
-  Text,
-  TextButton,
-} from '@/ui/components';
-import { AppInsets, AppRadii, AppText, withAlpha, useTheme, type ColorScheme } from '@/ui/theme';
+  manropeFamily,
+  Radii,
+  timingConfig,
+  Timings,
+  tracking,
+  useReduceMotion,
+  useTheme,
+  type TypeStyle,
+} from '@/ui/theme';
 
-import { countdown, travelersText, departureText } from '../booking-format';
-import { InfoRow } from './InfoRow';
+import { bookingStatus, countdown, departureText, refundText, refundTone, travelersText, type BookingStatusLabel } from '../booking-format';
+import { refundColor } from './BookingCard';
 import { BookingPhoto } from './BookingPhoto';
-import { CodeChip, BookingStatusPill } from './Badges';
 
-/** Color de la etiqueta de reembolso: rojo si fue rechazado, el primario en los demás casos. */
-function refundColor(b: Booking, cs: ColorScheme): string {
-  return b.refund?.status === RefundStatus.rejected ? cs.error : cs.primary;
-}
+/** Foto de arriba (`FinalReservaDetalle`) y lo que la monta la hoja. */
+export const DETAIL_HERO_HEIGHT = 240;
+const SHEET_OVERLAP = 28;
+/** Aire entre el aviso y la barra de abajo. */
+const SNACKBAR_ABOVE_BAR = 20;
+/** Los datos de pago y reembolso van alineados con el texto de las filas (ícono 17 + 8). */
+const ROW_TEXT_INDENT = 25;
 
-interface ActionsProps {
+/** Degradado oscuro arriba para que «Volver» y la barra de estado se lean sobre cualquier foto. */
+const HERO_GRADIENT: ViewStyle = { backgroundImage: 'linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)' };
+
+const type = (fontSize: number, weight: '600' | '700' | '800', lineHeight?: number, letterSpacing = 0): TypeStyle => ({
+  fontSize,
+  fontFamily: manropeFamily(weight),
+  ...(lineHeight === undefined ? null : { lineHeight }),
+  letterSpacing,
+});
+const pillType = type(12, '800');
+const codeType = type(12, '700', undefined, tracking(0.02, 12));
+const titleType = type(23, '800', 28, tracking(-0.02, 23));
+const agencyType = type(14, '600');
+const rowType = type(14, '600');
+const departureType = type(14, '800');
+const paymentType = type(13, '600');
+const refundType = type(13, '700');
+const reviewedType = type(13, '700');
+
+export interface BookingDetailProps {
   booking: Booking;
   canCancel: boolean;
   canReview: boolean;
+  onBack: () => void;
   onCancel: () => void;
   onPay: () => void;
   onVerify: () => void;
@@ -37,174 +68,297 @@ interface ActionsProps {
 }
 
 /**
- * Detalle de una reserva (`DetalleReserva`): cabecera colapsable (240) con la foto, título,
- * agencia, estado y código, el resumen, el itinerario, la política de cancelación y las acciones.
+ * Detalle de una reserva (`FinalReservaDetalle`): la foto de 240 con el degradado y «Volver» de vidrio
+ * fijo arriba; la hoja que la monta 28 (radio 28) con el estado (su color se funde en 300 ms al
+ * cambiar, p. ej. al cancelar), el código, el título, la agencia, la tarjeta de datos (salida con su
+ * cuenta regresiva, punto de encuentro, personas y total, pago y reembolso), completar o verificar el
+ * pago si sigue pendiente, el itinerario y la política. Debajo del scroll (no encima, para no tapar el
+ * final), la barra «Ver plan» + «Cancelar» (o «Reseñar» / «Ya dejaste tu reseña» si ya viajó);
+ * cancelada no hay barra.
+ *
+ * Como la ficha del plan: foto y hoja suben juntas; cuando la hoja llega a «Volver» aparece detrás una
+ * barra con el fondo y el título (`PlanTopBar`) y los íconos de la barra de estado pasan de claros a
+ * los del tema.
  */
-export function BookingDetail({ onBack, ...props }: ActionsProps & { onBack: () => void }) {
+export function BookingDetail({ booking, canCancel, canReview, onBack, onCancel, onPay, onVerify, onReview, onSeePlan }: BookingDetailProps) {
   const theme = useTheme();
-  const cs = theme.colorScheme;
-  const bottomInset = useSafeAreaInsets().bottom;
-  const { booking } = props;
+  const p = theme.palette;
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const plan = booking.plan;
   const title = plan?.title ?? 'Plan';
   const agency = plan?.agency?.name ?? null;
+  const planId = plan?.id ?? booking.planDate?.planId ?? null;
+  const isPending = booking.status === BookingStatus.pendingPayment;
+  const [barHeight, setBarHeight] = useState<number | null>(null);
 
-  return (
-    <CollapsibleHeader
-      title={title}
-      expandedHeight={240}
-      onBack={onBack}
-      background={<BookingPhoto booking={booking} />}
-    >
-      <View style={{ paddingLeft: 22, paddingRight: 22, paddingTop: 20, paddingBottom: 28 + bottomInset }}>
-        <Text height={1.15} style={{ fontSize: AppText.headingXl, fontWeight: '800', letterSpacing: -0.7 }}>
-          {title}
-        </Text>
-        {agency !== null ? (
-          <View style={[styles.row, { marginTop: 8 }]}>
-            <Icon name="storefront_outlined" size={16} color={cs.onSurfaceVariant} />
-            <View style={{ width: 6 }} />
-            <Text style={[styles.flex, { fontSize: AppText.body, fontWeight: '600', color: cs.onSurfaceVariant }]}>
-              {agency}
-            </Text>
-          </View>
-        ) : null}
-        <View style={{ height: 14 }} />
-        <View style={styles.wrap}>
-          <BookingStatusPill booking={booking} />
-          <CodeChip code={booking.code} />
-        </View>
-        <View style={{ height: 18 }} />
-        <BookingSummary booking={booking} />
-        {plan !== null && plan.itinerary.length > 0 ? (
-          <>
-            <View style={{ height: 24 }} />
-            <SectionLabel text="Itinerario" />
-            {plan.itinerary.map((step, i) => (
-              <ItineraryStepRow key={i} step={step} isLast={i === plan.itinerary.length - 1} />
-            ))}
-          </>
-        ) : null}
-        {plan !== null && plan.cancellationPolicy.length > 0 ? (
-          <>
-            <View style={{ height: 8 }} />
-            <CancellationCard text={plan.cancellationPolicy} />
-          </>
-        ) : null}
-        <View style={{ height: 24 }} />
-        <BookingDetailActions {...props} />
-      </View>
-    </CollapsibleHeader>
+  // La barra de estado de RN es una pila: si otra pantalla queda encima, la clara del detalle no manda.
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
   );
-}
 
-/**
- * Datos de la reserva en el detalle (`ResumenReserva`): salida con su cuenta regresiva, punto de
- * encuentro, personas y total, pago y reembolso (las filas que no aplican no se dibujan).
- */
-function BookingSummary({ booking }: { booking: Booking }) {
-  const cs = useTheme().colorScheme;
-  const departure = departureText(booking);
-  const meetingPoint = booking.plan?.meetingPoint ?? '';
-  const payment = booking.payment;
-  const refundLabel = booking.refundLabel;
+  // El scroll se lee en el hilo de UI (como la ficha): React solo se entera al cruzar el umbral.
+  const topBar = planTopBarMetrics(insets.top, DETAIL_HERO_HEIGHT);
+  const [photoOnTop, setPhotoOnTop] = useState(true);
+  const scrollY = useSharedValue(0);
+  const pastThreshold = useSharedValue(false);
+  const thresholdValue = useSharedValue(topBar.threshold);
+  useEffect(() => {
+    thresholdValue.set(topBar.threshold);
+  }, [topBar.threshold, thresholdValue]);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const y = event.contentOffset.y;
+      scrollY.set(y);
+      const past = y >= thresholdValue.get();
+      if (past !== pastThreshold.get()) {
+        pastThreshold.set(past);
+        scheduleOnRN(setPhotoOnTop, !past);
+      }
+    },
+  });
+
+  const bar = detailBar({ booking, planId, canCancel, canReview, onCancel, onReview, onSeePlan });
+
   return (
-    <View style={[AppInsets.wideCard, { backgroundColor: cs.surfaceContainerLow, borderRadius: AppRadii.card }]}>
-      {departure !== null ? (
-        <>
-          <InfoRow icon="event_rounded" text={departure} accent={countdown(booking)} />
-          <View style={{ height: 12 }} />
-        </>
+    <View style={[styles.flex, { backgroundColor: p.background }]}>
+      {focused && photoOnTop ? <StatusBar style="light" /> : null}
+      {/* Primero en el árbol: el lector lee «Volver» antes que la hoja. */}
+      <IconButton
+        variant="glass"
+        icon="arrow-left"
+        size={GLASS_SIZE}
+        iconSize={22}
+        accessibilityLabel="Volver"
+        onPress={onBack}
+        style={[styles.glass, { top: topBar.glassTop }]}
+      />
+      <PlanTopBar testID="booking-top-bar" title={title} scrollY={scrollY} metrics={topBar} reduceMotion={reduceMotion} solid={!photoOnTop} />
+      <Animated.ScrollView testID="booking-detail-scroll" style={styles.flex} onScroll={onScroll} scrollEventThrottle={16}>
+        <View testID="booking-detail-hero" style={styles.hero}>
+          <BookingPhoto booking={booking} />
+          <View
+            testID="booking-detail-hero-gradient"
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[StyleSheet.absoluteFill, HERO_GRADIENT]}
+          />
+        </View>
+        <View
+          testID="booking-detail-sheet"
+          style={[styles.sheet, { backgroundColor: p.background, paddingBottom: bar ? 24 : 24 + insets.bottom }]}
+        >
+          <View style={styles.heading}>
+            <View style={styles.pills}>
+              <DetailStatusPill status={bookingStatus(booking)} />
+              <View testID="booking-detail-code" style={[styles.code, { backgroundColor: p.inverse }]}>
+                <Text height={null} numberOfLines={1} style={[codeType, { color: p.onInverse }]}>
+                  {booking.code}
+                </Text>
+              </View>
+            </View>
+            <Text accessibilityRole="header" style={[titleType, { color: p.ink }]}>
+              {title}
+            </Text>
+            {agency !== null ? (
+              <View style={styles.agency}>
+                <Icon name="storefront" size={15} color={p.muted} style={styles.rowIcon} />
+                <Text style={[agencyType, styles.shrink, { color: p.muted }]}>{agency}</Text>
+              </View>
+            ) : null}
+          </View>
+          <BookingData booking={booking} />
+          {isPending ? (
+            <View testID="booking-detail-payment" style={styles.payment}>
+              <Button size="medium" label="Completar pago" onPress={onPay} />
+              <Button variant="text" label="Ya pagué, verificar" onPress={onVerify} />
+            </View>
+          ) : null}
+          {plan !== null && plan.itinerary.length > 0 ? <ConfirmedItinerary preview={{ steps: plan.itinerary, moreLabel: null }} /> : null}
+          {plan !== null && plan.cancellationPolicy.length > 0 ? <CancellationPolicyCard text={plan.cancellationPolicy} /> : null}
+        </View>
+      </Animated.ScrollView>
+      {bar ? (
+        <BottomActionBar testID="booking-detail-bar" style={styles.bar} onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
+          {bar}
+        </BottomActionBar>
       ) : null}
-      {meetingPoint.length > 0 ? (
-        <>
-          <InfoRow icon="place_outlined" text={meetingPoint} />
-          <View style={{ height: 12 }} />
-        </>
-      ) : null}
-      <InfoRow icon="group_outlined" text={`${travelersText(booking.pax)} · ${formatCOP(booking.totalAmount)}`} />
-      {payment !== null ? (
-        <>
-          <View style={{ height: 12 }} />
-          <InfoRow icon="credit_card_rounded" text={payment.referenceText} />
-        </>
-      ) : null}
-      {refundLabel !== null ? (
-        <>
-          <View style={{ height: 12 }} />
-          <InfoRow icon="currency_exchange_rounded" text={refundLabel} color={refundColor(booking, cs)} />
-        </>
-      ) : null}
+      <SnackbarHost bottomOffset={bar && barHeight !== null ? barHeight + SNACKBAR_ABOVE_BAR : undefined} />
     </View>
   );
 }
 
 /**
- * Acciones al pie del detalle (`AccionesDetalleReserva`): completar o verificar el pago si sigue
- * pendiente, reseñar (o el aviso de que ya se reseñó), «Ver plan» y «Cancelar». Cada botón solo
- * aparece si aplica.
+ * Lo que va en la barra de abajo, o null si no va: cancelada, nada (el mockup la quita); si no, «Ver
+ * plan» y al lado «Cancelar» (aún no sale), «Reseñar» (ya viajó) o «Ya dejaste tu reseña».
  */
-function BookingDetailActions({
+function detailBar({
   booking,
+  planId,
   canCancel,
   canReview,
   onCancel,
-  onPay,
-  onVerify,
   onReview,
   onSeePlan,
-}: ActionsProps) {
-  const cs = useTheme().colorScheme;
-  const planId = booking.plan?.id ?? booking.planDate?.planId ?? null;
-  const isPending = booking.status === BookingStatus.pendingPayment;
+}: {
+  booking: Booking;
+  planId: string | null;
+  canCancel: boolean;
+  canReview: boolean;
+  onCancel: () => void;
+  onReview: () => void;
+  onSeePlan: (planId: string) => void;
+}): ReactNode {
+  if (booking.status === BookingStatus.cancelled) return null;
+  const seePlan =
+    planId !== null ? <Button variant="outline" size="medium" label="Ver plan" onPress={() => onSeePlan(planId)} style={styles.barButton} /> : null;
+  let second: ReactNode = null;
+  if (canCancel) {
+    second = <Button variant="dangerOutline" size="medium" label="Cancelar" onPress={onCancel} style={styles.barButton} />;
+  } else if (canReview) {
+    second = <Button variant="tonal" size="medium" icon="star" label="Reseñar" onPress={onReview} style={styles.barButton} />;
+  } else if (booking.hasReview) {
+    second = <ReviewedNote />;
+  }
+  if (seePlan === null && second === null) return null;
   return (
-    <View style={styles.column}>
-      {isPending ? (
-        <>
-          <FilledButton text="Completar pago" onPress={onPay} style={styles.start} />
-          <View style={{ height: 8 }} />
-          <TextButton text="Ya pagué, verificar" onPress={onVerify} style={styles.start} />
-          <View style={{ height: 8 }} />
-        </>
-      ) : null}
-      {canReview ? (
-        <>
-          <FilledButton variant="tonal" icon="star_outline_rounded" text="Reseñar" onPress={onReview} style={styles.start} />
-          <View style={{ height: 10 }} />
-        </>
-      ) : booking.hasReview ? (
-        <>
-          <View style={styles.row}>
-            <Icon name="rate_review_rounded" size={15} color={cs.primary} />
-            <View style={{ width: 6 }} />
-            <Text style={{ fontSize: AppText.detail, color: cs.primary }}>Ya dejaste tu reseña</Text>
+    <>
+      {seePlan}
+      {second}
+    </>
+  );
+}
+
+function ReviewedNote() {
+  const p = useTheme().palette;
+  return (
+    <View style={styles.reviewed}>
+      <Text height={null} style={[reviewedType, { color: p.muted }]}>
+        Ya dejaste tu reseña
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * La píldora del estado (28, 12/800) con el color de su tono (`StatusPill`). Al cambiar de tono
+ * (cancelar) el fondo y el texto se funden en 300 ms; con reduce motion, de una.
+ */
+function DetailStatusPill({ status }: { status: BookingStatusLabel }) {
+  const p = useTheme().palette;
+  const reduceMotion = useReduceMotion();
+  const [background, content] = statusPillColors(status.tone, p);
+  const progress = useSharedValue(1);
+  const fromBackground = useSharedValue(background);
+  const toBackground = useSharedValue(background);
+  const fromContent = useSharedValue(content);
+  const toContent = useSharedValue(content);
+
+  useEffect(() => {
+    if (toBackground.get() === background && toContent.get() === content) return;
+    // Desde donde va ahora (el color de destino anterior) hasta el nuevo, en el mismo cuadro.
+    fromBackground.set(toBackground.get());
+    fromContent.set(toContent.get());
+    toBackground.set(background);
+    toContent.set(content);
+    progress.set(0);
+    progress.set(withTiming(1, timingConfig(Timings.statusColor, reduceMotion)));
+  }, [background, content, reduceMotion, progress, fromBackground, toBackground, fromContent, toContent]);
+
+  const boxStyle = useAnimatedStyle(() => ({ backgroundColor: mixColor(progress.get(), fromBackground.get(), toBackground.get()) }));
+  const labelStyle = useAnimatedStyle(() => ({ color: mixColor(progress.get(), fromContent.get(), toContent.get()) }));
+
+  return (
+    <Animated.View testID="booking-detail-status" style={[styles.status, boxStyle]}>
+      <Animated.Text numberOfLines={1} style={[pillType, labelStyle]}>
+        {status.label}
+      </Animated.Text>
+    </Animated.View>
+  );
+}
+
+/**
+ * La tarjeta de datos (`FinalReservaDetalle`): la salida en 800 con «en 12 días» de la marca, el
+ * punto de encuentro, «2 personas, $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso.
+ * Las filas que no aplican no se dibujan.
+ */
+function BookingData({ booking }: { booking: Booking }) {
+  const p = useTheme().palette;
+  const departure = departureText(booking);
+  const remaining = countdown(booking);
+  const meetingPoint = booking.plan?.meetingPoint ?? '';
+  const payment = booking.payment;
+  const refund = refundText(booking);
+  const tone = refundTone(booking);
+  return (
+    <Card testID="booking-detail-data" variant="inner" style={styles.data}>
+      {departure !== null ? (
+        <DataRow icon="clock">
+          {/* Salida y cuenta regresiva a 8, como el mockup; con letra grande se parten en dos líneas. */}
+          <View style={styles.departure}>
+            <Text style={[departureType, { color: p.ink }]}>{departure}</Text>
+            {remaining !== null ? <Text style={[departureType, { color: p.brand }]}>{remaining}</Text> : null}
           </View>
-          <View style={{ height: 10 }} />
-        </>
+        </DataRow>
       ) : null}
-      <View style={styles.row}>
-        {planId !== null ? (
-          <OutlinedButton text="Ver plan" onPress={() => onSeePlan(planId)} style={styles.flex} />
-        ) : null}
-        {planId !== null && canCancel ? <View style={{ width: 10 }} /> : null}
-        {canCancel ? (
-          <OutlinedButton
-            accessibilityLabel="Cancelar"
-            onPress={onCancel}
-            style={[styles.flex, { borderColor: withAlpha(cs.error, 0.5) }]}
-          >
-            <Text style={{ color: cs.error }}>Cancelar</Text>
-          </OutlinedButton>
-        ) : null}
-      </View>
+      {meetingPoint.length > 0 ? (
+        <DataRow icon="map-pin">
+          <Text style={[rowType, { color: p.body }]}>{meetingPoint}</Text>
+        </DataRow>
+      ) : null}
+      <DataRow icon="user">
+        <Text style={[rowType, { color: p.body }]}>{noLineBreaks(`${travelersText(booking.pax)}, ${formatCOP(booking.totalAmount)}`)}</Text>
+      </DataRow>
+      {payment !== null ? (
+        <Text style={[paymentType, styles.indented, { color: p.muted }]}>{payment.methodAndReference}</Text>
+      ) : null}
+      {refund !== null && tone !== null ? (
+        <Text style={[refundType, styles.indented, { color: refundColor(tone, p) }]}>{refund}</Text>
+      ) : null}
+    </Card>
+  );
+}
+
+function DataRow({ icon, children }: { icon: IconName; children: ReactNode }) {
+  const p = useTheme().palette;
+  return (
+    <View style={styles.row}>
+      <Icon name={icon} size={17} color={p.brand} style={styles.rowIcon} />
+      <View style={styles.shrink}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  column: { alignItems: 'stretch' },
-  start: { alignSelf: 'flex-start' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6 },
+  glass: { position: 'absolute', left: GLASS_INSET, zIndex: 2 },
+  hero: { height: DETAIL_HERO_HEIGHT, overflow: 'hidden' },
+  sheet: {
+    marginTop: -SHEET_OVERLAP,
+    borderTopLeftRadius: Radii.sheet,
+    borderTopRightRadius: Radii.sheet,
+    paddingTop: 22,
+    paddingHorizontal: 16,
+    gap: 16,
+  },
+  heading: { gap: 8 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  status: { height: 28, paddingHorizontal: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' },
+  code: { height: 28, paddingHorizontal: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+  agency: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  data: { padding: 16, gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  rowIcon: { marginTop: 1 },
+  departure: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
+  shrink: { flex: 1, minWidth: 0 },
+  indented: { paddingLeft: ROW_TEXT_INDENT },
+  payment: { alignItems: 'stretch', gap: 4 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  barButton: { flex: 1, minHeight: 52 },
+  reviewed: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
 });

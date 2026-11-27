@@ -1,19 +1,20 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Booking } from '@/core';
 import { useDependencies } from '@/composition';
 import { goTo } from '@/features/checkout/go-to';
 import { useOpenPayment } from '@/features/checkout/useOpenPayment';
+import { openPlan } from '@/features/plan/open-plan';
 import { SnackbarHost } from '@/features/shared/snackbar';
-import { TopBar } from '@/features/shell/components/TopBar';
 import { AppRoutes, safeGoBack } from '@/router';
-import { EmptyState, FilledButton, Skeleton } from '@/ui/components';
-import { AppInsets, useTheme } from '@/ui/theme';
+import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
+import { Radii, useTheme } from '@/ui/theme';
 
 import { useBookingActions } from '../booking-actions';
-import { BookingDetail } from '../components/BookingDetail';
+import { BookingDetail, DETAIL_HERO_HEIGHT } from '../components/BookingDetail';
 import { preloadBooking, returnResult, preloadedBooking, useOnReturn } from '../between-screens';
 import { useBookingDetailViewModel } from '../view-models/useBookingDetailViewModel';
 
@@ -22,9 +23,11 @@ export interface BookingDetailViewProps {
 }
 
 /**
- * `/reservas/:bookingId` (`ReservaDetalleView`): detalle de una reserva propia (estado, salida,
- * punto de encuentro, pago, itinerario, política y acciones). Si «Mis reservas» adelantó la
- * reserva se pinta de inmediato; sin ella (recarga en web, enlace directo) se carga por id.
+ * `/reservas/:bookingId` (`FinalReservaDetalle`, `ReservaDetalleView`): detalle de una reserva propia
+ * (estado, salida, punto de encuentro, pago, itinerario, política y acciones). Si «Mis reservas»
+ * adelantó la reserva se pinta de inmediato; sin ella (recarga en web, enlace directo) se carga por id.
+ * «Cancelar» abre la MISMA hoja que la lista (`useBookingActions`); «Ver plan» abre la ficha con
+ * `openPlan`, sin origen (no hay tarjeta desde la que crecer: entra con la animación por defecto).
  *
  * «Resultado al volver» (el `pop(cambio)` de Flutter): en cuanto hay un cambio (cancelación,
  * aunque el servidor la rechace; pago; reseña) se deja `true` para la lista con
@@ -33,7 +36,6 @@ export interface BookingDetailViewProps {
  * reservas» en vez de salir de la app.
  */
 export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
-  const theme = useTheme();
   const router = useRouter();
   const { bookings, gateway } = useDependencies();
   const initial = useRef(preloadedBooking(bookingId)).current;
@@ -83,15 +85,6 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
     router.push(AppRoutes.review(b.id) as Href);
   };
 
-  /** Marco de las pantallas sin reserva (cargando / error): barra con «Volver». */
-  const frame = (body: ReactNode) => (
-    <View testID="screen-BookingDetailView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
-      <TopBar title={null} onBack={goBack} />
-      <View style={styles.flex}>{body}</View>
-      <SnackbarHost />
-    </View>
-  );
-
   const b = vm.booking;
   if (b !== null) {
     return (
@@ -105,36 +98,71 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
           onPay={() => void pay(b)}
           onVerify={() => goTo(router, AppRoutes.paymentForBooking(b.id))}
           onReview={() => openReview(b)}
-          onSeePlan={(planId) => router.push(AppRoutes.plan(planId) as Href)}
+          onSeePlan={(planId) => openPlan(router, planId)}
         />
-        <SnackbarHost />
         {cancelSheet}
         {paymentModal}
       </View>
     );
   }
   if (vm.error !== null) {
-    return frame(
-      <EmptyState
-        icon="cloud_off_rounded"
-        title="No pudimos cargar la reserva"
-        message={vm.error}
-        action={<FilledButton variant="tonal" text="Reintentar" onPress={() => void load()} style={styles.center} />}
-      />,
+    return (
+      <Frame onBack={goBack}>
+        <StatusMessage
+          icon="wifi-off"
+          title="No pudimos cargar la reserva"
+          message={vm.error}
+          action={<Button variant="tonal" size="medium" label="Reintentar" onPress={() => void load()} />}
+        />
+      </Frame>
     );
   }
-  return frame(
-    <ScrollView contentContainerStyle={AppInsets.content} scrollEnabled={false}>
-      <Skeleton height={190} radius={20} />
-      <View style={{ height: 16 }} />
-      <Skeleton height={28} width={220} />
-      <View style={{ height: 12 }} />
-      <Skeleton height={120} radius={20} />
-    </ScrollView>,
+  return (
+    <Frame onBack={goBack}>
+      <DetailSkeleton />
+    </Frame>
+  );
+}
+
+/** Marco de las pantallas sin reserva (cargando / error): solo «Volver» en la fila de 52. */
+function Frame({ onBack, children }: { onBack: () => void; children: ReactNode }) {
+  const p = useTheme().palette;
+  const top = useSafeAreaInsets().top;
+  return (
+    <View testID="screen-BookingDetailView" style={[styles.flex, { backgroundColor: p.background }]}>
+      <View style={[styles.frameRow, { marginTop: top }]}>
+        <IconButton icon="arrow-left" accessibilityLabel="Volver" onPress={onBack} />
+      </View>
+      <View style={styles.flex}>{children}</View>
+      <SnackbarHost />
+    </View>
+  );
+}
+
+/** Marcador mientras carga: la foto de 240 y la hoja encima con sus primeras líneas. */
+function DetailSkeleton() {
+  const p = useTheme().palette;
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Skeleton height={DETAIL_HERO_HEIGHT - 52} radius={0} />
+      <View style={[styles.skeletonSheet, { backgroundColor: p.background }]}>
+        <Skeleton width={180} height={28} radius={14} />
+        <Skeleton width={280} height={24} radius={8} />
+        <Skeleton height={140} radius={Radii.innerCard} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { alignSelf: 'center' },
+  frameRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
+  skeletonSheet: {
+    marginTop: -28,
+    borderTopLeftRadius: Radii.sheet,
+    borderTopRightRadius: Radii.sheet,
+    paddingTop: 22,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
 });
