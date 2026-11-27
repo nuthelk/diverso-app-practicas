@@ -82,6 +82,8 @@ export interface ContainerTransformOptions {
   coveredTop: number;
   /** El «atrás» de la ficha (navegar); `back()` lo llama cuando termina la vuelta. */
   onBack: () => void;
+  /** Si hay a dónde volver en la pila (abierta en frío no hay: el back de Android saldría de la app). */
+  canGoBack: () => boolean;
 }
 
 /**
@@ -96,12 +98,14 @@ export interface ContainerTransformOptions {
  * intercepta: `dismissAll`, `replace`, `reset` o un back con checkout encima pasan en el acto (antes,
  * con `usePreventRemove`, la vuelta frenaba el `dismissAll` de `goTo` y lo despachaba DESPUÉS del
  * `replace`: el pago terminaba en Explorar). Solo donde `planTransitionSupport` lo dice: en web e iOS
- * (plan B) atrás navega en el acto.
+ * (plan B) atrás navega en el acto. Sin vuelta animada, el back de Android con historial es del
+ * navegador; sin historial (enlace directo en frío) hace lo de «Volver» ([onBack], a Explorar) en vez
+ * de dejar que Android cierre la app: «atrás» lleva al padre lógico.
  *
  * Devuelve los estilos animados para la vista (que arma el recorte y sus capas), la foto de la
  * tarjeta para pintarla mientras carga y la copia de la foto para la vuelta desde la ficha scrolleada.
  */
-export function useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop, onBack }: ContainerTransformOptions) {
+export function useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop, onBack, canGoBack }: ContainerTransformOptions) {
   const support = planTransitionSupport();
   const reduceMotion = useReduceMotion();
   const windowSize = useWindowDimensions();
@@ -186,22 +190,33 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
     );
   };
 
-  // El back de Android, SOLO con la ficha enfocada (con checkout encima lo atiende el navegador). Se
-  // suscribe después que el del navegador, así `BackHandler` la llama primero; devolver true lo
-  // detiene ahí (también mientras vuelve, para no salir dos veces).
-  const latestBack = useRef(back);
+  /**
+   * El back de Android sobre la ficha enfocada; true si la ficha lo atiende. Con vuelta animada, la
+   * vuelta (también mientras vuelve, para no salir dos veces). Sin ella, con historial es del navegador
+   * (la card se va con su fundido nativo); sin historial (enlace directo en frío, la ficha es la única de
+   * su pila) Android cerraría la app: hace lo de «Volver» y lleva a Explorar.
+   */
+  const hardwareBack = (): boolean => {
+    if (animatedReturn) {
+      back();
+      return true;
+    }
+    if (canGoBack()) return false;
+    onBack();
+    return true;
+  };
+
+  // Se escucha SOLO con la ficha enfocada (con checkout encima lo atiende el navegador) y se suscribe
+  // después que el del navegador, así `BackHandler` la llama primero.
+  const latestHardwareBack = useRef(hardwareBack);
   useEffect(() => {
-    latestBack.current = back;
+    latestHardwareBack.current = hardwareBack;
   });
   useFocusEffect(
     useCallback(() => {
-      if (!animatedReturn) return undefined;
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        latestBack.current();
-        return true;
-      });
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => latestHardwareBack.current());
       return () => subscription.remove();
-    }, [animatedReturn]),
+    }, []),
   );
 
   /** Cómo volver ahora (reduce motion manda; sin origen, el espejo de la entrada por defecto). */

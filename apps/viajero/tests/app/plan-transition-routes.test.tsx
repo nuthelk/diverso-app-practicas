@@ -227,9 +227,29 @@ describe('sin tarjeta (enlace directo en frío, comparador, reservas): la ficha 
     expect(visibleScreen('CatalogView')).toBeOnTheScreen();
   });
 
-  test('empujada sin origen, el back de Android lo atiende el navegador', async () => {
+  test('/plan/:id en frío: el back de Android lleva a Explorar como «Volver» (no saca de la app)', async () => {
+    const r = await openApp(AppRoutes.plan('p1'));
+    expect(router.canGoBack()).toBe(false);
+
+    let handled = false;
+    await act(async () => {
+      handled = pressAndroidBack();
+    });
+    await settle();
+
+    // Sin nadie que lo atienda, Android cerraría la app: la ficha es la única de su pila.
+    expect(handled).toBe(true);
+    expect(pausedExits).toHaveLength(0);
+    expect(r.getPathname()).toBe('/');
+    expect(visibleScreen('CatalogView')).toBeOnTheScreen();
+  });
+
+  test('empujada sin origen desde otra pantalla, el back de Android lo atiende el navegador y vuelve a esa pantalla', async () => {
     const r = await openApp();
+    await navigate(() => router.push(AppRoutes.planSection('shortTrips') as never));
+    expect(r.getPathname()).toBe('/planes/pocas-horas');
     await navigate(() => router.push(AppRoutes.plan('p1') as never));
+    expect(r.getPathname()).toBe('/plan/p1');
 
     await act(async () => {
       pressAndroidBack();
@@ -237,6 +257,6 @@ describe('sin tarjeta (enlace directo en frío, comparador, reservas): la ficha 
     await settle();
 
     expect(pausedExits).toHaveLength(0);
-    expect(r.getPathname()).toBe('/');
+    expect(r.getPathname()).toBe('/planes/pocas-horas');
   });
 });

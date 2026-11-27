@@ -135,9 +135,12 @@ type BackListener = Parameters<typeof BackHandler.addEventListener>[1];
 /** Los que escuchan el back de Android (`BackHandler`), en el orden en que se suscribieron. */
 const backListeners: BackListener[] = [];
 
-/** El back de Android: del último que escucha al primero, hasta que uno lo atienda. */
-async function pressAndroidBack(): Promise<boolean> {
-  fakeRouter.canGoBack.mockImplementation(() => true);
+/**
+ * El back de Android: del último que escucha al primero, hasta que uno lo atienda (true). Sin ninguno,
+ * lo atiende el navegador o, sin historial, Android sale de la app.
+ */
+async function pressAndroidBack({ canGoBack = true }: { canGoBack?: boolean } = {}): Promise<boolean> {
+  fakeRouter.canGoBack.mockImplementation(() => canGoBack);
   let handled = false;
   await act(async () => {
     for (const listener of [...backListeners].reverse()) {
@@ -264,14 +267,31 @@ describe('sin origen (comparador, reservas, enlace directo)', () => {
     expect(content()).toMatchObject({ opacity: 1, translateY: 0, scale: 1 });
   });
 
-  test('atrás navega en el acto: es una card y se va con el fundido nativo (no escucha el back de Android)', async () => {
+  test('atrás navega en el acto: es una card y se va con el fundido nativo', async () => {
     await renderPlan();
     await advanceTime(600);
 
     await pressBack();
     expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expect(content()).toMatchObject({ opacity: 1, translateY: 0, scale: 1 });
-    expect(backListeners).toHaveLength(0);
+  });
+
+  test('con historial, el back de Android es del navegador (la ficha no lo atiende)', async () => {
+    await renderPlan();
+    await advanceTime(600);
+
+    expect(await pressAndroidBack({ canGoBack: true })).toBe(false);
+    expect(fakeRouter.back).not.toHaveBeenCalled();
+    expect(fakeRouter.replace).not.toHaveBeenCalled();
+  });
+
+  test('sin historial (enlace directo en frío), el back de Android hace lo de «Volver»: lleva a Explorar sin salir de la app', async () => {
+    await renderPlan();
+    await advanceTime(600);
+
+    expect(await pressAndroidBack({ canGoBack: false })).toBe(true);
+    expect(fakeRouter.replace).toHaveBeenCalledWith('/');
+    expect(fakeRouter.back).not.toHaveBeenCalled();
   });
 });
 
@@ -448,8 +468,8 @@ describe('corte por plataforma', () => {
     await advanceTime(600);
     await pressBack();
     expect(fakeRouter.back).toHaveBeenCalledTimes(1);
-    // El back de Android no aplica, pero tampoco se escucha: atrás es el del sistema.
-    expect(backListeners).toHaveLength(0);
+    // Con historial, un back del sistema no lo frena la ficha: atrás es el del navegador.
+    expect(await pressAndroidBack({ canGoBack: true })).toBe(false);
   });
 
   test('web: crece desde la tarjeta, pero atrás no espera', async () => {
@@ -461,6 +481,6 @@ describe('corte por plataforma', () => {
     await advanceTime(600);
     await pressBack();
     expect(fakeRouter.back).toHaveBeenCalledTimes(1);
-    expect(backListeners).toHaveLength(0);
+    expect(await pressAndroidBack({ canGoBack: true })).toBe(false);
   });
 });

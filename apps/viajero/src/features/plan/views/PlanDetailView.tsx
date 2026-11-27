@@ -113,6 +113,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     galleryX,
     coveredTop: topBar.height,
     onBack: () => safeGoBack(router, AppRoutes.explore),
+    canGoBack: () => router.canGoBack(),
   });
   const goBack = transition.back;
 
