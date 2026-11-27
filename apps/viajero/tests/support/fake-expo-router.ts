@@ -15,6 +15,7 @@ export const fakeRouter = {
   navigate: jest.fn(),
   back: jest.fn(),
   dismissAll: jest.fn(),
+  dismissTo: jest.fn(),
   canGoBack: jest.fn(() => false),
   canDismiss: jest.fn(() => false),
   setParams: jest.fn(),

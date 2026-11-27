@@ -158,6 +158,7 @@ export function useTravelerDetailsViewModel({
   };
 
   const returnsTo = returnLocation(from);
+  const destination = returnsTo ?? AppRoutes.explore;
 
   /** Rellena con lo que el perfil ya tenga (si no se empezó a escribir). Si no se puede leer, quedan vacíos. */
   const load = async (): Promise<void> => {
@@ -209,7 +210,7 @@ export function useTravelerDetailsViewModel({
     }
     update({ saving: false });
     // Si la pantalla ya se cerró (atrás mientras guardaba), no se navega por encima de otra.
-    if (alive.current) onDone(returnsTo ?? AppRoutes.explore);
+    if (alive.current) onDone(destination);
   };
 
   /** «Completar después» (solo en el registro): a Explorar sin guardar. Pagar los va a pedir (OK-8). */
@@ -230,6 +231,8 @@ export function useTravelerDetailsViewModel({
     documentKeyboard: input.keyboard,
     /** Sin `desde`: el paso 2 del registro («Paso 2 de 2» y «Completar después»). */
     isSignUpStep: returnsTo === null,
+    /** A dónde lleva guardar (y «Volver» si no hay historial): `desde` si es seguro, si no Explorar. */
+    destination,
     intro: returnsTo !== null && isPaymentLocation(returnsTo) ? PAYMENT_DETAILS_INTRO : DEFAULT_DETAILS_INTRO,
     load,
     setBirthDate,

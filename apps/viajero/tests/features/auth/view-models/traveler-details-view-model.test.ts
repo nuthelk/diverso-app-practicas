@@ -64,6 +64,7 @@ describe('estado inicial', () => {
   test('sin `desde` es el paso 2 del registro: barra de progreso, «Completar después» y el texto del mockup', async () => {
     const { result } = await setup();
     expect(result.current.isSignUpStep).toBe(true);
+    expect(result.current.destination).toBe('/');
     expect(result.current.intro).toBe(DEFAULT_DETAILS_INTRO);
     expect(DEFAULT_DETAILS_INTRO).toBe('Las agencias los necesitan para el seguro y la lista de viajeros de cada salida.');
   });
@@ -71,6 +72,7 @@ describe('estado inicial', () => {
   test('con `desde` en un pago no es el registro: explica que hacen falta para pagar', async () => {
     const { result } = await setup('/checkout/p1/f1');
     expect(result.current.isSignUpStep).toBe(false);
+    expect(result.current.destination).toBe('/checkout/p1/f1');
     expect(result.current.intro).toBe(PAYMENT_DETAILS_INTRO);
     expect(PAYMENT_DETAILS_INTRO).toBe(
       'Antes de pagar, completa tus datos: las agencias los necesitan para el seguro y la lista de viajeros.',
