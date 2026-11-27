@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { CatalogRepository, Plan, Public } from '@/core';
+import { bestPriceIds, buildComparisonRows, travelersLimit, type CatalogRepository, type Plan, type Public } from '@/core';
 
 /** `listEquals` de los ids: mismos ids y en el mismo orden. */
 function sameIds(plans: readonly Plan[], ids: readonly string[]): boolean {
@@ -63,3 +63,47 @@ export function useComparatorViewModel({
     load,
   };
 }
+
+/** Las personas con las que arranca «¿Cuántos viajan?» (el mockup), si caben. */
+const DEFAULT_TRAVELERS = 2;
+const MIN_TRAVELERS = 1;
+
+const defaultClock = () => new Date();
+
+const clampTravelers = (value: number, max: number) => Math.min(Math.max(MIN_TRAVELERS, value), max);
+
+/**
+ * ViewModel de la comparación ya cargada (T11, `FinalComparar`): «¿Cuántos viajan?» (2 por defecto)
+ * entre 1 y el mínimo de cupos de los planes comparados (`travelersLimit`, con el reloj de [clock]),
+ * las filas con el «Total para N personas» de esas personas y el «Mejor precio» (menor precio final
+ * por persona; con empate, todos los que empatan).
+ */
+export function useComparisonViewModel({
+  plans,
+  clock = defaultClock,
+}: {
+  plans: readonly Plan[];
+  /** «Ahora» de los cupos (inyectable en pruebas). */
+  clock?: () => Date;
+}) {
+  const maxTravelers = useMemo(() => travelersLimit(plans, clock()), [plans, clock]);
+  // Lo pedido se acota al tope al mostrarlo: el 2 inicial pasa a 1 si solo cabe una persona.
+  const [requested, setRequested] = useState(DEFAULT_TRAVELERS);
+  const travelers = clampTravelers(requested, maxTravelers);
+  const rows = useMemo(() => buildComparisonRows(plans, { pax: travelers }), [plans, travelers]);
+  const best = useMemo(() => bestPriceIds(plans), [plans]);
+
+  return {
+    /** Las personas que viajan, siempre entre 1 y [maxTravelers]. */
+    travelers,
+    maxTravelers,
+    setTravelers: (value: number) => setRequested(clampTravelers(value, maxTravelers)),
+    /** Las filas de la comparación (precio, «Total para N personas», duración…). */
+    rows,
+    /** Los ids con «Mejor precio», en el orden de la comparación. */
+    bestPriceIds: best,
+    isBestPrice: (plan: Plan) => best.includes(plan.id),
+  };
+}
+
+export type ComparisonViewModel = ReturnType<typeof useComparisonViewModel>;
