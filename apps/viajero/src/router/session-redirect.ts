@@ -49,33 +49,35 @@ export function sessionRedirect({
   const { path, query } = splitLocation(location);
   const atLegal = path.startsWith(AppRoutes.legalPrefix);
   const atLogin = path === AppRoutes.login;
+  const atSignUp = path === AppRoutes.signUp;
   const atConsent = path === AppRoutes.consent;
 
-  if (!hasSession) return atLogin || atLegal ? null : AppRoutes.login;
+  // Sin sesión se entra o se crea la cuenta; «Completa tus datos» ya necesita la cuenta.
+  if (!hasSession) return atLogin || atSignUp || atLegal ? null : AppRoutes.login;
   if (holdAuthScreen && isAuthScreen(path)) return null;
   if (atLegal) return null;
 
   if (consent === ConsentState.accepted) {
     if (atLogin) return AppRoutes.explore;
+    // Recién creada la cuenta (D-j): el paso 2 del registro.
+    if (atSignUp) return AppRoutes.travelerDetails;
     if (atConsent) return safeDestination(queryParam(query, 'desde')) ?? AppRoutes.explore;
     return null;
   }
-  return atConsent ? null : AppRoutes.consentFrom(location);
+  // Desde el registro, al aceptar se sigue con el paso 2 (no se vuelve al formulario de la cuenta).
+  return atConsent ? null : AppRoutes.consentFrom(atSignUp ? AppRoutes.travelerDetails : location);
 }
 
-/**
- * Pantallas de acceso que pueden pedir la pausa del guard. `/registro` todavía no existe (nace en
- * T17, que la suma aquí).
- */
+/** Pantallas de acceso: pueden pedir la pausa del guard (D-l) y no pasan al fondo vacío al irse. */
 export function isAuthScreen(path: string): boolean {
-  return path === AppRoutes.login;
+  return path === AppRoutes.login || path === AppRoutes.signUp;
 }
 
 /**
  * [desde] si es una ubicación interna a la que se puede volver; null si no. Viene de la URL, así
  * que no se confía en ella: debe empezar por `/` (no `//` ni `/\`, que el navegador toma como otro
- * sitio), no llevar esquema ni autoridad, poder decodificarse, y no ser `/login` ni
- * `/consentimiento` (bucle).
+ * sitio), no llevar esquema ni autoridad, poder decodificarse, y no ser `/login`, `/registro` ni
+ * `/consentimiento` (pantallas de acceso o bucle).
  */
 export function safeDestination(from: string | null | undefined): string | null {
   if (from == null || !from.startsWith('/') || from.startsWith('//')) return null;
@@ -83,7 +85,7 @@ export function safeDestination(from: string | null | undefined): string | null 
   const { path, query } = splitLocation(from);
   // Empieza por «/» y no por «//»: no tiene esquema ni autoridad. Falta que «parsee».
   if (decodeQueryComponent(path) === null || decodeQueryComponent(query) === null) return null;
-  if (path === AppRoutes.login || path === AppRoutes.consent) return null;
+  if (path === AppRoutes.login || path === AppRoutes.signUp || path === AppRoutes.consent) return null;
   return from;
 }
 

@@ -8,6 +8,7 @@ export {
   encodeQueryComponent,
   decodeQueryComponent,
   idsToCompare,
+  isPaymentLocation,
   MAX_COMPARE,
   param,
   optionalParam,

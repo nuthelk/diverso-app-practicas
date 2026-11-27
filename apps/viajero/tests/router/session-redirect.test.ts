@@ -205,3 +205,48 @@ describe('isScreenVisible (qué pantallas del stack se montan)', () => {
     expect(visible('(tabs)', {}, { session: false })).toBe(false);
   });
 });
+
+describe('registro: /registro y /registro/datos (T17, D-j)', () => {
+  test('sin sesión /registro se ve (como /login); /registro/datos no (hace falta la cuenta)', () => {
+    for (const state of allStates) {
+      expect(redirect('/registro', { session: false, consent: state })).toBeNull();
+    }
+    expect(redirect('/registro/datos', { session: false })).toBe('/login');
+    expect(redirect('/registro/datos?desde=%2Fcheckout%2Fp1%2Ff1', { session: false })).toBe('/login');
+  });
+
+  test('con sesión y al día, /registro lleva a «Completa tus datos» y esta se queda', () => {
+    expect(redirect('/registro')).toBe('/registro/datos');
+    expect(redirect('/registro/datos')).toBeNull();
+    expect(redirect('/registro/datos?desde=%2Fcheckout%2Fp1%2Ff1')).toBeNull();
+  });
+
+  test('con sesión pero sin confirmar el consentimiento, /registro va al consentimiento y de ahí a los datos', () => {
+    for (const state of [ConsentState.checking, ConsentState.pending, ConsentState.error]) {
+      expect(redirect('/registro', { consent: state })).toBe('/consentimiento?desde=%2Fregistro%2Fdatos');
+      expect(redirect('/registro/datos', { consent: state })).toBe('/consentimiento?desde=%2Fregistro%2Fdatos');
+    }
+    expect(redirect('/consentimiento?desde=%2Fregistro%2Fdatos')).toBe('/registro/datos');
+  });
+
+  test('la pausa del guard también vale en /registro (es pantalla de acceso)', () => {
+    expect(sessionRedirect({ hasSession: true, consent: ConsentState.accepted, location: '/registro', holdAuthScreen: true })).toBeNull();
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.accepted, routeName: 'registro/index', holdAuthScreen: true })).toBe(true);
+  });
+
+  test('isScreenVisible: el registro sin sesión; los datos solo con sesión y al día', () => {
+    const visible = (routeName: string, session: boolean, consent: ConsentState = ConsentState.accepted) =>
+      isScreenVisible({ hasSession: session, consent, routeName });
+    expect(visible('registro/index', false)).toBe(true);
+    expect(visible('registro/index', true)).toBe(false);
+    expect(visible('registro/datos', true)).toBe(true);
+    expect(visible('registro/datos', false)).toBe(false);
+    expect(visible('registro/datos', true, ConsentState.pending)).toBe(false);
+  });
+
+  test('safeDestination descarta /registro (pantalla de acceso) pero no los datos', () => {
+    expect(safeDestination('/registro')).toBeNull();
+    expect(safeDestination('/registro?x=1')).toBeNull();
+    expect(safeDestination('/registro/datos')).toBe('/registro/datos');
+  });
+});

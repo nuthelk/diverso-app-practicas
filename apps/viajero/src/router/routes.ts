@@ -52,6 +52,10 @@ export function planSectionFromSlug(slug: string): PlanSectionKey | null {
 export const AppRoutes = {
   // Sin parámetros.
   login: '/login',
+  /** Crear la cuenta (paso 1 del registro, `FinalRegistro`). */
+  signUp: '/registro',
+  /** «Completa tus datos» (paso 2 del registro, `FinalDatos`): se puede saltar, pero hacen falta para pagar (OK-8). */
+  travelerDetails: '/registro/datos',
   consent: '/consentimiento',
   explore: '/',
   agencies: '/agencias',
@@ -63,6 +67,12 @@ export const AppRoutes = {
 
   /** `/consentimiento` recordando a dónde volver al aceptar (`desde`: ubicación original completa). */
   consentFrom: (location: string) => `/consentimiento?desde=${encodeQueryComponent(location)}`,
+
+  /**
+   * «Completa tus datos» recordando a dónde volver al guardar (`desde`: ubicación completa, p. ej. el
+   * checkout que pidió los datos antes de pagar).
+   */
+  travelerDetailsFrom: (location: string) => `/registro/datos?desde=${encodeQueryComponent(location)}`,
 
   /** Los documentos legales se leen antes de crear la cuenta y mientras se pide el consentimiento. */
   legalPrefix: '/legal/',
@@ -120,6 +130,15 @@ export const AppRoutes = {
 export function idsToCompare(value: string | string[] | undefined, max = MAX_COMPARE): string[] {
   const raw = (Array.isArray(value) ? value : [value ?? '']).flatMap((v) => v.split(','));
   return [...new Set(raw.filter((id) => id.length > 0))].slice(0, max);
+}
+
+/**
+ * Si [location] es una pantalla de pago: el checkout de una fecha o el resultado del pago (con o sin
+ * query). «Completa tus datos» lo usa para explicar por qué se piden (OK-8).
+ */
+export function isPaymentLocation(location: string): boolean {
+  const path = location.split(/[?#]/)[0] ?? '';
+  return /^\/checkout\/[^/]+\/[^/]+$/.test(path) || path === diversoConfig.paymentResultPath;
 }
 
 /** Un parámetro de ruta como texto (Expo Router da `string | string[]`). */
