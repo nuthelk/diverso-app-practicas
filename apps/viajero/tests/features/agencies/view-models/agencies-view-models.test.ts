@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { AgencySummary, AgencySort, type Plan } from '@/core';
+import { Agency, AgencySummary, AgencySort, ExperienceCategory, Plan, PlanStatus, VerificationStatus } from '@/core';
 import { useAgencyViewModel } from '@/features/agencies/view-models/useAgencyViewModel';
 import { useAgenciesViewModel } from '@/features/agencies/view-models/useAgenciesViewModel';
 
@@ -242,6 +242,58 @@ describe('AgencyViewModel', () => {
     expect(result.current.errorDetails).toBeNull();
     expect(catalog.requestedAgencyIds).toEqual(['ag-rutas']);
     expect(loadingStates).toEqual([true, false]);
+  });
+
+  describe('rntNumber (tarjeta «Agencia verificada · Registro Nacional de Turismo {rnt}»)', () => {
+    // `agencias_publicas` no trae el RNT; los planes embebidos sí (`plans[0].agency`).
+    const withAgency = (id: string, rntNumber: string) =>
+      new Plan({
+        id,
+        agencyId: 'ag-rutas',
+        title: id,
+        destination: 'Guatapé',
+        category: ExperienceCategory.culture,
+        priceCop: 100000,
+        status: PlanStatus.published,
+        agency: new Agency({
+          id: 'ag-rutas',
+          name: 'Rutas de Antioquia Cultural',
+          rntNumber,
+          commercialRegistration: '999',
+          verificationStatus: VerificationStatus.verified,
+        }),
+      });
+
+    test('antes de cargar es null', async () => {
+      const { result } = await setup();
+      expect(result.current.rntNumber).toBeNull();
+    });
+
+    test('sale de la agencia embebida en el primer plan', async () => {
+      catalog.plansByAgency.set('ag-rutas', [withAgency('plan-1', '71932'), withAgency('plan-2', '71932')]);
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(result.current.rntNumber).toBe('71932');
+    });
+
+    test('si el primer plan no trae la agencia (o trae el RNT vacío), usa el siguiente que sí', async () => {
+      catalog.plansByAgency.set('ag-rutas', [testPlan({ id: 'plan-1' }), withAgency('plan-2', ''), withAgency('plan-3', '55120')]);
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(result.current.rntNumber).toBe('55120');
+    });
+
+    test('sin planes o sin agencia embebida es null (la tarjeta no inventa un número)', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      expect(result.current.rntNumber).toBeNull();
+
+      catalog.plansByAgency.clear();
+      await act(() => result.current.load());
+      expect(result.current.rntNumber).toBeNull();
+    });
   });
 
   test('agencia sin planes publicados: existe y la lista está vacía', async () => {

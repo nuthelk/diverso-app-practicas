@@ -55,5 +55,15 @@ export function useAgencyViewModel({
     }
   }, [catalog, agencyId, update]);
 
-  return { ...state, load };
+  return { ...state, rntNumber: rntNumberOf(state.plans), load };
+}
+
+/**
+ * El RNT de la agencia para la tarjeta «Agencia verificada»: `agencias_publicas` no lo trae, pero cada
+ * plan embebe su agencia (`plans[0].agency`). Se toma el primero que lo tenga; null sin planes o si
+ * ninguno trae la agencia (la vista no inventa un número).
+ */
+function rntNumberOf(plans: readonly Plan[]): string | null {
+  const rnt = plans.find((plan) => (plan.agency?.rntNumber ?? '') !== '')?.agency?.rntNumber;
+  return rnt ?? null;
 }
