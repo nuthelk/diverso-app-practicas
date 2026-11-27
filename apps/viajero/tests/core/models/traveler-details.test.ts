@@ -4,6 +4,7 @@ import {
   documentNumberProblem,
   formatBirthDate,
   isNumericDocument,
+  isValidBirthDate,
   isValidDocumentNumber,
   isValidPhone,
   maskBirthDate,
@@ -68,6 +69,13 @@ describe('parseBirthDate', () => {
     expect(BIRTH_DATE_MIN_YEAR).toBe(1900);
     expect(parseBirthDate('31/12/1899', now)).toEqual({ ok: false, problem: 'tooEarly' });
     expect(parseBirthDate('01/01/1900', now)).toEqual({ ok: true, date: localDate(1900, 1, 1) });
+  });
+
+  test('isValidBirthDate aplica las mismas reglas a una fecha ya leída', () => {
+    expect(isValidBirthDate(localDate(1998, 4, 17), now)).toBe(true);
+    expect(isValidBirthDate(localDate(2026, 11, 27), now)).toBe(true);
+    expect(isValidBirthDate(localDate(2026, 11, 28), now)).toBe(false);
+    expect(isValidBirthDate(localDate(1899, 12, 31), now)).toBe(false);
   });
 
   test('incompleta o con otro formato', () => {

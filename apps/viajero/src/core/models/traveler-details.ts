@@ -56,6 +56,11 @@ export function parseBirthDate(text: string, now: Date = new Date()): BirthDateR
   return { ok: true, date };
 }
 
+/** Las mismas reglas sobre una fecha ya leída: desde [BIRTH_DATE_MIN_YEAR] y no futura en Bogotá. */
+export function isValidBirthDate(date: Date, now: Date = new Date()): boolean {
+  return date.getFullYear() >= BIRTH_DATE_MIN_YEAR && date.getTime() <= todayInBogota(now).getTime();
+}
+
 /**
  * Máscara del campo: solo dígitos (máximo 8) con las barras en su lugar. Nunca deja una barra al
  * final, así borrar el dígito que sigue a una barra también la borra.

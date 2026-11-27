@@ -42,10 +42,12 @@ export * from './comparison/comparison-row';
 export * from './data/services/catalog-api';
 export * from './data/services/booking-api';
 export * from './data/services/edge-functions-api';
+export * from './data/services/profile-api';
 
 export * from './data/repositories/auth-repository';
 export * from './data/repositories/booking-repository';
 export * from './data/repositories/catalog-repository';
 export * from './data/repositories/review-repository';
+export * from './data/repositories/profile-repository';
 export * from './data/repositories/payment-gateway';
 export * from './data/repositories/call-edge-function';
