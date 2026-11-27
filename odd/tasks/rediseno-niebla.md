@@ -2152,3 +2152,26 @@ Respuestas del usuario del 2026-11-27. Pendiente: OK-1 (se pregunta en T19).
   foto, la cámara y la galería reales con sus permisos en español, el recorte cuadrado, el pop, el snackbar, la splash
   oscura y TalkBack/VoiceOver quedan para el orquestador (tras el rebuild, OK-3) y T21; guardar y la foto de punta a
   punta, para T19.
+  Verificación del orquestador (2026-11-27, emulador Pixel 9 Pro XL, cuenta demo, sin crear cuentas ni pagar): tsc
+  limpio y jest 178 suites + 1 omitida, 2406 pasan. **Rebuild del dev build de Android (OK-3) hecho**: en el worktree
+  de ruta corta `C:/dv/vb` en 73a6a4d, `npm install`, `expo prebuild --platform android --clean --no-install`,
+  `local.properties` con `cmake.dir` y `gradlew assembleDebug` (BUILD SUCCESSFUL, 10 min 48 s). El APK de 235 MB (4
+  ABI) no entraba en el emulador (470 MB libres: «Requested internal only, but not enough space»); se reempaquetó con
+  `-PreactNativeArchitectures=x86_64` (76 MB, 37 tareas) y `adb install -r` conservó la sesión y la conexión a Metro.
+  El manifiesto final trae `CAMERA` y no `RECORD_AUDIO`. En el dispositivo: Perfil en claro y oscuro (tarjeta con la
+  inicial, «Viajero desde noviembre de 2026», información básica con «+57 310 456 7890», segmentado que cambia el
+  tema, Confianza, documentos con «Versión v2-2026-10», «Cerrar sesión»), sin el aviso «Completa tus datos» (perfil de
+  viajero ilegible sin 0019, `console.warn` con `StateError`) y sin taparse con la barra de estado. Hoja «Editar
+  perfil» igual a `FinalPerfil`; guardar un nombre distinto muestra «No pudimos guardar los cambios…» y Perfil no
+  cambia (también con el teclado abierto: `keyboardShouldPersistTaps` de `BottomSheet`); «Cancelar» no toca nada.
+  Cámara: el permiso del sistema (en Android el texto NO se personaliza: el `cameraPermission` en español es solo de
+  iOS); negado → «Para tomar la foto, permite el acceso a la cámara en los ajustes del teléfono.»; concedido → la
+  cámara del emulador, la foto, el recorte cuadrado (`ExpoCropImageActivity`) y la foto en el avatar de 72 con «Quitar
+  foto». Galería: el selector del sistema sin pedir permiso (en este Android pide «Done» aun con una sola foto),
+  cancelar no cambia nada, elegir → recorte → la foto en la hoja (el aviso de la cámara se limpia). Guardar con foto →
+  «No pudimos subir la foto. Tu foto anterior sigue igual.» y el avatar grande sigue con la inicial; «Quitar foto»
+  vuelve a la inicial. Detalle menor: el aviso de cámara negada sigue a la vista si después se abre la galería y se
+  cancela. Bundle viejo: un Fast Refresh que pasó por el `import` de `expo-image-picker` previo a f160ee3 dejó la
+  pantalla roja «Cannot find native module 'ExponentImagePicker'»; recargar la app lo resolvió (el código actual solo
+  tiene `import type`). No visto: la splash oscura (pide poner el emulador en modo oscuro), el pop y el snackbar de un
+  guardado exitoso (tras T19), reduce motion y TalkBack: quedan para T21.
