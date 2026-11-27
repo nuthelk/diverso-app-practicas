@@ -56,7 +56,7 @@ export const PlanListCard = memo(function PlanListCard({
         scale="list"
         accessibilityRole="button"
         accessibilityLabel={`Abrir ${plan.title}`}
-        onPress={() => open(plan.id, photoRef)}
+        onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
       >
         <Card testID={testID} variant="list" style={styles.card}>
           <View ref={photoRef} collapsable={false} testID={`${testID}-photo`} style={styles.photo}>

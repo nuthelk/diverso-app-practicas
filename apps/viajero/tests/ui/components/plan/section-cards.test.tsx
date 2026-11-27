@@ -19,14 +19,22 @@ beforeEach(() => mockOpenPlan.mockClear());
 const TITLE = 'Fin de semana en Guatapé — 2 días';
 const openButton = () => screen.getByRole('button', { name: `Abrir ${TITLE}` });
 
-/** El ref que recibió `openPlan` apunta al `View` de la foto (T10 lo mide con `measureInWindow`). */
+/**
+ * El ref que recibió `openPlan` apunta al `View` de la foto (T10 lo mide con `measureInWindow`) y
+ * va con su imagen (la ficha la pinta mientras carga).
+ */
 function expectOpenedFromPhoto(photoTestID: string) {
   expect(mockOpenPlan).toHaveBeenCalledTimes(1);
-  const [planId, photoRef] = mockOpenPlan.mock.calls[0] as [string, { current: { props: { testID?: string; collapsable?: boolean } } | null }];
+  const [planId, photoRef, photoUri] = mockOpenPlan.mock.calls[0] as [
+    string,
+    { current: { props: { testID?: string; collapsable?: boolean } } | null },
+    string | null,
+  ];
   expect(planId).toBe('plan-1');
   expect(photoRef.current?.props.testID).toBe(photoTestID);
   // Android aplana los `View` sin estilo propio: sin esto no habría nodo nativo que medir.
   expect(photoRef.current?.props.collapsable).toBe(false);
+  expect(photoUri).toBe('https://fotos.test/penol.jpg');
 }
 
 /**

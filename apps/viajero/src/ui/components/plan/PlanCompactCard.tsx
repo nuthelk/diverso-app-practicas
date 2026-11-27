@@ -37,7 +37,7 @@ export const PlanCompactCard = memo(function PlanCompactCard({ plan }: { plan: P
       scale="rail"
       accessibilityRole="button"
       accessibilityLabel={`Abrir ${plan.title}`}
-      onPress={() => open(plan.id, photoRef)}
+      onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
     >
       <Card testID={testID} style={styles.card}>
         <View ref={photoRef} collapsable={false} testID={`${testID}-photo`} style={styles.photo}>
