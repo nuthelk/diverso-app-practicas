@@ -91,7 +91,14 @@ describe('duraciones', () => {
       checkTick: { duration: 360, easing: 'emphasized' },
       paymentSpin: { duration: 1100, easing: 'linear' },
       paymentPulse: { duration: 800, easing: 'easeInOut' },
+      snackbarIn: { duration: 300, easing: 'emphasized' },
+      snackbarOut: { duration: 460, easing: 'emphasized' },
     });
+  });
+
+  it('snackbar: entra en el 8 % y sale en el último 12 % de los 3,8 s de `frdSnack`', () => {
+    expect(Timings.snackbarIn.duration).toBeCloseTo(SnackbarDurations.long * 0.08, -1);
+    expect(Timings.snackbarOut.duration).toBeCloseTo(SnackbarDurations.long * 0.12, -1);
   });
 
   it('entradas: opacidad + desplazamiento de 12–18 px en 420–760 ms', () => {

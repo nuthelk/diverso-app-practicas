@@ -2,8 +2,10 @@ import { screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { Snackbar } from '@/ui/components';
+import { snackbarEntering, snackbarExiting } from '@/ui/components/Snackbar';
 import { contrastRatio, darkPalette, lightPalette } from '@/ui/theme';
 
+import { enableReduceMotion, settleReduceMotion } from '../../support/reduce-motion';
 import { renderWithTheme } from '../support/render-with-theme';
 
 const styleOf = (el: { props: { style?: unknown } }) =>
@@ -41,6 +43,35 @@ describe('Snackbar', () => {
 
     await renderWithTheme(<Snackbar message="Hola" bottomOffset={118} />);
     expect(styleOf(screen.getByTestId('snackbar-layer')).bottom).toBe(118);
+  });
+
+  describe('entrada y salida (`frdSnack` de `FinalReservaDetalle`)', () => {
+    const values = { targetOriginX: 0, targetOriginY: 0, targetWidth: 358, targetHeight: 68, currentOriginX: 0, currentOriginY: 0, currentWidth: 358, currentHeight: 68 } as never;
+
+    it('entra transparente desde 20 px abajo y sale bajando 10 px mientras se apaga', () => {
+      const enter = snackbarEntering(values);
+      expect(enter.initialValues).toEqual({ opacity: 0, transform: [{ translateY: 20 }] });
+      expect(Object.keys(enter.animations).sort()).toEqual(['opacity', 'transform']);
+      const exit = snackbarExiting(values);
+      expect(exit.initialValues).toEqual({ opacity: 1, transform: [{ translateY: 0 }] });
+      expect(Object.keys(exit.animations).sort()).toEqual(['opacity', 'transform']);
+    });
+
+    it('el aviso lleva su entrada y su salida', async () => {
+      await renderWithTheme(<Snackbar message="Reserva cancelada." />);
+      const bubble = screen.getByRole('alert');
+      expect(bubble.props.entering).toBe(snackbarEntering);
+      expect(bubble.props.exiting).toBe(snackbarExiting);
+    });
+
+    it('con reduce motion aparece y se va de una', async () => {
+      enableReduceMotion();
+      await renderWithTheme(<Snackbar message="Reserva cancelada." />);
+      await settleReduceMotion();
+      const bubble = screen.getByRole('alert');
+      expect(bubble.props.entering).toBeUndefined();
+      expect(bubble.props.exiting).toBeUndefined();
+    });
   });
 
   it('en oscuro se invierte con la paleta oscura y se sigue leyendo (≥ 4,5:1)', async () => {

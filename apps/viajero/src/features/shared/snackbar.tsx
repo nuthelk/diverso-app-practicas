@@ -83,7 +83,8 @@ export function SnackbarHost({ bottomOffset }: { bottomOffset?: number }) {
   );
 
   if (!snackbar || !focused) return null;
+  // Uno nuevo reemplaza al anterior: con su propia `key`, el viejo sale y el nuevo entra.
   return (
-    <Snackbar message={noLineBreaks(snackbar.text)} bottomOffset={bottomOffset ?? ABOVE_BAR + bottom} />
+    <Snackbar key={snackbar.id} message={noLineBreaks(snackbar.text)} bottomOffset={bottomOffset ?? ABOVE_BAR + bottom} />
   );
 }
