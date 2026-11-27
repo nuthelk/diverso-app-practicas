@@ -7,7 +7,7 @@ import { AgenciesView } from '@/features/agencies/views/AgenciesView';
 import { PlanCard } from '@/features/catalog/components/PlanCard';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
-import { darkTheme } from '@/ui/theme';
+import { darkPalette } from '@/ui/theme';
 
 import { FakeCatalogRepository, FakeReviews } from '../../../support/fake-catalog-repository';
 import { testDependencies } from '../../../support/test-dependencies';
@@ -18,8 +18,8 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
  * Lo que de `puntaje_nueva_test.dart` y `cabeceras_test.dart` toca las pantallas de T5: la
- * tarjeta y la ficha dicen «Nueva» sin 0.0; Explorar y Agencias llevan el título en la barra (no
- * en el scroll); la agencia usa la cabecera colapsable (sin título con la foto a la vista, sólida
+ * tarjeta y la ficha dicen «Nueva» sin 0.0; Agencias (Niebla, T15) lleva el título fijo arriba, fuera
+ * de la lista; la agencia usa la cabecera colapsable (sin título con la foto a la vista, sólida
  * con título y «Volver» al colapsar). La ficha Niebla (T9) ya no: hoja sobre la foto fija.
  */
 
@@ -114,27 +114,22 @@ describe('Explorar (Niebla): la cabecera scrollea como en el mockup, pero nada p
   });
 });
 
-describe('páginas con el título en la barra superior', () => {
-  const pages: [string, () => React.JSX.Element, string, string][] = [['Agencias', () => <AgenciesView />, 'Agencias', 'agencies-scroll']];
-  for (const [name, view, title, scroll] of pages) {
-    test(`${name}: el título no está dentro del scroll y usa el título de página grande`, async () => {
-      await renderScreen(view(), { dependencies: planDependencies() });
+describe('Agencias (Niebla): el título y el segmentado quedan fijos arriba, fuera de la lista', () => {
+  test('el título es el encabezado grande de la pantalla y no scrollea con las tarjetas', async () => {
+    await renderScreen(<AgenciesView />, { dependencies: planDependencies() });
 
-      const bar = within(screen.getByTestId('top-bar'));
-      const text = bar.getByText(title);
-      expect(within(screen.getByTestId(scroll)).queryByText(title)).toBeNull();
-      const s = StyleSheet.flatten(text.props.style);
-      expect(s.fontSize).toBeGreaterThanOrEqual(24);
-      expect(s.fontFamily).toBe('Manrope_800ExtraBold');
-    });
-  }
+    const title = within(screen.getByTestId('agencies-header')).getByRole('header', { name: 'Agencias' });
+    expect(within(screen.getByTestId('agencies-scroll')).queryByText('Agencias')).toBeNull();
+    const s = StyleSheet.flatten(title.props.style);
+    expect(s.fontSize).toBeGreaterThanOrEqual(24);
+    expect(s.fontFamily).toBe('Manrope_800ExtraBold');
+  });
 
-  test('en tema oscuro el título y la cabecera también se leen', async () => {
+  test('en tema oscuro el título y el fondo también se leen', async () => {
     await renderScreen(<AgenciesView />, { dependencies: planDependencies(), mode: 'dark' });
 
-    const bar = screen.getByTestId('top-bar');
-    expect(StyleSheet.flatten(within(bar).getByText('Agencias').props.style).color).toBe(darkTheme.colorScheme.onSurface);
-    expect(StyleSheet.flatten(bar.props.style).backgroundColor).toBe(darkTheme.pageBackground);
+    expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Agencias' }).props.style).color).toBe(darkPalette.ink);
+    expect(StyleSheet.flatten(screen.getByTestId('screen-AgenciesView').props.style).backgroundColor).toBe(darkPalette.background);
   });
 });
 

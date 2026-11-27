@@ -4,10 +4,37 @@ import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-nat
 import type { AgencySummary, Plan } from '@/core';
 import { Grid } from '@/features/catalog/components/Grid';
 import { PlanCard } from '@/features/catalog/components/PlanCard';
-import { AgencyAvatar, CollapsibleHeader, pageTitleStyle, SectionLabel, Text, VerifiedBadge } from '@/ui/components';
+import { AgencyAvatar, CollapsibleHeader, Icon, NewBadge, pageTitleStyle, SectionLabel, Text, VerifiedBadge } from '@/ui/components';
 import { AppInsets, AppText, AppTheme, useTheme } from '@/ui/theme';
 
-import { AgencyInfo, AgencyCover } from './AgencyCard';
+import { AgencyCover } from './AgencyParts';
+
+/** Puntaje (★ 4.5 (2) o «Nueva»), ciudad y «N planes» en una línea que se parte si no cabe. */
+function AgencyInfo({ agency }: { agency: AgencySummary }) {
+  const theme = useTheme();
+  const cs = theme.colorScheme;
+  const mutedText = { fontSize: AppText.largeCaption, color: cs.onSurfaceVariant };
+  return (
+    <View style={styles.info}>
+      {agency.isNew ? (
+        <NewBadge text={agency.ratingText} />
+      ) : (
+        <View style={styles.infoRow}>
+          <Icon name="star_rounded" size={17} color={theme.diverso.gold} />
+          <Text style={{ marginLeft: 2, fontSize: AppText.detail, fontWeight: '700', color: cs.onSurface }}>{agency.ratingText}</Text>
+          <Text style={[mutedText, { marginLeft: 3 }]}>{`(${agency.reviewsTotal})`}</Text>
+        </View>
+      )}
+      {agency.city !== '' ? (
+        <View style={styles.infoRow}>
+          <Icon name="location_on_outlined" size={14} color={cs.onSurfaceVariant} />
+          <Text style={[mutedText, { marginLeft: 2 }]}>{agency.city}</Text>
+        </View>
+      ) : null}
+      <Text style={mutedText}>{agency.plansText}</Text>
+    </View>
+  );
+}
 
 /**
  * El cuerpo de la página de una agencia cargada (`contenido_agencia.dart`): cabecera colapsable
@@ -110,4 +137,6 @@ const styles = StyleSheet.create({
   start: { alignItems: 'flex-start' },
   block: { paddingLeft: 22, paddingTop: 20, paddingRight: 22, paddingBottom: 8 },
   empty: { paddingLeft: 22, paddingTop: 8, paddingRight: 22, paddingBottom: 32 },
+  infoRow: { flexDirection: 'row', alignItems: 'center' },
+  info: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 3 },
 });

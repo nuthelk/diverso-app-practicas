@@ -1,106 +1,81 @@
-import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { AgencySummary } from '@/core';
 import { AppRoutes } from '@/router';
-import { AgencyAvatar, MaterialCard, agencyColor, Icon, NewBadge, Text, VerifiedBadge } from '@/ui/components';
-import { AppText, withAlpha, useTheme } from '@/ui/theme';
+import { Text } from '@/ui/components';
+import { PressableScale } from '@/ui/components/motion';
+import { RntBadge } from '@/ui/components/plan';
+import { Radii, TypeScale, useTheme } from '@/ui/theme';
+
+import { agencyAccessibilityLabel } from '../agency-format';
+import { AgencyAvatarRing, AgencyCover, AgencyMeta } from './AgencyParts';
+
+/** Portada de la tarjeta (`FinalAgencias`). */
+export const AGENCY_CARD_COVER_HEIGHT = 112;
+const AVATAR_SIZE = 52;
+const AVATAR_RING = 3;
+/** Cuánto sube el avatar sobre la portada. */
+const AVATAR_OVERLAP = 24;
 
 /**
- * Tarjeta de agencia de la lista (`agencia_card.dart`): portada, logo (o iniciales), nombre,
- * puntaje («Nueva» sin reseñas), ciudad, número de planes y sello. Abre `/agencia/:id`.
+ * Tarjeta de la lista de agencias (`FinalAgencias`): `surface` con borde y radio 26; la portada de 112
+ * con «Verificada RNT» arriba a la derecha; debajo el avatar de 52 con su aro blanco, montado 24 sobre
+ * la portada, el nombre (16/800, una línea) y la meta «★ 4.7 (17) · Fredonia · 3 planes», que se parte
+ * si no cabe. Toda la tarjeta es un botón (nombre accesible con el resumen) que abre `/agencia/{id}` y
+ * se achica a .985 al presionar (lista).
+ *
+ * El avatar tiene que quedar ENCIMA de la portada (en el canvas la tapaba hasta el `z-index: 1`): el
+ * cuerpo va después de la portada en el árbol y además con `zIndex: 1`, así lo decide el orden de los
+ * hermanos y no la plataforma.
+ *
+ * `memo`: la lista solo cambia al cargar o reordenar.
  */
-export function AgencyCard({ agency }: { agency: AgencySummary }) {
-  const cs = useTheme().colorScheme;
+export const AgencyCard = memo(function AgencyCard({ agency }: { agency: AgencySummary }) {
+  const p = useTheme().palette;
   const router = useRouter();
+  const testID = `agency-card-${agency.id}`;
   return (
-    <MaterialCard
-      testID={`agency-card-${agency.id}`}
-      color={cs.surfaceContainerLow}
-      accessibilityLabel={agency.name}
+    <PressableScale
+      scale="list"
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={agencyAccessibilityLabel(agency)}
       onPress={() => router.push(AppRoutes.agency(agency.id) as Href)}
-      // En la grilla llena la celda (como en SliverGrid); en la lista no cambia nada.
-      style={{ flexGrow: 1 }}
+      style={[styles.card, { backgroundColor: p.surface, borderColor: p.border }]}
     >
-      <View style={{ height: 128 }}>
+      <View testID={`${testID}-cover`} style={styles.cover}>
         <AgencyCover agency={agency} />
-        <View style={styles.seal}>
-          <VerifiedBadge onPhoto compact />
-        </View>
+        <RntBadge style={styles.badge} />
       </View>
-      <View style={styles.footer}>
-        <AgencyAvatar agency={agency} />
-        <View style={{ width: 12 }} />
-        <View style={styles.flex}>
-          <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: AppText.largeEmphasis, fontWeight: '700', letterSpacing: -0.3 }}>
+      <View style={styles.body}>
+        <AgencyAvatarRing
+          testID={`${testID}-avatar`}
+          agency={agency}
+          size={AVATAR_SIZE}
+          ring={AVATAR_RING}
+          color={p.surface}
+          style={styles.avatar}
+        />
+        <View style={styles.texts}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[TypeScale.cardTitle, { color: p.ink }]}>
             {agency.name}
           </Text>
-          <View style={{ height: 5 }} />
-          <AgencyInfo agency={agency} />
+          <AgencyMeta testID={`${testID}-meta`} agency={agency} size="card" />
         </View>
       </View>
-    </MaterialCard>
+    </PressableScale>
   );
-}
-
-/** Puntaje (★ 4.5 (2) o «Nueva»), ciudad y «N planes» en una línea que se parte si no cabe. */
-export function AgencyInfo({ agency }: { agency: AgencySummary }) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
-  const mutedText = { fontSize: AppText.largeCaption, color: cs.onSurfaceVariant };
-  return (
-    <View style={styles.info}>
-      {agency.isNew ? (
-        <NewBadge text={agency.ratingText} />
-      ) : (
-        <View style={styles.row}>
-          <Icon name="star_rounded" size={17} color={theme.diverso.gold} />
-          <Text style={{ marginLeft: 2, fontSize: AppText.detail, fontWeight: '700', color: cs.onSurface }}>{agency.ratingText}</Text>
-          <Text style={[mutedText, { marginLeft: 3 }]}>{`(${agency.reviewsTotal})`}</Text>
-        </View>
-      )}
-      {agency.city !== '' ? (
-        <View style={styles.row}>
-          <Icon name="location_on_outlined" size={14} color={cs.onSurfaceVariant} />
-          <Text style={[mutedText, { marginLeft: 2 }]}>{agency.city}</Text>
-        </View>
-      ) : null}
-      <Text style={mutedText}>{agency.plansText}</Text>
-    </View>
-  );
-}
-
-/** Portada: la foto del plan mejor puntuado; sin foto (o si falla), el color de la agencia. */
-export function AgencyCover({ agency }: { agency: AgencySummary }) {
-  const [failed, setFailed] = useState(false);
-  const color = agencyColor(agency.id);
-  const url = agency.coverUrl;
-  if (!url || failed) {
-    return (
-      <View testID="agency-cover-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: withAlpha(color, 0.16) }]}>
-        <Icon name="storefront_rounded" size={40} color={withAlpha(color, 0.55)} />
-      </View>
-    );
-  }
-  return (
-    <Image
-      testID="agency-cover-photo"
-      source={{ uri: url }}
-      contentFit="cover"
-      style={StyleSheet.absoluteFill}
-      onError={() => setFailed(true)}
-      accessible={false}
-    />
-  );
-}
+});
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  seal: { position: 'absolute', top: 10, left: 10 },
-  footer: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingTop: 12, paddingRight: 14, paddingBottom: 14 },
-  info: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 3 },
+  // En la rejilla de pantallas anchas llena la celda (las filas quedan parejas).
+  card: { flexGrow: 1, borderWidth: 1, borderRadius: Radii.listCard, overflow: 'hidden' },
+  cover: { height: AGENCY_CARD_COVER_HEIGHT },
+  badge: { position: 'absolute', top: 10, right: 10 },
+  // Después de la portada y por encima de ella: el avatar sube 24 sobre la foto.
+  body: { zIndex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingBottom: 14 },
+  avatar: { marginTop: -AVATAR_OVERLAP },
+  texts: { flex: 1, minWidth: 0, gap: 3, paddingTop: 10 },
 });

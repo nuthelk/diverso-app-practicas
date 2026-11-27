@@ -67,7 +67,8 @@ async function openAt(catalog: FakeCatalogRepository, url = '/agencias') {
 function namesOnScreen() {
   const all = [rutas, eco, cafe];
   return screen
-    .getAllByTestId(/^agency-card-/)
+    // Solo la tarjeta (no su portada, avatar ni meta: `agency-card-{id}-cover`…).
+    .getAllByTestId(/^agency-card-ag-[a-z]+$/)
     .map((el) => all.find((a) => el.props.testID === `agency-card-${a.id}`)?.name);
 }
 
@@ -88,9 +89,8 @@ describe('lista de agencias', () => {
     expect(screen.getByText('RA')).toBeOnTheScreen();
     expect(screen.getByText('EV')).toBeOnTheScreen();
     expect(screen.getByText('CM')).toBeOnTheScreen();
-    // Con reseñas: ★ puntaje y cantidad. Sin reseñas: «Nueva», nunca 0.
-    expect(screen.getByText('4.5')).toBeOnTheScreen();
-    expect(screen.getByText('(2)')).toBeOnTheScreen();
+    // Con reseñas: ★ puntaje y cantidad («4.5 (2)», como `FinalAgencias`). Sin reseñas: «Nueva», nunca 0.
+    expect(screen.getByText('4.5 (2)')).toBeOnTheScreen();
     expect(screen.getByText('Nueva')).toBeOnTheScreen();
     expect(screen.queryByText('0.0')).toBeNull();
     expect(screen.getByText('Medellín')).toBeOnTheScreen();
