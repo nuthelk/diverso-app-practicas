@@ -111,6 +111,47 @@ describe('al quedar aceptado en /consentimiento', () => {
   });
 });
 
+describe('pausa de la pantalla de acceso (holdAuthScreen, D-l)', () => {
+  const held = (location: string, consent: ConsentState = ConsentState.accepted, session = true) =>
+    sessionRedirect({ hasSession: session, consent, location, holdAuthScreen: true });
+
+  test('con la pausa, quien ya tiene sesión se queda en /login (sea cual sea el consentimiento)', () => {
+    for (const state of allStates) {
+      expect([state, held('/login', state)]).toEqual([state, null]);
+    }
+  });
+
+  test('sin la pausa, el mismo /login con sesión redirige como siempre', () => {
+    expect(redirect('/login')).toBe('/');
+    expect(sessionRedirect({ hasSession: true, consent: ConsentState.accepted, location: '/login', holdAuthScreen: false })).toBe(
+      '/',
+    );
+    expect(redirect('/login', { consent: ConsentState.checking })).toBe('/consentimiento?desde=%2Flogin');
+  });
+
+  test('la pausa solo frena en la pantalla de acceso: el resto sigue igual', () => {
+    expect(held('/')).toBeNull();
+    expect(held('/consentimiento')).toBe('/');
+    expect(held('/', ConsentState.checking)).toBe('/consentimiento?desde=%2F');
+    expect(held('/reservas', ConsentState.pending)).toBe('/consentimiento?desde=%2Freservas');
+  });
+
+  test('sin sesión la pausa no cambia nada', () => {
+    expect(held('/login', ConsentState.checking, false)).toBeNull();
+    expect(held('/', ConsentState.accepted, false)).toBe('/login');
+  });
+
+  test('isScreenVisible: con la pausa el login sigue montado aunque ya haya sesión', () => {
+    for (const state of allStates) {
+      expect(isScreenVisible({ hasSession: true, consent: state, routeName: 'login', holdAuthScreen: true })).toBe(true);
+      expect(isScreenVisible({ hasSession: true, consent: state, routeName: 'login' })).toBe(false);
+    }
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.checking, routeName: '(tabs)', holdAuthScreen: true })).toBe(
+      false,
+    );
+  });
+});
+
 describe('safeDestination', () => {
   test('conserva ubicaciones internas', () => {
     expect(safeDestination('/reservas/b-1')).toBe('/reservas/b-1');

@@ -30,15 +30,21 @@ function queryParam(query: string, name: string): string | null {
  * salvo los documentos legales: ninguna pantalla protegida se abre ni carga datos antes de
  * saberlo, y un fallo de red nunca deja entrar. Al quedar aceptado, quien está en
  * `/consentimiento` vuelve a `desde` (si es una ubicación interna segura) o al inicio.
+ *
+ * [holdAuthScreen] (D-l): la pantalla de acceso pidió una pausa para terminar su animación (el
+ * abanico que se reúne al entrar). Mientras dura, nadie sale de ella aunque ya tenga sesión; al
+ * soltarla, el guard decide como siempre. Así no se pasa por pantallas vacías.
  */
 export function sessionRedirect({
   hasSession,
   consent,
   location,
+  holdAuthScreen = false,
 }: {
   hasSession: boolean;
   consent: ConsentState;
   location: string;
+  holdAuthScreen?: boolean;
 }): string | null {
   const { path, query } = splitLocation(location);
   const atLegal = path.startsWith(AppRoutes.legalPrefix);
@@ -46,6 +52,7 @@ export function sessionRedirect({
   const atConsent = path === AppRoutes.consent;
 
   if (!hasSession) return atLogin || atLegal ? null : AppRoutes.login;
+  if (holdAuthScreen && isAuthScreen(path)) return null;
   if (atLegal) return null;
 
   if (consent === ConsentState.accepted) {
@@ -54,6 +61,14 @@ export function sessionRedirect({
     return null;
   }
   return atConsent ? null : AppRoutes.consentFrom(location);
+}
+
+/**
+ * Pantallas de acceso que pueden pedir la pausa del guard. `/registro` todavía no existe (nace en
+ * T17, que la suma aquí).
+ */
+function isAuthScreen(path: string): boolean {
+  return path === AppRoutes.login;
 }
 
 /**
@@ -103,11 +118,13 @@ export function isScreenVisible({
   consent,
   routeName,
   params,
+  holdAuthScreen = false,
 }: {
   hasSession: boolean;
   consent: ConsentState;
   routeName: string;
   params?: Record<string, unknown>;
+  holdAuthScreen?: boolean;
 }): boolean {
-  return sessionRedirect({ hasSession, consent, location: routeLocation(routeName, params) }) === null;
+  return sessionRedirect({ hasSession, consent, location: routeLocation(routeName, params), holdAuthScreen }) === null;
 }
