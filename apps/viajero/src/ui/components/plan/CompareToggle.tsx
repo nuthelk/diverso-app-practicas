@@ -11,16 +11,21 @@ export const COMPARE_TOGGLE_SIZE = 40;
 export const COMPARE_ADD_LABEL = 'Agregar a comparar';
 export const COMPARE_REMOVE_LABEL = 'Quitar de comparar';
 
+/** Flechas de 18 en el de 40 (tarjetas) y de 20 en el de 48 (la foto de la ficha, `FinalPlan`). */
+const iconSizeFor = (size: number) => (size >= 48 ? 20 : 18);
+
 export interface CompareToggleProps {
   /** El plan ya está en la selección para comparar. */
   selected: boolean;
   onPress: () => void;
+  /** Diámetro: 40 en las tarjetas, 48 sobre la foto de la ficha. */
+  size?: number;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
 /**
- * Botón de comparar sobre la foto: 40 de vidrio (`glassButton`) con las flechas en `ink`. El mockup
+ * Botón de comparar sobre la foto: de vidrio (`glassButton`) con las flechas en `ink`. El mockup
  * no dibuja el estado elegido: va en la marca con un check (como la tarjeta vieja), el nombre pasa a
  * «Quitar de comparar» y se anuncia `selected` (el `aria-pressed` del mockup).
  *
@@ -28,9 +33,11 @@ export interface CompareToggleProps {
  * es un `<button>` y uno dentro de otro es HTML inválido que el teclado y el lector no alcanzan (L16
  * de la migración).
  */
-export function CompareToggle({ selected, onPress, style, testID }: CompareToggleProps) {
+export function CompareToggle({ selected, onPress, size = COMPARE_TOGGLE_SIZE, style, testID }: CompareToggleProps) {
   const p = useTheme().palette;
   const [pressed, setPressed] = useState(false);
+  const iconSize = iconSizeFor(size);
+  const slop = touchSlop(size);
   return (
     <Pressable
       testID={testID}
@@ -40,24 +47,23 @@ export function CompareToggle({ selected, onPress, style, testID }: CompareToggl
       accessibilityRole="button"
       accessibilityLabel={selected ? COMPARE_REMOVE_LABEL : COMPARE_ADD_LABEL}
       accessibilityState={{ selected }}
-      hitSlop={touchSlop(COMPARE_TOGGLE_SIZE)}
+      hitSlop={slop > 0 ? slop : undefined}
       style={[
         styles.button,
+        { width: size, height: size, borderRadius: pillRadius(size) },
         { backgroundColor: selected ? p.brand : p.glassButton, opacity: pressed ? 0.8 : 1 },
         style,
       ]}
     >
-      {selected ? <Icon name="check" size={18} color={p.onBrand} /> : <Icon name="compare" size={18} color={p.ink} />}
+      {selected ? (
+        <Icon name="check" size={iconSize} color={p.onBrand} />
+      ) : (
+        <Icon name="compare" size={iconSize} color={p.ink} />
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
-    width: COMPARE_TOGGLE_SIZE,
-    height: COMPARE_TOGGLE_SIZE,
-    borderRadius: pillRadius(COMPARE_TOGGLE_SIZE),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  button: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -19,8 +19,8 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 /**
  * Lo que de `puntaje_nueva_test.dart` y `cabeceras_test.dart` toca las pantallas de T5: la
  * tarjeta y la ficha dicen «Nueva» sin 0.0; Explorar y Agencias llevan el título en la barra (no
- * en el scroll); la ficha y la agencia usan la cabecera colapsable (sin título con la foto a la
- * vista, sólida con título y «Volver» al colapsar).
+ * en el scroll); la agencia usa la cabecera colapsable (sin título con la foto a la vista, sólida
+ * con título y «Volver» al colapsar). La ficha Niebla (T9) ya no: hoja sobre la foto fija.
  */
 
 const plan = ({ reviews = 0, rating = 0 }: { reviews?: number; rating?: number } = {}) =>
@@ -139,15 +139,12 @@ describe('páginas con el título en la barra superior', () => {
 });
 
 describe('cabecera colapsable', () => {
-  test('detalle del plan: sin título en la cabecera con la foto a la vista; al colapsar, sólida con título y «Volver»', async () => {
+  test('detalle del plan (Niebla): sin cabecera colapsable; el título encabeza la hoja y «Volver» flota sobre la foto', async () => {
     await renderScreen(<PlanDetailView planId="plan-1" />, { dependencies: planDependencies() });
 
+    expect(screen.queryByTestId('header-scroll')).toBeNull();
     expect(screen.queryByTestId('header-title')).toBeNull();
-    expect(within(screen.getByTestId('header-scroll')).getByText('Plan número 1')).toBeOnTheScreen();
-
-    await scrollTo(2500);
-
-    expect(screen.getByTestId('header-title')).toHaveTextContent('Plan número 1');
+    expect(within(screen.getByTestId('plan-detail-scroll')).getByRole('header', { name: 'Plan número 1' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Volver' })).toBeOnTheScreen();
   });
 

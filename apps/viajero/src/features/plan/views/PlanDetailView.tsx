@@ -1,78 +1,110 @@
 import { useRouter, type Href } from 'expo-router';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import type { Plan, Review } from '@/core';
-import { TopBar } from '@/features/shell/components/TopBar';
-import { AppRoutes, safeGoBack } from '@/router';
-import {
-  CollapsibleHeader,
-  EmptyState,
-  FilledButton,
-  Icon,
-  ItineraryStepRow,
-  PlanScore,
-  SectionLabel,
-  CancellationCard,
-  Text,
-} from '@/ui/components';
-import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { toggleCompared, useCompareSelection } from '@/features/catalog/compare-selection';
+import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
+import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';
+import { Button, IconButton, StatusMessage, Text } from '@/ui/components';
+import { CompareToggle } from '@/ui/components/plan';
+import { Radii, TypeScale, useTheme } from '@/ui/theme';
 
 import { BookingBar } from '../components/BookingBar';
 import { DateSheet } from '../components/DateSheet';
-import { PlanGallery } from '../components/PlanGallery';
-import { PlanDetailSkeleton, IncludesPill } from '../components/PlanDetailParts';
-import { ReviewItem } from '../components/ReviewItem';
+import { HERO_HEIGHT, PlanGallery } from '../components/PlanGallery';
+import {
+  CancellationPolicyCard,
+  DetailSection,
+  IncludesChips,
+  includedItems,
+  ItineraryCard,
+  Paragraph,
+  PlanDetailSkeleton,
+  PlanFacts,
+  SHEET_OVERLAP,
+} from '../components/PlanDetailParts';
 import { PlanAgencyCard } from '../components/PlanAgencyCard';
+import { ReviewItem } from '../components/ReviewItem';
 import { usePlanDetailViewModel } from '../view-models/usePlanDetailViewModel';
+
+/** Botones de vidrio: 48 a 16 de los bordes; arriba, 5 bajo la barra de estado (52 sobre los 47 del mockup). */
+const GLASS_SIZE = 48;
+const GLASS_INSET = 16;
+const GLASS_BELOW_STATUS_BAR = 5;
+/** Aire entre el aviso y la barra de reserva. */
+const SNACKBAR_ABOVE_BAR = 20;
 
 export interface PlanDetailViewProps {
   planId: string;
 }
 
 /**
- * Ficha del plan (`/plan/:id`, `plan_detail_view.dart`): galería, agencia, qué incluye,
- * itinerario, punto de encuentro, cancelación, reseñas y barra de reserva DEBAJO del scroll.
- * «Volver» y «Ver otros planes» usan `safeGoBack` (en Flutter hacían `pop` sin comprobar: abierta
- * en frío no había a dónde volver; gotcha 6, se corrige).
+ * Ficha del plan (`/plan/:id`, `FinalPlan`): la foto de 340 fija arriba (galería con las fotos
+ * reales y el degradado), los botones de vidrio «Volver» y «Agregar a comparar» encima, y la hoja
+ * que empieza 28 antes del final de la foto (radio 28) y scrollea: categoría · duración · lugar,
+ * título, puntaje, agencia, «La experiencia», «Incluye», «Itinerario», «Punto de encuentro»,
+ * «Política de cancelación» y al final las reseñas (OK-7). Debajo del scroll (no encima), la barra
+ * con la fecha elegida, el precio y «Reservar»; «Cambiar» abre «Elige la fecha». Comparar usa la
+ * selección de Explorar (`compare-selection`). «Volver» y «Ver otros planes» usan `safeGoBack`
+ * (abierta en frío no hay a dónde volver). El estado vive en `usePlanDetailViewModel` (MVVM).
  */
 export function PlanDetailView({ planId }: PlanDetailViewProps) {
-  const theme = useTheme();
+  const p = useTheme().palette;
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { catalog, reviews } = useDependencies();
   const vm = usePlanDetailViewModel({ catalog, reviews, planId });
+  const selection = useCompareSelection();
+  const [barHeight, setBarHeight] = useState<number | null>(null);
   const { load } = vm;
   const goBack = () => safeGoBack(router, AppRoutes.explore);
+  const glassTop = Math.max(GLASS_INSET, insets.top + GLASS_BELOW_STATUS_BAR);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const toggleCompare = (plan: Plan) => {
+    if (!toggleCompared(plan)) showSnackbar(`Puedes comparar hasta ${MAX_COMPARE} planes a la vez.`);
+  };
+
   let body;
+  let compare = null;
   if (vm.loading) {
     body = <PlanDetailSkeleton />;
   } else if (vm.error !== null || vm.plan === null) {
     body = (
-      <>
-        {/* En Flutter el error no tenía cómo volver; abierta en frío dejaba al viajero atrapado. */}
-        <TopBar title="" onBack={goBack} />
-        <EmptyState
-          icon="cloud_off_rounded"
+      <View style={[styles.flex, { paddingTop: glassTop + GLASS_SIZE }]}>
+        <StatusMessage
+          icon="wifi-off"
           title="No pudimos cargar el plan"
           message={vm.error ?? ''}
-          action={<FilledButton variant="tonal" text="Reintentar" onPress={() => void vm.load()} />}
+          action={<Button variant="tonal" size="medium" icon="rotate-ccw" label="Reintentar" onPress={() => void vm.load()} />}
         />
-      </>
+      </View>
     );
   } else {
     const plan = vm.plan;
+    compare = (
+      <CompareToggle
+        size={GLASS_SIZE}
+        selected={selection.some((s) => s.id === plan.id)}
+        onPress={() => toggleCompare(plan)}
+        style={[styles.glass, { top: glassTop, right: GLASS_INSET }]}
+      />
+    );
     body = (
       <>
         <View testID="plan-detail-content" style={styles.flex}>
-          <CollapsibleHeader title={plan.title} expandedHeight={300} onBack={goBack} background={<PlanGallery photos={plan.photos} />}>
-            <PlanDetailContent plan={plan} reviews={vm.reviews} />
-          </CollapsibleHeader>
+          <PlanGallery plan={plan} />
+          <View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }]}>
+            <ScrollView testID="plan-detail-scroll" showsVerticalScrollIndicator={false}>
+              <PlanDetailContent plan={plan} reviews={vm.reviews} />
+            </ScrollView>
+          </View>
         </View>
         {/* Debajo del scroll, no encima: el contenido termina donde empieza la barra. */}
         <BookingBar
@@ -81,6 +113,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
           onChangeDate={vm.openDateSheet}
           onBook={(f) => router.push(AppRoutes.checkout(plan.id, f.id) as Href)}
           onSeeOtherPlans={goBack}
+          onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
         />
         <DateSheet
           visible={vm.dateSheetOpen}
@@ -91,106 +124,65 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
           onConfirm={vm.confirmDate}
           onClose={vm.closeDateSheet}
         />
+        <SnackbarHost bottomOffset={barHeight === null ? undefined : barHeight + SNACKBAR_ABOVE_BAR} />
       </>
     );
   }
 
   return (
-    <View testID="screen-PlanDetailView" style={[styles.flex, { backgroundColor: theme.pageBackground }]}>
+    <View testID="screen-PlanDetailView" style={[styles.flex, { backgroundColor: p.background }]}>
+      {/* Primero en el árbol (TalkBack los lee antes que la hoja) y encima de todo con `zIndex`. */}
+      <IconButton
+        variant="glass"
+        icon="arrow-left"
+        iconSize={22}
+        accessibilityLabel="Volver"
+        onPress={goBack}
+        style={[styles.glass, { top: glassTop, left: GLASS_INSET }]}
+      />
+      {compare}
       {body}
     </View>
   );
 }
 
-/** Secciones de la ficha (todo lo que hace scroll bajo la cabecera). */
+/** Lo que scrollea en la hoja: cada bloque a 18 del anterior, como el mockup. */
 function PlanDetailContent({ plan, reviews }: { plan: Plan; reviews: readonly Review[] }) {
-  const cs = useTheme().colorScheme;
-  const includesAnything = plan.includes.length > 0 || plan.includesTransport || plan.includesFood || plan.includesLodging;
+  const p = useTheme().palette;
+  const included = includedItems(plan);
   return (
-    <View testID="plan-detail-column" style={styles.content}>
-      <Text height={1.15} accessibilityRole="header" style={{ fontSize: AppText.heading3xl, fontWeight: '800', letterSpacing: -0.8 }}>
-        {plan.title}
-      </Text>
-      <View style={{ height: 8 }} />
-      <View style={styles.row}>
-        <View style={styles.shrinkable}>
-          <PlanScore plan={plan} detailed />
-        </View>
-        <View style={styles.flex} />
-        <View style={[styles.duration, { backgroundColor: cs.secondaryContainer }]}>
-          <Icon name="schedule_rounded" size={14} color={cs.onSecondaryContainer} />
-          <Text style={{ marginLeft: 4, fontSize: AppText.caption, fontWeight: '700', color: cs.onSecondaryContainer }}>
-            {plan.durationText}
-          </Text>
-        </View>
-      </View>
-      <View style={{ height: 18 }} />
-
+    <View testID="plan-detail-column" style={styles.column}>
+      <PlanFacts plan={plan} />
       {plan.agency !== null ? <PlanAgencyCard agency={plan.agency} /> : null}
-      <View style={{ height: 24 }} />
-
       {plan.description !== '' ? (
-        <>
-          <SectionLabel text="La experiencia" />
-          <Text height={1.55} style={{ fontSize: AppText.largeBody, color: withAlpha(cs.onSurface, 0.85) }}>
-            {plan.description}
-          </Text>
-          <View style={{ height: 24 }} />
-        </>
+        <DetailSection title="La experiencia" gap={6}>
+          <Paragraph>{plan.description}</Paragraph>
+        </DetailSection>
       ) : null}
-
-      {includesAnything ? (
-        <>
-          <SectionLabel text="Qué incluye · precio final" />
-          <View style={styles.includes}>
-            {plan.includesTransport ? <IncludesPill icon="directions_bus_rounded" text="Transporte" /> : null}
-            {plan.includesFood ? <IncludesPill icon="restaurant_rounded" text="Comida" /> : null}
-            {plan.includesLodging ? <IncludesPill icon="hotel_rounded" text="Hospedaje" /> : null}
-            {plan.includes.map((i, n) => (
-              <IncludesPill key={`${n}-${i}`} icon="check_circle_rounded" text={i} isLongText />
-            ))}
-          </View>
-          <View style={{ height: 24 }} />
-        </>
+      {included.length > 0 ? (
+        <DetailSection title="Incluye" gap={10}>
+          <IncludesChips items={included} />
+        </DetailSection>
       ) : null}
-
       {plan.itinerary.length > 0 ? (
-        <>
-          <SectionLabel text="Itinerario" />
-          {plan.itinerary.map((step, i) => (
-            <ItineraryStepRow key={`${i}-${step.time}`} step={step} isLast={i === plan.itinerary.length - 1} />
-          ))}
-          <View style={{ height: 24 }} />
-        </>
+        <DetailSection title="Itinerario" gap={12}>
+          <ItineraryCard steps={plan.itinerary} />
+        </DetailSection>
       ) : null}
-
       {plan.meetingPoint !== '' ? (
-        <>
-          <SectionLabel text="Punto de encuentro" />
-          <View style={styles.row}>
-            <Icon name="flag_rounded" size={17} color={cs.primary} />
-            <Text style={{ marginLeft: 8, flex: 1, fontSize: AppText.largeBody }}>{plan.meetingPoint}</Text>
-          </View>
-          <View style={{ height: 24 }} />
-        </>
+        <DetailSection title="Punto de encuentro" gap={6}>
+          <Paragraph>{plan.meetingPoint}</Paragraph>
+        </DetailSection>
       ) : null}
-
-      {plan.cancellationPolicy !== '' ? <CancellationCard text={plan.cancellationPolicy} /> : null}
-
-      {reviews.length > 0 ? (
-        <>
-          <View style={{ height: 24 }} />
-          <SectionLabel text={`Reseñas verificadas (${plan.reviewsCount})`} />
-          {reviews.map((r) => (
-            <ReviewItem key={r.id} review={r} />
-          ))}
-        </>
-      ) : plan.reviewsCount > 0 ? (
-        <>
-          <View style={{ height: 24 }} />
-          <SectionLabel text={`Reseñas verificadas (${plan.reviewsCount})`} />
-          <Text style={{ color: cs.onSurfaceVariant, fontSize: AppText.detail }}>Carga al volver a abrir…</Text>
-        </>
+      {plan.cancellationPolicy !== '' ? <CancellationPolicyCard text={plan.cancellationPolicy} /> : null}
+      {plan.reviewsCount > 0 ? (
+        <DetailSection title={`Reseñas verificadas (${plan.reviewsCount})`} gap={10}>
+          {reviews.length > 0 ? (
+            reviews.map((r) => <ReviewItem key={r.id} review={r} />)
+          ) : (
+            <Text style={[TypeScale.meta, { color: p.muted }]}>Carga al volver a abrir…</Text>
+          )}
+        </DetailSection>
       ) : null}
     </View>
   );
@@ -201,25 +193,25 @@ const MAX_CONTENT_WIDTH = 720;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  shrinkable: { flexShrink: 1 },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  glass: { position: 'absolute', zIndex: 2 },
+  // La foto queda fija detrás; la hoja tapa sus últimos 28 con las esquinas redondeadas.
+  sheet: {
+    flex: 1,
+    marginTop: HERO_HEIGHT - SHEET_OVERLAP,
+    borderTopLeftRadius: Radii.sheet,
+    borderTopRightRadius: Radii.sheet,
+    overflow: 'hidden',
+  },
   // En pantallas anchas (web) una columna de lectura centrada: sin esto las líneas cruzaban toda la
-  // ventana. La foto de la cabecera sigue a todo el ancho; en el celular el tope no se nota.
-  content: {
+  // ventana. La foto sigue a todo el ancho; en el celular el tope no se nota.
+  column: {
     width: '100%',
     maxWidth: MAX_CONTENT_WIDTH,
     alignSelf: 'center',
-    paddingLeft: 22,
-    paddingTop: 20,
-    paddingRight: 22,
+    paddingTop: 24,
+    paddingLeft: 20,
+    paddingRight: 20,
     paddingBottom: 24,
+    gap: 18,
   },
-  duration: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: AppRadii.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  includes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

@@ -45,4 +45,12 @@ describe('CompareToggle', () => {
     await renderWithTheme(<CompareToggle selected={false} onPress={() => {}} />);
     expect(screen.getByRole('button', { name: 'Agregar a comparar' }).props.hitSlop).toBe(2);
   });
+
+  it('sobre la foto de la ficha: 48 con flechas de 20 (`FinalPlan`), sin agrandar el área táctil', async () => {
+    await renderWithTheme(<CompareToggle selected={false} size={48} onPress={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Agregar a comparar' });
+    expect(styleOf(button)).toMatchObject({ width: 48, height: 48, borderRadius: 24 });
+    expect(icon('compare').size).toBe(20);
+    expect(button.props.hitSlop).toBeUndefined();
+  });
 });

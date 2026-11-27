@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import {
@@ -13,11 +13,14 @@ import {
   utcDate,
   VerificationStatus,
 } from '@/core';
+import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
+import { hideSnackbar } from '@/features/shared/snackbar';
 import { agencyColor } from '@/ui/components';
-import { lightPalette } from '@/ui/theme';
+import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { FakeCatalogRepository, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
+import { createGate } from '../../../support/gate';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
 import { advanceTime, getAnimatedStyle } from '../../../support/reanimated';
@@ -59,6 +62,9 @@ const catalogWithDates = (dates = mockupDates()) => new FakeCatalogRepository({ 
 
 const styleOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 const bar = () => within(screen.getByTestId('booking-bar'));
+/** Texto de un elemento anfitrión (sus hijos de texto, en orden). */
+type HostNode = { children: (string | HostNode)[] };
+const textOf = (el: unknown): string => (el as HostNode).children.map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
 const chosenDate = () => screen.getByTestId('chosen-date');
 const backgroundOf = (el: Parameters<typeof getAnimatedStyle>[0]) =>
   (getAnimatedStyle(el) as { backgroundColor?: string }).backgroundColor;
@@ -258,6 +264,73 @@ describe('con reduce motion', () => {
   });
 });
 
+describe('foto y botones de vidrio (FinalPlan)', () => {
+  const photoPlan = (photos: string[]) =>
+    new Plan({
+      id: 'plan-1',
+      agencyId: 'ag-1',
+      title: 'Fin de semana en Guatapé — 2 días',
+      destination: 'Guatapé',
+      category: ExperienceCategory.relax,
+      priceCop: 475000,
+      status: PlanStatus.published,
+      photos,
+      dates: mockupDates(),
+    });
+
+  test('foto de 340 a todo el ancho: galería paginada con las fotos reales y el degradado de arriba', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan(['https://f.test/1.jpg', 'https://f.test/2.jpg']) } }));
+
+    expect(styleOf(screen.getByTestId('plan-hero'))).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0, height: 340 });
+    const gallery = screen.getByTestId('plan-gallery');
+    expect(gallery.props.horizontal).toBe(true);
+    expect(gallery.props.pagingEnabled).toBe(true);
+    expect(within(gallery).getAllByTestId('plan-photo-image', { includeHiddenElements: true })).toHaveLength(2);
+    expect(String(styleOf(screen.getByTestId('plan-hero-gradient', { includeHiddenElements: true })).backgroundImage)).toMatch(
+      /^linear-gradient\(180deg/,
+    );
+  });
+
+  test('sin fotos: el emoji de la categoría sobre menta', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan([]) } }));
+
+    expect(within(screen.getByTestId('plan-hero')).getByTestId('plan-photo-fallback', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  test('«Volver» y comparar: vidrio de 48 a 16 de los bordes, debajo de la barra de estado', async () => {
+    await renderPlanDetail(catalogWithDates());
+
+    const back = screen.getByRole('button', { name: 'Volver' });
+    const compare = screen.getByRole('button', { name: 'Agregar a comparar' });
+    // Zona segura de arriba de las pruebas: 24 (+ 5, los 52 del mockup sobre sus 47).
+    expect(styleOf(back)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, left: 16 });
+    expect(styleOf(compare)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, right: 16 });
+  });
+
+  test('la hoja empieza 28 antes del final de la foto (y = 312) con las esquinas de 28', async () => {
+    await renderPlanDetail(catalogWithDates());
+
+    expect(styleOf(screen.getByTestId('plan-detail-sheet'))).toMatchObject({
+      marginTop: 312,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      backgroundColor: lightPalette.background,
+    });
+  });
+
+  test('mientras carga ya se puede volver; el marcador tiene la forma de la ficha y no se lee', async () => {
+    const catalog = catalogWithDates();
+    catalog.gate = createGate();
+    await renderPlanDetail(catalog);
+
+    expect(screen.getByTestId('plan-detail-skeleton', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('plan-detail-skeleton')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(fakeRouter.replace).toHaveBeenCalledWith('/');
+    expect(screen.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+  });
+});
+
 describe('volver', () => {
   test('sin historial «Volver» lleva al catálogo; con historial, atrás', async () => {
     await renderPlanDetail(catalogWithDates());
@@ -268,10 +341,199 @@ describe('volver', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
     expect(fakeRouter.back).toHaveBeenCalled();
   });
+
+  test('con error también se puede volver', async () => {
+    const catalog = catalogWithDates();
+    catalog.failure = new Error('sin red');
+    await renderPlanDetail(catalog);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+    expect(fakeRouter.replace).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('comparar desde la ficha (la selección de Explorar)', () => {
+  // Con la ficha todavía montada: la selección y el aviso avisan a la pantalla.
+  afterEach(async () => {
+    await act(() => {
+      clearCompared();
+      hideSnackbar();
+    });
+  });
+
+  test('«Agregar a comparar» lo suma a la selección y pasa a «Quitar de comparar»', async () => {
+    await renderPlanDetail(catalogWithDates());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+
+    expect(compareSelection().map((p) => p.id)).toEqual(['plan-1']);
+    const remove = screen.getByRole('button', { name: 'Quitar de comparar' });
+    expect(remove.props.accessibilityState).toMatchObject({ selected: true });
+    expect(styleOf(remove).backgroundColor).toBe(lightPalette.brand);
+  });
+
+  test('si ya estaba elegido (desde Explorar) se ve así y se puede quitar', async () => {
+    toggleCompared(testPlan({ id: 'plan-1' }));
+    await renderPlanDetail(catalogWithDates());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Quitar de comparar' }));
+
+    expect(compareSelection()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Agregar a comparar' })).toBeOnTheScreen();
+  });
+
+  test('con la selección llena no se agrega y lo avisa', async () => {
+    ['a', 'b', 'c'].forEach((id) => toggleCompared(testPlan({ id })));
+    await renderPlanDetail(catalogWithDates());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+
+    expect(compareSelection().map((p) => p.id)).toEqual(['a', 'b', 'c']);
+    expect(screen.getByText('Puedes comparar hasta 3 planes a la vez.')).toBeOnTheScreen();
+  });
+});
+
+describe('contenido de la hoja (FinalPlan)', () => {
+  const policy = 'Cancelación gratuita hasta 168 horas antes. Menos de 168 horas: reembolso del 50 %.';
+  const fullPlan = (overrides: Partial<ConstructorParameters<typeof Plan>[0]> = {}) =>
+    new Plan({
+      id: 'plan-1',
+      agencyId: 'ag-1',
+      title: 'Fin de semana en Guatapé — 2 días',
+      destination: 'Guatapé',
+      category: ExperienceCategory.relax,
+      durationText: '2 días / 1 noche',
+      priceCop: 475000,
+      status: PlanStatus.published,
+      averageRating: 4.5,
+      reviewsCount: 6,
+      description: 'Dos días con hospedaje frente al embalse.',
+      includes: ['Transporte ida y vuelta', '1 noche frente al embalse'],
+      includesTransport: true,
+      itinerary: [new ItineraryStep({ time: 'Día 1 - 08:00', activity: 'Salida' }), new ItineraryStep({ time: 'Día 2 - 14:00', activity: 'Regreso' })],
+      meetingPoint: 'Parque El Poblado, entrada principal',
+      cancellationPolicy: policy,
+      dates: mockupDates(),
+      ...overrides,
+    });
+  const column = () => within(screen.getByTestId('plan-detail-column'));
+
+  test('chips de categoría (menta), duración y lugar, y el título como encabezado de 26', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
+
+    expect(styleOf(screen.getByTestId('plan-chip-category'))).toMatchObject({ backgroundColor: lightPalette.mint, height: 30 });
+    expect(styleOf(column().getByText('Relax')).color).toBe(lightPalette.onMint);
+    expect(styleOf(screen.getByTestId('plan-chip-duration'))).toMatchObject({ backgroundColor: lightPalette.surface, borderColor: lightPalette.borderStrong });
+    expect(within(screen.getByTestId('plan-chip-duration')).getByText('2 días / 1 noche')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('plan-chip-place')).getByText('Guatapé')).toBeOnTheScreen();
+    const title = column().getByRole('header', { name: 'Fin de semana en Guatapé — 2 días' });
+    expect(styleOf(title)).toMatchObject({ fontSize: 26, fontFamily: 'Manrope_800ExtraBold' });
+  });
+
+  test('puntaje: ★ 4.5 · 6 reseñas verificadas (y en singular con una)', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
+    expect(column().getByText('4.5')).toBeOnTheScreen();
+    expect(column().getByText('6 reseñas verificadas')).toBeOnTheScreen();
+  });
+
+  test('una sola reseña: «1 reseña verificada»', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan({ reviewsCount: 1, averageRating: 5 }) } }));
+    expect(column().getByText('1 reseña verificada')).toBeOnTheScreen();
+  });
+
+  test('secciones en el orden del mockup, con sus títulos como encabezados', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
+
+    const headers = column()
+      .getAllByRole('header')
+      .map(textOf);
+    expect(headers).toEqual([
+      'Fin de semana en Guatapé — 2 días',
+      'La experiencia',
+      'Incluye',
+      'Itinerario',
+      'Punto de encuentro',
+      'Política de cancelación',
+      // Las reseñas al final (OK-7: el mockup no las dibuja).
+      'Reseñas verificadas (6)',
+    ]);
+    expect(column().getByText('Dos días con hospedaje frente al embalse.')).toBeOnTheScreen();
+    expect(column().getByText('Parque El Poblado, entrada principal')).toBeOnTheScreen();
+  });
+
+  test('Incluye: un chip con check por cada texto del plan', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
+
+    const chips = screen.getAllByTestId('includes-chip');
+    expect(chips.map((c) => textOf(within(c).getByText(/./)))).toEqual(['Transporte ida y vuelta', '1 noche frente al embalse']);
+    expect(styleOf(chips[0]!)).toMatchObject({ borderRadius: 12, backgroundColor: lightPalette.surface, borderColor: lightPalette.border });
+    expect(within(chips[0]!).getByTestId('icon-check', { includeHiddenElements: true })).toBeTruthy();
+    // «Transporte» del indicador no se repite: ya lo dice el texto.
+    expect(column().queryByText('Transporte')).toBeNull();
+  });
+
+  test('Incluye sin textos: los indicadores de transporte, comida y hospedaje', async () => {
+    await renderPlanDetail(
+      new FakeCatalogRepository({
+        details: { 'plan-1': fullPlan({ includes: [], includesTransport: true, includesFood: true, includesLodging: false }) },
+      }),
+    );
+
+    expect(screen.getAllByTestId('includes-chip').map((c) => textOf(within(c).getByText(/./)))).toEqual(['Transporte', 'Comida']);
+  });
+
+  test('itinerario en una tarjeta: hora y actividad', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
+
+    const card = within(screen.getByTestId('itinerary-card'));
+    expect(card.getByText('Día 1 - 08:00')).toBeOnTheScreen();
+    expect(card.getByText('Salida')).toBeOnTheScreen();
+    expect(styleOf(screen.getByTestId('itinerary-card'))).toMatchObject({ borderRadius: 20, backgroundColor: lightPalette.surface });
+  });
+
+  test('política de cancelación en la tarjeta tonal', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
+
+    const card = screen.getByTestId('cancellation-card');
+    expect(styleOf(card)).toMatchObject({ backgroundColor: lightPalette.tonal, borderRadius: 18 });
+    expect(within(card).getByText(policy)).toBeOnTheScreen();
+  });
+
+  test('sin descripción, incluye, itinerario, punto de encuentro ni política: no hay secciones vacías', async () => {
+    await renderPlanDetail(
+      new FakeCatalogRepository({
+        details: {
+          'plan-1': fullPlan({
+            description: '',
+            includes: [],
+            includesTransport: false,
+            itinerary: [],
+            meetingPoint: '',
+            cancellationPolicy: '',
+            reviewsCount: 0,
+          }),
+        },
+      }),
+    );
+
+    expect(column().getAllByRole('header')).toHaveLength(1);
+  });
+
+  test('en oscuro la hoja y la barra usan la paleta oscura', async () => {
+    await setWindowSize(390, 844);
+    await renderScreen(<PlanDetailView planId="plan-1" />, {
+      dependencies: testDependencies({ catalog: new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }), reviews: new FakeReviews() as never }),
+      mode: 'dark',
+    });
+
+    expect(styleOf(screen.getByTestId('plan-detail-sheet')).backgroundColor).toBe(darkPalette.background);
+    expect(styleOf(screen.getByTestId('booking-bar')).backgroundColor).toBe(darkPalette.surface);
+    expect(styleOf(screen.getByTestId('cancellation-card')).backgroundColor).toBe(darkPalette.tonal);
+  });
 });
 
 describe('tarjeta de la agencia (detalle_agencia_test)', () => {
-  const planWithAgency = (logoUrl: string | null = null) =>
+  const planWithAgency = ({ logoUrl = null, verified = true }: { logoUrl?: string | null; verified?: boolean } = {}) =>
     new Plan({
       id: 'plan-1',
       agencyId: 'ag-rutas',
@@ -285,7 +547,7 @@ describe('tarjeta de la agencia (detalle_agencia_test)', () => {
         name: 'Rutas de Antioquia Cultural',
         rntNumber: '12345',
         commercialRegistration: '999',
-        verificationStatus: VerificationStatus.verified,
+        verificationStatus: verified ? VerificationStatus.verified : VerificationStatus.pending,
         rntValidUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
         logoUrl,
       }),
@@ -301,30 +563,37 @@ describe('tarjeta de la agencia (detalle_agencia_test)', () => {
   });
 
   test('con logo_url: muestra la imagen', async () => {
-    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithAgency('https://logos.test/rutas.png') } }));
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithAgency({ logoUrl: 'https://logos.test/rutas.png' }) } }));
     expect(card().getByTestId('agency-avatar-logo')).toBeTruthy();
   });
 
-  test('celular angosto (320): el sello va debajo del nombre, en la misma columna de texto', async () => {
-    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithAgency() } }), new FakeReviews(), 320);
-
-    const texts = within(screen.getByTestId('plan-agency-card-texts'));
-    expect(texts.getByText('Rutas de Antioquia Cultural')).toBeOnTheScreen();
-    expect(texts.getByTestId('agency-seal')).toBeOnTheScreen();
-    expect(texts.getByText('Verificada RNT')).toBeOnTheScreen();
-  });
-
-  test('PRESERVE: la tarjeta sigue mostrando RNT y abre la página de la agencia', async () => {
+  test('verificada: «Verificada RNT 12345» en la marca, con el escudo', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithAgency() } }));
 
-    expect(card().getByText('Rutas de Antioquia Cultural')).toBeOnTheScreen();
-    expect(card().getByText(/RNT 12345/)).toBeOnTheScreen();
+    const seal = card().getByText('Verificada RNT 12345');
+    expect(styleOf(seal).color).toBe(lightPalette.brand);
+    expect(card().getByTestId('icon-shield-check', { includeHiddenElements: true })).toBeTruthy();
+    expect(styleOf(screen.getByTestId('plan-agency-card'))).toMatchObject({ borderRadius: 20, backgroundColor: lightPalette.surface });
+  });
+
+  test('sin verificar: solo el RNT, sin sello', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithAgency({ verified: false }) } }));
+
+    expect(card().getByText('RNT 12345')).toBeOnTheScreen();
+    expect(card().queryByText(/Verificada/)).toBeNull();
+    expect(card().queryByTestId('icon-shield-check', { includeHiddenElements: true })).toBeNull();
+  });
+
+  test('PRESERVE: abre la página de la agencia', async () => {
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithAgency() } }));
+
+    expect(screen.getByRole('button', { name: 'Rutas de Antioquia Cultural, Verificada RNT 12345' })).toBeOnTheScreen();
     await fireEvent.press(card().getByText('Rutas de Antioquia Cultural'));
     expect(fakeRouter.push).toHaveBeenCalledWith('/agencia/ag-rutas');
   });
 });
 
-describe('reseñas (detalle_resena_test)', () => {
+describe('reseñas al final de la hoja (OK-7)', () => {
   const planWithReviews = (reviewsCount = 4) =>
     new Plan({
       id: 'plan-1',
@@ -335,6 +604,8 @@ describe('reseñas (detalle_resena_test)', () => {
       priceCop: 178000,
       status: PlanStatus.published,
       reviewsCount,
+      averageRating: 4.5,
+      cancellationPolicy: 'Cancelación gratuita hasta 48 horas antes.',
     });
   const makeReview = (id: string, name: string | null, comment: string | null = null) =>
     new Review({
@@ -383,21 +654,32 @@ describe('reseñas (detalle_resena_test)', () => {
     expect(avatarsWith('🌿')).toHaveLength(1);
   });
 
-  test('título con el total y sello de reseña verificada con su etiqueta', async () => {
+  test('título con el total, sello de reseña verificada y las estrellas con su puntaje', async () => {
     await renderWithReviews([makeReview('1', 'ana')], 7);
-    expect(screen.getByText('RESEÑAS VERIFICADAS (7)')).toBeOnTheScreen();
+
+    expect(screen.getByRole('header', { name: 'Reseñas verificadas (7)' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Reseña verificada: solo quien compró puede opinar')).toBeOnTheScreen();
+    expect(screen.getByLabelText('5 de 5 estrellas')).toBeOnTheScreen();
+  });
+
+  test('van al final de la hoja, después de la política de cancelación', async () => {
+    await renderWithReviews([makeReview('1', 'ana')]);
+
+    const headers = within(screen.getByTestId('plan-detail-column'))
+      .getAllByRole('header')
+      .map(textOf);
+    expect(headers.slice(-2)).toEqual(['Política de cancelación', 'Reseñas verificadas (4)']);
   });
 
   test('con reseñas en el plan pero ninguna recibida: «Carga al volver a abrir…»', async () => {
     await renderWithReviews([], 3);
-    expect(screen.getByText('RESEÑAS VERIFICADAS (3)')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Reseñas verificadas (3)' })).toBeOnTheScreen();
     expect(screen.getByText('Carga al volver a abrir…')).toBeOnTheScreen();
   });
 
   test('sin reseñas no hay sección', async () => {
     await renderWithReviews([], 0);
-    expect(screen.queryByText(/RESEÑAS VERIFICADAS/)).toBeNull();
+    expect(screen.queryByText(/Reseñas verificadas/)).toBeNull();
   });
 });
 
@@ -415,7 +697,6 @@ describe('orden de la pantalla (detalle_scroll_test)', () => {
       cancellationPolicy: policy,
       description: 'Aguas termales y pueblo patrimonio.',
       includes: ['Guía bilingüe'],
-      includesTransport: true,
       meetingPoint: 'Parque de Santa Fe',
       itinerary: Array.from({ length: 12 }, (_, i) => new ItineraryStep({ time: `${String(i + 6).padStart(2, '0')}:00`, activity: `Parada ${i + 6}` })),
       dates: [departure('f-1', 11, 29, 20)],
@@ -425,32 +706,20 @@ describe('orden de la pantalla (detalle_scroll_test)', () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': longPlan() } }));
 
     const view = screen.getByTestId('screen-PlanDetailView');
-    const content = within(screen.getByTestId('plan-detail-content'));
+    const content = within(screen.getByTestId('plan-detail-scroll'));
     // Lo último del contenido está en el scroll; la barra con la fecha, fuera de él.
     expect(content.getByText(policy)).toBeOnTheScreen();
-    expect(content.queryByTestId('booking-bar')).toBeNull();
+    expect(within(screen.getByTestId('plan-detail-content')).queryByTestId('booking-bar')).toBeNull();
     expect(within(view).getByTestId('chosen-date')).toBeOnTheScreen();
     expect(screen.getByTestId('booking-bar')).not.toHaveStyle({ position: 'absolute' });
     expect(screen.getByRole('button', { name: 'Reservar' })).toBeOnTheScreen();
-  });
-
-  test('secciones: experiencia, qué incluye, itinerario y punto de encuentro', async () => {
-    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': longPlan() } }));
-
-    expect(screen.getByText('LA EXPERIENCIA')).toBeOnTheScreen();
-    expect(screen.getByText('QUÉ INCLUYE · PRECIO FINAL')).toBeOnTheScreen();
-    expect(screen.getByText('Transporte')).toBeOnTheScreen();
-    expect(screen.getByText('Guía bilingüe')).toBeOnTheScreen();
-    expect(screen.getByText('ITINERARIO')).toBeOnTheScreen();
-    expect(screen.getByText('Parada 17')).toBeOnTheScreen();
-    expect(screen.getByText('PUNTO DE ENCUENTRO')).toBeOnTheScreen();
-    expect(screen.getByText('Parque de Santa Fe')).toBeOnTheScreen();
   });
 
   test('itinerario: la línea de tiempo termina en el último paso (12 pasos, 11 tramos)', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': longPlan() } }));
 
     expect(screen.getAllByTestId('itinerary-line')).toHaveLength(11);
+    expect(screen.getByText('Parada 17')).toBeOnTheScreen();
   });
 });
 
@@ -461,9 +730,9 @@ describe('pantallas anchas', () => {
     expect(screen.getByTestId('plan-detail-column')).toHaveStyle({ maxWidth: 720, width: '100%', alignSelf: 'center' });
   });
 
-  test('PRESERVE: en el celular (375) la columna ocupa el ancho con los mismos márgenes de 22', async () => {
+  test('en el celular (375) la columna ocupa el ancho con los márgenes del mockup (24 arriba, 20 a los lados)', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': testPlan() } }), new FakeReviews(), 375);
 
-    expect(screen.getByTestId('plan-detail-column')).toHaveStyle({ paddingLeft: 22, paddingRight: 22, paddingTop: 20 });
+    expect(screen.getByTestId('plan-detail-column')).toHaveStyle({ paddingLeft: 20, paddingRight: 20, paddingTop: 24 });
   });
 });
