@@ -20,10 +20,10 @@ import { testDependencies } from '../support/test-dependencies';
 
 afterEach(() => jest.useRealTimers());
 
-const bottomBar = () => screen.queryByTestId('bottom-bar');
+const bottomBar = () => screen.queryByTestId('tab-bar');
 
 async function goToTab(label: string) {
-  await fireEvent.press(within(screen.getByTestId('bottom-bar')).getByRole('tab', { name: label }));
+  await fireEvent.press(within(screen.getByTestId('tab-bar')).getByRole('tab', { name: label }));
   await settle();
 }
 

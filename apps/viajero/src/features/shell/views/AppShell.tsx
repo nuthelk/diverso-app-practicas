@@ -2,13 +2,15 @@ import { Tabs } from 'expo-router/tabs';
 
 import { useTheme } from '@/ui/theme';
 
-import { BottomBar, TABS } from '../components/BottomBar';
+import { FloatingTabBar, TABS } from '../components/FloatingTabBar';
+import { TAB_BAR_HEIGHT } from '../use-tab-bar-clearance';
 
 /**
  * Shell de pestañas (layout de `src/app/(tabs)`): Explorar `/`, Agencias, Reservas y Perfil con
- * la barra inferior de Material 3. Cada pestaña conserva su estado al cambiar (se montan la
- * primera vez y no se desmontan, como el `StatefulShellRoute.indexedStack`) y el cambio es
- * fade-through. El contenido termina donde empieza la barra (no flota encima).
+ * la barra flotante Niebla (D-b). Cada pestaña conserva su estado al cambiar (se montan la primera
+ * vez y no se desmontan, como el `StatefulShellRoute.indexedStack`) y el cambio es fade-through.
+ * Las escenas ocupan toda la pantalla y la barra pasa por encima: cada lista deja abajo
+ * `useTabBarClearance()`.
  *
  * El consentimiento no se pide aquí: lo decide el guard de la raíz (`AppNavigation`).
  */
@@ -23,11 +25,14 @@ export function AppShell() {
   const theme = useTheme();
   return (
     <Tabs
-      tabBar={(props) => <BottomBar {...props} />}
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         animation: 'fade',
         sceneStyle: { backgroundColor: theme.pageBackground },
+        // Solo para el primer cuadro: el navegador estima el alto de la barra con `tabBarStyle.height`
+        // hasta que la barra informa el medido (sin esto serían 49 + inset y la holgura saltaría).
+        tabBarStyle: { height: TAB_BAR_HEIGHT },
       }}
     >
       {NAVIGATOR_ORDER.map((routeName) => (
