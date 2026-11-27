@@ -1348,6 +1348,15 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   una `navigation` cuyo `getState` lanza, y la ficha sin tarjeta como card. Gotcha: en un archivo de pruebas las
   claves se repiten entre apps (`plan/[id]:0-1`), así que hay que llamar a `forgetPlanPresentations()` en el
   `afterEach`. Verificación: tsc limpio y jest 151 suites + 1 omitida, 1941 pasan, 6 omitidos. No se tocó el emulador.
+  **Regresión de f2e07ba (commit 472c054)**: con la ficha abierta en frío (`diverso://plan/<id>`), el back de Android
+  cerraba la app en vez de ir a Explorar (con 02d5224 volvía). Causa: sin origen la ficha es una card y el back
+  quedaba para el navegador, que sin historial no lo atiende, y Android sale. Arreglo: la ficha escucha el back de
+  Android SIEMPRE que está enfocada; con vuelta animada (origen) hace la vuelta; sin ella, si `router.canGoBack()` lo
+  deja al navegador (abierta desde el comparador, reservas o una lista: vuelve a esa pantalla) y si no hay a dónde
+  volver hace lo de «Volver» (`safeGoBack` a Explorar): «atrás» lleva al padre lógico y no saca de la app. Pruebas con
+  `renderRouter` (en rojo antes del arreglo: el back no lo atendía nadie): `/plan/p1` en frío + back de Android → `/`;
+  `/planes/pocas-horas` → ficha sin origen + back → `/planes/pocas-horas`. jest 151 suites + 1 omitida, 1944 pasan, 6
+  omitidos. No se tocó el emulador.
 - L14 (T11, 2026-11-27; commits 01a0262 mejor precio con empate + tope de personas, b516874 la sesión como dueña de la
   selección y filtros que no la recortan, 8c86064 comparar desde las listas de T8 con la bandeja de Explorar, a81474f
   view model de la comparación, b85ac18 el comparador como `FinalComparar`). Qué quedó: en
