@@ -1,8 +1,10 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { useDependencies } from '@/composition';
 import type { Plan, Review } from '@/core';
@@ -11,11 +13,11 @@ import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
 import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';
 import { Button, IconButton, StatusMessage, Text } from '@/ui/components';
 import { CompareToggle } from '@/ui/components/plan';
-import { Radii, TypeScale, useTheme } from '@/ui/theme';
+import { Radii, TypeScale, useReduceMotion, useTheme } from '@/ui/theme';
 
 import { BookingBar } from '../components/BookingBar';
 import { DateSheet } from '../components/DateSheet';
-import { HERO_HEIGHT, PlanGallery } from '../components/PlanGallery';
+import { PlanGallery } from '../components/PlanGallery';
 import {
   CancellationPolicyCard,
   DetailSection,
@@ -28,23 +30,12 @@ import {
   SHEET_OVERLAP,
 } from '../components/PlanDetailParts';
 import { PlanAgencyCard } from '../components/PlanAgencyCard';
+import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '../components/PlanTopBar';
 import { ReviewItem } from '../components/ReviewItem';
 import { usePlanDetailViewModel } from '../view-models/usePlanDetailViewModel';
 
-/** Botones de vidrio: 48 a 16 de los bordes; arriba, 5 bajo la barra de estado (52 sobre los 47 del mockup). */
-const GLASS_SIZE = 48;
-const GLASS_INSET = 16;
-const GLASS_BELOW_STATUS_BAR = 5;
 /** Aire entre el aviso y la barra de reserva. */
 const SNACKBAR_ABOVE_BAR = 20;
-
-/**
- * La foto sigue bajo la barra de estado: la hoja (que empieza en y = 340 − 28 − scroll) todavía no
- * llegó a la zona segura de arriba. Mientras tanto los íconos van claros sobre el degradado.
- */
-export function photoUnderStatusBar(scrollY: number, topInset: number): boolean {
-  return HERO_HEIGHT - SHEET_OVERLAP - scrollY > topInset;
-}
 
 export interface PlanDetailViewProps {
   planId: string;
@@ -54,7 +45,9 @@ export interface PlanDetailViewProps {
  * Ficha del plan (`/plan/:id`, `FinalPlan`): arriba del scroll la foto de 340 (galería con las fotos
  * reales y el degradado) y la hoja que la monta 28 (radio 28); foto y hoja suben juntas, así en un
  * teléfono bajo se lee con toda la altura menos la barra. Los botones de vidrio «Volver» y «Agregar
- * a comparar» quedan fijos encima. La hoja trae: categoría · duración · lugar,
+ * a comparar» quedan fijos encima; al scrollear, cuando la hoja llega a ellos, aparece detrás una barra
+ * con el fondo de la página y el título (`PlanTopBar`) y los íconos de la barra de estado pasan de
+ * claros a los del tema, en el mismo umbral. La hoja trae: categoría · duración · lugar,
  * título, puntaje, agencia, «La experiencia», «Incluye», «Itinerario», «Punto de encuentro»,
  * «Política de cancelación» y al final las reseñas (OK-7). Debajo del scroll (no encima), la barra
  * con la fecha elegida, el precio y «Reservar»; «Cambiar» abre «Elige la fecha». Comparar usa la
@@ -69,6 +62,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   const vm = usePlanDetailViewModel({ catalog, reviews, planId });
   const selection = useCompareSelection();
   const [barHeight, setBarHeight] = useState<number | null>(null);
+  /** La foto sigue debajo de los botones (antes del umbral): íconos claros y barra superior transparente. */
   const [photoOnTop, setPhotoOnTop] = useState(true);
   // La barra de estado de RN es una pila: si checkout queda encima, la clara de la ficha no manda.
   const [focused, setFocused] = useState(false);
@@ -80,7 +74,28 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   );
   const { load } = vm;
   const goBack = () => safeGoBack(router, AppRoutes.explore);
-  const glassTop = Math.max(GLASS_INSET, insets.top + GLASS_BELOW_STATUS_BAR);
+  const reduceMotion = useReduceMotion();
+  const topBar = planTopBarMetrics(insets.top);
+  const { glassTop, threshold } = topBar;
+
+  // El scroll se lee en el hilo de UI: la opacidad de la barra sale de `scrollY` sin re-pintar React;
+  // React solo se entera al cruzar el umbral (íconos de la barra de estado y toques de la barra).
+  const scrollY = useSharedValue(0);
+  const pastThreshold = useSharedValue(false);
+  const onScroll = useAnimatedScrollHandler(
+    {
+      onScroll: (event) => {
+        const y = event.contentOffset.y;
+        scrollY.set(y);
+        const past = y >= threshold;
+        if (past !== pastThreshold.get()) {
+          pastThreshold.set(past);
+          scheduleOnRN(setPhotoOnTop, !past);
+        }
+      },
+    },
+    [threshold],
+  );
 
   useEffect(() => {
     void load();
@@ -92,6 +107,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
 
   let body;
   let compare = null;
+  let topBarLayer = null;
   if (vm.loading) {
     body = <PlanDetailSkeleton />;
   } else if (vm.error !== null || vm.plan === null) {
@@ -107,6 +123,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     );
   } else {
     const plan = vm.plan;
+    topBarLayer = <PlanTopBar title={plan.title} scrollY={scrollY} metrics={topBar} reduceMotion={reduceMotion} solid={!photoOnTop} />;
     compare = (
       <CompareToggle
         size={GLASS_SIZE}
@@ -118,18 +135,18 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     body = (
       <>
         <View testID="plan-detail-content" style={styles.flex}>
-          <ScrollView
+          <Animated.ScrollView
             testID="plan-detail-scroll"
             style={styles.flex}
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
-            onScroll={(event) => setPhotoOnTop(photoUnderStatusBar(event.nativeEvent.contentOffset.y, insets.top))}
+            onScroll={onScroll}
           >
             <PlanGallery plan={plan} />
             <View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }]}>
               <PlanDetailContent plan={plan} reviews={vm.reviews} />
             </View>
-          </ScrollView>
+          </Animated.ScrollView>
         </View>
         {/* Debajo del scroll, no encima: el contenido termina donde empieza la barra. */}
         <BookingBar
@@ -167,6 +184,8 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
         style={[styles.glass, { top: glassTop, left: GLASS_INSET }]}
       />
       {compare}
+      {/* Detrás de los botones (`zIndex` 1 contra 2) y encima del scroll. */}
+      {topBarLayer}
       {body}
     </View>
   );

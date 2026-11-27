@@ -264,6 +264,24 @@ describe('barra de reserva (FinalPlan)', () => {
 });
 
 describe('con reduce motion', () => {
+  test('la barra superior aparece de una en el umbral, sin fundido', async () => {
+    enableReduceMotion();
+    await renderPlanDetail(catalogWithDates());
+    const opacity = () =>
+      (getAnimatedStyle(screen.getByTestId('plan-top-bar', { includeHiddenElements: true })) as { opacity?: number }).opacity;
+    const scrollTo = async (y: number) => {
+      await fireEvent.scroll(screen.getByTestId('plan-detail-scroll'), {
+        nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 600, height: 3000 }, layoutMeasurement: { width: 600, height: 1000 } },
+      });
+      await advanceTime(16);
+    };
+
+    await scrollTo(213);
+    expect(opacity()).toBe(0);
+    await scrollTo(214);
+    expect(opacity()).toBe(1);
+  });
+
   test('la fecha cambia sin destello', async () => {
     enableReduceMotion();
     await renderPlanDetail(catalogWithDates());
@@ -342,19 +360,93 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
   test('con la foto bajo la barra de estado los íconos son claros; al subir la hoja, los del tema', async () => {
     await renderPlanDetail(catalogWithDates());
     const statusBar = () => screen.queryByTestId('status-bar', { includeHiddenElements: true });
-    const scrollTo = (y: number) =>
-      fireEvent.scroll(screen.getByTestId('plan-detail-scroll'), {
+    // El cruce del umbral llega a React con `scheduleOnRN` (una microtarea): se vacía avanzando el reloj.
+    const scrollTo = async (y: number) => {
+      await fireEvent.scroll(screen.getByTestId('plan-detail-scroll'), {
         nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 600, height: 3000 }, layoutMeasurement: { width: 600, height: 1000 } },
       });
+      await advanceTime(16);
+    };
 
     expect(statusBar()?.props.barStyle).toBe('light');
 
-    // La hoja (y = 312 − scroll) llega a la zona segura de arriba (24 en las pruebas).
+    // La hoja (y = 312 − scroll) ya pasó la fila de los botones (umbral 214 con la zona segura de 24).
     await scrollTo(312 - 24);
     expect(statusBar()).toBeNull();
 
     await scrollTo(100);
     expect(statusBar()?.props.barStyle).toBe('light');
+  });
+
+  describe('barra superior al scrollear (los botones no quedan sobre el contenido)', () => {
+    // Zona segura de arriba de las pruebas: 24 → botones a 29, barra de 82, umbral 312 − 82 − 16 = 214.
+    const THRESHOLD = 214;
+    const topBar = () => screen.getByTestId('plan-top-bar', { includeHiddenElements: true });
+    const opacityOf = (el: Parameters<typeof getAnimatedStyle>[0]) => (getAnimatedStyle(el) as { opacity?: number }).opacity;
+    async function scrollTo(y: number) {
+      await fireEvent.scroll(screen.getByTestId('plan-detail-scroll'), {
+        nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 600, height: 3000 }, layoutMeasurement: { width: 600, height: 1000 } },
+      });
+      await advanceTime(16);
+    }
+
+    test('capa fija arriba, detrás de los botones: alto de la fila, fondo y borde hairline de la paleta', async () => {
+      await renderPlanDetail(catalogWithDates());
+
+      const bar = topBar();
+      expect(within(screen.getByTestId('plan-detail-scroll')).queryByTestId('plan-top-bar', { includeHiddenElements: true })).toBeNull();
+      expect(styleOf(bar)).toMatchObject({
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 82,
+        backgroundColor: lightPalette.background,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: lightPalette.border,
+      });
+      const buttonZ = styleOf(screen.getByRole('button', { name: 'Volver' })).zIndex as number;
+      expect(styleOf(bar).zIndex as number).toBeLessThan(buttonZ);
+    });
+
+    test('opacidad 0 con la foto debajo y 1 pasado el umbral; los íconos de la barra de estado cambian en el mismo', async () => {
+      await renderPlanDetail(catalogWithDates());
+      const statusBar = () => screen.queryByTestId('status-bar', { includeHiddenElements: true });
+
+      expect(opacityOf(topBar())).toBe(0);
+
+      await scrollTo(THRESHOLD - 20);
+      expect(opacityOf(topBar())).toBe(0);
+      expect(statusBar()?.props.barStyle).toBe('light');
+
+      await scrollTo(THRESHOLD);
+      expect(opacityOf(topBar())).toBeCloseTo(0.5, 5);
+      expect(statusBar()).toBeNull();
+
+      await scrollTo(THRESHOLD + 20);
+      expect(opacityOf(topBar())).toBe(1);
+
+      await scrollTo(0);
+      expect(opacityOf(topBar())).toBe(0);
+      expect(statusBar()?.props.barStyle).toBe('light');
+    });
+
+    test('el título del plan en una línea entre los botones, con la misma opacidad (el lector ya lo tiene en la hoja)', async () => {
+      await renderPlanDetail(catalogWithDates());
+
+      const title = within(topBar()).getByText('Santa Fe termal', { includeHiddenElements: true });
+      expect(title.props.numberOfLines).toBe(1);
+      // En la fila de los botones (29, 48 de alto), entre los dos.
+      expect(styleOf(within(topBar()).getByTestId('plan-top-bar-title', { includeHiddenElements: true }))).toMatchObject({
+        position: 'absolute',
+        top: 29,
+        height: 48,
+        left: 16 + 48 + 12,
+        right: 16 + 48 + 12,
+      });
+      expect(topBar().props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(screen.queryAllByText('Santa Fe termal')).toHaveLength(1);
+    });
   });
 
   test('mientras carga o con error no hay foto: la barra de estado es la del tema', async () => {
