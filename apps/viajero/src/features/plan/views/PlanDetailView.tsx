@@ -80,22 +80,25 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
 
   // El scroll se lee en el hilo de UI: la opacidad de la barra sale de `scrollY` sin re-pintar React;
   // React solo se entera al cruzar el umbral (íconos de la barra de estado y toques de la barra).
+  // Sin dependencias en el hook (en nativo se ignoran y avisan): el umbral, que cambia con la zona
+  // segura, viaja en un shared value que el worklet lee al momento.
   const scrollY = useSharedValue(0);
   const pastThreshold = useSharedValue(false);
-  const onScroll = useAnimatedScrollHandler(
-    {
-      onScroll: (event) => {
-        const y = event.contentOffset.y;
-        scrollY.set(y);
-        const past = y >= threshold;
-        if (past !== pastThreshold.get()) {
-          pastThreshold.set(past);
-          scheduleOnRN(setPhotoOnTop, !past);
-        }
-      },
+  const thresholdValue = useSharedValue(threshold);
+  useEffect(() => {
+    thresholdValue.set(threshold);
+  }, [threshold, thresholdValue]);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const y = event.contentOffset.y;
+      scrollY.set(y);
+      const past = y >= thresholdValue.get();
+      if (past !== pastThreshold.get()) {
+        pastThreshold.set(past);
+        scheduleOnRN(setPhotoOnTop, !past);
+      }
     },
-    [threshold],
-  );
+  });
 
   useEffect(() => {
     void load();
