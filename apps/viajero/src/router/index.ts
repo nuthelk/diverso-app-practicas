@@ -11,6 +11,9 @@ export {
   MAX_COMPARE,
   param,
   optionalParam,
+  PLAN_SECTION_SLUGS,
+  planSectionFromSlug,
+  type PlanSectionKey,
 } from './routes';
 export { safeDestination, isScreenVisible, sessionRedirect, routeLocation } from './session-redirect';
 export { safeGoBack, type GoBackRouter } from './safe-go-back';

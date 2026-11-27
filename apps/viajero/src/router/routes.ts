@@ -23,6 +23,28 @@ export function decodeQueryComponent(text: string): string | null {
 export const MAX_COMPARE = 3;
 
 /**
+ * Secciones de Explorar con «Ver todos» (D-e) y su slug en `/planes/[seccion]`: la clave es del
+ * código (inglés) y el slug es URL pública (español, contrato con deep links y recargas en web).
+ * «Explorá por categoría» no tiene «Ver todos» (sus mosaicos eligen el chip).
+ */
+export const PLAN_SECTION_SLUGS = {
+  weekend: 'fin-de-semana',
+  mostBooked: 'mas-reservados',
+  shortTrips: 'pocas-horas',
+  topRated: 'mejor-calificados',
+} as const;
+export type PlanSectionKey = keyof typeof PLAN_SECTION_SLUGS;
+
+const SECTION_BY_SLUG = new Map<string, PlanSectionKey>(
+  (Object.keys(PLAN_SECTION_SLUGS) as PlanSectionKey[]).map((key) => [PLAN_SECTION_SLUGS[key], key]),
+);
+
+/** La sección de un slug de `/planes/[seccion]`, o null si no es una (la ruta responde 404). */
+export function planSectionFromSlug(slug: string): PlanSectionKey | null {
+  return SECTION_BY_SLUG.get(slug) ?? null;
+}
+
+/**
  * Rutas de la app del viajero (`app_routes.dart`): los patrones de la tabla y los helpers que
  * arman cada ubicación. Ninguna pantalla escribe una ruta a mano: así un cambio de ruta (y los
  * deep links y recargas en web que dependen de ella) se hace en un solo sitio.
@@ -49,6 +71,7 @@ export const AppRoutes = {
   legalPattern: '/legal/:doc',
   agencyPattern: '/agencia/:id',
   planPattern: '/plan/:id',
+  planSectionPattern: '/planes/:seccion',
   checkoutPattern: '/checkout/:planId/:fechaId',
   bookingPattern: '/reserva/:bookingId',
   bookingDetailPattern: '/reservas/:bookingId',
@@ -58,6 +81,10 @@ export const AppRoutes = {
   legal: (doc: string) => `/legal/${doc}`,
   agency: (id: string) => `/agencia/${id}`,
   plan: (id: string) => `/plan/${id}`,
+
+  /** Todos los planes de una sección de Explorar («Ver todos»). */
+  planSection: (section: PlanSectionKey) => `/planes/${PLAN_SECTION_SLUGS[section]}`,
+
   checkout: (planId: string, dateId: string) => `/checkout/${planId}/${dateId}`,
 
   /** Confirmación de una reserva. */
