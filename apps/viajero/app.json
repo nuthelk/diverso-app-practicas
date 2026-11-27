@@ -39,7 +39,15 @@
         }
       ],
       "expo-font",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Diverso usa tu galería solo para elegir la foto de tu perfil.",
+          "cameraPermission": "Diverso usa la cámara solo para tomar la foto de tu perfil.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

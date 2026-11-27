@@ -1,0 +1,30 @@
+import appConfig from '../app.json';
+
+/**
+ * `app.json`: lo que cambia el binario nativo (pide reconstruir el dev build, OK-3). La foto de
+ * perfil (T18, D-f) usa `expo-image-picker`: sus textos de permiso salen en el diálogo del sistema,
+ * así que van en español, y el micrófono queda bloqueado porque la app no graba video.
+ */
+
+type PluginEntry = string | [string, Record<string, unknown>];
+
+const plugins = appConfig.expo.plugins as PluginEntry[];
+
+function pluginOptions(name: string): Record<string, unknown> | undefined {
+  const entry = plugins.find((p) => (Array.isArray(p) ? p[0] : p) === name);
+  return Array.isArray(entry) ? entry[1] : undefined;
+}
+
+test('expo-image-picker con los permisos de cámara y galería en español y sin micrófono', () => {
+  expect(pluginOptions('expo-image-picker')).toEqual({
+    photosPermission: 'Diverso usa tu galería solo para elegir la foto de tu perfil.',
+    cameraPermission: 'Diverso usa la cámara solo para tomar la foto de tu perfil.',
+    microphonePermission: false,
+  });
+});
+
+test('expo-file-system y expo-image-picker son dependencias directas de la versión del SDK 58', () => {
+  const { dependencies } = require('../package.json') as { dependencies: Record<string, string> };
+  expect(dependencies['expo-image-picker']).toBe('~58.0.10');
+  expect(dependencies['expo-file-system']).toBe('~58.0.15');
+});
