@@ -1,15 +1,14 @@
-import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { BookingStatus, formatCOP, noLineBreaks, type Booking } from '@/core';
 import { ConfirmedItinerary } from '@/features/checkout/components/ConfirmedItinerary';
 import { CancellationPolicyCard } from '@/features/plan/components/PlanDetailParts';
-import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '@/features/plan/components/PlanTopBar';
+import { GLASS_INSET, GLASS_SIZE, PlanTopBar } from '@/features/plan/components/PlanTopBar';
+import { useHeroTopBar } from '@/features/plan/use-hero-top-bar';
 import { SnackbarHost } from '@/features/shared/snackbar';
 import { BottomActionBar, Button, Card, Icon, IconButton, statusPillColors, Text, type IconName } from '@/ui/components';
 import { mixColor } from '@/ui/components/motion';
@@ -92,41 +91,14 @@ export function BookingDetail({ booking, canCancel, canReview, onBack, onCancel,
   const isPending = booking.status === BookingStatus.pendingPayment;
   const [barHeight, setBarHeight] = useState<number | null>(null);
 
-  // La barra de estado de RN es una pila: si otra pantalla queda encima, la clara del detalle no manda.
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
-  );
-
   // El scroll se lee en el hilo de UI (como la ficha): React solo se entera al cruzar el umbral.
-  const topBar = planTopBarMetrics(insets.top, DETAIL_HERO_HEIGHT);
-  const [photoOnTop, setPhotoOnTop] = useState(true);
-  const scrollY = useSharedValue(0);
-  const pastThreshold = useSharedValue(false);
-  const thresholdValue = useSharedValue(topBar.threshold);
-  useEffect(() => {
-    thresholdValue.set(topBar.threshold);
-  }, [topBar.threshold, thresholdValue]);
-  const onScroll = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      const y = event.contentOffset.y;
-      scrollY.set(y);
-      const past = y >= thresholdValue.get();
-      if (past !== pastThreshold.get()) {
-        pastThreshold.set(past);
-        scheduleOnRN(setPhotoOnTop, !past);
-      }
-    },
-  });
+  const { metrics: topBar, scrollY, onScroll, photoOnTop, lightStatusBar } = useHeroTopBar(DETAIL_HERO_HEIGHT);
 
   const bar = detailBar({ booking, planId, canCancel, canReview, onCancel, onReview, onSeePlan });
 
   return (
     <View style={[styles.flex, { backgroundColor: p.background }]}>
-      {focused && photoOnTop ? <StatusBar style="light" /> : null}
+      {lightStatusBar ? <StatusBar style="light" /> : null}
       {/* Primero en el árbol: el lector lee «Volver» antes que la hoja. */}
       <IconButton
         variant="glass"
