@@ -3,7 +3,7 @@ import { act, fireEvent, renderHook, screen } from '@testing-library/react-nativ
 import { DiversoError, type BookingRepository, type CatalogRepository, type Public } from '@/core';
 import { PaymentOutcome } from '@/features/checkout/payment-outcome';
 import { pendingBookingText } from '@/features/checkout/components/PendingBookingNotice';
-import { useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
+import { PENDING_BOOKING, useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
 import { CheckoutView } from '@/features/checkout/views/CheckoutView';
 
 import { testDependencies, stub } from '../../support/test-dependencies';
@@ -132,10 +132,10 @@ describe('useCheckoutViewModel', () => {
     expect(opened).toHaveLength(1);
   });
 
-  test('completePending reutiliza esa reserva: mismo id y personas, sin crear otra', async () => {
+  test('pagar la pendiente («Completar pago») reutiliza esa reserva: mismo id y personas, sin crear otra', async () => {
     const c = await setup();
     await act(() => c.current.loadPending(planDate));
-    await act(() => c.current.completePending(fakeOpenPayment(true)));
+    await act(() => c.current.pay(PENDING_BOOKING, fakeOpenPayment(true)));
     expect(opened).toEqual(['pend-1']);
     expect(bookings.createdBookings).toEqual([]);
     expect(c.current.pending).toBeNull();
@@ -146,10 +146,43 @@ describe('useCheckoutViewModel', () => {
     expect(c.current.pax).toBe(2);
   });
 
-  test('completePending: si el pago se cierra sin terminar, avisa y se puede reintentar', async () => {
+  test('pagar la pendiente sin pendiente no hace nada (ni reserva ni pago)', async () => {
+    bookings.pending = null;
     const c = await setup();
     await act(() => c.current.loadPending(planDate));
-    await act(() => c.current.completePending(fakeOpenPayment(false)));
+    await act(() => c.current.pay(PENDING_BOOKING, fakeOpenPayment(true)));
+    expect(opened).toEqual([]);
+    expect(bookings.createdBookings).toEqual([]);
+    expect(c.current.processing).toBe(false);
+  });
+
+  test('pagar la pendiente mientras otro pago sigue en curso se ignora', async () => {
+    const c = await setup();
+    await act(() => c.current.loadPending(planDate));
+    await act(async () => {
+      const first = c.current.pay(PENDING_BOOKING, fakeOpenPayment(true));
+      await c.current.pay(PENDING_BOOKING, fakeOpenPayment(true));
+      await first;
+    });
+    expect(opened).toEqual(['pend-1']);
+  });
+
+  test('OK-8: `pay` es la ÚNICA entrada al pago (la fecha del checkout o la pendiente)', async () => {
+    const c = await setup();
+    // T17 engancha ahí «faltan datos del viajero»: no puede haber otro comando que abra Wompi.
+    expect(Object.keys(c.current).filter((k) => /pay|pending/i.test(k)).sort()).toEqual([
+      'canPay',
+      'cancelPending',
+      'loadPending',
+      'pay',
+      'pending',
+    ]);
+  });
+
+  test('pagar la pendiente: si el pago se cierra sin terminar, avisa y se puede reintentar', async () => {
+    const c = await setup();
+    await act(() => c.current.loadPending(planDate));
+    await act(() => c.current.pay(PENDING_BOOKING, fakeOpenPayment(false)));
     expect(c.current.error).toContain('Cerraste el pago');
     await act(() => c.current.pay(planDate, fakeOpenPayment(false)));
     expect(opened).toEqual(['pend-1', 'pend-1']);

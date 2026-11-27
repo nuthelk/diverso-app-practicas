@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { DiversoError } from '@/core';
 import { PaymentOutcome } from '@/features/checkout/payment-outcome';
-import { useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
+import { PENDING_BOOKING, useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
 
 import { createGate, flushMicrotasks } from '../../../support/gate';
 import { testPlanDate, testPlan } from '../support/fake-catalog';
@@ -134,7 +134,7 @@ test('web: completar la reserva pendiente y ser redirigido también bloquea paga
   bookings.pending = testPendingBooking({ pax: 2 });
   const { result } = await setup();
   await act(() => result.current.loadPending(planDate));
-  await act(() => result.current.completePending(async () => PaymentOutcome.redirected));
+  await act(() => result.current.pay(PENDING_BOOKING, async () => PaymentOutcome.redirected));
   expect(result.current.canPay).toBe(false);
   expect(result.current.processing).toBe(false);
 });

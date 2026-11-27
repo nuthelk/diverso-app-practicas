@@ -18,7 +18,7 @@ import { PlanSummary } from '../components/PlanSummary';
 import { TravelersPicker } from '../components/TravelersPicker';
 import { goTo } from '../go-to';
 import { useOpenPayment } from '../useOpenPayment';
-import { useCheckoutViewModel } from '../view-models/useCheckoutViewModel';
+import { PENDING_BOOKING, useCheckoutViewModel } from '../view-models/useCheckoutViewModel';
 
 /**
  * Checkout (`CheckoutView` de Flutter): resumen claro, personas, pago con Wompi (modo prueba) y
@@ -51,7 +51,7 @@ export function CheckoutWithPlanView({ plan, planDate }: { plan: Plan; planDate:
             <PendingBookingNotice
               booking={pending}
               busy={vm.processing}
-              onComplete={() => void vm.completePending(openPayment)}
+              onComplete={() => void vm.pay(PENDING_BOOKING, openPayment)}
               onVerify={() => alreadyPaid(pending.id)}
               onCancel={() => void vm.cancelPending()}
             />

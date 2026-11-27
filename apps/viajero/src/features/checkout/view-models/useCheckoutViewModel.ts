@@ -8,6 +8,15 @@ import { useLiveState } from './use-live-state';
 /** Máximo de personas por reserva. */
 export const MAX_TRAVELERS = 20;
 
+/** Lo que se paga con [pay] cuando no es la fecha del checkout: la reserva pendiente que el viajero ya tenía. */
+export const PENDING_BOOKING = 'pendingBooking';
+
+/**
+ * Qué paga [pay]: la fecha del checkout (crea la reserva una sola vez y la reutiliza en cada
+ * reintento) o [PENDING_BOOKING] («Completar pago» del aviso: la retoma sin crear otra).
+ */
+export type PaymentTarget = PlanDate | typeof PENDING_BOOKING;
+
 const CLOSED_MESSAGE =
   'Cerraste el pago antes de terminar. Si ya pagaste, toca «Ya pagué, verificar»; ' +
   'si no, vuelve a intentarlo (tus cupos siguen retenidos unos minutos).';
@@ -47,7 +56,8 @@ interface CheckoutState {
  *
  * Regla anti-duplicados (gotcha 9): por viajero y fecha hay a lo sumo UNA reserva pendiente de
  * pago. Si ya existe (p. ej. volvió atrás desde Wompi), `pay` no crea otra: expone [pending]
- * para que el viajero la complete o la cancele. [vibrate] se inyecta en las pruebas.
+ * para que el viajero la complete (`pay(PENDING_BOOKING, …)`) o la cancele. [vibrate] se inyecta
+ * en las pruebas.
  */
 export function useCheckoutViewModel(
   { bookings }: { bookings: Pick<Public<BookingRepository>, 'pendingBooking' | 'createBooking' | 'cancel'> },
@@ -107,41 +117,51 @@ export function useCheckoutViewModel(
   };
 
   /**
-   * Reserva (una sola vez) y delega en [openPayment] el cobro con Wompi. [openPayment] dice cómo
-   * terminó: si el viajero lo cerró sin terminar queda un aviso; los errores quedan en [error].
+   * Reserva la fecha (una sola vez). Devuelve false si no hay que abrir el pago: ya había una
+   * pendiente para esa fecha y queda el aviso.
    */
-  const pay = async (planDate: PlanDate, openPayment: OpenPayment): Promise<void> => {
-    if (latest.current.processing || latest.current.redirected) return;
-    await run(async () => {
-      if (latest.current.bookingId === null) {
-        const existing = await bookings.pendingBooking(planDate.id);
-        if (existing !== null) {
-          update({ pending: existing }, false);
-          return;
-        }
-        try {
-          const created = await bookings.createBooking({ planDateId: planDate.id, pax: latest.current.pax });
-          update({ bookingId: created.bookingId }, false);
-        } catch (e) {
-          // El servidor también impide la segunda pendiente (otra pestaña o dispositivo la abrió
-          // entre la consulta y el alta): se muestra el mismo aviso en vez de un error.
-          if (!(e instanceof DiversoError) || e.code !== 'RESERVA_PENDIENTE_EXISTENTE') throw e;
-          const pending = await bookings.pendingBooking(planDate.id);
-          update({ pending }, false);
-          if (pending === null) throw e;
-          return;
-        }
-      }
-      await open(openPayment);
-    });
+  const reserve = async (planDate: PlanDate): Promise<boolean> => {
+    if (latest.current.bookingId !== null) return true;
+    const existing = await bookings.pendingBooking(planDate.id);
+    if (existing !== null) {
+      update({ pending: existing }, false);
+      return false;
+    }
+    try {
+      const created = await bookings.createBooking({ planDateId: planDate.id, pax: latest.current.pax });
+      update({ bookingId: created.bookingId }, false);
+      return true;
+    } catch (e) {
+      // El servidor también impide la segunda pendiente (otra pestaña o dispositivo la abrió
+      // entre la consulta y el alta): se muestra el mismo aviso en vez de un error.
+      if (!(e instanceof DiversoError) || e.code !== 'RESERVA_PENDIENTE_EXISTENTE') throw e;
+      const pending = await bookings.pendingBooking(planDate.id);
+      update({ pending }, false);
+      if (pending === null) throw e;
+      return false;
+    }
   };
 
-  /** Retoma [pending]: mismo id y mismas personas, sin crear otra reserva. */
-  const completePending = async (openPayment: OpenPayment): Promise<void> => {
-    const booking = latest.current.pending;
-    if (booking === null || latest.current.processing || latest.current.redirected) return;
+  /** Retoma [pending] («Completar pago»): mismo id y mismas personas, sin crear otra reserva. */
+  const resumePending = (booking: Booking) => {
+    update({ bookingId: booking.id, pax: booking.pax, pending: null }, false);
+  };
+
+  /**
+   * ÚNICO punto de entrada al pago (OK-8): «Pagar con Wompi» ([target] = la fecha) y «Completar
+   * pago» ([target] = [PENDING_BOOKING]) pasan por aquí, así lo que haya que exigir antes de abrir
+   * Wompi (T17: los datos del viajero) se engancha en un solo lugar y la vista no cambia.
+   * Reserva (una sola vez) o retoma la pendiente y delega en [openPayment] el cobro con Wompi.
+   * [openPayment] dice cómo terminó: si el viajero lo cerró sin terminar queda un aviso; los
+   * errores quedan en [error].
+   */
+  const pay = async (target: PaymentTarget, openPayment: OpenPayment): Promise<void> => {
+    if (latest.current.processing || latest.current.redirected) return;
+    const pending = latest.current.pending;
+    if (target === PENDING_BOOKING && pending === null) return;
     await run(async () => {
-      update({ bookingId: booking.id, pax: booking.pax, pending: null }, false);
+      if (target === PENDING_BOOKING) resumePending(pending!);
+      else if (!(await reserve(target))) return;
       await open(openPayment);
     });
   };
@@ -179,7 +199,6 @@ export function useCheckoutViewModel(
     setPax,
     loadPending,
     pay,
-    completePending,
     cancelPending,
   };
 }
