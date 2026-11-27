@@ -247,7 +247,7 @@ Necesidades de datos:
 - T8 [x] Lista de planes genérica: `/planes/[seccion]` y `/agencia/[id]/planes` — D-e — worker — commit: e25a3e0, 3ce2182, 2565502, 04edb86, 72aec9e (ver L11)
 - T9 [x] Ficha del plan + hoja «Elige la fecha» + barra de reserva — S4 — worker — commit: c86b92c, 48bdc92, 3b56282, fa9fb2b, 5d4ffc5, 2079457, e8a77ac, 708a250, a10277f, 6c96d66, 2a3f614, 9f5ba44 (ver L12)
 - T10 [x] Container transform tarjeta → ficha (spike en Android; iOS con el plan B, pendiente de validar en iOS real) — S4, D-a — worker — commit: 1c5d70f, 169c0a7, 8cc7524, c91f4cc, 48bc8f0 (ver L13)
-- T11 [ ] Comparador (personas, total, «Mejor precio») — S2 — worker — commit: pendiente
+- T11 [x] Comparador (personas, total, «Mejor precio») + comparar desde las listas de T8 — S2 — worker — commit: 01a0262, b516874, 8c86064, a81474f, b85ac18 (ver L14)
 - T12 [ ] Checkout, resultado del pago y confirmación (pop del check); `pay()` como único punto de entrada (OK-8) — S4 — worker — commit: pendiente
 - T13 [ ] Mis reservas (segmentado, tarjeta nueva) + `CancelBookingSheet` — S4 — worker — commit: pendiente
 - T14 [ ] Detalle de reserva + reseña con estrellas — S4 — worker — commit: pendiente
@@ -1302,3 +1302,91 @@ Respuestas del usuario del 2026-11-27. Pendientes: OK-1 (se pregunta en T19) y O
   `t10-13-slow-open-a.png` (abriendo), `t10-14-slow-back-a.png` (volviendo) y `t10-crop-corner.png` (el radio del
   recorte). Sin avisos de JS en logcat después del cambio de `presentation`. Sin verificar: iOS (plan B sin validar), web,
   reduce motion y TalkBack en el dispositivo, modo oscuro, enlace directo en frío y el rendimiento en un teléfono real.
+- L14 (T11, 2026-11-27; commits 01a0262 mejor precio con empate + tope de personas, b516874 la sesión como dueña de la
+  selección y filtros que no la recortan, 8c86064 comparar desde las listas de T8 con la bandeja de Explorar, a81474f
+  view model de la comparación, b85ac18 el comparador como `FinalComparar`). Qué quedó: en
+  `src/core/comparison/comparison-row.ts`, `MAX_GROUP_SIZE` (20, el tope de personas del checkout), `bestPriceIds(planes)`
+  (ids con el menor `priceCop`, en el orden de la comparación; con empate, todos los que empatan) y
+  `travelersLimit(planes, now)` (ver b); `buildComparisonRows` no cambió. En `compare-selection.ts`:
+  `keepComparedIn(planes, { complete })`, `useClearComparedOnSessionChange(userId)` y `useComparedPlans()` (`selection`,
+  `compareIds`, `isComparing`, `toggleCompare`, `clearCompare`, estables; lo usan los VM de Explorar y de las listas). En
+  `plans-to-compare.ts`, `openComparator(router, planes)` (deja el `extra` y empuja `/comparar?ids=…`). En
+  `components/CompareTray.tsx`, `useCompareTray(selección, router)` → `{ room, onHeightChange, onCompare }` (lo que la
+  lista suma a su holgura: alto medido + 12, y «Comparar (n)»); `AnimatedCompareTray` sin cambios. En
+  `useComparatorViewModel.ts`, `useComparisonViewModel({ plans, clock? })` → `travelers` (2 por defecto, acotado),
+  `maxTravelers`, `setTravelers`, `rows`, `bestPriceIds`, `isBestPrice`. `PlanComparator` y `ComparisonTable` reescritos
+  (`comparisonMetrics(ancho, n)`, `COLUMN_GAP` 10, `MIN_COLUMN_WIDTH` 100, `SCROLL_COLUMN_WIDTH` 120; sale
+  `tableMetrics`/`LABEL_WIDTH`); `ComparatorView` con `ScreenHeader`, `StatusMessage` y el progreso de la marca.
+  `usePlanListViewModel` expone la selección; `PlanListView` pasa `compareIds`/`onToggleCompare` a `PlanCardList` y monta la
+  bandeja. `AppNavigation` llama a `useClearComparedOnSessionChange(session.userId)`.
+  Decisiones y desvíos: (a) **Dueña única de la selección: la sesión**, no Explorar. Explorar ya no la vacía al
+  desmontarse; la vacía la navegación raíz cuando cambia `session.userId` (salir o entrar con otra cuenta; nunca al
+  montar ni con el mismo usuario, así un refresco del token no la toca). Por qué: una lista o la ficha abiertas en frío
+  no tienen a Explorar debajo, y cerrar la sesión desde Perfil puede no haber montado nunca Explorar (pestañas
+  perezosas): con Explorar como dueña, la selección de un usuario pasaba al siguiente. Si el guard desmonta las pestañas
+  con la misma sesión (volver a consentir), la selección sigue. Ninguna pantalla la vacía; solo «Limpiar», quitar el
+  último y la sesión. Ir y volver entre Explorar, una lista, la ficha y el comparador no la toca. (b) **Tope de «¿Cuántos
+  viajan?»**: el mínimo, entre los planes, de los cupos de su salida reservable con MÁS cupos (con cupos y sin partir en
+  hora de Bogotá): ese grupo cabe en todos eligiendo la fecha (con la próxima salida, una de 2 cupos frenaba en 2 aunque
+  la siguiente tuviera 20). Un plan sin salidas reservables no limita (si no, uno agotado dejaba el contador clavado en
+  1); nunca pasa de 20 (el `MAX_TRAVELERS` del checkout: más no se puede reservar) y sin cupos que mirar es 20, como el
+  1–20 de antes. Arranca en 2 y, si solo cabe 1, en 1. El reloj sale de `clock()` del VM (inyectable). (c) **Explorar
+  ya no recorta la selección con un filtro**: `keepComparedIn` suelta los que no aparecen solo tras una carga del
+  catálogo completo (sin texto, categoría ni filtros: un plan que no aparece se despublicó); con texto, chip o filtros
+  solo refresca los datos de los que sí vienen. Antes, elegir dos planes en una lista y tocar un chip en Explorar los
+  borraba de la bandeja. Ojo con R4: con más de 60 planes, uno elegido fuera de los 60 primeros se soltaría al recargar
+  Explorar sin filtros. (d) **Comparar en las DOS listas de T8**, también en `/agencia/[id]/planes` aunque
+  `FinalPlanesAgencia` no dibuja el botón: L11 (g) lo dejó afuera porque «sin bandeja no sirve», y ahora hay bandeja; una
+  sola conducta para toda `PlanListCard`. La bandeja es la de Explorar (`AnimatedCompareTray`, mismos textos y límites):
+  sin barra de pestañas flota a `tabBarBottomOffset(inset)` (16 o la zona segura, la separación de los flotantes) y la
+  lista suma su alto + 12 a los 40 + zona segura del final. El 4.º se ignora como en Explorar (la bandeja ya dice «Máximo 3
+  planes»; el aviso «Puedes comparar hasta 3…» sigue siendo solo de la ficha, que no tiene bandeja). Desde la ficha se
+  llega al comparador volviendo a la bandeja de donde se vino. (e) **Sin duplicar**: la parte de VM (`useComparedPlans`),
+  la de vista (`useCompareTray` + `AnimatedCompareTray`) y la navegación (`openComparator`) son las mismas en Explorar y
+  en las listas; `useTabBarClearance` sigue solo en Explorar (las listas no tienen barra y lanzaría). `useCompareTray`
+  recibe el router de la pantalla en vez de llamar a `useRouter` (ver gotcha 2). (f) **Diseño `FinalComparar`**: sin
+  columna de etiquetas (antes 92 + columnas ≥ 132): cabeceras en tarjetas `inner` (22, relleno 8, foto 96/16 y título
+  14/18/800 en hasta 4 líneas; el mockup no corta), la del mejor precio con borde 2 de la marca, foto 95/15 y la insignia
+  «Mejor precio» (24, marca/`onBrand` 11/800) centrada a −11; las filas en UNA tarjeta, cada una con su etiqueta 12/700
+  `muted` arriba y los valores 14/19 en columnas con 10 entre ellas (precios y total 800, cancelación 600, el resto 700;
+  el total del mejor precio y «✓ Incluido» en la marca, «—» `muted`, lo demás `ink`; el precio por persona ya NO va en
+  la marca en el más barato, como el mockup); la columna del mejor precio en `selectedTint` (relleno 2/8 con margen −2/−8,
+  radio 10; el relleno y el margen van en TODAS las celdas para que las columnas midan lo mismo y solo la elegida lleva
+  fondo); la última fila sin divisor (el mockup lo pone en todas, contra el borde de la tarjeta). «Ver plan» `medium` con
+  `minHeight` 48 (16/800; el mockup 15/800): el del mejor precio `primary` y los demás `outline`; con empate, todos los
+  que empatan van de la marca. Abre la ficha con `openPlan(router, id)` sin foto: sin origen (entrada por defecto, T10) y
+  olvidando uno viejo. (g) **Ancho**: las columnas se reparten el ancho de la ventana − 32 con 10 entre ellas; si quedan
+  de menos de 100 la comparación entera (cabeceras, filas y botones) se desliza de lado con columnas de 120, de borde a
+  borde (margen −16 y relleno 16) y con «Desliza la tabla para ver todos los planes». A 360 con 3 planes no desliza
+  (102,7); a 320 sí. La insignia sobresale de su tarjeta: el bloque deja 12 arriba y sube 12 (dentro del `ScrollView`
+  horizontal, en su contenido) para que no la recorte. (h) Textos: se conservan «Comparar planes», «Elige con toda la
+  información», «Precio final por persona, sin cargos ocultos.», «Nada para comparar» + su mensaje (que dice
+  «catálogo»), el error («No pudimos cargar la comparación», «Reintentar», «Ir al catálogo») y el aviso de deslizar; los
+  botones del contador pasan de «Menos/Más viajeros» a «Quitar una persona»/«Agregar una persona» (los de `Stepper`,
+  como el mockup). Las pruebas viejas del comparador siguen con esos textos nuevos y sin otros cambios. Progreso: el
+  `ActivityIndicator` de la marca (sale el `CircularProgressIndicator` Material de aquí). (i) El comparador sigue
+  mandado por la URL: lo que se cambie en la ficha abierta desde «Ver plan» no lo altera al volver (la bandeja sí lo
+  muestra).
+  Gotchas: (1) Sin el vaciado al desmontar Explorar, la selección (estado de módulo) pasaba de una prueba a la siguiente
+  del mismo archivo: las que comparan la vacían en un `beforeEach` (explore, CompareTray, el VM del catálogo,
+  plan-list, catalog-routes). En `beforeEach` y no en `afterEach`: ahí la pantalla sigue montada y avisa «not wrapped
+  in act» (L12 gotcha 2). (2) `search.test` cuenta las llamadas a `useRouter` como medida de cuánto se re-pinta por
+  tecla: un hook propio que llamaba a `useRouter` dentro de Explorar duplicó la cuenta (8 en vez de ≤ 4). (3) En las
+  pruebas de rutas las pantallas de abajo siguen montadas (Explorar bajo la lista, la lista bajo la ficha): las consultas
+  van con `within(visibleScreen(nombre))`. (4) Volvió el gotcha 9 de L4: un heredoc con `${…}` y comillas rompió un
+  script; se escribió en el scratchpad con la herramienta de archivos.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` en verde antes de cada commit (al final 144 suites + 1 omitida,
+  1866 pasan, 6 omitidos; antes de T11 eran 1828). Pruebas nuevas (38): `comparison-row.test.ts` (+11: total por
+  personas, mejor precio con empate, tope de personas con salidas agotadas, partidas, sin fechas y el 20; también con
+  `TZ=UTC` y `Asia/Tokyo`), `compare-selection.test.ts` (+2: consulta filtrada, la sesión como dueña), el VM del
+  catálogo (+1, y «Explorar no la vacía al desmontarse» reemplaza a «Explorar es la dueña»), `comparator-view-model`
+  (+4: 2 por defecto, entre 1 y el mínimo, tope 1, filas con N, empate), `comparator.test.tsx` (+11: tope de cupos en la
+  vista y el diseño: título, tarjeta del contador, cabeceras e insignia, `selectedTint`, colores y pesos, «Ver plan»
+  `primary`/`outline` y con empate, sin origen, anchos a 390 y 360, oscuro), `plan-list.test.tsx` (+7: botón en las dos
+  listas sin abrir la tarjeta, bandeja a 16, «Comparar (2)» con el `extra`, holgura con la bandeja, la selección que viene
+  de otra pantalla) y `catalog-routes.test.tsx` (+2: al salir de la sesión se vacía; Explorar → lista → ficha → lista →
+  comparador → lista → Explorar con la misma selección, sin volver a pedir los planes). La prueba de punta a punta se
+  comprobó en rojo quitando el botón de la lista. Sin emulador ni web (no se tocó el emulador ni se levantó otro Metro):
+  la comparación visual contra `FinalComparar` en claro y oscuro, el corte real de títulos y precios con Manrope, el
+  deslizamiento horizontal a 320, la insignia sobre la tarjeta en Android, la bandeja de las listas sobre la zona segura
+  y TalkBack/VoiceOver quedan para la corrida en el dispositivo (Fast Refresh en el Metro de 8083) y T21.
