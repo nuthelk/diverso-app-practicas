@@ -13,6 +13,7 @@ export {
 } from './Appear';
 export { mixColor } from './mix-color';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
+export { Rail, RAIL_GAP, RAIL_PADDING, railSnapInterval, type RailProps } from './Rail';
 export {
   SegmentedControl,
   type SegmentedControlProps,
