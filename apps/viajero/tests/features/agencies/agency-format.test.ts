@@ -2,7 +2,9 @@ import { AgencySort, AgencySummary } from '@/core';
 import {
   AGENCY_SORT_OPTIONS,
   agencyAccessibilityLabel,
+  agencyCountLabel,
   agencyRatingLabel,
+  noAgencyMatchesMessage,
   verifiedCountLabel,
 } from '@/features/agencies/agency-format';
 
@@ -19,6 +21,24 @@ describe('verifiedCountLabel', () => {
     expect(verifiedCountLabel(11)).toBe('11 verificadas');
     expect(verifiedCountLabel(1)).toBe('1 verificada');
     expect(verifiedCountLabel(0)).toBe('0 verificadas');
+  });
+});
+
+describe('agencyCountLabel (L28)', () => {
+  test('sin buscar, el total: «11 verificadas» (todas las públicas lo están)', () => {
+    expect(agencyCountLabel({ shown: 11, total: 11, searching: false })).toBe('11 verificadas');
+  });
+
+  test('buscando, cuántas coinciden DE las verificadas: «3 de 11 verificadas» (no «3 verificadas»)', () => {
+    expect(agencyCountLabel({ shown: 3, total: 11, searching: true })).toBe('3 de 11 verificadas');
+    expect(agencyCountLabel({ shown: 0, total: 11, searching: true })).toBe('0 de 11 verificadas');
+    expect(agencyCountLabel({ shown: 1, total: 1, searching: true })).toBe('1 de 1 verificada');
+  });
+});
+
+describe('noAgencyMatchesMessage (L28)', () => {
+  test('repite lo buscado (sin los espacios de los bordes) y propone otra búsqueda, en tuteo', () => {
+    expect(noAgencyMatchesMessage('  xyz ')).toBe('No encontramos agencias con «xyz». Prueba con otro nombre o municipio.');
   });
 });
 
