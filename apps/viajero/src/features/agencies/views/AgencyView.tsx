@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { SHEET_OVERLAP } from '@/features/plan/components/PlanGallery';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
 import { Radii, useTheme } from '@/ui/theme';
 
@@ -30,7 +30,7 @@ export function AgencyView({ agencyId }: AgencyViewProps) {
   const { catalog } = useDependencies();
   const vm = useAgencyViewModel({ catalog, agencyId });
   const { load } = vm;
-  const goBack = () => safeGoBack(router, AppRoutes.agencies);
+  const goBack = useSafeBack(AppRoutes.agencies);
 
   useEffect(() => {
     void load();

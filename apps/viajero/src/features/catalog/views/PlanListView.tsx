@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { tabBarBottomOffset } from '@/features/shell/use-tab-bar-clearance';
-import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';
+import { AppRoutes, MAX_COMPARE, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { AppTheme, useTheme } from '@/ui/theme';
 
@@ -64,7 +64,7 @@ export function PlanListView({ scope }: PlanListViewProps) {
   }, [load]);
 
   const isAgency = scope.kind === 'agency';
-  const goBack = () => safeGoBack(router, scope.kind === 'agency' ? AppRoutes.agency(scope.agencyId) : AppRoutes.explore);
+  const goBack = useSafeBack(scope.kind === 'agency' ? AppRoutes.agency(scope.agencyId) : AppRoutes.explore);
   const gridWidth = width > AppTheme.bpCompact ? width - SIDE_PADDING : null;
   // Otra clave = la lista vuelve a entrar escalonada (como el `flip` del mockup: chip y orden; aquí
   // también los filtros). El texto no: filtra tecla a tecla.

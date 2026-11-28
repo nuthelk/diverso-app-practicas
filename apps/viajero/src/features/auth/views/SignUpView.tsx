@@ -1,11 +1,10 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { ConsentCheckboxes } from '@/features/legal/components/ConsentCheckboxes';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, Card, DiversoLogo, Field, Icon, IconButton, Text } from '@/ui/components';
 import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
@@ -46,7 +45,6 @@ const NO_ERRORS: SignUpFieldErrors = { name: null, email: null, password: null }
 export function SignUpView() {
   const p = useTheme().palette;
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { auth } = useDependencies();
   const vm = useSignUpViewModel({ auth });
   const [showPassword, setShowPassword] = useState(false);
@@ -70,7 +68,7 @@ export function SignUpView() {
   };
 
   /** Al login: atrás si se vino de ahí; abierta en frío, a `/login`. */
-  const toLogin = () => safeGoBack(router, AppRoutes.login);
+  const toLogin = useSafeBack(AppRoutes.login);
 
   return (
     <View testID="screen-SignUpView" style={[styles.screen, { backgroundColor: p.background }]}>

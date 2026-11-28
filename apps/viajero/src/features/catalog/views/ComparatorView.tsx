@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -31,6 +31,7 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
   const [initial] = useState(() => ({ ids, plans: plansToCompare() }));
   const vm = useComparatorViewModel({ catalog, ids: initial.ids, initialPlans: initial.plans });
   const { load } = vm;
+  const goBack = useSafeBack(AppRoutes.explore);
 
   useEffect(() => {
     void load();
@@ -63,7 +64,7 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
 
   return (
     <View testID="screen-ComparatorView" style={[styles.flex, { backgroundColor: p.background }]}>
-      <ScreenHeader title="Comparar planes" onBack={() => safeGoBack(router, AppRoutes.explore)} />
+      <ScreenHeader title="Comparar planes" onBack={goBack} />
       {body}
     </View>
   );

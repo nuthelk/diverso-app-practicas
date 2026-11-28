@@ -1,10 +1,9 @@
-import { useRouter } from 'expo-router';
 import { Fragment } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { LegalDocument, LEGAL_VERSION } from '@/core';
 import { TopBar } from '@/features/shell/components/TopBar';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Text } from '@/ui/components';
 import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
 
@@ -17,12 +16,12 @@ import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
 export function LegalView({ docId }: { docId: string }) {
   const theme = useTheme();
   const cs = theme.colorScheme;
-  const router = useRouter();
+  const goBack = useSafeBack(AppRoutes.explore);
   const doc = LegalDocument.byId(docId);
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
-      <TopBar title="Documentos legales" onBack={() => safeGoBack(router, AppRoutes.explore)} />
+      <TopBar title="Documentos legales" onBack={goBack} />
       {doc === null ? (
         <View style={styles.center}>
           <Text>Documento no encontrado.</Text>

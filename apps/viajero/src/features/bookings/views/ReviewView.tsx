@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useDependencies } from '@/composition';
 import { goTo } from '@/features/checkout/go-to';
 import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -32,6 +32,7 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
   const preloaded = useRef(preloadedBooking(bookingId)).current;
   const vm = useReviewViewModel({ bookings, reviews, bookingId, preloaded });
   const { load, submitError } = vm;
+  const goBack = useSafeBack(AppRoutes.bookings);
 
   useEffect(() => {
     void load();
@@ -46,7 +47,7 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
     if (!(await vm.submit(comment))) return;
     showSnackbar('¡Gracias! Tu reseña ayudará a otros viajeros.');
     returnResult(AppRoutes.review(bookingId), true);
-    safeGoBack(router, AppRoutes.bookings);
+    goBack();
   };
 
   const goToBookings = () => goTo(router, AppRoutes.bookings);
@@ -87,7 +88,7 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
 
   return (
     <View testID="screen-ReviewView" style={[styles.flex, { backgroundColor: p.background }]}>
-      <ScreenHeader title="Tu reseña" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
+      <ScreenHeader title="Tu reseña" onBack={goBack} />
       <View style={styles.flex}>{body}</View>
       <SnackbarHost />
     </View>

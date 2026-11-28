@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -19,13 +19,15 @@ export interface CheckoutViewProps {
 /**
  * `/checkout/:planId/:fechaId` (`CheckoutLoader`): carga el plan y la fecha por id desde el
  * backend, así la pantalla se reconstruye igual tras recargar la página en web (sin `extra`).
- * Con el plan y una fecha reservable pinta `CheckoutWithPlanView`.
+ * Con el plan y una fecha reservable pinta `CheckoutWithPlanView`. «Volver» y el back de Android sin
+ * historial (abierto en frío) llevan a la ficha del plan.
  */
 export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   const p = useTheme().palette;
   const { catalog } = useDependencies();
   const router = useRouter();
   const vm = useCheckoutPlanViewModel({ catalog }, { planId, dateId });
+  const goBack = useSafeBack(AppRoutes.plan(planId));
 
   useEffect(() => {
     void vm.load();
@@ -34,7 +36,7 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
 
   if (vm.loading) {
     return (
-      <CheckoutFrame backTo={AppRoutes.plan(planId)}>
+      <CheckoutFrame onBack={goBack}>
         <View style={styles.center}>
           <ActivityIndicator testID="checkout-loading" size="large" color={p.brand} />
         </View>
@@ -44,7 +46,7 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   const plan = vm.plan;
   if (vm.error !== null || plan === null) {
     return (
-      <CheckoutFrame backTo={AppRoutes.plan(planId)}>
+      <CheckoutFrame onBack={goBack}>
         <StatusMessage
           icon="wifi-off"
           title="No pudimos cargar el plan"
@@ -57,7 +59,7 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   const planDate = vm.planDate;
   if (planDate === null) {
     return (
-      <CheckoutFrame backTo={AppRoutes.plan(planId)}>
+      <CheckoutFrame onBack={goBack}>
         <StatusMessage
           icon="calendar"
           title="Fecha no disponible"
@@ -74,16 +76,15 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
       </CheckoutFrame>
     );
   }
-  return <CheckoutWithPlanView plan={plan} planDate={planDate} />;
+  return <CheckoutWithPlanView plan={plan} planDate={planDate} onBack={goBack} />;
 }
 
 /** «Volver» + «Confirmar y pagar» de los estados de carga y de error. */
-function CheckoutFrame({ children, backTo }: { children: ReactNode; backTo: string }) {
+function CheckoutFrame({ children, onBack }: { children: ReactNode; onBack: () => void }) {
   const p = useTheme().palette;
-  const router = useRouter();
   return (
     <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: p.background }]}>
-      <ScreenHeader title="Confirmar y pagar" onBack={() => safeGoBack(router, backTo)} />
+      <ScreenHeader title="Confirmar y pagar" onBack={onBack} />
       {children}
     </View>
   );

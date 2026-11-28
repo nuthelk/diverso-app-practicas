@@ -2,14 +2,18 @@ import { useRouter, type Href } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppRoutes } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { EmptyState, FilledButton } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
-/** Pantalla 404 (`+not-found`, el `errorBuilder` de go_router): una URL que no existe. */
+/**
+ * Pantalla 404 (`+not-found`, el `errorBuilder` de go_router): una URL que no existe. Abierta en frío
+ * (un enlace roto), el back de Android va al inicio en vez de cerrar la app.
+ */
 export function NotFoundView({ location }: { location: string }) {
   const theme = useTheme();
   const router = useRouter();
+  useSafeBack(AppRoutes.explore);
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
       <EmptyState

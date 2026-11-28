@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
 import type { Plan, PlanDate } from '@/core';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes } from '@/router';
 import { Button, ScreenHeader } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -27,7 +27,7 @@ import { MAX_TRAVELERS, PENDING_BOOKING, useCheckoutViewModel } from '../view-mo
  * viajero, `pay` lleva a «Completa tus datos» con `desde` = este checkout; al guardar se vuelve a
  * ESTA pantalla (sigue en la pila debajo, con las personas elegidas).
  */
-export function CheckoutWithPlanView({ plan, planDate }: { plan: Plan; planDate: PlanDate }) {
+export function CheckoutWithPlanView({ plan, planDate, onBack }: { plan: Plan; planDate: PlanDate; onBack: () => void }) {
   const p = useTheme().palette;
   const router = useRouter();
   const { bookings, gateway, profiles } = useDependencies();
@@ -51,7 +51,7 @@ export function CheckoutWithPlanView({ plan, planDate }: { plan: Plan; planDate:
   const { pending, error, bookingId } = vm;
   return (
     <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: p.background }]}>
-      <ScreenHeader title="Confirmar y pagar" onBack={() => safeGoBack(router, AppRoutes.plan(plan.id))} />
+      <ScreenHeader title="Confirmar y pagar" onBack={onBack} />
       <ScrollView testID="checkout-scroll" style={styles.screen} contentContainerStyle={styles.content}>
         {/* Reserva pendiente de esta fecha (p. ej. volvió atrás desde Wompi). */}
         {pending !== null ? (

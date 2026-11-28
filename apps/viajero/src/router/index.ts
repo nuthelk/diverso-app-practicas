@@ -18,3 +18,4 @@ export {
 } from './routes';
 export { safeDestination, isScreenVisible, sessionRedirect, routeLocation } from './session-redirect';
 export { safeGoBack, type GoBackRouter } from './safe-go-back';
+export { useSafeBack } from './use-safe-back';

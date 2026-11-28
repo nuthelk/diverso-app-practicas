@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { BookingStatus, VerifiedPaymentStatus, type DiversoError, type VerifiedPayment } from '@/core';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage, Text } from '@/ui/components';
 import { TypeScale, useTheme } from '@/ui/theme';
 
@@ -48,6 +48,8 @@ export function PaymentResultView({ transactionId, bookingId }: PaymentResultVie
     { transactionId, bookingId, onMissingTravelerDetails: () => router.push(AppRoutes.travelerDetailsFrom(here) as Href) },
   );
   const { openPayment, paymentModal } = useOpenPayment(gateway);
+  // La vuelta de Wompi abre esta pantalla en frío: sin historial, el back de Android va a Mis reservas.
+  const goBack = useSafeBack(AppRoutes.bookings);
 
   useEffect(() => {
     // `addPostFrameCallback` de Dart: tras el primer pintado.
@@ -63,7 +65,7 @@ export function PaymentResultView({ transactionId, bookingId }: PaymentResultVie
 
   return (
     <View testID="screen-PaymentResultView" style={[styles.screen, { backgroundColor: p.background }]}>
-      <ScreenHeader title="Resultado del pago" onBack={() => safeGoBack(router, AppRoutes.bookings)} />
+      <ScreenHeader title="Resultado del pago" onBack={goBack} />
       <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: BOTTOM_AIR + bottom }]}>
         <Content vm={vm} goToBookings={() => goTo(router, AppRoutes.bookings)} retry={(id) => void vm.retryPayment(id, openPayment)} />
       </ScrollView>

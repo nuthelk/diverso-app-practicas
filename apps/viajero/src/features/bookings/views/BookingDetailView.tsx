@@ -1,6 +1,6 @@
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Booking } from '@/core';
@@ -9,7 +9,7 @@ import { goTo } from '@/features/checkout/go-to';
 import { useOpenPayment } from '@/features/checkout/useOpenPayment';
 import { openPlan } from '@/features/plan/open-plan';
 import { SnackbarHost } from '@/features/shared/snackbar';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
 import { Radii, useTheme } from '@/ui/theme';
 
@@ -60,17 +60,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
     if (changed) returnResult(ownRoute, true);
   }, [changed, ownRoute]);
 
-  const goBack = useCallback(() => safeGoBack(router, AppRoutes.bookings), [router]);
-
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        goBack();
-        return true;
-      });
-      return () => subscription.remove();
-    }, [goBack]),
-  );
+  const goBack = useSafeBack(AppRoutes.bookings);
 
   const pay = async (b: Booking) => {
     await completePayment(b);

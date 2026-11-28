@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { BookingStatus, noLineBreaks } from '@/core';
-import { AppRoutes, safeGoBack } from '@/router';
+import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -26,6 +26,7 @@ export function BookingConfirmationView({ bookingId }: BookingConfirmationViewPr
   const router = useRouter();
   const { bookings } = useDependencies();
   const vm = useBookingConfirmationViewModel({ bookings }, { bookingId });
+  const goBack = useSafeBack(AppRoutes.bookings);
 
   useEffect(() => {
     void vm.load();
@@ -43,13 +44,13 @@ export function BookingConfirmationView({ bookingId }: BookingConfirmationViewPr
   let content: ReactNode;
   if (vm.loading) {
     content = (
-      <Frame>
+      <Frame onBack={goBack}>
         <Loading />
       </Frame>
     );
   } else if (vm.error !== null || booking === null) {
     content = (
-      <Frame>
+      <Frame onBack={goBack}>
         <StatusMessage icon="wifi-off" title="No pudimos cargar la reserva" message={vm.error ?? ''} action={seeBookings} />
       </Frame>
     );
@@ -61,7 +62,7 @@ export function BookingConfirmationView({ bookingId }: BookingConfirmationViewPr
         break;
       case BookingStatus.pendingPayment:
         content = (
-          <Frame>
+          <Frame onBack={goBack}>
             <Loading />
           </Frame>
         );
@@ -69,7 +70,7 @@ export function BookingConfirmationView({ bookingId }: BookingConfirmationViewPr
       case BookingStatus.cancelled: {
         const refund = booking.refundLabel;
         content = (
-          <Frame>
+          <Frame onBack={goBack}>
             <StatusMessage
               icon="calendar"
               title="Reserva cancelada"
@@ -93,14 +94,13 @@ export function BookingConfirmationView({ bookingId }: BookingConfirmationViewPr
  * Estados sin confirmación: solo «Volver» (sin historial, a Mis reservas), en la fila de 52 de
  * `ScreenHeader` y sin título, como la barra vacía de antes.
  */
-function Frame({ children }: { children: ReactNode }) {
+function Frame({ children, onBack }: { children: ReactNode; onBack: () => void }) {
   const p = useTheme().palette;
-  const router = useRouter();
   const top = useSafeAreaInsets().top;
   return (
     <View style={[styles.screen, { backgroundColor: p.background }]}>
       <View style={[styles.headerRow, { marginTop: top }]}>
-        <IconButton icon="arrow-left" accessibilityLabel="Volver" onPress={() => safeGoBack(router, AppRoutes.bookings)} />
+        <IconButton icon="arrow-left" accessibilityLabel="Volver" onPress={onBack} />
       </View>
       {children}
     </View>
