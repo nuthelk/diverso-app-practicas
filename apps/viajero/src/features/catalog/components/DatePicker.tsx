@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { formatShortDate, LONG_MONTH_NAMES } from '@/core';
+import { formatShortDate, LONG_MONTH_NAMES, todayInBogota } from '@/core';
 import { BottomActionBar, Button, IconButton, Text } from '@/ui/components';
 import { BottomSheet } from '@/ui/components/motion';
 import { manropeFamily, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
@@ -30,7 +30,7 @@ export interface DatePickerProps {
 /**
  * Calendario de «Fecha del plan» en su propia hoja (sobre la de Filtros, con la curva de «Elige la
  * fecha»): un mes con sus flechas, los días entre [firstDate] y [lastDate] (inclusive) y el elegido
- * en la marca, hoy con borde. «Aceptar» devuelve el día (medianoche local); «Cancelar», el velo o
+ * en la marca, hoy (el día de Bogotá, no el del teléfono) con borde. «Aceptar» devuelve el día (medianoche local); «Cancelar», el velo o
  * atrás, nada. Al abrir vuelve a [initialDate].
  */
 export function DatePicker({ visible, initialDate, firstDate, lastDate, onPick, onClose }: DatePickerProps) {
@@ -49,7 +49,7 @@ export function DatePicker({ visible, initialDate, firstDate, lastDate, onPick, 
 
   const minDay = dateOnly(firstDate);
   const maxDay = dateOnly(lastDate);
-  const today = dateOnly(new Date());
+  const today = todayInBogota();
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [
     ...Array.from({ length: month.getDay() }, () => null),

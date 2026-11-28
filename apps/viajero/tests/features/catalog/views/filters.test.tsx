@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 
-import { formatShortDate } from '@/core';
+import { formatShortDate, localDate, todayInBogota } from '@/core';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
@@ -209,8 +209,9 @@ describe('detalles de la hoja', () => {
     await fireEvent.press(sheet().getByRole('button', { name: 'Cualquier fecha' }));
     await settle();
 
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    // Mañana en Bogotá (la suite corre en Asia/Tokio): el calendario arranca ahí.
+    const today = todayInBogota();
+    const tomorrow = localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + 1);
     const calendar = within(screen.getByTestId('date-picker'));
     await fireEvent.press(calendar.getByText('Aceptar'));
     await settle();

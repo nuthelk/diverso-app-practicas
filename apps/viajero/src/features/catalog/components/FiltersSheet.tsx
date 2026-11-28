@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { formatCOP, formatShortDate, normalizeSearch } from '@/core';
+import { formatCOP, formatShortDate, localDate, normalizeSearch, todayInBogota } from '@/core';
 import { BottomActionBar, Button, Icon, IconButton, Text } from '@/ui/components';
 import { BottomSheet } from '@/ui/components/motion';
 import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
@@ -15,7 +15,8 @@ export const MIN_PRICE = 50000;
 export const MAX_PRICE = 600000;
 export const PRICE_DIVISIONS = 11;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** [days] días después de [day] (fechas de calendario, medianoche local). */
+const daysAfter = (day: Date, days: number) => localDate(day.getFullYear(), day.getMonth() + 1, day.getDate() + days);
 const ALL_DESTINATIONS = 'Todos los destinos';
 const NO_LIMIT = 'Sin límite';
 
@@ -83,7 +84,8 @@ export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: F
     void vm.applyFilters({ destination: draft.destination === '' ? null : draft.destination, maxPrice: draft.price, date: draft.date });
   };
 
-  const now = new Date();
+  // «Hoy» es el de Bogotá (las salidas son allá), no el del teléfono.
+  const today = todayInBogota();
   const dateLabel = draft.date === null ? 'Cualquier fecha' : formatShortDate(draft.date);
   return (
     <BottomSheet
@@ -202,9 +204,9 @@ export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: F
       </View>
       <DatePicker
         visible={pickingDate}
-        initialDate={draft.date ?? new Date(now.getTime() + DAY_MS)}
-        firstDate={now}
-        lastDate={new Date(now.getTime() + 365 * DAY_MS)}
+        initialDate={draft.date ?? daysAfter(today, 1)}
+        firstDate={today}
+        lastDate={daysAfter(today, 365)}
         onClose={() => setPickingDate(false)}
         onPick={(date) => {
           change({ date });

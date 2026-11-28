@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { formatShortDate, localDate } from '@/core';
+import { bogotaInstant, formatShortDate, localDate, todayInBogota } from '@/core';
 import { FiltersSheet, type FiltersSheetModel } from '@/features/catalog/components/FiltersSheet';
 import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
 
@@ -215,8 +215,9 @@ describe('fecha', () => {
 
     const calendar = within(screen.getByTestId('date-picker'));
     expect(calendar.getByRole('header')).toHaveTextContent('Seleccionar fecha');
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    // Mañana en Bogotá (la suite corre en Asia/Tokio): el calendario arranca ahí.
+    const today = todayInBogota();
+    const tomorrow = localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + 1);
     await fireEvent.press(calendar.getByText('Aceptar'));
     await advanceTime(600);
 
@@ -228,7 +229,7 @@ describe('fecha', () => {
   });
 
   test('en el calendario se elige otro día; los anteriores a hoy no se pueden tocar', async () => {
-    jest.setSystemTime(new Date(2026, 10, 26, 12));
+    jest.setSystemTime(bogotaInstant(2026, 11, 26, 12));
     await renderSheet();
     await fireEvent.press(sheet().getByRole('button', { name: 'Cualquier fecha' }));
     await advanceTime(600);
@@ -247,6 +248,26 @@ describe('fecha', () => {
     await fireEvent.press(calendar.getByText('Aceptar'));
     await advanceTime(600);
     expect(sheet().getByRole('button', { name: formatShortDate(new Date(2026, 10, 29)) })).toBeOnTheScreen();
+  });
+
+  test('«hoy» es el día de Bogotá, no el del teléfono: a las 22:00 del 25 en Bogotá (12:00 del 26 en Tokio)', async () => {
+    jest.setSystemTime(new Date('2026-11-26T03:00:00Z'));
+    await renderSheet();
+    await fireEvent.press(sheet().getByRole('button', { name: 'Cualquier fecha' }));
+    await advanceTime(600);
+    const calendar = within(screen.getByTestId('date-picker'));
+
+    // Hoy (25) se puede elegir y lleva el borde de «hoy»; el 24 ya pasó.
+    const today = calendar.getByRole('button', { name: formatShortDate(localDate(2026, 11, 25)) });
+    expect(today).toBeEnabled();
+    expect(styleOf(within(today).getByText('25').parent as never)).toMatchObject({ borderColor: lightPalette.brand });
+    expect(calendar.getByRole('button', { name: formatShortDate(localDate(2026, 11, 24)) })).toBeDisabled();
+    // Arranca en mañana (26) en Bogotá.
+    expect(calendar.getByRole('button', { name: formatShortDate(localDate(2026, 11, 26)) }).props.accessibilityState).toMatchObject({ selected: true });
+
+    await fireEvent.press(calendar.getByText('Aceptar'));
+    await advanceTime(600);
+    expect(sheet().getByRole('button', { name: formatShortDate(localDate(2026, 11, 26)) })).toBeOnTheScreen();
   });
 
   test('«Cancelar» cierra el calendario sin cambiar la fecha', async () => {
