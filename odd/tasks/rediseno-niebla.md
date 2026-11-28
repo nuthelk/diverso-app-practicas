@@ -2792,3 +2792,132 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   foto recién guardada, el bucket tiene siempre UN objeto con versión nueva y `max-age=0`; la última sigue al cambiar
   de pestaña y tras un arranque en frío. No se probaron en el dispositivo la foto de antes de 0020 que pasa al avatar ni
   guardar sin red (los cubren `0020_foto_perfil_unica.sql` y las pruebas del repositorio y del VM).
+- L28 (fuera de las T: pedido del usuario sobre T10 y T15; 2026-11-28; rama `feat/viajero-plan-open-agency-search` desde
+  `origin/main` ea258a3; commits ec52159 tiempos de la apertura, 4badbfc el plan de la tarjeta en el primer cuadro,
+  6418501 la tarjeta se ve hasta que se dibuja la foto de la ficha, 90a9c46 filtro de agencias en el VM, 91db844 el
+  buscador en «Agencias», 0328173 una prueba de checkout que fallaba al cambiar el minuto). **Qué se midió** (el
+  orquestador, emulador Android con el dev build, «Cabalgata cafetera y tubing» en «Lo más reservado», `screenrecord`
+  analizado a 30 fps): del toque a la ficha quieta y completa ~1,3 s: ~0,2 s de presión de la tarjeta, ~0,37 s de la
+  foto y la hoja creciendo (t = 1,67 → 2,03 s) y ~0,45 s de esqueleto a pantalla completa esperando el detalle
+  (2,03 → 2,47 s). Y dos cuadros en blanco: (a) al tocar, la foto de la tarjeta se vuelve un marcador vacío un cuadro
+  justo antes de crecer; (b) cuando el esqueleto pasa a la ficha, la foto grande de arriba se pone blanca un cuadro
+  (brillo medio de ~199 a 231, se pierde el detalle) y vuelve.
+  **Causas** (en el código): (1) los tiempos de T10 (foto 480 ms, velo 420, hoja y barra 420 tras 200 y 280, vidrio 240
+  tras 300: todo quieto a los 700 ms) vivían como constantes sueltas en `use-container-transform.ts`. (2) El detalle se
+  pedía DESPUÉS de montar la ficha y en serie (`planDetail` y recién entonces `reviews.byPlan`), y hasta que llegaban
+  las dos la ficha era `PlanDetailSkeleton`, aunque la tarjeta ya tenía el mismo plan: `catalog.search` y
+  `catalog.planDetail` piden la MISMA fila (`*, agencies(*), plan_dates(*)`, `catalog-api.ts`). (b) El esqueleto pintaba
+  la foto de la tarjeta con SU `Image` (`plan-detail-skeleton-photo`) y la ficha cargada montaba OTRA, la de
+  `PlanGallery`, en otro lugar del árbol: la del esqueleto se desmontaba y la de la galería nacía vacía. expo-image con
+  la caché por defecto (`cachePolicy: 'disk'`) hace `skipMemoryCache(true)` (`ExpoImageViewWrapper.createPropOptions`,
+  Android): toda vista nueva lee y decodifica de disco, y mientras tanto se ve el fondo de la pantalla (`#F2F5F2`: el
+  salto a 231). (a) El recorte de la ficha se dibuja sobre la tarjeta desde el primer cuadro (progreso 0 = el
+  rectángulo de la tarjeta), pero su foto es también una vista de expo-image recién montada y sin decodificar: ese
+  cuadro la tarjeta quedaba tapada por el marcador gris del esqueleto (antes) o por el fondo de la ficha (con el plan
+  de una). La foto de la tarjeta no se oculta en ningún momento: la tapa la ficha.
+  **Nuevos tiempos** (tokens de `src/ui/theme/motion.ts`, todos entre un 35 y un 40 % menos, la misma familia de
+  curvas): `Timings.containerTransform` 480 → 300 ms (ida y vuelta, enfática), `dim` 420 → 260, nuevos `planRise` 260
+  (hoja y barra al entrar y la entrada por defecto sin tarjeta; antes 420), `planRiseOut` 150 (antes 240),
+  `planGlassIn` 150 `ease` (antes 240) y `planGlassOut` 75 (antes 120); `PlanOpen` = demoras de hoja, barra y vidrio
+  120 / 170 / 190 (antes 200 / 280 / 300) y `photoWait` 120. Toda la apertura queda quieta a los 430 ms de empezar a
+  crecer (antes 700); la vuelta (botón y back de Android con `BackHandler` + `useFocusEffect` de T10) dura 300. Reduce
+  motion sigue igual: fundido de 150 ms (`reducedFade`), sin escala ni recorte, y no espera a la foto. La presión de la
+  tarjeta (`pressCard` 160, compartida por todas las tarjetas) no cambió: la ficha se abre al soltar (`onPress`), y
+  abrirla al apoyar el dedo rompería el scroll de los carriles. Lo que sí se recortó del traspaso es lo nuestro: la
+  espera a la foto tiene tope de 120 ms (lo normal es 1 a 3 cuadros) y el refresco del VM ya no repinta la hoja entera
+  al arrancar (`update` no pinta si nada cambia), que justo al montar le quitaba el hilo de JS al `onDisplay` que
+  destapa la ficha.
+  **Pintar de una en vez de precargar**: `openPlan(router, plan, foto)` deja el plan de la tarjeta en
+  `src/features/plan/plan-preview.ts` (`rememberPlanPreview` / `takePlanPreview(planId)`: consumible y solo del mismo
+  id, como el origen de T10 y la reserva adelantada de `bookings/between-screens.ts`); `openPlan(router, id)` (reservas)
+  no deja nada. La ficha lo toma al montarse y `usePlanDetailViewModel({ initial, notify })` lo pinta en el primer
+  cuadro: sin esqueleto, `loading` false, y `load` lo refresca en segundo plano (cupos y fechas de ahora) pidiendo plan
+  y reseñas A LA VEZ (`Promise.all`; si fallan las reseñas sigue fallando todo, gotcha 13). Mientras llegan las reseñas
+  (`reviewsLoading`) su sección muestra `ReviewsSkeleton` (una o dos tarjetas de 60, ocultas al lector) y no «Carga al
+  volver a abrir…». Si el refresco falla con el plan de la tarjeta a la vista, se queda y avisa «No pudimos actualizar
+  el plan.» (como el detalle de la reserva con «No pudimos actualizar la reserva.»); sin plan de la tarjeta (enlace
+  directo, reservas, reintentar), el error de siempre. El comparador también pasa el plan. `PlanOrigin` ya no lleva
+  `photoUri`, el esqueleto ya no lleva foto y se fue la barra de estado clara del esqueleto: la foto que crece es la
+  galería de la ficha desde el primer cuadro, y el refresco re-pinta la MISMA galería (misma `key` `0-<url>`, mismo
+  lugar), o sea la misma vista nativa: arregla (b) de raíz. Por qué no precargar al apoyar el dedo: el plan ya estaba en
+  la tarjeta, así que lo que queda en camino (cupos frescos y las reseñas, al final de la hoja) no está en lo que se ve
+  al abrir; precargar pedía los repositorios en las tarjetas (`ui/` → `composition`) o una petición que empezara fuera
+  del VM (su dueño, con su error y su desmontaje), para ganar solo lo que tarda el montaje. Costo conocido: si la lista
+  venía de una búsqueda con fecha, el plan de la tarjeta trae solo las salidas de ese día y la barra puede cambiar de
+  fecha cuando llega el refresco (~0,4 s).
+  **(a) La tarjeta se ve hasta que se dibuja la foto**: abierta desde una tarjeta y con foto (`heroPhoto` =
+  `plan.mainPhoto` al montar), el recorte (`plan-transition-clip`) arranca con opacidad 0, sin velo y sin crecer; la
+  primera foto de la galería pasa su `onDisplay` (`PlanPhoto.onDisplay` → `PlanGallery.onHeroDisplay` →
+  `useContainerTransform().onHeroDisplay`) y recién ahí la ficha se ve en el rectángulo de la tarjeta y crece. Tope
+  `PlanOpen.photoWait` (120 ms, `setTimeout` limpiado al desmontar): una foto lenta o rota no frena la apertura. No
+  esperan: un plan sin fotos (el emoji sobre menta es una `View` que se dibuja en el primer cuadro), la ficha sin
+  tarjeta, iOS (plan B) ni reduce motion. Atrás mientras espera: vuelve sin haber crecido y navega una sola vez. La
+  entrada que arrancó se recuerda (`started`): un `onDisplay` tardío no la reinicia, y si reduce motion llega un render
+  tarde la cambia a fundido como antes. Descartados: `placeholder` (otra imagen que también carga async),
+  `transition={0}` (ya es el valor por defecto: el vacío es del decodificado, no de un fundido) y `cachePolicy:
+  'memory-disk'` (la clave de memoria de Glide incluye el tamaño: la de la tarjeta de 278 × 156 no le sirve a la foto
+  de la ficha).
+  **Buscador de «Agencias»** (`src/features/agencies`): `agency-search.ts` con `matchesAgencyQuery` / `filterAgencies`
+  puras: `normalizeSearch` (la de Explorar y de `plans.busqueda`, 0011) sobre nombre + municipio, y CADA palabra tiene
+  que estar («jerico» → Jericó; «tours jardin» → «Café y Montaña Tours» de Jardín); vacío, espacios o solo comodines no
+  filtran; no reordena. `useAgenciesViewModel` suma `query`, `setQuery`, `clearQuery`, `searching`, `total` y
+  `noMatches`; `agencies` = filtrar(ordenar(raw)), en memoria, sin volver a consultar; se combina con el orden en los dos
+  sentidos y lo escrito sobrevive a una recarga (y se aplica si se escribió mientras cargaba). Vista: el `SearchBar` de
+  Explorar (52, `surface`, lupa, ✕ «Borrar búsqueda»), FIJO en la cabecera entre el título y el segmentado,
+  placeholder «Buscar agencia o municipio…», nombre «Buscar agencias», `returnKeyType="search"`; solo con agencias o
+  cargando, como el segmentado. «N verificadas»: sin buscar, el total («11 verificadas»); buscando, «3 de 11
+  verificadas» (`agencyCountLabel`), en una región `accessibilityLiveRegion="polite"` (TalkBack lo anuncia). No baja a
+  «3 verificadas»: es un dato del directorio (`agencias_publicas` solo devuelve habilitadas, L18 e) y diría que solo hay
+  tres, pero quien busca necesita saber cuántas quedaron. Sin coincidencias: `StatusMessage` con la lupa, «Sin
+  resultados» (encabezado), «No encontramos agencias con «xyz». Prueba con otro nombre o municipio.» y «Limpiar
+  búsqueda» tonal; el segmentado y el buscador siguen (no es «Aún no hay agencias»). Teclado: el `ScrollView` con
+  `keyboardShouldPersistTaps="handled"` (una tarjeta se abre al primer toque con el teclado abierto) y
+  `keyboardDismissMode="on-drag"`; escribir no cambia la `key` de la lista (no re-escalona; la tarjeta que sigue es el
+  mismo elemento) y la lleva arriba SIN animar (con el scroll de antes, las primeras coincidencias quedaban arriba,
+  fuera de la vista). La barra de pestañas no se tocó.
+  Gotchas: (1) en Jest el `onDisplay` de expo-image no llega solo: `fireEvent(imagen, 'display')` sobre el anfitrión
+  (`ExpoImage` le pasa `...props`); sin él las aperturas con foto esperan los 120 ms del tope. (2) `scrollTo` del
+  `ScrollView` de prueba es un `jest.fn` del PROTOTIPO (`@react-native/jest-preset/jest/mocks/ScrollView.js`, compartido
+  por todos): `jest.spyOn(ScrollView.prototype, 'scrollTo')` y `mockClear()` después de montar. (3)
+  `checkout-pending.test.tsx` fallaba a veces en la corrida completa: armaba dos `testPendingBooking()`, cada una con su
+  `Date.now()`, y si entre la pantalla y la aserción cambiaba el minuto la hora de «Vence a las» no coincidía (0328173).
+  (4) `sd` no está en esta máquina (Windows sin brew): los reemplazos fueron con Edit.
+  Verificación: TDD (cada prueba primero en rojo: las de (b) con «Unable to find an element with testID: plan-hero»
+  mientras cargaba, las de (a) con el recorte sin opacidad). `npx tsc --noEmit` limpio y `npx jest` 2 corridas seguidas
+  sin el aviso del worker: 176 suites + 1 omitida, 2481 pasan y 6 omitidas (antes 175 + 1 y 2428: +53 y una suite
+  nueva). Pruebas: `motion.test.ts` (+5: los tokens, 35–40 % menos que T10 pieza por pieza, la misma familia de curvas,
+  todo quieto antes de 450 ms, `photoWait` menor que la presión), `container-transform.test.tsx` (+9 netas: 300 ms, la
+  vuelta y el back de Android en 300, hoja, barra y vidrio a los 120/170/190; el plan de la tarjeta sin esqueleto, la
+  MISMA foto antes y después del detalle (b), el marcador de reseñas, el aviso si el refresco falla; (a) el recorte
+  invisible sin crecer ni velo hasta `onDisplay`, el tope de 120, sin fotos, sin tarjeta y con reduce motion no esperan,
+  atrás mientras espera), `plan-detail-view-model.test.ts` (+7: en paralelo, `initial` de una, refresco sin pasar por
+  cargando ni repintar al arrancar, fallo que conserva y avisa, otro id), `open-plan.test.tsx` (+3, reescrita: el plan
+  viaja, solo el id lo olvida, se consume una vez), `agency-search.test.ts` (8, nueva), `agency-format.test.ts` (+3),
+  `agencies-view-models.test.ts` (+9) y `agencies-list-design.test.tsx` (+9: campo y lugar, filtra, «1 de 4
+  verificadas» `polite`, con el orden, ✕, «Sin resultados» + «Limpiar búsqueda», sin re-escalonar y arriba sin animar,
+  teclado, sin agencias no hay buscador); además las de las tarjetas, la agencia y el comparador ahora esperan el plan
+  en `openPlan`. Sin emulador, adb, Metro (8083/8084), nube ni `.env`; sin dependencias nuevas ni cambio nativo (no pide
+  rebuild: recargar el bundle).
+  **Para el orquestador en el dispositivo** (emulador con el dev build, Metro con este commit): (1) la misma grabación
+  (`screenrecord`, 30 fps, «Cabalgata cafetera y tubing» en «Lo más reservado»): del toque al primer cuadro de la ficha,
+  ~0,2 s como antes (la presión) más 1 a 3 cuadros de espera a la foto (nunca más de 4: 120 ms); la foto llega a
+  pantalla completa en ~7–9 cuadros (0,30 s; antes 11); hoja y barra quietas ~13 cuadros (0,43 s) después de empezar a
+  crecer; CERO cuadros de esqueleto (título, chips, agencia, fecha y precio ya están mientras crece); del toque a la
+  ficha quieta y completa ~0,65–0,75 s (antes ~1,3); las reseñas, al final de la hoja, llegan después (primero el
+  marcador). (2) Cuadros en blanco, cuadro a cuadro: al tocar, la foto de la tarjeta nunca pasa por gris ni por el fondo
+  (el primer cuadro del recorte ya trae la foto); ~0,4 s después de abrir (cuando llega el detalle fresco) el brillo
+  medio de la foto de arriba no salta (nada parecido al 199 → 231) ni pierde detalle; repetir desde «Para este fin de
+  semana», «En pocas horas», «Mejor calificados», los resultados de una búsqueda y el carril de una agencia. (3) Atrás:
+  el back de Android y «Volver» hacen la vuelta en ~9 cuadros (0,3 s) hasta la tarjeta y recién ahí la lista responde;
+  con la ficha scrolleada, la copia de la foto como en T10. (4) Reduce motion: fundido de 150 ms al abrir y al volver,
+  sin escala. (5) Sin red después de cargar la lista (modo avión): abrir una tarjeta muestra el plan entero, el aviso
+  «No pudimos actualizar el plan.» y, en reseñas, «Carga al volver a abrir…». (6) Comparador → «Ver plan»: sin
+  transform (como antes), pero sin esqueleto. (7) «Agencias»: «jerico» (o «JERICÓ») encuentra la de Jericó; un pedazo
+  del nombre («montaña», «tours») y dos palabras de nombre y municipio; el contador pasa a «N de M verificadas» y vuelve
+  al borrar; con «Nombre» o «Más planes» elegido el filtro respeta el orden y al cambiar el orden buscando se
+  re-escalona solo lo filtrado; «xyz» → «Sin resultados» con «xyz» y «Limpiar búsqueda» (vuelven todas); el ✕ del
+  campo; scrollear abajo y escribir: la lista queda arriba sin saltos raros; arrastrar la lista cierra el teclado; con el
+  teclado abierto, tocar una tarjeta abre la agencia al primer toque; la barra de pestañas con el teclado hace lo mismo
+  que antes; TalkBack: el campo se anuncia «Buscar agencias», el contador se anuncia al cambiar y «Sin resultados» se lee
+  como encabezado; claro y oscuro. Sin verificar: todo lo de arriba en el dispositivo, iOS (sigue el plan B de T10: sin
+  transform, pero con el plan de la tarjeta de una) y web.
