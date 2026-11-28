@@ -257,7 +257,7 @@ Necesidades de datos:
 - T18 [x] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: 6e51517, ed4b3b8, 83325e3, 32484d8, 7ddfc66, 3340317, 72d4ea2, 3a7356e, f160ee3 (ver L21; OK-2 instalado; el rebuild del dev build de Android (OK-3) queda para el orquestador; guardar y la foto, de punta a punta tras T19)
 - T19 [x] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: 677f0b5, 78b5696, 95ca677, 3eb27c0, d286e36, 8a41302 (ver L22; el push a la nube (OK-1) y el despliegue del panel con `v3-2026-11` quedan para el orquestador: «Para el push a la nube» de L22)
 - T20 [x] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: e11d8fd, 924ce40, 08d68b6, 047ba31, ec67aca, 7622504, 2ba4c40, 091686c, 3acfad6, da6a230, 77231a3, eaae248, 8cf46a5, 1c09061, 67a2ded, 64d9eb9, ee0fa0c, 6d08c52 (ver L23; horas en Bogotá, atrás de Android en frío y el aviso de la foto incluidos; sin rebuild: Roboto no estaba en `app.json`)
-- T21 [ ] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: —
+- T21 [x] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: 7ed59a0, 5f9162c, aea4806, 1c5e961, 3d99782, 2fe1ccf (ver L24, L25 y la verificación del orquestador al final de L25; sin rebuild: desde 73a6a4d no cambió nada nativo)
 
 ## Detalle de tareas
 
@@ -2555,3 +2555,33 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   «Lo más reservado», los cupos en «Para este fin de semana»); el botón de comparar, «Agregar a comparar: {título}»; en
   Mis reservas la tarjeta resume plan, agencia, código, estado, salida y cuenta, personas y total, y «Cancelar» dice
   «Cancelar la reserva DIV-FUT02». Ojo con cómo lee TalkBack «$» y «4.5» con la voz del teléfono.
+  Verificación del orquestador (T21, 2026-11-28): commits 7ed59a0, 64debba, 5f9162c, aea4806, 1c5e961, 3d99782,
+  2fe1ccf y cfd7a9f sin líneas de atribución; `npx tsc --noEmit` limpio; `npx jest` sin el aviso del worker en las 4
+  corridas mías (2 tras 7ed59a0: 173 suites + 1, 2373 pasan; 2 tras L25: 174 + 1, 2397 pasan). Dev build: desde 73a6a4d
+  (el de T18, OK-3) solo cambió JS (Roboto, la config de Jest), así que no se reconstruyó. En el emulador (Pixel 9 Pro
+  XL, Metro en 8084, Supabase LOCAL): **oscuro** (`cmd uimode night yes`): splash oscura con el colibrí menta, los
+  esqueletos, las 4 pestañas, la agencia, la ficha, el checkout (sin tocar «Pagar con Wompi»), Filtros, el comparador,
+  el documento legal, la 404, el login, `/registro` y «Completa tus datos» se ven bien. **Reduce motion** (las 3 escalas
+  globales de animación en 0 y después restauradas): la ficha abre con un fundido de ~100 ms, sin la transformación
+  desde la tarjeta. **Lector de pantalla**: `uiautomator dump --compressed` (lo que ve TalkBack; el volcado normal trae
+  también los glifos de los íconos y la pantalla de atrás del `transparentModal`, que TalkBack no ve) en 13 pantallas:
+  ningún control sin etiqueta, pestañas con rol `tab` y la elegida seleccionada, controles segmentados como radios, el
+  slider de precio como `SeekBar` con valor y acciones, y las hojas (Filtros, Editar perfil, Cancelar) dejan fuera lo de
+  atrás; con TalkBack encendido, al abrir Filtros el foco va al título de la hoja. No se pudo recorrer elemento por
+  elemento con adb (los toques inyectados saltan la exploración táctil y Alt+flechas no mueve el foco): queda para una
+  persona con TalkBack (y VoiceOver, sin Mac). Tras L25 la tarjeta de plan dice «Cabalgata cafetera y tubing, verificada
+  RNT, Fredonia, 1 día, puntaje 4.8 con 6 reseñas, $ 189.000 por persona», la de reserva «Graffiti tour Comuna 13 con
+  guía local, Comuna 13 Graffiti Tours, reserva DIV-FUT02, confirmada, salida jue 3 dic, 09:00 en 5 días, 1 persona,
+  total $ 75.000», su botón «Cancelar la reserva DIV-FUT02» y el de comparar «Agregar a comparar: Cabalgata cafetera y
+  tubing». **Web** (`expo start --web` en 8080): login, Explorar, la ficha, `/reservas` recargada y `/agencias` sin
+  errores en la consola; 4 avisos de Reanimated (las entradas personalizadas no corren en web: el contenido aparece sin
+  animar). **Transiciones** (screenrecord a 10 fps + desvío de cada cuadro): registro → datos sin cuadros vacíos
+  (antes ~0,6 s; cuenta local `t21b.prueba@diverso.test`); cerrar sesión ~0,2 s de fondo (antes ~0,6 s); «Cuenta demo»
+  → Explorar igual que tras 35c7935; arranque en frío en claro sin tarjetas blancas, pero con ~0,5 s de fondo liso entre
+  la splash y el login mientras el abanico espera las fotos (en el dev build las sirve Metro por HTTP; en release van en
+  el APK): mirarlo en un build de release. Queda fuera: el mismo fondo vacío al aceptar en `/consentimiento` (mismo
+  mecanismo que el registro, L25); «Reseñar», «Completar pago» y «Ya pagué, verificar» repiten su etiqueta entre
+  reservas; las cuentas locales `t21.prueba@` y `t21b.prueba@diverso.test` (contraseñas aleatorias, no guardadas) quedan
+  en el Supabase local hasta el próximo `db reset`. Los primeros cuadros de un relanzamiento muestran un login viejo: es
+  la captura de la tarea que guarda Android, no la app. Quedan escuchando un node en 8083 (Metro anterior, TaskStop no lo
+  cierra en Windows) y el Metro de 8084.
