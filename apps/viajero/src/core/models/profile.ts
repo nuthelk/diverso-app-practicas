@@ -1,5 +1,6 @@
 import { DocumentType, enumFromDb, UserRole, valuesOf, VerificationStatus } from './enums';
 import { asDoubleOr, type Row, asString, asStringOr, asStringOrNull } from './row';
+import { todayInBogota } from '../utils/bogota-time';
 import { tryParseDate } from '../utils/dates';
 
 export interface ProfileData {
@@ -127,16 +128,14 @@ export class Agency {
   }
 
   /**
-   * Verificada y con RNT vigente: solo así puede vender en la plataforma. Usa la fecha LOCAL del
-   * teléfono (como Dart; el servidor usa `current_date`).
+   * Verificada y con RNT vigente (hasta hoy inclusive): solo así puede vender en la plataforma. «Hoy»
+   * es la fecha de Bogotá, no la del teléfono (la insignia «Verificada RNT» no cambia con su zona).
    */
   get isVerified(): boolean {
     if (this.verificationStatus !== VerificationStatus.verified) return false;
     const v = this.rntValidUntil;
     if (v === null) return false;
-    const today = new Date();
-    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    return v.getTime() >= startOfToday.getTime();
+    return v.getTime() >= todayInBogota().getTime();
   }
 
   static fromMap(map: Row): Agency {

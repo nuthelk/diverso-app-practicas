@@ -5,6 +5,7 @@ import { ItineraryStep, Plan, PlanDate } from '@/core/models/plan';
 import { Agency, Profile } from '@/core/models/profile';
 import { RefundStatus, CancellationResult } from '@/core/models/refund';
 import { Review } from '@/core/models/review';
+import { todayInBogota } from '@/core/utils/bogota-time';
 import { localDate, utcDate } from '@/core/utils/dates';
 
 /** Modelos sin test en el núcleo Dart: mapeo de columnas y valores por defecto. */
@@ -33,8 +34,8 @@ describe('Profile y Agency', () => {
     expect(Agency.fromMap({ id: 'a', nombre: 'R', numero_rnt: '1', rnt_vigente_hasta: 'xx' }).rntValidUntil).toBeNull();
   });
 
-  test('verificada: estado verificado y RNT vigente hasta hoy inclusive (fecha del teléfono)', () => {
-    const today = new Date();
+  test('verificada: estado verificado y RNT vigente hasta hoy inclusive (fecha de Bogotá)', () => {
+    const today = todayInBogota();
     const day = (delta: number) => localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + delta);
     const agency = (status: VerificationStatus, until: Date | null) =>
       new Agency({
@@ -49,6 +50,18 @@ describe('Profile y Agency', () => {
     expect(agency(VerificationStatus.verified, day(-1)).isVerified).toBe(false);
     expect(agency(VerificationStatus.verified, null).isVerified).toBe(false);
     expect(agency(VerificationStatus.pending, day(30)).isVerified).toBe(false);
+  });
+
+  test('«hoy» es el de Bogotá, no el del teléfono: a las 22:00 del 25 en Bogotá un RNT vigente hasta el 25 sigue vigente', () => {
+    jest.useFakeTimers({ now: new Date('2026-11-26T03:00:00Z') }); // En Tokio, donde corre la suite, ya es el 26.
+    try {
+      const agency = (until: Date) =>
+        new Agency({ id: 'a', name: 'R', rntNumber: '1', commercialRegistration: '', verificationStatus: VerificationStatus.verified, rntValidUntil: until });
+      expect(agency(localDate(2026, 11, 25)).isVerified).toBe(true);
+      expect(agency(localDate(2026, 11, 24)).isVerified).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 
