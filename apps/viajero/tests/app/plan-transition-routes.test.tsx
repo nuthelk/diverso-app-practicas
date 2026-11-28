@@ -5,6 +5,7 @@ import * as Reanimated from 'react-native-reanimated';
 
 import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus } from '@/core';
 import { goTo } from '@/features/checkout/go-to';
+import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/plan-preview';
 import { forgetOrigin, forgetPlanPresentations, rememberOrigin, type PlanTransitionSupport } from '@/features/plan/plan-transition';
 import { AppRoutes } from '@/router';
 
@@ -71,11 +72,13 @@ async function navigate(action: () => void) {
 }
 
 /**
- * Abre la ficha de p1 como lo hace una tarjeta: `openPlan` deja el origen y empuja la ruta (en Jest
- * `measureInWindow` no responde, así que el origen se deja a mano). Sin origen la ficha es una card.
+ * Abre la ficha de p1 como lo hace una tarjeta: `openPlan` deja el plan de la tarjeta (L28) y el origen
+ * y empuja la ruta (en Jest `measureInWindow` no responde, así que se dejan a mano). Sin origen la
+ * ficha es una card.
  */
 async function openFromCard() {
   await navigate(() => {
+    rememberPlanPreview(plan());
     rememberOrigin({ planId: 'p1', rect: { x: 16, y: 300, width: 220, height: 260 }, photo: null });
     router.push(AppRoutes.plan('p1') as never);
   });
@@ -101,6 +104,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   forgetOrigin();
+  forgetPlanPreview();
   // Cada prueba arma otra app y las claves de ruta se repiten (`plan/[id]:0-1`): sin esto valdría la
   // presentación decidida en la prueba anterior.
   forgetPlanPresentations();

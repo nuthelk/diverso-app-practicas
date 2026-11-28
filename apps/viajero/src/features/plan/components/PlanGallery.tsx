@@ -41,6 +41,8 @@ export interface PlanGalleryProps {
   heroRef?: PlanPhotoRef;
   /** Dónde escribir el desplazamiento de la galería (la ficha lo lee para saber qué foto se ve). */
   scrollX?: SharedValue<number>;
+  /** expo-image dibujó la primera foto: el *container transform* la espera para crecer (L28). */
+  onHeroDisplay?: () => void;
 }
 
 /**
@@ -51,7 +53,7 @@ export interface PlanGalleryProps {
  * decorativa. El contenedor es un nodo nativo medible (`collapsable={false}`): el *container
  * transform* (T10) crece hasta aquí (con scroll 0 está en y = 0) y lo vuelve a medir al volver.
  */
-export function PlanGallery({ plan, heroRef, scrollX: externalScrollX }: PlanGalleryProps) {
+export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDisplay }: PlanGalleryProps) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const total = plan.photos.length;
@@ -85,7 +87,7 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX }: PlanGal
               accessibilityLabel={total > 1 ? `Foto ${i + 1} de ${total}` : undefined}
               style={{ width, height: HERO_HEIGHT }}
             >
-              <PlanPhoto uri={url} category={plan.category} />
+              <PlanPhoto uri={url} category={plan.category} onDisplay={i === 0 ? onHeroDisplay : undefined} />
             </View>
           ))}
         </Animated.ScrollView>

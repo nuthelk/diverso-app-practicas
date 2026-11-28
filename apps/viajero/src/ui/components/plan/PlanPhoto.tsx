@@ -14,6 +14,8 @@ export interface PlanPhotoProps {
   category: ExperienceCategory;
   /** Clave de reciclaje de expo-image en listas (el id del plan). */
   recyclingKey?: string;
+  /** expo-image ya dibujó la foto (`onDisplay`; no se llama con el emoji de reemplazo). */
+  onDisplay?: () => void;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface PlanPhotoProps {
  * o si no carga, el emoji de la categoría sobre menta (lo de la tarjeta vieja, con la paleta nueva).
  * El fallo se recuerda por URL: si el marco recibe otra foto, se vuelve a intentar.
  */
-export function PlanPhoto({ uri, category, recyclingKey }: PlanPhotoProps) {
+export function PlanPhoto({ uri, category, recyclingKey, onDisplay }: PlanPhotoProps) {
   const p = useTheme().palette;
   const [failedUri, setFailedUri] = useState<string | null>(null);
   if (uri === null || failedUri === uri) {
@@ -42,6 +44,7 @@ export function PlanPhoto({ uri, category, recyclingKey }: PlanPhotoProps) {
       recyclingKey={recyclingKey}
       style={StyleSheet.absoluteFill}
       onError={() => setFailedUri(uri)}
+      onDisplay={onDisplay}
       accessible={false}
     />
   );

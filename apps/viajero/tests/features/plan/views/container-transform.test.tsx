@@ -51,7 +51,7 @@ const CARD: Rect = { x: 16, y: 300, width: 220, height: 260 };
 const HERO = { top: 0, height: 340 };
 const PHOTOS = ['https://f.test/1.jpg', 'https://f.test/2.jpg'];
 
-const plan = (spots = 20, reviewsCount = 0) =>
+const plan = (spots = 20, reviewsCount = 0, photos: string[] = PHOTOS) =>
   new Plan({
     id: 'plan-1',
     agencyId: 'ag-1',
@@ -60,7 +60,7 @@ const plan = (spots = 20, reviewsCount = 0) =>
     category: ExperienceCategory.culture,
     priceCop: 178000,
     status: PlanStatus.published,
-    photos: PHOTOS,
+    photos,
     reviewsCount,
     averageRating: reviewsCount > 0 ? 4.5 : 0,
     dates: [new PlanDate({ id: 'd-1', planId: 'plan-1', date: localDate(2026, 11, 29), totalSpots: 30, availableSpots: spots })],
@@ -95,6 +95,11 @@ function openedFromCard(photo = cardPhoto(), fromCard = plan()) {
 const heroImage = () =>
   within(screen.getByTestId('plan-hero', { includeHiddenElements: true })).getAllByTestId('plan-photo-image', { includeHiddenElements: true })[0]!;
 
+/** expo-image avisa que dibujó la foto de arriba (`onDisplay`): recién ahí la ficha tapa la tarjeta. */
+async function heroDrawn() {
+  await fireEvent(heroImage(), 'display');
+}
+
 async function renderPlan(catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } })) {
   await setWindowSize(WINDOW.width, WINDOW.height);
   return renderScreen(<PlanDetailView planId="plan-1" />, { dependencies: testDependencies({ catalog, reviews: new FakeReviews() as never }) });
@@ -109,6 +114,8 @@ const clip = () => {
   const { left, top, width, height, borderRadius } = animated('plan-transition-clip');
   return { left, top, width, height, borderRadius };
 };
+/** Si la ficha (el recorte entero) se ve: 0 mientras espera a su foto, así se sigue viendo la tarjeta. */
+const clipOpacity = () => animated('plan-transition-clip').opacity;
 const content = () => {
   const { opacity, translateX, translateY, scale } = animated('plan-transition-content');
   return { opacity, translateX, translateY, scale };
@@ -188,6 +195,7 @@ describe('al abrir desde una tarjeta', () => {
   test('la foto de la tarjeta crece hasta la ficha: del rectángulo de la tarjeta (radio 20) a la ventana en 300 ms', async () => {
     openedFromCard();
     await renderPlan();
+    await heroDrawn();
 
     expectFrame(0);
     // La ficha entera vive dentro del recorte, del tamaño de la ventana, con origen arriba a la izquierda.
@@ -211,6 +219,7 @@ describe('al abrir desde una tarjeta', () => {
   test('un velo del fondo apaga la lista de abajo (0 → .65)', async () => {
     openedFromCard();
     await renderPlan();
+    await heroDrawn();
 
     const veil = screen.getByTestId('plan-transition-veil', { includeHiddenElements: true });
     expect(veil.props.pointerEvents).toBe('none');
@@ -222,6 +231,7 @@ describe('al abrir desde una tarjeta', () => {
   test('la hoja, la barra y los botones entran después (120, 170 y 190 ms) y a los 450 ms todo está quieto', async () => {
     openedFromCard();
     await renderPlan();
+    await heroDrawn();
 
     expect(opacityOf('plan-detail-sheet')).toBe(0);
     expect(animated('plan-detail-sheet').translateY).toBe(24);
@@ -258,6 +268,82 @@ describe('al abrir desde una tarjeta', () => {
 
     expect(content()).toMatchObject({ opacity: 0, scale: 1, translateY: 24 });
     expect(clip()).toEqual({ left: 0, top: 0, width: 400, height: 800, borderRadius: 0 });
+  });
+});
+
+describe('parpadeo al tocar la tarjeta: la ficha no la tapa hasta que su foto se dibujó (L28)', () => {
+  test('la ficha no se ve (recorte con opacidad 0), no crece y no apaga la lista hasta que la foto avisa `onDisplay`', async () => {
+    openedFromCard();
+    await renderPlan();
+
+    // Recién montada, la foto de la ficha todavía no se dibujó: si se viera, sería un hueco del color
+    // del fondo justo encima de la foto de la tarjeta (el cuadro vacío de la grabación).
+    expect(clipOpacity()).toBe(0);
+    expect(opacityOf('plan-transition-veil')).toBe(0);
+    await advanceTime(80);
+    expect(clipOpacity()).toBe(0);
+    expectFrame(0);
+    expect(opacityOf('plan-transition-veil')).toBe(0);
+
+    await heroDrawn();
+    expect(clipOpacity()).toBe(1);
+    await advanceTime(100);
+    expect(content().scale).toBeGreaterThan(260 / 340);
+    expect(content().scale).toBeLessThan(1);
+    expect(opacityOf('plan-transition-veil')).toBeGreaterThan(0);
+  });
+
+  test('si la foto no avisa en 120 ms (tarda o falló), crece igual: la apertura nunca se queda esperando', async () => {
+    openedFromCard();
+    await renderPlan();
+
+    await advanceTime(110);
+    expect(clipOpacity()).toBe(0);
+    await advanceTime(20);
+    expect(clipOpacity()).toBe(1);
+    await advanceTime(310);
+    expectFrame(1);
+    // Un `onDisplay` tardío no vuelve a arrancar nada.
+    await heroDrawn();
+    await advanceTime(50);
+    expectFrame(1);
+  });
+
+  test('un plan sin fotos no espera: el emoji sobre menta se dibuja en el primer cuadro', async () => {
+    const noPhotos = plan(20, 0, []);
+    openedFromCard(cardPhoto(), noPhotos);
+    await renderPlan(new FakeCatalogRepository({ details: { 'plan-1': noPhotos } }));
+
+    expect(clipOpacity()).toBe(1);
+    await advanceTime(100);
+    expect(content().scale).toBeLessThan(1);
+    expect(content().scale).toBeGreaterThan(260 / 340);
+  });
+
+  test('sin tarjeta no espera a la foto (entra con la entrada por defecto)', async () => {
+    await renderPlan();
+    expect(clipOpacity()).toBe(1);
+  });
+
+  test('con reduce motion tampoco espera: el fundido de 150 ms tapa la foto mientras se decodifica', async () => {
+    enableReduceMotion();
+    openedFromCard();
+    await renderPlan();
+    await advanceTime(16);
+
+    expect(clipOpacity()).toBe(1);
+    expect(content().scale).toBe(1);
+  });
+
+  test('atrás mientras espera la foto: vuelve sin haber crecido y navega una sola vez', async () => {
+    openedFromCard();
+    await renderPlan();
+
+    await pressBack();
+    await advanceTime(400);
+    expect(fakeRouter.back).toHaveBeenCalledTimes(1);
+    expect(clipOpacity()).toBe(0);
+    expectFrame(0);
   });
 });
 

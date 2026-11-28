@@ -122,6 +122,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     coveredTop: topBar.height,
     onBack: () => safeGoBack(router, AppRoutes.explore),
     canGoBack: () => router.canGoBack(),
+    heroPhoto: vm.plan?.mainPhoto ?? null,
   });
   const goBack = transition.back;
 
@@ -175,7 +176,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
             scrollEventThrottle={16}
             onScroll={onScroll}
           >
-            <PlanGallery plan={plan} heroRef={heroRef} scrollX={galleryX} />
+            <PlanGallery plan={plan} heroRef={heroRef} scrollX={galleryX} onHeroDisplay={transition.onHeroDisplay} />
             <Animated.View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }, transition.sheetStyle]}>
               <PlanDetailContent plan={plan} reviews={vm.reviews} reviewsLoading={vm.reviewsLoading} />
             </Animated.View>

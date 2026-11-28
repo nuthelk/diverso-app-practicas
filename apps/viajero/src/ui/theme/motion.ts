@@ -160,8 +160,13 @@ export const Timings = {
  * (`FinalExplorar`, `.fx-detail.is-open .fp-*`): la hoja, la barra de reserva y los botones de vidrio.
  * Hasta L28, 200 / 280 / 300; ahora ~38 % menos, como la foto: toda la apertura queda quieta a los
  * 430 ms (antes, a los 700).
+ *
+ * `photoWait`: lo más que la ficha espera, invisible sobre la tarjeta, a que expo-image dibuje su
+ * foto (`onDisplay`) antes de crecer. Una vista de imagen nueva se decodifica de disco (la caché por
+ * defecto, `disk`, no usa la de memoria) y sin esta espera la ficha tapaba la foto de la tarjeta con
+ * un cuadro vacío. Si la foto tarda (o falla) más que esto, crece igual.
  */
-export const PlanOpen = { sheetDelay: 120, barDelay: 170, glassDelay: 190 } as const;
+export const PlanOpen = { sheetDelay: 120, barDelay: 170, glassDelay: 190, photoWait: 120 } as const;
 
 /** Una entrada (opacidad 0 → 1 y desplazamiento → 0, curva enfática). */
 export interface EntranceToken {

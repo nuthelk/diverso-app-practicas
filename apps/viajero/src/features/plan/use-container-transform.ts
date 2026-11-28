@@ -75,6 +75,11 @@ export interface ContainerTransformOptions {
   onBack: () => void;
   /** Si hay a dónde volver en la pila (abierta en frío no hay: el back de Android saldría de la app). */
   canGoBack: () => boolean;
+  /**
+   * La foto de arriba de la ficha al montarse (la primera del plan; null sin plan o sin fotos). Con
+   * ella, la ficha espera a que expo-image la dibuje (`onHeroDisplay`) antes de crecer desde la tarjeta.
+   */
+  heroPhoto?: string | null;
 }
 
 /**
@@ -97,7 +102,16 @@ export interface ContainerTransformOptions {
  * para la vuelta desde la ficha scrolleada. La foto que crece es la galería de la ficha: desde una
  * tarjeta la ficha ya tiene el plan en el primer cuadro (`plan-preview.ts`, L28).
  */
-export function useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop, onBack, canGoBack }: ContainerTransformOptions) {
+export function useContainerTransform({
+  planId,
+  heroRef,
+  scrollY,
+  galleryX,
+  coveredTop,
+  onBack,
+  canGoBack,
+  heroPhoto = null,
+}: ContainerTransformOptions) {
   const support = planTransitionSupport();
   const reduceMotion = useReduceMotion();
   const windowSize = useWindowDimensions();
@@ -130,17 +144,30 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
   const bar = useSharedValue(entry === 'transform' ? 0 : 1);
   const glass = useSharedValue(entry === 'transform' ? 0 : 1);
 
+  // Parpadeo al tocar la tarjeta (L28): la foto de la ficha es una vista de expo-image recién montada
+  // que se decodifica de disco, y en su primer cuadro no tiene nada. Si el recorte se viera en ese
+  // cuadro, taparía la foto de la tarjeta con el fondo de la ficha. Con una foto que crecer, el recorte
+  // queda invisible (la tarjeta se sigue viendo debajo del `transparentModal`) hasta que expo-image
+  // avisa que la dibujó (`onHeroDisplay`), o a lo sumo `PlanOpen.photoWait`; recién ahí crece.
+  const [waitsForHero] = useState(() => origin !== null && heroPhoto !== null);
+  const heroShown = useRef(!waitsForHero);
+  const revealed = useSharedValue(waitsForHero ? 0 : 1);
+  /** La entrada que ya arrancó (cambia si reduce motion llega tarde; la misma no se reinicia). */
+  const started = useRef<PlanMotion | null>(null);
+
   useEffect(() => {
     win.set({ width: size.width, height: size.height });
   }, [size.width, size.height, win]);
 
-  useEffect(() => {
-    if (leaving.current) return;
-    motion.set(entry);
-    const main = entry === 'transform' ? Timings.containerTransform : entry === 'fade' ? Timings.reducedFade : Timings.planRise;
+  const runEntry = (current: PlanMotion) => {
+    if (leaving.current || started.current === current) return;
+    started.current = current;
+    revealed.set(1);
+    motion.set(current);
+    const main = current === 'transform' ? Timings.containerTransform : current === 'fade' ? Timings.reducedFade : Timings.planRise;
     progress.set(withTiming(1, timingConfig(main, false)));
-    veil.set(withTiming(1, timingConfig(entry === 'fade' ? Timings.reducedFade : Timings.dim, false)));
-    if (entry === 'transform') {
+    veil.set(withTiming(1, timingConfig(current === 'fade' ? Timings.reducedFade : Timings.dim, false)));
+    if (current === 'transform') {
       sheet.set(withDelay(PlanOpen.sheetDelay, withTiming(1, timingConfig(Timings.planRise, false))));
       bar.set(withDelay(PlanOpen.barDelay, withTiming(1, timingConfig(Timings.planRise, false))));
       glass.set(withDelay(PlanOpen.glassDelay, withTiming(1, timingConfig(Timings.planGlassIn, false))));
@@ -149,7 +176,28 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
       bar.set(1);
       glass.set(1);
     }
-  }, [entry, motion, progress, veil, sheet, bar, glass]);
+  };
+  // `onHeroDisplay` llega desde expo-image: arranca la entrada de AHORA (reduce motion pudo llegar).
+  const runCurrentEntry = useRef<() => void>(() => {});
+  useEffect(() => {
+    runCurrentEntry.current = () => runEntry(entry);
+  });
+
+  /** La foto de la ficha ya se dibujó (o se cansó de esperarla): recién ahí la ficha se ve y crece. */
+  const showHero = useCallback(() => {
+    if (heroShown.current) return;
+    heroShown.current = true;
+    runCurrentEntry.current();
+  }, []);
+
+  useEffect(() => {
+    if (entry === 'transform' && !heroShown.current) {
+      const timer = setTimeout(showHero, PlanOpen.photoWait);
+      return () => clearTimeout(timer);
+    }
+    runEntry(entry);
+    // `runEntry` lee solo refs y shared values: la entrada arranca cuando cambia `entry`.
+  }, [entry, showHero]);
 
   /**
    * «Atrás» del usuario sobre la ficha: la vuelta y, al terminar, [onBack]. Una segunda vez mientras
@@ -227,11 +275,12 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
   const clipStyle = useAnimatedStyle(() => {
     const w = win.get();
     const s = spec.get();
+    const opacity = revealed.get();
     if (motion.get() === 'transform' && s !== null) {
       const f = containerTransformFrame(s.card, w, s.hero, progress.get());
-      return { left: f.x, top: f.y, width: f.width, height: f.height, borderRadius: f.borderRadius };
+      return { opacity, left: f.x, top: f.y, width: f.width, height: f.height, borderRadius: f.borderRadius };
     }
-    return { left: 0, top: 0, width: w.width, height: w.height, borderRadius: 0 };
+    return { opacity, left: 0, top: 0, width: w.width, height: w.height, borderRadius: 0 };
   });
 
   const contentStyle = useAnimatedStyle(() => {
@@ -260,6 +309,8 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
     /** El tamaño de la ficha (la ventana): el contenido mide esto dentro del recorte. */
     size,
     onLayout,
+    /** Para el `onDisplay` de la foto de arriba (la galería): la ficha la espera para crecer. */
+    onHeroDisplay: showHero,
     standIn,
     veilStyle,
     clipStyle,

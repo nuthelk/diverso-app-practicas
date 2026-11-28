@@ -127,11 +127,17 @@ describe('duraciones', () => {
       planRiseOut: Timings.planRiseOut.duration,
       planGlassIn: Timings.planGlassIn.duration,
       planGlassOut: Timings.planGlassOut.duration,
-      ...PlanOpen,
+      sheetDelay: PlanOpen.sheetDelay,
+      barDelay: PlanOpen.barDelay,
+      glassDelay: PlanOpen.glassDelay,
     };
 
     it('la foto crece en 300 ms, la lista se apaga en 260; hoja, barra y botones entran a los 120, 170 y 190', () => {
-      expect(PlanOpen).toEqual({ sheetDelay: 120, barDelay: 170, glassDelay: 190 });
+      expect(PlanOpen).toEqual({ sheetDelay: 120, barDelay: 170, glassDelay: 190, photoWait: 120 });
+    });
+
+    it('a la foto de la ficha se la espera a lo sumo 120 ms antes de crecer (menos que la presión de la tarjeta, 160)', () => {
+      expect(PlanOpen.photoWait).toBeLessThan(Timings.pressCard.duration);
     });
 
     it('cada pieza dura entre un 35 y un 40 % menos que en T10', () => {
