@@ -38,8 +38,9 @@ jest.mock('@/features/plan/plan-transition', () => ({
 
 /**
  * Container transform de la tarjeta a la ficha (D-a, `FinalExplorar`): la foto de la tarjeta crece
- * hasta la foto de la ficha en 480 ms con la curva enfática, la lista de abajo se apaga con un velo,
- * la hoja, la barra y los botones entran después; atrás corre la vuelta y recién entonces navega.
+ * hasta la foto de la ficha en 300 ms con la curva enfática (480 hasta L28), la lista de abajo se apaga
+ * con un velo, la hoja, la barra y los botones entran después; atrás corre la vuelta y recién entonces
+ * navega.
  * Ventana de 400 × 800 y la tarjeta de carril del mockup (220 × 260 en (16, 300)).
  */
 
@@ -172,7 +173,7 @@ afterEach(async () => {
 });
 
 describe('al abrir desde una tarjeta', () => {
-  test('la foto de la tarjeta crece hasta la ficha: del rectángulo de la tarjeta (radio 20) a la ventana en 480 ms', async () => {
+  test('la foto de la tarjeta crece hasta la ficha: del rectángulo de la tarjeta (radio 20) a la ventana en 300 ms', async () => {
     openedFromCard();
     await renderPlan();
 
@@ -185,12 +186,13 @@ describe('al abrir desde una tarjeta', () => {
       transformOrigin: 'left top',
     });
 
-    await advanceTime(160);
+    await advanceTime(100);
     const mid = content().scale!;
     expect(mid).toBeGreaterThan(260 / 340);
     expect(mid).toBeLessThan(1);
 
-    await advanceTime(400);
+    // A los 300 ms (y no a los 480 de antes) ya es la ficha.
+    await advanceTime(210);
     expectFrame(1);
   });
 
@@ -201,11 +203,11 @@ describe('al abrir desde una tarjeta', () => {
     const veil = screen.getByTestId('plan-transition-veil', { includeHiddenElements: true });
     expect(veil.props.pointerEvents).toBe('none');
     expect(opacityOf('plan-transition-veil')).toBe(0);
-    await advanceTime(600);
+    await advanceTime(270);
     expect(opacityOf('plan-transition-veil')).toBeCloseTo(0.65, 5);
   });
 
-  test('la hoja, la barra y los botones entran después (200, 280 y 300 ms)', async () => {
+  test('la hoja, la barra y los botones entran después (120, 170 y 190 ms) y a los 450 ms todo está quieto', async () => {
     openedFromCard();
     await renderPlan();
 
@@ -214,12 +216,19 @@ describe('al abrir desde una tarjeta', () => {
     expect(opacityOf('plan-detail-bar')).toBe(0);
     expect(opacityOf('plan-detail-glass')).toBe(0);
 
-    await advanceTime(190);
-    expect(opacityOf('plan-detail-sheet')).toBe(0);
-    await advanceTime(800);
+    await advanceTime(110);
+    expect([opacityOf('plan-detail-sheet'), opacityOf('plan-detail-bar'), opacityOf('plan-detail-glass')]).toEqual([0, 0, 0]);
+    await advanceTime(50);
+    expect(opacityOf('plan-detail-sheet')).toBeGreaterThan(0);
+    expect(opacityOf('plan-detail-bar')).toBe(0);
+    await advanceTime(20);
+    expect(opacityOf('plan-detail-bar')).toBeGreaterThan(0);
+    expect(opacityOf('plan-detail-glass')).toBe(0);
+    await advanceTime(270);
     expect(animated('plan-detail-sheet')).toMatchObject({ opacity: 1, translateY: 0 });
     expect(animated('plan-detail-bar')).toMatchObject({ opacity: 1, translateY: 0 });
     expect(opacityOf('plan-detail-glass')).toBe(1);
+    expectFrame(1);
   });
 
   test('mientras carga el plan, la foto de la ficha es la de la tarjeta', async () => {
@@ -328,16 +337,16 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     return photo;
   }
 
-  test('«Volver» espera la animación inversa (480 ms) y después navega; la foto termina en la tarjeta', async () => {
+  test('«Volver» espera la animación inversa (300 ms) y después navega; la foto termina en la tarjeta', async () => {
     await openAndSettle();
 
     await pressBack();
     expect(fakeRouter.back).not.toHaveBeenCalled();
-    await advanceTime(300);
+    await advanceTime(200);
     expect(fakeRouter.back).not.toHaveBeenCalled();
     expect(content().scale).toBeLessThan(1);
 
-    await advanceTime(300);
+    await advanceTime(120);
     expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expectFrame(0);
   });
@@ -346,19 +355,22 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
     await openAndSettle();
 
     await pressBack();
-    await advanceTime(260);
+    await advanceTime(160);
     expect(opacityOf('plan-detail-sheet')).toBe(0);
     expect(opacityOf('plan-detail-bar')).toBe(0);
     expect(opacityOf('plan-detail-glass')).toBe(0);
     expect(content().scale).toBeLessThan(1);
   });
 
-  test('el back de Android lo atiende la ficha (no el navegador) y hace la misma vuelta', async () => {
+  test('el back de Android lo atiende la ficha (no el navegador) y hace la misma vuelta, en 300 ms', async () => {
     await openAndSettle();
 
     expect(await pressAndroidBack()).toBe(true);
     expect(fakeRouter.back).not.toHaveBeenCalled();
-    await advanceTime(600);
+    await advanceTime(200);
+    expect(fakeRouter.back).not.toHaveBeenCalled();
+    expect(content().scale).toBeLessThan(1);
+    await advanceTime(120);
     expect(fakeRouter.back).toHaveBeenCalledTimes(1);
     expectFrame(0);
   });

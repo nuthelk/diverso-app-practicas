@@ -3,6 +3,7 @@ import { ReduceMotion } from 'react-native-reanimated';
 import {
   Easings,
   Entrances,
+  PlanOpen,
   PressScale,
   SnackbarDurations,
   Stagger,
@@ -79,9 +80,13 @@ describe('duraciones', () => {
       fanCenter: { duration: 700, easing: 'emphasized' },
       loginFormOut: { duration: 420, easing: 'emphasized' },
       loginFormFade: { duration: 320, easing: 'ease' },
-      containerTransform: { duration: 480, easing: 'emphasized' },
+      containerTransform: { duration: 300, easing: 'emphasized' },
       scrim: { duration: 240, easing: 'emphasized' },
-      dim: { duration: 420, easing: 'emphasized' },
+      dim: { duration: 260, easing: 'emphasized' },
+      planRise: { duration: 260, easing: 'emphasized' },
+      planRiseOut: { duration: 150, easing: 'emphasized' },
+      planGlassIn: { duration: 150, easing: 'ease' },
+      planGlassOut: { duration: 75, easing: 'ease' },
       chip: { duration: 220, easing: 'emphasized' },
       pressCard: { duration: 160, easing: 'emphasized' },
       pressCta: { duration: 140, easing: 'ease' },
@@ -99,6 +104,59 @@ describe('duraciones', () => {
       starColor: { duration: 160, easing: 'ease' },
       ratingLabel: { duration: 220, easing: 'easeOut' },
       statusColor: { duration: 300, easing: 'ease' },
+    });
+  });
+
+  describe('tarjeta → ficha (L28: ~37 % más corta que en T10)', () => {
+    /** Lo que medía cada pieza de la apertura en T10 (D-a, L13 i). */
+    const T10 = {
+      containerTransform: 480,
+      dim: 420,
+      planRise: 420,
+      planRiseOut: 240,
+      planGlassIn: 240,
+      planGlassOut: 120,
+      sheetDelay: 200,
+      barDelay: 280,
+      glassDelay: 300,
+    } as const;
+    const now = {
+      containerTransform: Timings.containerTransform.duration,
+      dim: Timings.dim.duration,
+      planRise: Timings.planRise.duration,
+      planRiseOut: Timings.planRiseOut.duration,
+      planGlassIn: Timings.planGlassIn.duration,
+      planGlassOut: Timings.planGlassOut.duration,
+      ...PlanOpen,
+    };
+
+    it('la foto crece en 300 ms, la lista se apaga en 260; hoja, barra y botones entran a los 120, 170 y 190', () => {
+      expect(PlanOpen).toEqual({ sheetDelay: 120, barDelay: 170, glassDelay: 190 });
+    });
+
+    it('cada pieza dura entre un 35 y un 40 % menos que en T10', () => {
+      for (const [name, before] of Object.entries(T10)) {
+        const ratio = now[name as keyof typeof now] / before;
+        expect([name, ratio >= 0.6 && ratio <= 0.65]).toEqual([name, true]);
+      }
+    });
+
+    it('la misma familia de curvas: lo que se mueve, enfática; la opacidad de los botones, `ease`', () => {
+      for (const token of [Timings.containerTransform, Timings.dim, Timings.planRise, Timings.planRiseOut]) {
+        expect(token.easing).toBe('emphasized');
+      }
+      expect([Timings.planGlassIn.easing, Timings.planGlassOut.easing]).toEqual(['ease', 'ease']);
+    });
+
+    it('toda la apertura termina antes de 450 ms (antes, 700: la barra entraba a los 280 y duraba 420)', () => {
+      const ends = [
+        Timings.containerTransform.duration,
+        Timings.dim.duration,
+        PlanOpen.sheetDelay + Timings.planRise.duration,
+        PlanOpen.barDelay + Timings.planRise.duration,
+        PlanOpen.glassDelay + Timings.planGlassIn.duration,
+      ];
+      expect(Math.max(...ends)).toBeLessThan(450);
     });
   });
 

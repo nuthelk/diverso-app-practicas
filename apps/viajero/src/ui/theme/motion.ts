@@ -101,12 +101,26 @@ export const Timings = {
   loginFormOut: { duration: 420, easing: 'emphasized' },
   /** …y se apaga (`opacity 320ms`, `ease`). */
   loginFormFade: { duration: 320, easing: 'ease' },
-  /** Tarjeta → ficha (D-a). */
-  containerTransform: { duration: 480, easing: 'emphasized' },
+  /**
+   * Tarjeta → ficha (D-a) y su vuelta: la foto crece hasta la ficha. 480 ms hasta L28; ahora 300
+   * (−37,5 %): en el emulador la apertura entera tardaba ~1,3 s desde el toque.
+   */
+  containerTransform: { duration: 300, easing: 'emphasized' },
   /** Velo de las hojas. */
   scrim: { duration: 240, easing: 'emphasized' },
-  /** La lista de abajo se apaga cuando se abre la ficha. */
-  dim: { duration: 420, easing: 'emphasized' },
+  /** La lista de abajo se apaga cuando se abre la ficha (420 hasta L28). */
+  dim: { duration: 260, easing: 'emphasized' },
+  /**
+   * La hoja y la barra de la ficha suben 24 px y aparecen detrás de la foto (`PlanOpen`), y la ficha
+   * entera entra así cuando no viene de una tarjeta (`transform 420ms var(--e)` hasta L28).
+   */
+  planRise: { duration: 260, easing: 'emphasized' },
+  /** …y al volver se van antes que la foto; sin tarjeta, la ficha entera sale así (240 hasta L28). */
+  planRiseOut: { duration: 150, easing: 'emphasized' },
+  /** Los botones de vidrio de la ficha aparecen (`opacity 240ms`, sin curva = `ease`, hasta L28)… */
+  planGlassIn: { duration: 150, easing: 'ease' },
+  /** …y se van al volver (120 hasta L28). */
+  planGlassOut: { duration: 75, easing: 'ease' },
   /** Fondo y color de un chip al elegirlo. */
   chip: { duration: 220, easing: 'emphasized' },
   pressCard: { duration: 160, easing: 'emphasized' },
@@ -140,6 +154,14 @@ export const Timings = {
   /** El estado de la reserva cambia de color al cancelarla (`.frd-pill`: `background-color 300ms, color 300ms`). */
   statusColor: { duration: 300, easing: 'ease' },
 } as const satisfies Record<string, TimingToken>;
+
+/**
+ * Demoras (ms) de lo que entra después de la foto al abrir la ficha desde una tarjeta
+ * (`FinalExplorar`, `.fx-detail.is-open .fp-*`): la hoja, la barra de reserva y los botones de vidrio.
+ * Hasta L28, 200 / 280 / 300; ahora ~38 % menos, como la foto: toda la apertura queda quieta a los
+ * 430 ms (antes, a los 700).
+ */
+export const PlanOpen = { sheetDelay: 120, barDelay: 170, glassDelay: 190 } as const;
 
 /** Una entrada (opacidad 0 → 1 y desplazamiento → 0, curva enfática). */
 export interface EntranceToken {

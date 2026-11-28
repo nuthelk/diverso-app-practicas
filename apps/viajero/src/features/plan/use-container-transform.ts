@@ -4,7 +4,7 @@ import { BackHandler, useWindowDimensions, type LayoutChangeEvent } from 'react-
 import { useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { timingConfig, Timings, useReduceMotion, type TimingToken } from '@/ui/theme';
+import { PlanOpen, timingConfig, Timings, useReduceMotion } from '@/ui/theme';
 
 import { HERO_HEIGHT, SHEET_OVERLAP } from './components/PlanGallery';
 import {
@@ -31,17 +31,8 @@ export const VEIL_OPACITY = 0.65;
 /** Lo que sube la ficha en la entrada por defecto y lo que suben la hoja y la barra (`translateY(24px)`). */
 export const RISE_DISTANCE = 24;
 
-/** Entrada por defecto (y la de la hoja y la barra, `transform 420ms var(--e)`). */
-const RISE_IN: TimingToken = { duration: 420, easing: 'emphasized' };
-/** Salida sin transform y la de la hoja y la barra al volver (`transform 240ms var(--e)`). */
-const RISE_OUT: TimingToken = { duration: 240, easing: 'emphasized' };
-/** Los botones de vidrio (`opacity 240ms 300ms` al entrar, `120ms` al salir; sin curva = `ease`). */
-const GLASS_IN: TimingToken = { duration: 240, easing: 'ease' };
-const GLASS_OUT: TimingToken = { duration: 120, easing: 'ease' };
-/** Demoras de lo que entra después de la foto (`FinalExplorar`, `.fx-detail.is-open .fp-*`). */
-const SHEET_DELAY = 200;
-const BAR_DELAY = 280;
-const GLASS_DELAY = 300;
+// Tiempos y demoras: tokens de `@/ui/theme` (`Timings.containerTransform`, `dim`, `planRise`,
+// `planRiseOut`, `planGlassIn`, `planGlassOut` y `PlanOpen`), acortados en L28.
 
 /** Cómo vuelve la ficha a la lista. */
 export type PlanReturn = { kind: 'transform'; card: Rect; hero: HeroBox } | { kind: 'rise' };
@@ -145,13 +136,13 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
   useEffect(() => {
     if (leaving.current) return;
     motion.set(entry);
-    const main = entry === 'transform' ? Timings.containerTransform : entry === 'fade' ? Timings.reducedFade : RISE_IN;
+    const main = entry === 'transform' ? Timings.containerTransform : entry === 'fade' ? Timings.reducedFade : Timings.planRise;
     progress.set(withTiming(1, timingConfig(main, false)));
     veil.set(withTiming(1, timingConfig(entry === 'fade' ? Timings.reducedFade : Timings.dim, false)));
     if (entry === 'transform') {
-      sheet.set(withDelay(SHEET_DELAY, withTiming(1, timingConfig(RISE_IN, false))));
-      bar.set(withDelay(BAR_DELAY, withTiming(1, timingConfig(RISE_IN, false))));
-      glass.set(withDelay(GLASS_DELAY, withTiming(1, timingConfig(GLASS_IN, false))));
+      sheet.set(withDelay(PlanOpen.sheetDelay, withTiming(1, timingConfig(Timings.planRise, false))));
+      bar.set(withDelay(PlanOpen.barDelay, withTiming(1, timingConfig(Timings.planRise, false))));
+      glass.set(withDelay(PlanOpen.glassDelay, withTiming(1, timingConfig(Timings.planGlassIn, false))));
     } else {
       sheet.set(1);
       bar.set(1);
@@ -175,13 +166,13 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
       if (exit.hero.top < 0) setStandIn({ top: exit.hero.top, page: Math.max(0, Math.round(galleryX.get() / Math.max(1, size.width))) });
       spec.set(exit);
       motion.set('transform');
-      sheet.set(withTiming(0, timingConfig(RISE_OUT, false)));
-      bar.set(withTiming(0, timingConfig(RISE_OUT, false)));
-      glass.set(withTiming(0, timingConfig(GLASS_OUT, false)));
+      sheet.set(withTiming(0, timingConfig(Timings.planRiseOut, false)));
+      bar.set(withTiming(0, timingConfig(Timings.planRiseOut, false)));
+      glass.set(withTiming(0, timingConfig(Timings.planGlassOut, false)));
     } else {
       motion.set(exit.kind);
     }
-    const main = exit.kind === 'transform' ? Timings.containerTransform : exit.kind === 'fade' ? Timings.reducedFade : RISE_OUT;
+    const main = exit.kind === 'transform' ? Timings.containerTransform : exit.kind === 'fade' ? Timings.reducedFade : Timings.planRiseOut;
     veil.set(withTiming(0, timingConfig(exit.kind === 'transform' ? Timings.dim : main, false)));
     progress.set(
       withTiming(0, timingConfig(main, false), () => {
