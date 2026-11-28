@@ -340,8 +340,8 @@ desarrollo (`__DEV__`, es decir, con `npx expo start`); en una build de producci
 
 | Cuenta | Rol | Para ver |
 |---|---|---|
-| `viajero@demo.com` | Viajero | Catálogo, reservar, mis reservas (2 próximas + historial con reseñas) |
-| `santiago@demo.com` | Viajero | Segundo viajero con historial |
+| `viajero@demo.com` | Viajero | Catálogo, reservar, mis reservas (2 próximas + historial con reseñas); con fecha de nacimiento, cédula y celular (paga sin pasar por «Completa tus datos») |
+| `santiago@demo.com` | Viajero | Segundo viajero con historial, sin los datos del paso 2 (ve «Completa tus datos» en Perfil y antes de pagar) |
 | `graffiti@demo.com` | Agencia verificada | Panel completo: 3 planes, ventas reales del seed |
 | `patrimonio@demo.com` | Agencia pendiente | Banner de "en verificación", planes en borrador |
 | `ecoandes@demo.com` | Agencia verificada | 5 planes, más volumen |

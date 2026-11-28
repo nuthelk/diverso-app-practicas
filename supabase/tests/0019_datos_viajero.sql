@@ -57,6 +57,15 @@ insert into storage.objects (bucket_id, name) values ('plan-photos', current_set
 -- por la API (las políticas RLS siguen aplicando igual). Es local a la transacción.
 select set_config('storage.allow_delete_query', 'true', true);
 
+-- 0. Seed: la cuenta demo del viajero ya trae sus datos (antes de que las pruebas de abajo los cambien) ------------
+select pg_temp.ok((select fecha_nacimiento is not null and tipo_documento = 'cc'
+                          and numero_documento ~ '^[0-9]{4,20}$' and telefono ~ '^3[0-9]{9}$'
+                     from profiles where id = current_setting('t.v')::uuid),
+                  'viajero@demo.com tiene fecha de nacimiento, cédula, número y celular (el checkout no la manda a «Completa tus datos»)');
+select pg_temp.ok((select fecha_nacimiento is null and tipo_documento is null and numero_documento is null and foto_path is null
+                     from profiles where id = current_setting('t.s')::uuid),
+                  'santiago@demo.com queda sin los datos del paso 2 (para ver «Completa tus datos»)');
+
 -- 1. Tipo y columnas nuevas de profiles ------------------------------------------------------------------------------
 select pg_temp.ok(enum_range(null::public.document_type)::text = '{cc,ce,ti,pasaporte,ppt}',
                   'document_type: cc, ce, ti, pasaporte y ppt (valores de la BD, en español)');
