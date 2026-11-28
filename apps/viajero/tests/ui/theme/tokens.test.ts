@@ -3,7 +3,7 @@ import {
   AppRadii,
   AppText,
   AppTheme,
-  DiversoColors,
+  agencyPalette,
   Radii,
   contrastRatio,
   darkPalette,
@@ -22,9 +22,9 @@ import {
 
 /**
  * Tokens del sistema «Niebla» (S2 de `odd/tasks/rediseno-niebla.md`): el claro son los literales de
- * los mockups (`odd/diseno/niebla/`), el oscuro el derivado de la tabla del plan. El `colorScheme`
- * Material ya no son los literales de Flutter: se deriva de la paleta (D-k) para que las pantallas
- * aún no migradas se vean con la paleta nueva. Si alguno cambia, la app deja de verse igual.
+ * los mockups (`odd/diseno/niebla/`), el oscuro el derivado de la tabla del plan. Es la única capa de
+ * colores del tema (la Material derivada, D-k, se borró en T20). Si alguno cambia, la app deja de
+ * verse igual.
  */
 describe('marca y breakpoint', () => {
   it('semillas y breakpoint único', () => {
@@ -198,118 +198,21 @@ describe.each(palettes)('contraste de la paleta (%s)', (_name, palette) => {
   });
 });
 
-describe('colorScheme Material derivado de la paleta (D-k)', () => {
-  it('claro: cada rol sale de un token de la paleta', () => {
-    expect(lightTheme.colorScheme).toEqual({
-      primary: '#0E6E4F',
-      onPrimary: '#FFFFFF',
-      primaryContainer: '#CFEBDD',
-      onPrimaryContainer: '#0A4A37',
-      secondary: '#2C4037',
-      onSecondary: '#FFFFFF',
-      secondaryContainer: '#E3EAE5',
-      onSecondaryContainer: '#2C4037',
-      tertiary: '#0E6E4F',
-      onTertiary: '#FFFFFF',
-      tertiaryContainer: '#CFEBDD',
-      onTertiaryContainer: '#0A4A37',
-      error: '#B3261E',
-      onError: '#FFFFFF',
-      errorContainer: '#FBE3E0',
-      onErrorContainer: '#8C1D18',
-      surface: '#FFFFFF',
-      onSurface: '#10261D',
-      onSurfaceVariant: '#4F5F57',
-      surfaceContainerLowest: '#FFFFFF',
-      surfaceContainerLow: '#FFFFFF',
-      surfaceContainer: '#FFFFFF',
-      surfaceContainerHigh: '#E3EAE5',
-      surfaceContainerHighest: '#D5E0D9',
-      surfaceDim: '#F2F5F2',
-      surfaceBright: '#FFFFFF',
-      // Las pantallas viejas usan `outline` también como color de texto: va `muted` (legible), no
-      // el `outline` decorativo de la paleta.
-      outline: '#4F5F57',
-      outlineVariant: '#DDE5DF',
-      inverseSurface: '#10261D',
-      onInverseSurface: '#FFFFFF',
-      inversePrimary: '#5CC79E',
-      shadow: '#000000',
-      scrim: '#000000',
-      surfaceTint: '#0E6E4F',
-    });
-  });
-
-  it('oscuro: cada rol sale de un token de la paleta', () => {
-    expect(darkTheme.colorScheme).toEqual({
-      primary: '#5CC79E',
-      onPrimary: '#05261B',
-      primaryContainer: '#1E4536',
-      onPrimaryContainer: '#BDE9D3',
-      secondary: '#CBD8D1',
-      onSecondary: '#16211C',
-      secondaryContainer: '#22312A',
-      onSecondaryContainer: '#CBD8D1',
-      tertiary: '#5CC79E',
-      onTertiary: '#05261B',
-      tertiaryContainer: '#1E4536',
-      onTertiaryContainer: '#BDE9D3',
-      error: '#FFB4AB',
-      onError: '#16211C',
-      errorContainer: '#4A1D19',
-      onErrorContainer: '#FFDAD6',
-      surface: '#16211C',
-      onSurface: '#E7EFEA',
-      onSurfaceVariant: '#9DAFA6',
-      surfaceContainerLowest: '#16211C',
-      surfaceContainerLow: '#16211C',
-      surfaceContainer: '#16211C',
-      surfaceContainerHigh: '#22312A',
-      surfaceContainerHighest: '#2F4038',
-      surfaceDim: '#0E1613',
-      surfaceBright: '#16211C',
-      outline: '#9DAFA6',
-      outlineVariant: '#273630',
-      inverseSurface: '#E7EFEA',
-      onInverseSurface: '#10261D',
-      inversePrimary: '#0E6E4F',
-      shadow: '#000000',
-      scrim: '#000000',
-      surfaceTint: '#5CC79E',
-    });
-  });
-
+describe('tema de cada modo', () => {
   it('brillo de cada tema', () => {
     expect(lightTheme.brightness).toBe('light');
     expect(darkTheme.brightness).toBe('dark');
   });
 
-  const themes: [string, Theme][] = [
+  it.each([
     ['claro', lightTheme],
     ['oscuro', darkTheme],
-  ];
-
-  it.each(themes)('pares de contenido Material legibles (%s)', (_name, theme) => {
-    const cs = theme.colorScheme;
-    const pairs: [string, string][] = [
-      [cs.onPrimary, cs.primary],
-      [cs.onPrimaryContainer, cs.primaryContainer],
-      [cs.onSecondaryContainer, cs.secondaryContainer],
-      [cs.onTertiaryContainer, cs.tertiaryContainer],
-      [cs.onError, cs.error],
-      [cs.onErrorContainer, cs.errorContainer],
-      [cs.onSurface, cs.surface],
-      [cs.onSurfaceVariant, cs.surface],
-      [cs.onSurfaceVariant, cs.surfaceContainerHigh],
-      [cs.outline, cs.surface],
-      [cs.onInverseSurface, cs.inverseSurface],
-      [cs.inversePrimary, cs.inverseSurface],
-      [cs.primary, theme.pageBackground],
-      [cs.error, theme.pageBackground],
-    ];
-    for (const [fg, bg] of pairs) {
-      expect([fg, bg, contrastRatio(fg, bg) >= 4.5]).toEqual([fg, bg, true]);
-    }
+  ] as const)('lista blanca (%s): el tema no trae otra capa de colores y los que trae son de la paleta', (_name, theme) => {
+    // La capa Material derivada (`colorScheme`, `components`, `diverso`) se borró en T20 (D-k).
+    expect(Object.keys(theme).sort()).toEqual(['brightness', 'pageBackground', 'palette', 'shadows', 'textColor', 'textTheme']);
+    const colors = new Set<string>(Object.values(theme.palette));
+    expect(colors.has(theme.pageBackground)).toBe(true);
+    expect(colors.has(theme.textColor)).toBe(true);
   });
 });
 
@@ -322,40 +225,14 @@ describe('fondo de página y texto por defecto', () => {
   });
 
   it('el fondo de página NO es surface: las tarjetas blancas se recortan sobre él', () => {
-    expect(lightTheme.pageBackground).not.toBe(lightTheme.colorScheme.surface);
-    expect(darkTheme.pageBackground).not.toBe(darkTheme.colorScheme.surface);
+    expect(lightTheme.pageBackground).not.toBe(lightPalette.surface);
+    expect(darkTheme.pageBackground).not.toBe(darkPalette.surface);
   });
 });
 
-
-describe('DiversoColors', () => {
-  it('valores literales, iguales en claro y oscuro', () => {
-    const expected = {
-      gold: '#E8A33D',
-      statusConfirmed: '#1B7A4B',
-      statusPending: '#B25E09',
-      statusCancelled: '#B3261E',
-      statusClosed: '#4A5C6E',
-      fewSpots: '#EF6C00',
-      sealOverPhoto: 'rgba(0, 0, 0, 0.66)',
-      controlOverPhoto: 'rgba(0, 0, 0, 0.62)',
-      badgeShadow: 'rgba(0, 0, 0, 0.25)',
-    };
-    expect(lightTheme.diverso).toEqual(expected);
-    expect(darkTheme.diverso).toEqual(expected);
-  });
-
-  it('paleta de agencias en su orden', () => {
-    expect(DiversoColors.agencyPalette).toEqual([
-      '#0E6E4F',
-      '#2D4A73',
-      '#7A4A21',
-      '#6B3A5B',
-      '#1F6F7A',
-      '#8A4B14',
-      '#4A6A2A',
-      '#4F4A8A',
-    ]);
+describe('paleta de agencias', () => {
+  it('en su orden (el hash de la agencia elige el índice)', () => {
+    expect(agencyPalette).toEqual(['#0E6E4F', '#2D4A73', '#7A4A21', '#6B3A5B', '#1F6F7A', '#8A4B14', '#4A6A2A', '#4F4A8A']);
   });
 });
 

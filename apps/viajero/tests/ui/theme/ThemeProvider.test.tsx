@@ -18,7 +18,7 @@ function Probe() {
   changeMode = setMode;
   return (
     <Text testID="probe">
-      {mode}|{theme.brightness}|{theme.colorScheme.primary}|{theme.pageBackground}
+      {mode}|{theme.brightness}|{theme.palette.brand}|{theme.pageBackground}
     </Text>
   );
 }

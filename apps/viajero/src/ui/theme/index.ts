@@ -2,16 +2,11 @@ export {
   lightPalette,
   darkPalette,
   contrastRatio,
-  materialSchemeFrom,
-  lightColorScheme,
-  darkColorScheme,
   defaultTextColor,
   withAlpha,
-  DiversoColors,
+  agencyPalette,
   pageBackground,
   type Palette,
-  type ColorScheme,
-  type DiversoColorsTokens,
 } from './colors';
 export { AppInsets, AppRadii, AppTheme, MIN_TOUCH_TARGET, Radii, pillRadius, touchSlop } from './metrics';
 export {
@@ -59,7 +54,7 @@ export {
   type EntranceToken,
 } from './motion';
 export { useReduceMotion } from './reduce-motion';
-export { lightTheme, darkTheme, themeFor, type Brightness, type ThemeComponents, type Theme } from './theme';
+export { lightTheme, darkTheme, themeFor, type Brightness, type Theme } from './theme';
 export { ThemeProvider, useTheme, useThemeMode, type ThemeMode } from './ThemeProvider';
 export { nextThemeMode, THEME_MODES, themeModeLabel } from './theme-mode';
 export { appFonts, useDiversoFonts } from './fonts';

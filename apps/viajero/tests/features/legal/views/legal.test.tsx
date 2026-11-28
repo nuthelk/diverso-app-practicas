@@ -8,7 +8,7 @@ import { ConsentCheckboxes } from '@/features/legal/components/ConsentCheckboxes
 import { ConsentView } from '@/features/legal/views/ConsentView';
 import { AppRoutes } from '@/router';
 import { LegalView } from '@/features/legal/views/LegalView';
-import { lightTheme } from '@/ui/theme';
+import { lightPalette } from '@/ui/theme';
 
 import { FakeAuth } from '../../../support/fake-auth';
 import { flushMicrotasks } from '../../../support/gate';
@@ -75,7 +75,7 @@ describe('ConsentCheckboxes', () => {
     await renderScreen(<Checkboxes />);
     const s = screen.getByText('términos y condiciones').props.style;
     expect(s).toMatchObject({
-      color: lightTheme.colorScheme.primary,
+      color: lightPalette.brand,
       fontFamily: 'Manrope_700Bold',
       textDecorationLine: 'underline',
     });

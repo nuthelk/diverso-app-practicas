@@ -1,12 +1,8 @@
 /**
- * Colores del sistema de diseño.
- *
- * - `Palette` es la paleta «Niebla» del rediseño (S2 de `odd/tasks/rediseno-niebla.md`): el claro
- *   son los literales de los mockups (`odd/diseno/niebla/`), el oscuro el derivado de la tabla del
- *   plan. Es la fuente de verdad de todo color nuevo (`theme.palette`).
- * - `ColorScheme` es la capa Material de la app anterior. Ya no son los literales de Flutter: se
- *   DERIVA de la paleta (`materialSchemeFrom`, D-k) para que las pantallas aún no migradas compilen
- *   y se vean con los colores nuevos. T20 la borra.
+ * Colores del sistema de diseño: la paleta «Niebla» del rediseño (S2 de `odd/tasks/rediseno-niebla.md`).
+ * El claro son los literales de los mockups (`odd/diseno/niebla/`), el oscuro el derivado de la tabla
+ * del plan. Es la fuente de verdad de todo color (`theme.palette`). La capa Material derivada que
+ * usaban las pantallas viejas (`colorScheme`, D-k) se borró en T20.
  */
 
 /** Paleta «Niebla» de un modo. Cada token tiene su uso en la tabla S2 del plan. */
@@ -166,149 +162,26 @@ export function contrastRatio(foreground: string, background: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-/** Roles Material de la app anterior (los consumen las pantallas aún no migradas). */
-export interface ColorScheme {
-  primary: string;
-  onPrimary: string;
-  primaryContainer: string;
-  onPrimaryContainer: string;
-  secondary: string;
-  onSecondary: string;
-  secondaryContainer: string;
-  onSecondaryContainer: string;
-  tertiary: string;
-  onTertiary: string;
-  tertiaryContainer: string;
-  onTertiaryContainer: string;
-  error: string;
-  onError: string;
-  errorContainer: string;
-  onErrorContainer: string;
-  surface: string;
-  onSurface: string;
-  onSurfaceVariant: string;
-  surfaceContainerLowest: string;
-  surfaceContainerLow: string;
-  surfaceContainer: string;
-  surfaceContainerHigh: string;
-  surfaceContainerHighest: string;
-  surfaceDim: string;
-  surfaceBright: string;
-  outline: string;
-  outlineVariant: string;
-  inverseSurface: string;
-  onInverseSurface: string;
-  inversePrimary: string;
-  shadow: string;
-  scrim: string;
-  surfaceTint: string;
-}
-
-/**
- * La capa Material de las pantallas viejas, derivada de la paleta (D-k). Niebla tiene un solo
- * acento, así que `tertiary` (íconos de confianza) repite la marca; los contenedores de superficie
- * siguen el orden de M3 (blanco → `tonal` → `borderStrong`). `inverse` es la paleta del otro modo
- * (para `inversePrimary`, que va sobre `inverseSurface`).
- */
-export function materialSchemeFrom(palette: Palette, inverse: Palette): ColorScheme {
-  const p = palette;
-  return {
-    primary: p.brand,
-    onPrimary: p.onBrand,
-    primaryContainer: p.mint,
-    onPrimaryContainer: p.onMint,
-    secondary: p.inkSecondary,
-    onSecondary: p.surface,
-    secondaryContainer: p.tonal,
-    onSecondaryContainer: p.inkSecondary,
-    tertiary: p.brand,
-    onTertiary: p.onBrand,
-    tertiaryContainer: p.mint,
-    onTertiaryContainer: p.onMint,
-    error: p.danger,
-    onError: p.surface,
-    errorContainer: p.dangerContainer,
-    onErrorContainer: p.onDangerContainer,
-    surface: p.surface,
-    onSurface: p.ink,
-    onSurfaceVariant: p.muted,
-    surfaceContainerLowest: p.surface,
-    surfaceContainerLow: p.surface,
-    surfaceContainer: p.surface,
-    surfaceContainerHigh: p.tonal,
-    surfaceContainerHighest: p.borderStrong,
-    surfaceDim: p.background,
-    surfaceBright: p.surface,
-    // Las pantallas viejas usan `outline` también para TEXTO («Precio final…», el «—» del
-    // comparador): va `muted`, legible, y no el `outline` decorativo de la paleta (1,7:1).
-    outline: p.muted,
-    outlineVariant: p.border,
-    inverseSurface: p.inverse,
-    onInverseSurface: p.onInverse,
-    inversePrimary: inverse.brand,
-    shadow: '#000000',
-    scrim: '#000000',
-    surfaceTint: p.brand,
-  };
-}
-
-export const lightColorScheme: ColorScheme = materialSchemeFrom(lightPalette, darkPalette);
-export const darkColorScheme: ColorScheme = materialSchemeFrom(darkPalette, lightPalette);
-
 /** `scaffoldBackgroundColor`: el fondo de página, que NO es `surface` (las tarjetas son blancas). */
 export const pageBackground = { light: lightPalette.background, dark: darkPalette.background } as const;
 
 /** Color de TODO texto sin color explícito. */
 export const defaultTextColor = { light: lightPalette.ink, dark: darkPalette.ink } as const;
 
-/** Colores que no están en el ColorScheme (`ThemeExtension` `DiversoColors`). */
-export interface DiversoColorsTokens {
-  /** Estrellas de calificación. */
-  gold: string;
-  /** Píldoras de estado de la reserva (texto blanco encima). */
-  statusConfirmed: string;
-  statusPending: string;
-  statusCancelled: string;
-  /** «Realizada» y «Completada». */
-  statusClosed: string;
-  /** Aviso «¡Últimos N!». */
-  fewSpots: string;
-  /** Fondo del sello «Verificada RNT» sobre foto. */
-  sealOverPhoto: string;
-  /** Controles pequeños sobre foto (código de reserva, quitar de la comparación). */
-  controlOverPhoto: string;
-  /** Sombra de las insignias que flotan sobre la foto. */
-  badgeShadow: string;
-}
-
-const diversoLight: DiversoColorsTokens = {
-  gold: '#E8A33D',
-  statusConfirmed: '#1B7A4B',
-  statusPending: '#B25E09',
-  statusCancelled: '#B3261E',
-  statusClosed: '#4A5C6E',
-  fewSpots: '#EF6C00',
-  sealOverPhoto: 'rgba(0, 0, 0, 0.66)',
-  controlOverPhoto: 'rgba(0, 0, 0, 0.62)',
-  badgeShadow: 'rgba(0, 0, 0, 0.25)',
-};
-
-export const DiversoColors = {
-  light: diversoLight,
-  /** Hoy iguales a `light` (como en Flutter). */
-  dark: diversoLight,
-  /** Círculo de iniciales de las agencias (todos con contraste con blanco). El orden importa. */
-  agencyPalette: [
-    '#0E6E4F', // verde selva
-    '#2D4A73', // azul pizarra
-    '#7A4A21', // tierra
-    '#6B3A5B', // ciruela
-    '#1F6F7A', // lago
-    '#8A4B14', // cobre
-    '#4A6A2A', // musgo
-    '#4F4A8A', // añil
-  ] as readonly string[],
-} as const;
+/**
+ * Círculo de iniciales de las agencias sin logo (`agencyColor`; todos con contraste con blanco). El
+ * orden importa: el hash de la agencia elige el índice.
+ */
+export const agencyPalette: readonly string[] = [
+  '#0E6E4F', // verde selva
+  '#2D4A73', // azul pizarra
+  '#7A4A21', // tierra
+  '#6B3A5B', // ciruela
+  '#1F6F7A', // lago
+  '#8A4B14', // cobre
+  '#4A6A2A', // musgo
+  '#4F4A8A', // añil
+];
 
 /** `color.withValues(alpha: a)` de Flutter para un hex `#RRGGBB`. */
 export function withAlpha(hex: string, alpha: number): string {
