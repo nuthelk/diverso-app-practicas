@@ -1,6 +1,6 @@
 import { act, fireEvent, renderHook, screen } from '@testing-library/react-native';
 
-import { DiversoError, type BookingRepository, type CatalogRepository, type Public } from '@/core';
+import { bogotaTimeText, DiversoError, type BookingRepository, type CatalogRepository, type Public } from '@/core';
 import { PaymentOutcome } from '@/features/checkout/payment-outcome';
 import { pendingBookingText } from '@/features/checkout/components/PendingBookingNotice';
 import { PENDING_BOOKING, useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
@@ -25,7 +25,8 @@ jest.mock('expo-router', () => require('../../support/fake-expo-router'));
 
 const planDate = testPlanDate();
 
-const timeOf = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+/** La hora de vencimiento se lee en Bogotá (la suite corre en Asia/Tokio). */
+const timeOf = bogotaTimeText;
 
 describe('useCheckoutViewModel', () => {
   let bookings: FakeBookings;
@@ -229,6 +230,12 @@ describe('aviso de reserva pendiente', () => {
       `Ya tienes una reserva pendiente de pago para esta fecha (2 personas, $ 300.000). Vence a las ${timeOf(b.expiresAt)}.`,
     );
     expect(pendingBookingText(testPendingBooking({ pax: 1 }))).toContain('(1 persona, $ 150.000)');
+  });
+
+  test('la hora de vencimiento es la de Bogotá, no la de la zona del teléfono', () => {
+    // Creada a las 05:40 de Bogotá (10:40 UTC): vence a las 06:10 (en Tokio, donde corre la suite, serían las 20:10).
+    const b = testPendingBooking({ createdAt: new Date('2026-12-02T10:40:00Z') });
+    expect(pendingBookingText(b)).toMatch(/Vence a las 06:10.$/);
   });
 });
 

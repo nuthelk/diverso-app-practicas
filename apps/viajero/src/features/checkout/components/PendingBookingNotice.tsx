@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { formatCOP, noLineBreaks, type Booking } from '@/core';
+import { bogotaTimeText, formatCOP, noLineBreaks, type Booking } from '@/core';
 import { Button, Card, Icon, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -9,10 +9,12 @@ import { font } from './checkout-type';
 const ICON = 36;
 const textType = font(14, '600', 20);
 
-/** «Ya tienes una reserva pendiente de pago para esta fecha (2 personas, $ 330.000). Vence a las 14:35.» */
+/**
+ * «Ya tienes una reserva pendiente de pago para esta fecha (2 personas, $ 330.000). Vence a las 14:35.»
+ * La hora es la de Bogotá, no la del teléfono.
+ */
 export function pendingBookingText(booking: Booking): string {
-  const expires = booking.expiresAt;
-  const time = `${String(expires.getHours()).padStart(2, '0')}:${String(expires.getMinutes()).padStart(2, '0')}`;
+  const time = bogotaTimeText(booking.expiresAt);
   const travelers = `${booking.pax} ${booking.pax === 1 ? 'persona' : 'personas'}`;
   return (
     'Ya tienes una reserva pendiente de pago para esta fecha ' +
