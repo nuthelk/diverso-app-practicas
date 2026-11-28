@@ -201,7 +201,8 @@ Necesidades de datos:
   update/delete` `to authenticated` con `(storage.foldername(name))[1] = auth.uid()::text` y extensión de imagen: cada
   quien lee y escribe solo su carpeta. Privado porque la foto es dato personal (Ley 1581) y nadie más la necesita hoy;
   costo: URL firmada (`createSignedUrl`, 1 h) y `expo-image` con `cacheKey = foto_path` para no re-descargar. Cada
-  subida usa un nombre nuevo (`<uid>/<timestamp>.jpg`) y borra la anterior al guardar. La política `profiles_update_own`
+  subida usa un nombre nuevo (`<uid>/<timestamp>.jpg`) y borra la anterior al guardar (cambió en L27: una sola foto
+  `<uid>/avatar` que se pisa, y la clave de caché es ruta + versión del objeto). La política `profiles_update_own`
   existente ya permite editar las columnas nuevas; `profiles_select_own` deja el documento visible solo al titular y al
   admin. Los datos del paso 2 se escriben con `update` de `profiles` después del `signUp`, **no** en los metadatos del
   `signUp`: `user_metadata` viaja dentro del JWT y el número de documento iría en cada token.
@@ -626,7 +627,8 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   `duracion_horas` y muestra el `duracion_texto` tal cual.
 - R6 Manrope en iOS cambia métricas respecto a SF: revisar textos de una línea con `numberOfLines` y elipsis.
 - R7 Datos sensibles: el número de documento no puede salir en `console.warn`, errores ni analítica; las URLs firmadas
-  de la foto vencen (1 h) y la caché usa `foto_path`.
+  de la foto vencen (1 h) y la caché usa `foto_path` (desde L27, `foto_path` + la versión del objeto: el avatar no
+  cambia de ruta al pisarlo).
 - R8 Rutas tipadas: las rutas nuevas regeneran `.expo/types` y pueden aparecer errores de `tsc` en tests (L12 de
   `migracion-expo.md`); seguir con `AppRoutes.x(...) as Href`.
 - R9 Copy: el mockup usaba voseo en «Explorá por categoría» y tuteo en el resto. Resuelto el 2026-11-27 al revisar Explorar en el emulador: pasa a «Explora por categoría» (tuteo, como el resto de la app y el español de Colombia).
@@ -2309,9 +2311,9 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   sus consentimientos con `version_documentos_legales()` como el bloque «Autorizaciones…» del seed. (5) **Después del
   push**: `select public.version_documentos_legales()` = `v3-2026-11`; en el dashboard, `profile-photos` privado, 5 MB y
   los 3 tipos (el límite global de Storage de la nube debe ser ≥ 5 MB). Las pruebas de `supabase/tests` NO se corren en
-  la nube (modifican datos y dependen de las cuentas demo). (6) **Riesgos que quedan**: fotos huérfanas (si borrar la
-  anterior falla, o al borrar una cuenta: `profiles` cae en cascada pero sus objetos quedan en el bucket; la supresión
-  es manual); sin cuota por usuario (cada viajero puede subir fotos de 5 MB a su carpeta sin guardarlas); el admin ve
+  la nube (modifican datos y dependen de las cuentas demo). (6) **Riesgos que quedan**: fotos huérfanas y sin cuota por
+  usuario → resuelto con una sola foto por viajero (`<uid>/avatar`, 0020): ver L27 (lo que queda: el objeto de una
+  cuenta borrada y, como mucho, una foto vieja por viajero si su borrado falla); el admin ve
   el documento (como toda la fila); el texto legal es borrador y lo de menores necesita revisión jurídica.
   Verificación del orquestador (2026-11-28, emulador Pixel 9 Pro XL con el dev build de T18, Metro en 8083 contra el
   Supabase LOCAL: `EXPO_PUBLIC_SUPABASE_URL=http://localhost:54331` + `adb reverse tcp:54331`): `supabase db reset` +
@@ -2659,3 +2661,78 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   dos consentimientos v3 quedan con `origen = 'app'` (el seed los pone con `seed`; el próximo `db reset` lo deja igual).
   No se probaron en el dispositivo el enlace protegido en frío (punto 2) ni el registro con el consentimiento pendiente
   (punto 3, necesita otra versión legal en la app): los cubren `consent-handoff.test` y `sign-up-handoff.test`.
+- L27 (fuera de las T, riesgo (6) de L22; 2026-11-28; rama `fix/profile-photo-single-slot` desde `feat/viajero-rediseno`;
+  commits 1c23b7d migración 0020 y pruebas SQL, 992481b la app). **Por qué**: con 0019 cada foto era un objeto nuevo
+  (`<uid>/<timestamp>.<ext>`): guardar `foto_path` y RECIÉN ENTONCES borrar la anterior, sin garantía. Quedaban
+  huérfanas si ese borrado fallaba, si fallaba el de rescate (guardar la ruta falló) o si la app moría entre pasos, y las
+  políticas dejaban subir cualquier `<uid>/<nombre>.(png|jpg|jpeg|webp)`: llamando a la API directo se llenaba la
+  carpeta (sin cuota). **Diseño** (elegido por el usuario): UN objeto por viajero, `<uid>/avatar`, sin extensión (el
+  nombre no depende del formato), que se pisa con `upsert`. El tipo real lo sigue exigiendo el bucket (png/jpeg/webp,
+  5 MB, de 0019) y Storage lo sirve con el Content-Type con que se subió (comprobado en local: sin extensión responde
+  `image/jpeg`). `0020_foto_perfil_unica.sql`: `es_avatar_de_mi_perfil(name)` (igualdad exacta con `auth.uid() ||
+  '/avatar'`; `revoke`/`grant` como 0019); las cuatro `profile_photos_*` recreadas: `insert` y `update` (`using` y
+  `with check`) solo el avatar (es la cuota, y el upsert de Storage pide insert + update + select del mismo objeto);
+  `select` y `delete`, el avatar o `es_foto_de_mi_perfil` (los nombres de 0019, sin cambios). `guard_profile_datos`: un
+  `foto_path` NUEVO debe ser exactamente `new.id || '/avatar'` y existir en `profile-photos` (si no,
+  `FOTO_PATH_INVALIDO`); un valor que no cambia sigue sin revalidarse. **Fotos de 0019**: se siguen leyendo y borrando
+  por su dueño, pero no se crean, pisan ni renombran; un `foto_path` viejo vale mientras no cambie. Al subir una foto,
+  la app pisa `<uid>/avatar`, pasa `foto_path` a `<uid>/avatar` y borra la vieja (sin garantía: si falla queda ese
+  objeto, pero ya no crecen). Limpiar a mano va por la API de Storage (dashboard o `remove` con la service role): un
+  `delete` directo en `storage.objects` falla aunque sea postgres (`storage.protect_delete()`), y borrar la fila no
+  borra el archivo. **App**: `profileAvatarPath(uid)` (única fuente del nombre); `ProfileApi.uploadPhoto(…, {
+  overwrite })` → `x-upsert` y `cacheControl` de 60 s (`PROFILE_PHOTO_CACHE_SECONDS`: la ruta ya no cambia, así que una
+  caché HTTP que siga el `Cache-Control` del objeto no la sirve vieja por la hora que pone supabase-js por defecto);
+  `ProfileRepository.uploadPhoto`: valida el tipo (`PROFILE_PHOTO_TYPES`, `ArgumentError` sin llamar al servidor; se
+  fue `PHOTO_EXTENSION`), pisa el avatar, escribe `foto_path` solo si todavía no es el avatar y, si era uno viejo, lo
+  borra después de guardar; NUNCA borra el avatar recién subido (si guardar la ruta falla, queda sin usar y el próximo
+  intento lo pisa; la foto que se ve sigue siendo la anterior). `removePhoto` sin cambios (null primero, después el
+  archivo). **Foto nueva en pantalla**: `expo-image` usaba `cacheKey = foto_path`; con la ruta fija mostraría la foto
+  vieja (en memoria y en disco, también tras reiniciar). La URL sola tampoco alcanza: el token de `createSignedUrl` es
+  el mismo dentro del mismo segundo (comprobado en local: dos firmas seguidas dan la misma URL; con 1 s de diferencia,
+  otra) y bajaría la foto en cada carga. Ahora `ProfileRepository.photo(path)` firma y lee en paralelo la versión del
+  objeto (`ProfileApi.photoVersion` = `storage.info()`: `version`, o el ETag) y la clave es `<ruta>#<versión>`: igual
+  entre cargas (no se vuelve a bajar), distinta al pisar (en local, la `version` cambia en cada upsert y el `id` del
+  objeto no). Si la versión no se puede leer, la clave es la URL firmada (nunca una clave vieja). El VM guarda `photoKey`
+  en el estado y, después de subir, vuelve a pedir `profiles.photo` (URL firmada y versión nuevas); si no se puede
+  firmar, usa la URI local de la foto como URL y como clave. **Pruebas**: SQL `0020_foto_perfil_unica.sql` (nuevo: el
+  `delete` directo bloqueado; las cuatro políticas y permisos; subir y pisar el avatar con insert, upsert `on conflict`
+  y update sin crear otro objeto; ya no se sube un nombre de 0019, `avatar.jpg`, `Avatar`, subcarpetas ni fuera de la
+  carpeta; no se renombra el avatar ni se pisa o renombra una foto vieja; otro viajero, una agencia y el anónimo no leen,
+  pisan ni borran el avatar ajeno; las fotos viejas se leen y se borran; `foto_path` solo acepta `<id>/avatar` si existe,
+  un viejo que no cambia no se revalida, de avatar no se vuelve a un nombre viejo, y sin sesión aplica igual).
+  `0019_datos_viajero.sql` cambió porque 0020 cambia lo que afirmaba (`supabase test db` corre sobre la base con todas
+  las migraciones): las fotos que subía (`<uid>/<timestamp>.jpg`, png, webp, JPEG) pasan a ser objetos que ya existían
+  (creados como postgres), sube y actualiza el avatar, «una foto de 0019 ya no se actualiza» (0 filas) y `foto_path`
+  acepta el avatar; marcado con «(0020)», como 0005 con 0006/0007. TS primero en rojo (39 fallaban) y después en verde:
+  `profile-repository.test` (avatar, mismo nombre para png/webp, avatar ya guardado = solo pisar, vieja borrada después
+  de guardar, el avatar nunca se borra, tipo inválido, `photo` con versión / sin versión / al pisar), `profile-api.test`
+  (`x-upsert` y `cache-control: max-age=60`, `info`, orden de los pedidos, al pisar se firma otra vez y cambia la
+  clave), `profile-view-model.test` (pisar el avatar pide otra firma y cambia `photoKey`; recargar la mantiene; foto
+  vieja se sigue viendo), `ProfileView.test` (la `cacheKey` que recibe `expo-image` cambia al pisar). Verificación:
+  `supabase db reset` + `supabase test db` (19 archivos, «All tests successful»); en el viajero `npx tsc --noEmit`
+  limpio y `npx jest` 2 corridas seguidas sin el aviso del worker (175 suites + 1 omitida, 2426 pasan y 6 omitidas;
+  antes 2407); en el panel `npx tsc --noEmit` limpio y `npx vitest run` 78 archivos / 1105 (el panel no lee fotos de
+  perfil). Además, a mano contra el Storage LOCAL con la cuenta demo (script del scratchpad, sin commit): upsert dos
+  veces → el mismo objeto con otra `version`, sin `upsert` → 409, `<uid>/otra.jpg` → 403 (RLS), `text/html` → 415, la
+  URL firmada sirve `Content-Type` del objeto; el avatar se borró al final. En local la descarga firmada responde
+  `Expires` (vencimiento del token) y no el `Cache-Control` del objeto: por eso la frescura no depende de los 60 s.
+  Sin emulador, adb, Metro ni nube; sin dependencias nuevas ni cambio nativo (no pide rebuild).
+  Queda para el orquestador **en el dispositivo** (contra el Supabase LOCAL): (1) cuenta sin foto → «Editar perfil» →
+  galería → guardar: el avatar se ve y en la base hay UN objeto `<uid>/avatar` y `foto_path = '<uid>/avatar'`;
+  (2) cambiar la foto por OTRA imagen (cámara y galería): la tarjeta de 92 y la hoja muestran la nueva al instante, sin
+  un cuadro con la vieja; salir de la pestaña y volver, y cerrar y abrir la app: sigue la nueva; sigue habiendo un solo
+  objeto; (3) una foto de 0019: subir `<uid>/1764300000000.jpg` con la service role (dashboard local) y dejar
+  `foto_path` en ese nombre (con `profiles_guard_datos` deshabilitado un momento) → Perfil la muestra → cambiar la
+  foto: `foto_path` pasa a `<uid>/avatar` y el objeto viejo desaparece; (4) «Quitar foto»: `foto_path` null, sin
+  objetos en la carpeta, la inicial; (5) sin red al guardar: el aviso «No pudimos subir la foto…» y la foto de antes.
+  **Antes del push de 0020 a la nube** (la nube ya tiene 0019: 44428bb): `supabase migration list` (debe faltar solo
+  0020) y dry-run; consultas de solo lectura de qué hay: `select name from storage.objects where bucket_id =
+  'profile-photos'` y `select id, foto_path from profiles where foto_path is not null` (no hay app publicada, así que
+  deberían ser pocas o ninguna: las de pruebas siguen leyéndose y se pueden borrar desde el dashboard; NUNCA con SQL).
+  0020 no mueve datos: recrea las políticas y las funciones. Orden: push de 0020 y recargar los clientes juntos: la app
+  de antes de 992481b (nombres con timestamp) contra 0020 ya no puede subir fotos (403 → «No pudimos subir la foto…»), y
+  esta app contra una nube sin 0020 tampoco (`<uid>/avatar` no tiene extensión → RLS y `FOTO_PATH_INVALIDO`); en los
+  dos casos solo falla la foto, con el aviso, y la anterior sigue. Después del push: las cuatro políticas en el
+  dashboard, y una foto subida y cambiada desde la app contra la nube (que `storage.info()` responda; si no, la clave
+  pasa a ser la URL firmada: la foto se ve igual de nueva, pero se baja en cada carga). Queda igual: al borrar una
+  cuenta su avatar queda en el bucket (`profiles` cae en cascada, Storage no); la supresión es manual por la API.
