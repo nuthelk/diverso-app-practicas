@@ -2453,3 +2453,23 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   de Filtros entre las 19:00 y las 24:00 de Bogotá (habría que mover el reloj del emulador), `/registro` sin sesión, y
   el documento legal, la 404 y los esqueletos en oscuro (quedan para el recorrido de T21). Queda un proceso de node
   escuchando en el 8083 (el Metro anterior, que `TaskStop` no cerró en Windows) y el `adb reverse tcp:8083`.
+- L24 (T21, 2026-11-28; commit 7ed59a0 el VM del consentimiento cancela su tiempo límite al desecharse). El aviso «A
+  worker process has failed to exit gracefully» de L23 no venía de T20: en 44428bb (antes de T20, en un worktree
+  temporal con `npm ci`) salió en 1 de 3 corridas, y en efa0a2b en 6 de 8. **Causa**: `ConsentViewModel.check()` arma un
+  `setTimeout` de 15 s (`timeoutMs`) que solo limpia su `finally`, cuando la consulta responde; `dispose()` no lo
+  cancelaba. «verificando: el progreso de la marca…» (`consent-design.test.tsx`) y «mientras se verifica muestra un
+  indicador…» (`legal.test.tsx`) montan `ConsentProvider` con un `pendingConsents()` que nunca responde y con
+  temporizadores reales: al desmontar quedaba vivo en el worker un temporizador real de 15 s. Si ese archivo le tocaba
+  a un worker en sus últimos 15 s, el worker no salía en los 500 ms que le da `jest-worker` (`FORCE_EXIT_DELAY`) y Jest
+  lo mataba; por eso iba y venía según el orden de los archivos. **Cómo se encontró**: `--detectOpenHandles` (en banda)
+  no ve nada, porque al terminar la corrida el temporizador ya venció; un `--require` de diagnóstico por `NODE_OPTIONS`
+  (en el scratchpad, sin commit) anotó la pila de cada `setTimeout` real y, al recibir el worker la orden de terminar,
+  listó los que seguían vivos: en cada worker colgado había uno solo, el `TimeoutError('consentimiento: tiempo
+  agotado')` de `consent-view-model.ts`, creado durante uno de esos dos archivos. **Arreglo**, en la app y con la prueba
+  primero: el VM guarda el tiempo límite de cada consulta en vuelo (`timeouts`, un `Set`: tras un cambio de usuario
+  puede haber dos) y `dispose()` los cancela; «dispose cancela el tiempo límite de cada consulta en curso» en
+  `consent-view-model.test.ts` (roja antes del arreglo: quedaban 2 temporizadores). Sin tocar esas pruebas ni usar
+  `forceExit`. Verificación: `npx tsc --noEmit` limpio; 3 corridas con el diagnóstico sin ningún worker colgado y 3
+  corridas seguidas de `npx jest` sin el aviso, las tres con 173 suites + 1 omitida, 2373 pasan y 6 omitidas (+1, la
+  nueva). Gotcha: `git worktree remove` de un worktree con `node_modules` falla en Windows («Filename too long»); se
+  borró con `fs.rmSync` de node.
