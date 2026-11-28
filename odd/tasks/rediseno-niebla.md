@@ -2473,3 +2473,85 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   corridas seguidas de `npx jest` sin el aviso, las tres con 173 suites + 1 omitida, 2373 pasan y 6 omitidas (+1, la
   nueva). Gotcha: `git worktree remove` de un worktree con `node_modules` falla en Windows («Filename too long»); se
   borró con `fs.rmSync` de node.
+- L25 (T21, 2026-11-28; commits 5f9162c el registro espera a la vista la verificación del consentimiento, aea4806 el
+  abanico del login espera sus fotos, 1c5e961 nombre accesible de las tarjetas de plan, 3d99782 tarjeta de Mis reservas
+  y su «Cancelar», 2fe1ccf «Agregar a comparar» con el plan). Los tres defectos que el orquestador vio en el emulador.
+  **1. Hueco entre «Crear cuenta» y «Completa tus datos» (~0,6 s de fondo solo).** Causa: con la sesión nueva el
+  `ConsentViewModel` vuelve a `checking` y consulta `consentimientos_pendientes()`, y `sessionRedirect` mandaba
+  `/registro` en `checking` (igual que en pendiente o error) a `/consentimiento?desde=%2Fregistro%2Fdatos`. El guard
+  hacía `dismissAll` + `replace` (el registro se iba con el fundido de `/consentimiento`), el consentimiento mostraba su
+  progreso mientras respondía y, al quedar `accepted`, su `isScreenVisible` pasa a false (el redirect lo mandaría a
+  `desde`): en ese mismo render `screenLayout` lo cambiaba por el fondo vacío, y recién después montaba
+  `/registro/datos` y entraba desde la derecha. Evidencia en Jest (un `Profiler` alrededor del stack que anota los
+  testID de cada commit; script de diagnóstico sin commit): `[SignUpView] → [consent-screen] ×3 → [] → [] →
+  [TravelerDetailsView]`, dos commits sin ninguna pantalla. El problema es el desvío, no el tiempo de la consulta.
+  Saltarse la consulta no es seguro: `handle_new_user` (0002) guarda la autorización solo si `consentimiento_version` =
+  `version_documentos_legales()` y, si no, la omite SIN error, así que el registro no puede saber si quedó (es el caso
+  de R11: una app con la versión vieja). **Arreglo**, en el guard (quien decide): con sesión, en `/registro` y el
+  consentimiento `checking`, `sessionRedirect` devuelve null. El registro se queda a la vista (no es pantalla
+  protegida) y con la respuesta va directo a `/registro/datos` (aceptado, entra encima: `AuthScreenLayout`) o a
+  `/consentimiento?desde=%2Fregistro%2Fdatos` (pendiente o error). `/registro/datos` y todo lo protegido siguen sin
+  montarse mientras se verifica. `useSignUpViewModel`: con la sesión abierta (`auth.currentUserId()` después de
+  `signUpTraveler`) sigue cargando hasta que el guard se lleva la pantalla (un segundo toque no crea otra cuenta); sin
+  sesión (si GoTrue pidiera confirmar el correo) deja de cargar, como antes. El login NO cambia: al soltar su pausa ya
+  no tiene nada que mostrar (el abanico subió), así que si todavía se verifica sigue yendo al progreso de
+  `/consentimiento` (L19 d). La corrección de T16 (35c7935) no se tocó.
+  **2. Tarjetas blancas del abanico en frío (~0,2 s, en claro).** Causa: `LoginPhotoFan` arrancaba la entrada al
+  montarse, con las 3 `Image` todavía sin decodificar (en el dev build las sirve Metro por HTTP); en oscuro llegaron a
+  tiempo por azar. **Arreglo**, en el componente: el grupo de las fotos (`login-fan-photos`) queda montado (así
+  cargan) pero con opacidad 0 hasta que las 3 avisan `onLoadEnd` (cargó o falló) o pasa `FAN_PHOTOS_WAIT_LIMIT_MS`
+  (500); ahí aparece y arranca la entrada de siempre. Si la fase cambió mientras esperaban, entran directo a su pose y,
+  en «listo», suben y avisan `onLiftStart` (la pausa del guard no espera al tope de 2 s). Reduce motion: también las
+  espera y aparecen quietas y de golpe, sin fundido. El temporizador del tope se cancela al desmontar (L24). Por qué no
+  precargar en la puerta de arranque (`AppRoot`, que retiene la splash por las fuentes): en Android `Image.prefetch` de
+  RN es `prefetchToDiskCache` de Fresco (`ImageLoaderModule.kt`: bytes en disco, sin decodificar) y es para URI remotas
+  (en release los `require` son recursos), así que no garantiza nada; además retrasaría la splash a todos, también a
+  quien ya tiene sesión y nunca ve el login, y ataría `composition` a las fotos de `features/auth`. Sin dependencias
+  nuevas ni cambio nativo (no pide rebuild).
+  **3. Nombres del lector de pantalla.** `planAccessibilityLabel(plan, { rntBadge, spots })` en
+  `ui/components/plan/plan-card-text.ts` (en el índice), como `agencyAccessibilityLabel`: «{título}, [verificada RNT],
+  {lugar}, {duración}, puntaje 4.5 con 6 reseñas | nueva, sin reseñas todavía, $ 475.000 por persona, [cupos]», con
+  `placeAndDuration` y `formatCOP`. La usan las cuatro: `PlanRailCard` (con «22 cupos»), `PlanListCard` (con «dom, 29
+  nov: 22 cupos»), `PlanWideCard` («verificada RNT» solo si pinta la insignia: `badge` `verified` y
+  `agency.isVerified`) y `PlanCompactCard`. Sale «Abrir {título}»: el rol `button` ya dice que se toca, como en las
+  agencias. `bookingAccessibilityLabel(booking, now)` en `booking-format.ts`: «{plan}, {agencia}, reserva {código},
+  {estado en minúscula}, salida {departureText} {countdown}, [reembolso], {personas}, total {formatCOP}» (salida y cuenta
+  en hora de Bogotá, de T20). «Cancelar» de la tarjeta: `accessibilityLabel` «Cancelar la reserva DIV-FUT02» (el texto
+  sigue «Cancelar»). `CompareToggle` pide `planTitle` y se nombra con `compareToggleLabel(selected, título)`: «Agregar
+  a comparar: {título}» / «Quitar de comparar: {título}» (tarjeta ancha, de lista y la ficha).
+  Decisiones y desvíos: (a) El nombre de las tarjetas de plan suma la insignia de cupos (el encargo no la listaba, pero
+  la tarjeta la muestra y el lector no la oye de otro modo) y el de la reserva, la línea de reembolso cuando la tarjeta
+  la pinta (va dentro del botón). (b) Una sola función para las cuatro: lleva lugar, duración y puntaje aunque alguna no
+  los pinte (la compacta no pinta el puntaje; la ancha `verified`, la duración; las de agencia, el lugar); lo que
+  depende de lo que se ve y afirma algo (RNT) o cambia por tarjeta (cupos) va por opción. (c) «Agregar a comparar:
+  {título}» con la acción primero: se oye qué hace antes del título largo. (d) No se tocaron «Reseñar», «Completar pago»
+  ni «Ya pagué, verificar», que también se repiten en la lista: no estaban en el encargo (para la próxima pasada). (e)
+  Relacionado y sin tocar: al aceptar en `/consentimiento`, esa pantalla también pasa al fondo vacío hasta que monta el
+  destino (mismo mecanismo que el defecto 1); no estaba en el encargo.
+  Gotchas: (1) Un `<Profiler onRender>` alrededor de `AppNavigation` deja ver CADA commit en las pruebas de rutas (las
+  consultas de RNTL ya ven el árbol nuevo ahí): mirando entre un `act` y otro, los dos commits vacíos no se veían. (2)
+  `renderWithTheme(...).rerender(ui)` cambia el árbol entero y pierde los providers: para otro caso, `unmount` y otro
+  `renderWithTheme`. (3) En Jest las `Image` nunca avisan `onLoadEnd`: `tests/support/login-fan.ts`
+  (`loadLoginFanPhotos`) lo dispara con `fireEvent(…, 'loadEnd')`; sin eso el abanico espera su tope (las pruebas de
+  rutas pasan igual: la entrada arranca a los 500 ms del reloj falso). (4) Con la respuesta en la misma vuelta, React
+  junta los renders del VM del registro (L19 gotcha 3): se mira el estado final. (5) Los `node -e` con backticks y `\n`
+  se rompieron otra vez (L20, L23): los scripts van a un archivo del scratchpad.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` completo antes de cada commit; al final 2 corridas seguidas sin
+  el aviso del worker, las dos con 174 suites + 1 omitida, 2397 pasan y 6 omitidas (antes 173 + 1 y 2373; +24).
+  Nuevas o rehechas: `tests/app/sign-up-handoff.test.tsx` (3, con el router real y cada commit: al día, «Completa tus
+  datos» sin cuadros vacíos y con «Crear cuenta» cargando mientras se verifica; pendiente o sin verificar, el
+  consentimiento y nunca los datos), `session-redirect.test` (+1; la de `/registro` sin confirmar queda para pendiente
+  y error), `sign-up-view-model.test` (+2), `LoginPhotoFan.test` (+4: espera las 3, tope, entrar antes de que carguen,
+  reduce motion), `plan-card-text.test` (+3), `section-cards.test` (+3), `list-card-and-tile.test` (+1),
+  `booking-format.test` (+4), `BookingsView.test` (+2) y `CompareToggle.test` (+1). Cambia solo la búsqueda por nombre
+  en `explore`, `plan-list`, `catalog-routes`, `open-plan`, `agency-page-design`, `agencies`, `CompareTray`,
+  `PlanCardList`, `PlanDetailView` y `BookingDetailView`; `login-design` carga las fotos al montar. Sin emulador, adb,
+  Metro, navegador ni Supabase (prohibido en esta tarea). Queda para el orquestador en el dispositivo: (1) crear una
+  cuenta en `/registro` (grabando a 10 fps como antes): «Crear cuenta» sigue cargando sobre el formulario y «Completa
+  tus datos» entra desde la derecha encima, sin cuadros de fondo solo ni «Antes de continuar»; (2) «Cuenta demo» →
+  Explorar sigue como tras 35c7935, y salir → login sin cambios; (3) arranque en frío en CLARO (`am force-stop` y
+  abrir): el abanico aparece con las fotos ya pintadas, sin tarjetas blancas, y con reduce motion quieto y con fotos;
+  (4) TalkBack: una tarjeta de Explorar dice título, lugar y duración, puntaje, precio por persona («verificada RNT» en
+  «Lo más reservado», los cupos en «Para este fin de semana»); el botón de comparar, «Agregar a comparar: {título}»; en
+  Mis reservas la tarjeta resume plan, agencia, código, estado, salida y cuenta, personas y total, y «Cancelar» dice
+  «Cancelar la reserva DIV-FUT02». Ojo con cómo lee TalkBack «$» y «4.5» con la voz del teléfono.
