@@ -574,6 +574,12 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   → **APROBADO con condición** (2026-11-28): primero en el Supabase local con Docker (0019 + pruebas SQL); solo si
   pasan, el orquestador hace `supabase db push` a la nube. Se le avisó que con la versión legal nueva todos
   (viajeros y agencias del panel) vuelven a aceptar los documentos.
+  → **HECHO** (2026-11-28): pruebas locales en verde (L22); el usuario confirmó que no hay panel ni app publicados
+  contra la nube. `supabase db push --remote` aplicó SOLO 0019 (la nube estaba en 0018; dry-run antes). Verificado
+  en la nube con consultas de solo lectura: `version_documentos_legales()` = `v3-2026-11`, `profile-photos` privado,
+  5 MB, png/jpeg/webp, las 4 columnas y las 4 políticas. Con su OK, `viajero@demo.com` recibió los datos ficticios del
+  seed (1996-08-14, `cc`, 1036123456; el celular ya estaba). Desde ahora todo cliente con la v2 (el código de `main`)
+  no puede registrar consentimientos contra la nube hasta que esta rama llegue a `main`.
 - OK-2 Dependencias: agregar `@expo-google-fonts/manrope@^0.4.3` (JS), `expo-image-picker@~58.0.10` (nativa) y
   declarar `expo-file-system@~58.0.15` (ya enlazada); quitar `@expo-google-fonts/roboto` en T20. Se instalan con
   `npx expo install`. No se suma librería de hojas, SVG, degradados ni selector de fecha.
