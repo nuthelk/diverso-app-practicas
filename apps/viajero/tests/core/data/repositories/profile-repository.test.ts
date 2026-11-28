@@ -8,7 +8,8 @@ import { localDate, utcDate } from '@/core/utils/dates';
 /**
  * `ProfileRepository` sobre una `ProfileApi` en memoria: el mapeo modelo ↔ columnas de `profiles`,
  * la ruta de la foto en `profile-photos` y el orden de subir / guardar / borrar. La `ProfileApi`
- * real (Supabase) llega en T19 y se prueba allí con `fake-supabase`.
+ * real (`ProfileApiSupabase`, T19) se prueba con `fake-supabase` en
+ * `tests/core/data/services/profile-api.test.ts`, también con este repositorio encima.
  */
 
 class MemoryProfileApi implements ProfileApi {
