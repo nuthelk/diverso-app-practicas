@@ -3037,3 +3037,15 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   las monta). (6) «Cambiar» enseguida después de abrir abre «Elige la fecha». (7) La vuelta (back de Android y
   «Volver») y reduce motion, como antes. Riesgo que queda: si el plan fresco SÍ cambió (otros cupos), su commit
   re-pinta la hoja cuando llegue la red, aunque sea durante los fundidos.
+  Verificación del orquestador de las tres vueltas (2026-11-28; emulador Pixel 9 Pro XL, dev build, JS de producción
+  con Metro `--no-dev --minify` en 8085 contra el Supabase LOCAL, «Cabalgata cafetera y tubing», una apertura de
+  calentamiento y 3 grabadas a 30 fps; tiempos desde el toque): `main` arranca la foto en 0,27–0,33 s y queda completa
+  en 0,96–1,10 s con 2–3 destellos por apertura (la foto de la tarjeta vacía al tocar y la del encabezado en blanco al
+  llegar los datos); ec52159…f4dbe8b: 0,77 s y 1,20 s, sin destellos; a922699: 0,40–0,45 s y 1,07–1,20 s; 2f559f2:
+  0,44–0,53 s y 0,90–1,17 s, sin destellos ni esqueleto. Es decir: parpadeos resueltos, la expansión pasó de 0,43 a
+  0,30 s y el total quedó a la par de `main`, pero la foto arranca ~0,15 s después (montar la pantalla más 1–2 cuadros
+  hasta que la foto está dibujada, que es lo que evita el destello). En el emulador con el dev build; falta medirlo en
+  un build de release en un teléfono. Buscador de Agencias verificado en el emulador: «guatape» y «MEDELLIN» (sin
+  tildes, mayúsculas, nombre o ciudad), «N de 11 verificadas», orden por Nombre con el filtro, estado vacío con
+  «Limpiar búsqueda» que vuelve a las 11. `npx tsc --noEmit` limpio y `npx jest` 2 corridas sin el aviso (176 suites
+  + 1, 2491 pasan).
