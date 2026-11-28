@@ -41,6 +41,17 @@ export interface PlanGalleryProps {
   heroRef?: PlanPhotoRef;
   /** Dónde escribir el desplazamiento de la galería (la ficha lo lee para saber qué foto se ve). */
   scrollX?: SharedValue<number>;
+  /** expo-image dibujó la primera foto: el *container transform* la espera para crecer (L28). */
+  onHeroDisplay?: () => void;
+  /**
+   * Solo la primera foto (mientras se abre desde una tarjeta): las demás llegan con la apertura quieta.
+   * La primera es el MISMO elemento en los dos casos (misma `key` y lugar).
+   */
+  firstPhotoOnly?: boolean;
+  /** Los puntos de página (con más de una foto). Sin ellos, el primer render es solo la foto. */
+  dots?: boolean;
+  /** El dedo empezó a deslizar la galería (la ficha monta ahí las fotos que faltaban). */
+  onDragStart?: () => void;
 }
 
 /**
@@ -51,10 +62,20 @@ export interface PlanGalleryProps {
  * decorativa. El contenedor es un nodo nativo medible (`collapsable={false}`): el *container
  * transform* (T10) crece hasta aquí (con scroll 0 está en y = 0) y lo vuelve a medir al volver.
  */
-export function PlanGallery({ plan, heroRef, scrollX: externalScrollX }: PlanGalleryProps) {
+export function PlanGallery({
+  plan,
+  heroRef,
+  scrollX: externalScrollX,
+  onHeroDisplay,
+  firstPhotoOnly = false,
+  dots = true,
+  onDragStart,
+}: PlanGalleryProps) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const total = plan.photos.length;
+  // Las etiquetas («Foto 1 de 3») cuentan todas aunque todavía se pinte una: la primera no cambia.
+  const pages = firstPhotoOnly ? plan.photos.slice(0, 1) : plan.photos;
   // El desplazamiento de la galería en el hilo de UI: los puntos lo siguen sin re-pintar React.
   const ownScrollX = useSharedValue(0);
   const scrollX = externalScrollX ?? ownScrollX;
@@ -75,9 +96,10 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX }: PlanGal
           showsHorizontalScrollIndicator={false}
           scrollEventThrottle={16}
           onScroll={onScroll}
+          onScrollBeginDrag={onDragStart}
           style={StyleSheet.absoluteFill}
         >
-          {plan.photos.map((url, i) => (
+          {pages.map((url, i) => (
             <View
               key={`${i}-${url}`}
               accessible={total > 1}
@@ -85,7 +107,7 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX }: PlanGal
               accessibilityLabel={total > 1 ? `Foto ${i + 1} de ${total}` : undefined}
               style={{ width, height: HERO_HEIGHT }}
             >
-              <PlanPhoto uri={url} category={plan.category} />
+              <PlanPhoto uri={url} category={plan.category} onDisplay={i === 0 ? onHeroDisplay : undefined} />
             </View>
           ))}
         </Animated.ScrollView>
@@ -97,7 +119,7 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX }: PlanGal
         importantForAccessibility="no-hide-descendants"
         style={[styles.gradient, { backgroundImage: HERO_GRADIENT }]}
       />
-      {total > 1 ? (
+      {total > 1 && dots ? (
         <View
           testID="gallery-dots"
           pointerEvents="none"

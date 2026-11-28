@@ -83,10 +83,10 @@ describe('PlanListCard (ancho completo, foto 168)', () => {
       await advanceTime(300);
       expect(animatedTransform(openButton(), 'scale')).toBeCloseTo(0.985, 5);
       await fireEvent.press(openButton());
-      const [planId, photoRef, photoUri] = mockOpenPlan.mock.calls[0] as [string, { current: { props: { testID?: string } } | null }, string | null];
-      expect(planId).toBe('plan-1');
+      const [plan, photoRef] = mockOpenPlan.mock.calls[0] as [{ id: string; mainPhoto: string | null }, { current: { props: { testID?: string } } | null }];
+      expect(plan.id).toBe('plan-1');
       expect(photoRef.current?.props.testID).toBe('plan-list-card-plan-1-photo');
-      expect(photoUri).toBe('https://fotos.test/penol.jpg');
+      expect(plan.mainPhoto).toBe('https://fotos.test/penol.jpg');
     } finally {
       jest.useRealTimers();
     }

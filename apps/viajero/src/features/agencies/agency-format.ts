@@ -20,6 +20,21 @@ export function verifiedCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'verificada' : 'verificadas'}`;
 }
 
+/**
+ * El contador de la cabecera con el buscador (L28). Sin buscar, el total («11 verificadas»). Buscando,
+ * cuántas coinciden DE las verificadas («3 de 11 verificadas»): «N verificadas» es un dato del
+ * directorio (todas las públicas lo están), y bajar a «3 verificadas» diría que solo hay tres; pero
+ * quien busca necesita saber cuántas quedaron.
+ */
+export function agencyCountLabel({ shown, total, searching }: { shown: number; total: number; searching: boolean }): string {
+  return searching ? `${shown} de ${verifiedCountLabel(total)}` : verifiedCountLabel(total);
+}
+
+/** El mensaje de «Sin resultados» del buscador, con lo buscado (sin los espacios de los bordes). */
+export function noAgencyMatchesMessage(query: string): string {
+  return `No encontramos agencias con «${query.trim()}». Prueba con otro nombre o municipio.`;
+}
+
 /** «4.7 (17)»; null sin reseñas (la vista dice «Nueva»: un 0.0 sería engañoso). */
 export function agencyRatingLabel(agency: Pick<AgencySummary, 'rating' | 'ratingText' | 'reviewsTotal'>): string | null {
   return agency.rating === null ? null : `${agency.ratingText} (${agency.reviewsTotal})`;

@@ -5,6 +5,7 @@ import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, type PlanDat
 import { PlanComparator } from '@/features/catalog/components/PlanComparator';
 import { setPlansToCompare, forgetPlansToCompare } from '@/features/catalog/plans-to-compare';
 import { ComparatorView } from '@/features/catalog/views/ComparatorView';
+import { takePlanPreview } from '@/features/plan/plan-preview';
 import { rememberOrigin, takeOrigin } from '@/features/plan/plan-transition';
 import { darkPalette, lightPalette } from '@/ui/theme';
 
@@ -275,14 +276,19 @@ describe('diseño FinalComparar (T11)', () => {
     expect(styleOf(button('B')).backgroundColor).toBe(lightPalette.brand);
   });
 
-  test('«Ver plan» abre la ficha sin origen: entra con la animación por defecto (T10)', async () => {
+  test('«Ver plan» abre la ficha sin origen (entra con la animación por defecto, T10) pero con el plan (se pinta de una, L28)', async () => {
     await renderTable(390, twoPlans());
-    rememberOrigin({ planId: '1', rect: { x: 0, y: 0, width: 100, height: 100 }, photoUri: null, photo: null });
+    rememberOrigin({ planId: '1', rect: { x: 0, y: 0, width: 100, height: 100 }, photo: null });
+    const opened = new Map<string, string | undefined>();
+    fakeRouter.push.mockImplementation(() => {
+      opened.set('preview', takePlanPreview('1')?.title);
+    });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Ver plan Parapente premium 20 minutos + video' }));
 
     expect(fakeRouter.push).toHaveBeenCalledWith('/plan/1');
     expect(takeOrigin('1')).toBeNull();
+    expect(opened.get('preview')).toBe('Parapente premium 20 minutos + video');
   });
 
   test('a 390 con 2 planes las columnas se reparten el ancho sin deslizar (10 entre columnas)', async () => {

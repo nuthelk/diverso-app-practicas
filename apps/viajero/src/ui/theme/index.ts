@@ -30,6 +30,7 @@ export {
   Easings,
   Timings,
   Entrances,
+  PlanOpen,
   Stagger,
   PressScale,
   SnackbarDurations,

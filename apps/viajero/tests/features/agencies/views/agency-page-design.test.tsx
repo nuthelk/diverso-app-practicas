@@ -253,16 +253,16 @@ describe('planes publicados', () => {
     expect(rail.queryAllByTestId('spots-badge')).toHaveLength(0);
   });
 
-  test('tocar un plan del carril abre la ficha con la ref de su foto (para el container transform) y la imagen', async () => {
+  test('tocar un plan del carril abre la ficha con el plan (se pinta de una) y la ref de su foto (para el container transform)', async () => {
     await renderPage();
 
     await fireEvent.press(screen.getByRole('button', { name: /^Fin de semana en Guatapé — 2 días, / }));
 
     expect(mockOpenPlan).toHaveBeenCalledTimes(1);
-    const [planId, photoRef, photoUri] = mockOpenPlan.mock.calls[0] as [string, { current: { props: { testID?: string } } | null }, string | null];
-    expect(planId).toBe('p1');
+    const [plan, photoRef] = mockOpenPlan.mock.calls[0] as [{ id: string; mainPhoto: string | null }, { current: { props: { testID?: string } } | null }];
+    expect(plan.id).toBe('p1');
     expect(photoRef.current?.props.testID).toBe('plan-rail-card-p1-photo');
-    expect(photoUri).toBe('https://fotos.test/penol.jpg');
+    expect(plan.mainPhoto).toBe('https://fotos.test/penol.jpg');
   });
 
   test('con más de 10 planes el carril lleva los 10 primeros (como los de Explorar); el título cuenta todos', async () => {

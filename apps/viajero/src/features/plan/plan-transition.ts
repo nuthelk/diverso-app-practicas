@@ -32,13 +32,15 @@ export interface Size {
  */
 export type PlanPhotoRef = RefObject<ComponentRef<typeof View> | null>;
 
-/** Dónde estaba la foto de la tarjeta al abrir la ficha de [planId]. */
+/**
+ * Dónde estaba la foto de la tarjeta al abrir la ficha de [planId]. Su imagen ya no viaja aquí
+ * (hasta L28, `photoUri`, que pintaba un marcador de carga): la tarjeta deja el plan entero
+ * (`plan-preview.ts`) y la ficha crece con su propia galería desde el primer cuadro.
+ */
 export interface PlanOrigin {
   planId: string;
   /** La foto en la ventana al tocarla. */
   rect: Rect;
-  /** Su imagen: la ficha la pinta en la foto mientras carga el plan. */
-  photoUri: string | null;
   /** La foto misma, para volver a medirla al volver (la lista sigue montada debajo de la ficha). */
   photo: PlanPhotoRef | null;
 }

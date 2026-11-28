@@ -264,14 +264,17 @@ describe('pantalla /checkout/:planId/:fechaId', () => {
 
   test('con una pendiente muestra el aviso, las dos acciones y bloquea «Pagar»', async () => {
     const bookings = new FakeBookings();
-    bookings.pending = testPendingBooking();
+    // La misma reserva para la pantalla y para lo esperado: otra `testPendingBooking()` sale de otro
+    // `Date.now()` y, si entre las dos cambia el minuto, la hora de «Vence a las» no coincide.
+    const pending = testPendingBooking();
+    bookings.pending = pending;
     await openCheckout(bookings);
     await screen.findByText(/Ya tienes una reserva pendiente/);
 
     expect(
       screen.getByText(/Ya tienes una reserva pendiente de pago para esta fecha \(2 personas, \$ 300\.000\)/),
     ).toBeOnTheScreen();
-    expect(screen.getByText(new RegExp(`Vence a las ${timeOf(testPendingBooking().expiresAt)}\\.`))).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(`Vence a las ${timeOf(pending.expiresAt)}\\.`))).toBeOnTheScreen();
     // El aviso es texto corrido: si se parte, el «$» no queda solo al final de una línea.
     expect(rawText(screen.getByText(/Ya tienes una reserva pendiente/))).toContain('2 personas, $\u00A0300.000');
     expect(screen.getByText('Completar pago')).toBeOnTheScreen();

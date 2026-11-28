@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { AgencySort, AgencySummary, sortAgencies } from '@/core';
 import { AgenciesView } from '@/features/agencies/views/AgenciesView';
@@ -137,6 +137,111 @@ describe('segmentado de orden', () => {
     // Otra lista (otra `key`): las tarjetas se montan de nuevo y vuelven a entrar.
     expect(item(cafe)).not.toBe(first);
     expect(item(cafe).props.entering).toBeDefined();
+  });
+});
+
+describe('buscador (L28)', () => {
+  const field = () => screen.getByLabelText('Buscar agencias');
+  const type = (text: string) => fireEvent.changeText(field(), text);
+
+  test('el campo de Explorar (`SearchBar` 52, `surface`), fijo en la cabecera entre el título y el segmentado', async () => {
+    await renderList();
+
+    expect(field().props.placeholder).toBe('Buscar agencia o municipio…');
+    expect(field().props.returnKeyType).toBe('search');
+    const header = within(screen.getByTestId('agencies-header'));
+    expect(header.getByLabelText('Buscar agencias')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('agencies-scroll')).queryByLabelText('Buscar agencias')).toBeNull();
+    // La píldora del buscador (el padre del campo): la misma de Explorar.
+    const pill = (field() as unknown as { parent: { props: { style?: unknown } } }).parent;
+    expect(styleOf(pill)).toMatchObject({ height: 52, borderRadius: 26, borderWidth: 1, backgroundColor: lightPalette.surface, borderColor: lightPalette.borderStrong });
+  });
+
+  test('filtra al escribir, sin tildes ni mayúsculas, por nombre o municipio; sin volver a pedir las agencias', async () => {
+    const catalog = await renderList();
+
+    await type('fredonia');
+    expect(namesOnScreen()).toEqual(['Café y Montaña Tours']);
+    await type('GUATAPE');
+    expect(namesOnScreen()).toEqual(['Guatapé Destinos SAS']);
+    await type('antioqu');
+    expect(namesOnScreen()).toEqual(['Oeste Antioqueño Expediciones']);
+    expect(catalog.agencyQueries).toBe(1);
+  });
+
+  test('«N verificadas» pasa a «1 de 4 verificadas» mientras se busca, y lo anuncia el lector (región `polite`)', async () => {
+    await renderList();
+    const count = () => screen.getByTestId('agencies-count');
+
+    expect(count()).toHaveTextContent('4 verificadas');
+    expect(count().props.accessibilityLiveRegion).toBe('polite');
+    await type('fredonia');
+    expect(count()).toHaveTextContent('1 de 4 verificadas');
+    await type('');
+    expect(count()).toHaveTextContent('4 verificadas');
+  });
+
+  test('se combina con el orden: buscando, elegir Nombre ordena lo que quedó', async () => {
+    await renderList();
+
+    // «des» está en «Guatapé DEStinos SAS» y en «EcoAnDES Viajes».
+    await type('des');
+    expect(namesOnScreen()).toEqual(['Guatapé Destinos SAS', 'EcoAndes Viajes']);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nombre' }));
+    expect(namesOnScreen()).toEqual(['EcoAndes Viajes', 'Guatapé Destinos SAS']);
+  });
+
+  test('con texto, el ✕ «Borrar búsqueda» dentro del campo vuelve a todas', async () => {
+    await renderList();
+    expect(screen.queryByRole('button', { name: 'Borrar búsqueda' })).toBeNull();
+
+    await type('fredonia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Borrar búsqueda' }));
+
+    expect(field().props.value).toBe('');
+    expect(namesOnScreen()).toEqual(sortAgencies(ALL, AgencySort.score).map((a) => a.name));
+  });
+
+  test('sin coincidencias: «Sin resultados» con lo buscado y «Limpiar búsqueda», que vuelve a todas', async () => {
+    await renderList();
+
+    await type('xyz');
+
+    expect(screen.queryAllByTestId(/^agency-card-ag-[a-z]+$/)).toHaveLength(0);
+    expect(screen.getByRole('header', { name: 'Sin resultados' })).toBeOnTheScreen();
+    expect(screen.getByText('No encontramos agencias con «xyz». Prueba con otro nombre o municipio.')).toBeOnTheScreen();
+    // No es la pantalla de «no hay agencias»: el segmentado y el buscador siguen.
+    expect(screen.queryByText('Aún no hay agencias')).toBeNull();
+    expect(screen.getByTestId('agencies-sort')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpiar búsqueda' }));
+    expect(field().props.value).toBe('');
+    expect(namesOnScreen()).toHaveLength(4);
+  });
+
+  test('escribir no re-escalona la lista (la misma tarjeta sigue montada) y la deja arriba sin animar', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    await renderList();
+    const before = screen.getByTestId(`agencies-list-item-${cafe.id}`);
+    scrollTo.mockClear();
+
+    await type('caf');
+
+    expect(screen.getByTestId(`agencies-list-item-${cafe.id}`)).toBe(before);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+  });
+
+  test('teclado: arrastrar la lista lo cierra y una tarjeta se puede tocar con el teclado abierto', async () => {
+    await renderList();
+    const scroll = screen.getByTestId('agencies-scroll');
+
+    expect(scroll.props.keyboardDismissMode).toBe('on-drag');
+    expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
+  test('sin agencias no hay buscador (no hay nada que buscar)', async () => {
+    await renderList([]);
+    expect(screen.queryByLabelText('Buscar agencias')).toBeNull();
   });
 });
 

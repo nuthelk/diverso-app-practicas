@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -173,19 +172,17 @@ export function CancellationPolicyCard({ text }: { text: string }) {
 }
 
 /**
- * Marcador de la ficha mientras carga: la foto de 340 y la hoja encima con sus primeras líneas. Si
- * se abrió desde una tarjeta, en la foto va [heroPhoto] (la de la tarjeta, ya en caché): es la que
- * crece en el *container transform* aunque el plan todavía no haya llegado.
+ * Marcador de la ficha mientras carga SIN el plan de la tarjeta (enlace directo, reservas, reintentar):
+ * la foto de 340 y la hoja encima con sus primeras líneas. Abierta desde una tarjeta no se usa: la
+ * ficha pinta el plan de la tarjeta de una (L28). Hasta L28 llevaba la foto de la tarjeta encima, y al
+ * llegar el plan esa imagen se desmontaba y la galería montaba OTRA: un cuadro vacío en la foto.
  */
-export function PlanDetailSkeleton({ heroPhoto = null }: { heroPhoto?: string | null }) {
+export function PlanDetailSkeleton() {
   const p = useTheme().palette;
   return (
     <View testID="plan-detail-skeleton" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.skeletonHero}>
         <Skeleton height={HERO_HEIGHT} radius={0} />
-        {heroPhoto !== null ? (
-          <Image testID="plan-detail-skeleton-photo" source={{ uri: heroPhoto }} contentFit="cover" style={StyleSheet.absoluteFill} />
-        ) : null}
       </View>
       <View style={[styles.skeletonSheet, { backgroundColor: p.background }]}>
         <View style={styles.chips}>
@@ -200,8 +197,31 @@ export function PlanDetailSkeleton({ heroPhoto = null }: { heroPhoto?: string | 
   );
 }
 
+/** Alto de una reseña sin comentario (14 + 30 + 14 + los bordes): el marcador no hace saltar la hoja. */
+const REVIEW_SKELETON_HEIGHT = 60;
+/** Cuántas reseñas se marcan mientras llegan: las del plan, hasta dos (la sección queda al final). */
+const REVIEW_SKELETONS = 2;
+
+/**
+ * Las reseñas en camino (con el plan de la tarjeta a la vista, L28): una o dos tarjetas de relleno con
+ * el radio de `ReviewItem`, ocultas al lector. Así la sección no dice «Carga al volver a abrir…» (eso
+ * es para cuando llegaron 0) mientras la consulta todavía no volvió.
+ */
+export function ReviewsSkeleton({ count }: { count: number }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.reviewSkeletons}>
+      {Array.from({ length: Math.max(1, Math.min(count, REVIEW_SKELETONS)) }, (_, i) => (
+        <View key={i} testID="plan-reviews-skeleton">
+          <Skeleton height={REVIEW_SKELETON_HEIGHT} radius={Radii.photo} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   skeletonHero: { height: HERO_HEIGHT, overflow: 'hidden' },
+  reviewSkeletons: { gap: 10 },
   shrinkable: { flexShrink: 1 },
   facts: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

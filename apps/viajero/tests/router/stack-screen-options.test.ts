@@ -56,7 +56,7 @@ describe('stackScreenOptions', () => {
 });
 
 describe('rootScreenOptions (lo que recibe el Stack raíz)', () => {
-  const origin = { planId: 'p1', rect: { x: 16, y: 300, width: 220, height: 260 }, photoUri: null, photo: null };
+  const origin = { planId: 'p1', rect: { x: 16, y: 300, width: 220, height: 260 }, photo: null };
   /** Una `navigation` que no se puede leer: las opciones no consultan el estado durante el render. */
   const navigation = {
     getState: () => {

@@ -2792,3 +2792,260 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   foto recién guardada, el bucket tiene siempre UN objeto con versión nueva y `max-age=0`; la última sigue al cambiar
   de pestaña y tras un arranque en frío. No se probaron en el dispositivo la foto de antes de 0020 que pasa al avatar ni
   guardar sin red (los cubren `0020_foto_perfil_unica.sql` y las pruebas del repositorio y del VM).
+- L28 (fuera de las T: pedido del usuario sobre T10 y T15; 2026-11-28; rama `feat/viajero-plan-open-agency-search` desde
+  `origin/main` ea258a3; commits ec52159 tiempos de la apertura, 4badbfc el plan de la tarjeta en el primer cuadro,
+  6418501 la tarjeta se ve hasta que se dibuja la foto de la ficha, 90a9c46 filtro de agencias en el VM, 91db844 el
+  buscador en «Agencias», 0328173 una prueba de checkout que fallaba al cambiar el minuto). **Qué se midió** (el
+  orquestador, emulador Android con el dev build, «Cabalgata cafetera y tubing» en «Lo más reservado», `screenrecord`
+  analizado a 30 fps): del toque a la ficha quieta y completa ~1,3 s: ~0,2 s de presión de la tarjeta, ~0,37 s de la
+  foto y la hoja creciendo (t = 1,67 → 2,03 s) y ~0,45 s de esqueleto a pantalla completa esperando el detalle
+  (2,03 → 2,47 s). Y dos cuadros en blanco: (a) al tocar, la foto de la tarjeta se vuelve un marcador vacío un cuadro
+  justo antes de crecer; (b) cuando el esqueleto pasa a la ficha, la foto grande de arriba se pone blanca un cuadro
+  (brillo medio de ~199 a 231, se pierde el detalle) y vuelve.
+  **Causas** (en el código): (1) los tiempos de T10 (foto 480 ms, velo 420, hoja y barra 420 tras 200 y 280, vidrio 240
+  tras 300: todo quieto a los 700 ms) vivían como constantes sueltas en `use-container-transform.ts`. (2) El detalle se
+  pedía DESPUÉS de montar la ficha y en serie (`planDetail` y recién entonces `reviews.byPlan`), y hasta que llegaban
+  las dos la ficha era `PlanDetailSkeleton`, aunque la tarjeta ya tenía el mismo plan: `catalog.search` y
+  `catalog.planDetail` piden la MISMA fila (`*, agencies(*), plan_dates(*)`, `catalog-api.ts`). (b) El esqueleto pintaba
+  la foto de la tarjeta con SU `Image` (`plan-detail-skeleton-photo`) y la ficha cargada montaba OTRA, la de
+  `PlanGallery`, en otro lugar del árbol: la del esqueleto se desmontaba y la de la galería nacía vacía. expo-image con
+  la caché por defecto (`cachePolicy: 'disk'`) hace `skipMemoryCache(true)` (`ExpoImageViewWrapper.createPropOptions`,
+  Android): toda vista nueva lee y decodifica de disco, y mientras tanto se ve el fondo de la pantalla (`#F2F5F2`: el
+  salto a 231). (a) El recorte de la ficha se dibuja sobre la tarjeta desde el primer cuadro (progreso 0 = el
+  rectángulo de la tarjeta), pero su foto es también una vista de expo-image recién montada y sin decodificar: ese
+  cuadro la tarjeta quedaba tapada por el marcador gris del esqueleto (antes) o por el fondo de la ficha (con el plan
+  de una). La foto de la tarjeta no se oculta en ningún momento: la tapa la ficha.
+  **Nuevos tiempos** (tokens de `src/ui/theme/motion.ts`, todos entre un 35 y un 40 % menos, la misma familia de
+  curvas): `Timings.containerTransform` 480 → 300 ms (ida y vuelta, enfática), `dim` 420 → 260, nuevos `planRise` 260
+  (hoja y barra al entrar y la entrada por defecto sin tarjeta; antes 420), `planRiseOut` 150 (antes 240),
+  `planGlassIn` 150 `ease` (antes 240) y `planGlassOut` 75 (antes 120); `PlanOpen` = demoras de hoja, barra y vidrio
+  120 / 170 / 190 (antes 200 / 280 / 300) y `photoWait` 120. Toda la apertura queda quieta a los 430 ms de empezar a
+  crecer (antes 700); la vuelta (botón y back de Android con `BackHandler` + `useFocusEffect` de T10) dura 300. Reduce
+  motion sigue igual: fundido de 150 ms (`reducedFade`), sin escala ni recorte, y no espera a la foto. La presión de la
+  tarjeta (`pressCard` 160, compartida por todas las tarjetas) no cambió: la ficha se abre al soltar (`onPress`), y
+  abrirla al apoyar el dedo rompería el scroll de los carriles. Lo que sí se recortó del traspaso es lo nuestro: la
+  espera a la foto tiene tope de 120 ms (lo normal es 1 a 3 cuadros) y el refresco del VM ya no repinta la hoja entera
+  al arrancar (`update` no pinta si nada cambia), que justo al montar le quitaba el hilo de JS al `onDisplay` que
+  destapa la ficha.
+  **Pintar de una en vez de precargar**: `openPlan(router, plan, foto)` deja el plan de la tarjeta en
+  `src/features/plan/plan-preview.ts` (`rememberPlanPreview` / `takePlanPreview(planId)`: consumible y solo del mismo
+  id, como el origen de T10 y la reserva adelantada de `bookings/between-screens.ts`); `openPlan(router, id)` (reservas)
+  no deja nada. La ficha lo toma al montarse y `usePlanDetailViewModel({ initial, notify })` lo pinta en el primer
+  cuadro: sin esqueleto, `loading` false, y `load` lo refresca en segundo plano (cupos y fechas de ahora) pidiendo plan
+  y reseñas A LA VEZ (`Promise.all`; si fallan las reseñas sigue fallando todo, gotcha 13). Mientras llegan las reseñas
+  (`reviewsLoading`) su sección muestra `ReviewsSkeleton` (una o dos tarjetas de 60, ocultas al lector) y no «Carga al
+  volver a abrir…». Si el refresco falla con el plan de la tarjeta a la vista, se queda y avisa «No pudimos actualizar
+  el plan.» (como el detalle de la reserva con «No pudimos actualizar la reserva.»); sin plan de la tarjeta (enlace
+  directo, reservas, reintentar), el error de siempre. El comparador también pasa el plan. `PlanOrigin` ya no lleva
+  `photoUri`, el esqueleto ya no lleva foto y se fue la barra de estado clara del esqueleto: la foto que crece es la
+  galería de la ficha desde el primer cuadro, y el refresco re-pinta la MISMA galería (misma `key` `0-<url>`, mismo
+  lugar), o sea la misma vista nativa: arregla (b) de raíz. Por qué no precargar al apoyar el dedo: el plan ya estaba en
+  la tarjeta, así que lo que queda en camino (cupos frescos y las reseñas, al final de la hoja) no está en lo que se ve
+  al abrir; precargar pedía los repositorios en las tarjetas (`ui/` → `composition`) o una petición que empezara fuera
+  del VM (su dueño, con su error y su desmontaje), para ganar solo lo que tarda el montaje. Costo conocido: si la lista
+  venía de una búsqueda con fecha, el plan de la tarjeta trae solo las salidas de ese día y la barra puede cambiar de
+  fecha cuando llega el refresco (~0,4 s).
+  **(a) La tarjeta se ve hasta que se dibuja la foto**: abierta desde una tarjeta y con foto (`heroPhoto` =
+  `plan.mainPhoto` al montar), el recorte (`plan-transition-clip`) arranca con opacidad 0, sin velo y sin crecer; la
+  primera foto de la galería pasa su `onDisplay` (`PlanPhoto.onDisplay` → `PlanGallery.onHeroDisplay` →
+  `useContainerTransform().onHeroDisplay`) y recién ahí la ficha se ve en el rectángulo de la tarjeta y crece. Tope
+  `PlanOpen.photoWait` (120 ms, `setTimeout` limpiado al desmontar): una foto lenta o rota no frena la apertura. No
+  esperan: un plan sin fotos (el emoji sobre menta es una `View` que se dibuja en el primer cuadro), la ficha sin
+  tarjeta, iOS (plan B) ni reduce motion. Atrás mientras espera: vuelve sin haber crecido y navega una sola vez. La
+  entrada que arrancó se recuerda (`started`): un `onDisplay` tardío no la reinicia, y si reduce motion llega un render
+  tarde la cambia a fundido como antes. Descartados: `placeholder` (otra imagen que también carga async),
+  `transition={0}` (ya es el valor por defecto: el vacío es del decodificado, no de un fundido) y `cachePolicy:
+  'memory-disk'` (la clave de memoria de Glide incluye el tamaño: la de la tarjeta de 278 × 156 no le sirve a la foto
+  de la ficha).
+  **Buscador de «Agencias»** (`src/features/agencies`): `agency-search.ts` con `matchesAgencyQuery` / `filterAgencies`
+  puras: `normalizeSearch` (la de Explorar y de `plans.busqueda`, 0011) sobre nombre + municipio, y CADA palabra tiene
+  que estar («jerico» → Jericó; «tours jardin» → «Café y Montaña Tours» de Jardín); vacío, espacios o solo comodines no
+  filtran; no reordena. `useAgenciesViewModel` suma `query`, `setQuery`, `clearQuery`, `searching`, `total` y
+  `noMatches`; `agencies` = filtrar(ordenar(raw)), en memoria, sin volver a consultar; se combina con el orden en los dos
+  sentidos y lo escrito sobrevive a una recarga (y se aplica si se escribió mientras cargaba). Vista: el `SearchBar` de
+  Explorar (52, `surface`, lupa, ✕ «Borrar búsqueda»), FIJO en la cabecera entre el título y el segmentado,
+  placeholder «Buscar agencia o municipio…», nombre «Buscar agencias», `returnKeyType="search"`; solo con agencias o
+  cargando, como el segmentado. «N verificadas»: sin buscar, el total («11 verificadas»); buscando, «3 de 11
+  verificadas» (`agencyCountLabel`), en una región `accessibilityLiveRegion="polite"` (TalkBack lo anuncia). No baja a
+  «3 verificadas»: es un dato del directorio (`agencias_publicas` solo devuelve habilitadas, L18 e) y diría que solo hay
+  tres, pero quien busca necesita saber cuántas quedaron. Sin coincidencias: `StatusMessage` con la lupa, «Sin
+  resultados» (encabezado), «No encontramos agencias con «xyz». Prueba con otro nombre o municipio.» y «Limpiar
+  búsqueda» tonal; el segmentado y el buscador siguen (no es «Aún no hay agencias»). Teclado: el `ScrollView` con
+  `keyboardShouldPersistTaps="handled"` (una tarjeta se abre al primer toque con el teclado abierto) y
+  `keyboardDismissMode="on-drag"`; escribir no cambia la `key` de la lista (no re-escalona; la tarjeta que sigue es el
+  mismo elemento) y la lleva arriba SIN animar (con el scroll de antes, las primeras coincidencias quedaban arriba,
+  fuera de la vista). La barra de pestañas no se tocó.
+  Gotchas: (1) en Jest el `onDisplay` de expo-image no llega solo: `fireEvent(imagen, 'display')` sobre el anfitrión
+  (`ExpoImage` le pasa `...props`); sin él las aperturas con foto esperan los 120 ms del tope. (2) `scrollTo` del
+  `ScrollView` de prueba es un `jest.fn` del PROTOTIPO (`@react-native/jest-preset/jest/mocks/ScrollView.js`, compartido
+  por todos): `jest.spyOn(ScrollView.prototype, 'scrollTo')` y `mockClear()` después de montar. (3)
+  `checkout-pending.test.tsx` fallaba a veces en la corrida completa: armaba dos `testPendingBooking()`, cada una con su
+  `Date.now()`, y si entre la pantalla y la aserción cambiaba el minuto la hora de «Vence a las» no coincidía (0328173).
+  (4) `sd` no está en esta máquina (Windows sin brew): los reemplazos fueron con Edit.
+  Verificación: TDD (cada prueba primero en rojo: las de (b) con «Unable to find an element with testID: plan-hero»
+  mientras cargaba, las de (a) con el recorte sin opacidad). `npx tsc --noEmit` limpio y `npx jest` 2 corridas seguidas
+  sin el aviso del worker: 176 suites + 1 omitida, 2481 pasan y 6 omitidas (antes 175 + 1 y 2428: +53 y una suite
+  nueva). Pruebas: `motion.test.ts` (+5: los tokens, 35–40 % menos que T10 pieza por pieza, la misma familia de curvas,
+  todo quieto antes de 450 ms, `photoWait` menor que la presión), `container-transform.test.tsx` (+9 netas: 300 ms, la
+  vuelta y el back de Android en 300, hoja, barra y vidrio a los 120/170/190; el plan de la tarjeta sin esqueleto, la
+  MISMA foto antes y después del detalle (b), el marcador de reseñas, el aviso si el refresco falla; (a) el recorte
+  invisible sin crecer ni velo hasta `onDisplay`, el tope de 120, sin fotos, sin tarjeta y con reduce motion no esperan,
+  atrás mientras espera), `plan-detail-view-model.test.ts` (+7: en paralelo, `initial` de una, refresco sin pasar por
+  cargando ni repintar al arrancar, fallo que conserva y avisa, otro id), `open-plan.test.tsx` (+3, reescrita: el plan
+  viaja, solo el id lo olvida, se consume una vez), `agency-search.test.ts` (8, nueva), `agency-format.test.ts` (+3),
+  `agencies-view-models.test.ts` (+9) y `agencies-list-design.test.tsx` (+9: campo y lugar, filtra, «1 de 4
+  verificadas» `polite`, con el orden, ✕, «Sin resultados» + «Limpiar búsqueda», sin re-escalonar y arriba sin animar,
+  teclado, sin agencias no hay buscador); además las de las tarjetas, la agencia y el comparador ahora esperan el plan
+  en `openPlan`. Sin emulador, adb, Metro (8083/8084), nube ni `.env`; sin dependencias nuevas ni cambio nativo (no pide
+  rebuild: recargar el bundle).
+  **Para el orquestador en el dispositivo** (emulador con el dev build, Metro con este commit): (1) la misma grabación
+  (`screenrecord`, 30 fps, «Cabalgata cafetera y tubing» en «Lo más reservado»): del toque al primer cuadro de la ficha,
+  ~0,2 s como antes (la presión) más 1 a 3 cuadros de espera a la foto (nunca más de 4: 120 ms); la foto llega a
+  pantalla completa en ~7–9 cuadros (0,30 s; antes 11); hoja y barra quietas ~13 cuadros (0,43 s) después de empezar a
+  crecer; CERO cuadros de esqueleto (título, chips, agencia, fecha y precio ya están mientras crece); del toque a la
+  ficha quieta y completa ~0,65–0,75 s (antes ~1,3); las reseñas, al final de la hoja, llegan después (primero el
+  marcador). (2) Cuadros en blanco, cuadro a cuadro: al tocar, la foto de la tarjeta nunca pasa por gris ni por el fondo
+  (el primer cuadro del recorte ya trae la foto); ~0,4 s después de abrir (cuando llega el detalle fresco) el brillo
+  medio de la foto de arriba no salta (nada parecido al 199 → 231) ni pierde detalle; repetir desde «Para este fin de
+  semana», «En pocas horas», «Mejor calificados», los resultados de una búsqueda y el carril de una agencia. (3) Atrás:
+  el back de Android y «Volver» hacen la vuelta en ~9 cuadros (0,3 s) hasta la tarjeta y recién ahí la lista responde;
+  con la ficha scrolleada, la copia de la foto como en T10. (4) Reduce motion: fundido de 150 ms al abrir y al volver,
+  sin escala. (5) Sin red después de cargar la lista (modo avión): abrir una tarjeta muestra el plan entero, el aviso
+  «No pudimos actualizar el plan.» y, en reseñas, «Carga al volver a abrir…». (6) Comparador → «Ver plan»: sin
+  transform (como antes), pero sin esqueleto. (7) «Agencias»: «jerico» (o «JERICÓ») encuentra la de Jericó; un pedazo
+  del nombre («montaña», «tours») y dos palabras de nombre y municipio; el contador pasa a «N de M verificadas» y vuelve
+  al borrar; con «Nombre» o «Más planes» elegido el filtro respeta el orden y al cambiar el orden buscando se
+  re-escalona solo lo filtrado; «xyz» → «Sin resultados» con «xyz» y «Limpiar búsqueda» (vuelven todas); el ✕ del
+  campo; scrollear abajo y escribir: la lista queda arriba sin saltos raros; arrastrar la lista cierra el teclado; con el
+  teclado abierto, tocar una tarjeta abre la agencia al primer toque; la barra de pestañas con el teclado hace lo mismo
+  que antes; TalkBack: el campo se anuncia «Buscar agencias», el contador se anuncia al cambiar y «Sin resultados» se lee
+  como encabezado; claro y oscuro. Sin verificar: todo lo de arriba en el dispositivo, iOS (sigue el plan B de T10: sin
+  transform, pero con el plan de la tarjeta de una) y web.
+  **A/B del orquestador** (2026-11-28, emulador Android, el mismo dev build con JS de producción: Metro `--no-dev
+  --minify` en 8085; «Cabalgata cafetera y tubing», una apertura de calentamiento y 3 grabadas por rama,
+  `screenrecord` a 30 fps). Parpadeo: ARREGLADO (en `main`, 2–3 destellos de un cuadro por apertura, al tocar y a
+  ~2,4 s; en esta rama, ninguno; sin esqueleto). Velocidad: EMPEORÓ. `main`: toque → empieza a crecer 0,33 / 0,33 /
+  0,27 s, toque → quieta 0,97 / 1,10 / 1,00 s. Esta rama (hasta f4dbe8b): 0,77 / 0,77 / 0,77 s y 1,20 / 1,20 / 1,20
+  s. Una apertura: presión 1,43–1,57 s, un cambio leve de pantalla entera a 1,93 s (la ficha montándose con opacidad 0
+  y la barra de estado), crece desde 2,20 s y quieta a 2,60 s: crecía corto, pero arrancaba ~0,45 s tarde.
+  **Causas** (confirmadas en el código): (1) el primer commit de la ficha pintaba el plan ENTERO (4badbfc): todas las
+  fotos de la galería (una vista de expo-image y un pedido de Glide cada una), la hoja completa (agencia, secciones,
+  itinerario, reseñas con sus esqueletos animados), la barra de reserva, «Elige la fecha», el aviso y la barra de
+  arriba, en el mismo commit que tenía que aparecer; antes era un esqueleto liviano: el montaje se veía ~0,2 s más
+  tarde que en `main`. (2) La espera a la foto (6418501) era un `setTimeout` de 120 ms de JS agendado en un efecto
+  pasivo DESPUÉS de ese commit, y el `onDisplay` también llega por JS: con el hilo de JS ocupado (ese render y los
+  re-renders de después: foco, alto de la barra, reduce motion) vencía tarde (~270 ms entre el montaje y el
+  arranque). Además la barra de estado pasaba a clara en el montaje, con la ficha todavía invisible sobre la lista (el
+  «cambio leve» de 1,93 s). En la presión no corre nada caro: `openPlan` mide con `measureInWindow` (síncrono en
+  Fabric), guarda dos referencias y hace `push`.
+  **Arreglo** (commit a922699): (1) **primer render liviano**: abierta desde una tarjeta, la ficha monta solo la foto
+  de arriba (la PRIMERA de la galería, `PlanGallery firstPhotoOnly`) y la cabecera de la hoja (`PlanFacts`: chips,
+  título, puntaje), que es lo único que se ve en los primeros cuadros (hoja, barra y vidrio entran a los 120 / 170 /
+  190 ms). El resto (las otras fotos y los puntos, la agencia y las secciones, la barra de reserva, «Elige la fecha»,
+  el aviso, la barra de arriba, comparar y la barra de estado clara) se monta un cuadro DESPUÉS de que la foto empieza a
+  crecer (`useContainerTransform().detailed`, vía `afterNextFrame` = `requestAnimationFrame`), sin remontar la foto ni la
+  cabecera (mismos elementos: probado). La hoja, la barra y el vidrio arrancan sus demoras desde que la foto empezó a
+  crecer pero recién con el resto montado: si ese render se demora entran tarde, nunca vacías. Sin tarjeta, iOS o con
+  reduce motion, la ficha entera desde el primer render, como antes. (2) **el tope en el hilo de UI**: en el commit del
+  montaje (`useLayoutEffect`), el recorte, la foto y el velo quedan agendados con `withDelay(PlanOpen.photoWait)`: si
+  el hilo de JS está ocupado, crece igual a los 120 ms. Si el `onDisplay` llega antes, se arranca en el acto (todavía
+  no había empezado nada); si llega después, se ignora (ya creció). Atrás mientras espera cancela el arranque agendado
+  (el recorte queda invisible) y el resto de la ficha. Descartado: arrancar con una `ImageRef` ya decodificada de la
+  tarjeta (`Image.loadAsync` al apoyar el dedo): en Android una `ImageRef` también pasa por Glide (`DecodedModelLoader`)
+  y se pone en la vista con `postAtFrontOfQueue`, así que tampoco garantiza el primer cuadro, y decodificaba una foto
+  entera por cada toque que termina en scroll. Riesgo a mirar: el montaje del resto cae durante los primeros cuadros
+  del crecimiento (antes caía después): si en el teléfono se ve un tirón, pasarlo al final de la foto (300 ms) cuesta
+  ~0,2 s de «quieta».
+  **Pruebas** (primero en rojo, 4 fallaban): `container-transform.test.tsx` (+5): el primer render trae una sola foto,
+  el título y nada de barra, «La experiencia», itinerario, puntos ni barra de estado; al `onDisplay` la ficha se ve y
+  crece con la hoja todavía liviana y el resto queda pedido para el cuadro siguiente (retenido con un doble de
+  `afterNextFrame`), y al soltarlo llega sin remontar la foto; con ese cuadro retenido la foto crece entera y hoja,
+  barra y vidrio siguen en 0 hasta que el resto se monta; al montar ya hay tres `withDelay(120)` (recorte, foto y
+  velo: el tope vive en la animación, no en un temporizador de JS); sin tarjeta, la ficha entera de una. Las del plan
+  de la tarjeta (L28) ahora esperan ese cuadro para leer la barra, las reseñas y el aviso. Gotchas: (1) en Jest
+  `requestAnimationFrame` es `setTimeout(0)` (`react-native-worklets`, `mockedRequestAnimationFrame`), igual que lo
+  que Reanimated agenda «en el hilo de UI»: no se pueden separar con el reloj; por eso el doble de `afterNextFrame`.
+  (2) Las exportaciones de `react-native-reanimated` no se espían con `jest.spyOn` («Cannot redefine property»): el
+  archivo lo mockea con `{ __esModule: true, ...actual, withDelay: jest.fn(actual.withDelay) }`. (3) Un estilo animado
+  leído justo después de un `set` en el mismo tick puede ser el viejo: avanzar el reloj antes de leerlo.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` 2 corridas seguidas sin el aviso del worker (176 suites + 1
+  omitida, 2486 pasan y 6 omitidas; +5). Sin emulador, adb ni Metro.
+  **Para volver a medir** (la misma A/B: dev build, Metro `--no-dev --minify` en 8085, «Cabalgata cafetera y tubing»,
+  una de calentamiento y 3 grabadas por rama a 30 fps, `main` contra a922699): (1) toque → empieza a crecer: igual o
+  menos que `main` (~0,3 s); ahí entra la espera a la foto, que con el hilo de JS libre debería ser 1 a 3 cuadros y
+  nunca más de 4 (tope de 120 ms en el hilo de UI). (2) toque → quieta: claramente menos que `main` (~1,0 s); lo
+  esperado, arranque + ~0,43 s (barra quieta), o sea ~0,7–0,8 s. (3) Cero destellos: al tocar (la foto de la tarjeta
+  nunca gris ni del fondo) y ~0,4 s después (llega el detalle fresco); tampoco cuando, un cuadro después de arrancar,
+  se monta el resto (la foto de arriba sigue igual, la hoja aparece ya con su contenido). (4) Ningún cambio de pantalla
+  entera antes de que la foto crezca (la barra de estado pasa a clara recién al crecer). (5) Mirar si hay un tirón en
+  los primeros cuadros del crecimiento (el montaje del resto). (6) La vuelta con el back de Android y «Volver» (~9
+  cuadros) y reduce motion (fundido de 150 ms) como antes. El buscador de «Agencias» no cambió.
+  **Segunda A/B del orquestador** (a922699, igual que la primera; tiempos desde el toque): `main` crece a 0,33 s,
+  foto a pantalla completa a 0,76, completa y quieta a 0,96 (el cambio esqueleto → contenido, con el destello
+  blanco), 2–3 destellos. a922699: crece a 0,43 / 0,40 / ~0,45 s, foto completa a 0,73 / 0,66 / ~0,7, completa y
+  quieta a 1,13 / 1,07 / 1,20, cero destellos, sin tirón al crecer. Cuadro a cuadro (t:diferencia): presión 1,37–1,50,
+  montaje 1,73–1,77, crece 1,80–2,10 (0,30 s), y hoja y barra entran recién de 2,23 a 2,50: ~0,43 s DESPUÉS de empezar
+  a crecer, no a los 120 / 170 / 190 ms. **Causa**: con a922699 hoja, barra y vidrio esperaban al commit diferido, que
+  montaba TODO lo demás (en el dispositivo, ~0,3 s), y el refresco del detalle (red ~0,4 s) caía en ese mismo tramo y
+  re-pintaba la hoja entera aunque el plan fuera igual. La espera a la foto NO llegó al tope: crece 30–70 ms después
+  del montaje (1,77 → 1,80), o sea por el `onDisplay` (1–2 cuadros de decodificado); bajar el tope a 60–80 ms no
+  cambiaría ese caso y abriría la puerta al destello cuando el decodificado tarda. Tampoco se arrancó a crecer con la
+  foto transparente encima de la de la tarjeta: con la curva enfática, en el primer cuadro el recorte ya va por ~⅓ y
+  por la foto transparente se vería la lista, no la tarjeta (la vista de la tarjeta no crece con el recorte).
+  **Medido en Jest con el `Profiler` de React** (suma de `actualDuration` por commit, 30 aperturas tras 3 de
+  calentamiento, plan con 5 fotos, agencia, 6 «Incluye», 8 pasos, política, 4 reseñas y 8 salidas; Node con JIT y
+  SIN React Compiler, que en Jest no corre (`babel-preset-expo` lo prende solo si el `caller` trae
+  `supportsReactCompiler`): sirven para comparar, no son tiempos del teléfono). Antes (a922699): 1er commit 9 ms
+  (mediana), el diferido 15–21, el del detalle fresco 22–25; el esqueleto sin tarjeta (lo de `main`) 5. Partes sueltas
+  al montar: reseñas ×4 6–7, itinerario de 8 pasos 2,7–4, galería de 5 fotos 2,9–4 (1 foto 1–1,7), «Incluye» 1,5–2,
+  barra de reserva ~2, cabecera 1,2–2, agencia ~1, «Elige la fecha» oculta ~1, aviso ~0. Después (2f559f2): 1er commit
+  5,6 ms (media; mediana 6, contra 4,7 del esqueleto), primer viewport 10,4, lo de abajo 18 (con la apertura quieta)
+  y el detalle fresco 22 en Jest (sin el compilador, cualquier cambio de estado re-pinta todo el árbol; con el
+  compilador y el plan igual, solo cambian las reseñas).
+  **Arreglo**: (1) 4c7f25c: si el plan fresco es igual al que se ve (`JSON` de `Plan`: lo normal, la misma fila de
+  hace segundos), se queda el MISMO objeto y solo llegan las reseñas: no se re-pinta la hoja durante la apertura. (2)
+  2f559f2: **tres etapas** (`PlanStage` de `useContainerTransform`): `photo` (el primer render: solo la foto de arriba;
+  la cabecera también salió de ahí), `firstScreen` (un cuadro después de que la foto empieza a crecer: cabecera,
+  agencia, «La experiencia», «Incluye», la barra de reserva, comparar, los puntos, el aviso y la barra de estado clara)
+  y `full` (con la apertura quieta, `OPEN_SETTLES` = 430 ms desde que empezó a crecer, sacado de los tokens:
+  itinerario, punto de encuentro, política, reseñas, las otras fotos, la barra de arriba y «Elige la fecha»). Hoja,
+  barra y vidrio arrancan en el efecto de LAYOUT del commit del primer viewport (antes, en un efecto pasivo del commit
+  de todo). Scrollear la ficha o deslizar la galería antes de `full` lo monta en el acto (`onScrollBeginDrag` →
+  `showFull`), y «Cambiar» monta «Elige la fecha» ya abierta. Nada se remonta entre etapas (cada parte tiene su lugar
+  en el árbol: probado con la foto y la cabecera). Sin tarjeta, iOS y reduce motion: `full` desde el primer render.
+  **Pruebas** (primero en rojo, 5 + 1 fallaban): `container-transform.test.tsx`, el bloque de etapas rehecho (9): el
+  primer render es solo la foto (ni cabecera, ni barra, ni agencia, ni puntos, ni barra de estado); al `onDisplay`
+  crece con la hoja vacía y, al soltar el cuadro retenido, llega SOLO el primer viewport, con la misma foto; hoja y
+  barra entran a sus demoras (a los 134 ms la hoja ya, la barra no; a los 184 la barra) sin que lo de abajo esté; lo
+  de abajo y las otras fotos a los ~430 ms sin remontar foto ni cabecera; con el primer viewport retenido, hoja, barra
+  y vidrio esperan aunque la foto termine; scrollear monta lo de abajo; «Cambiar» abre la hoja igual; el tope en el
+  hilo de UI y sin tarjeta todo de una. `plan-detail-view-model.test.ts` (+1): plan fresco igual → el mismo objeto.
+  Gotcha: el `Profiler` en Jest mide con resolución de 1 ms (sumar muchas corridas) y con `jest.useFakeTimers` hay
+  que dejar `performance` sin falsear (`doNotFake: ['performance']`); el script quedó fuera del repo (scratchpad).
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` 2 corridas seguidas sin el aviso del worker (176 suites + 1
+  omitida, 2491 pasan y 6 omitidas). Sin emulador, adb ni Metro.
+  **Para volver a medir** (la misma A/B, `main` contra 2f559f2): (1) toque → crece: lo esperable es el montaje como el
+  de `main` (el primer commit ya cuesta casi lo mismo que su esqueleto) más los 1–2 cuadros del `onDisplay`, o sea
+  ~0,35–0,40 s: el objetivo de ≤ 0,35 queda justo y esos 1–2 cuadros son exactamente lo que evita el destello (sin
+  ellos `main` crece antes, pero con el cuadro vacío); si aparecen esperas de 4 cuadros, es el tope y conviene
+  mirarlo. (2) Hoja, barra y vidrio: ~0,12 / 0,17 / 0,19 s después de empezar a crecer (si el commit del primer
+  viewport tarda más, la hoja se corre lo que tarde, la barra seguramente no). (3) Completa y quieta: ~0,43–0,45 s
+  después de empezar a crecer, ~0,8–0,85 s desde el toque (`main` 0,96). (4) Cero destellos, también cuando entra el
+  primer viewport y cuando, ya quieta, se monta lo de abajo (fuera de la vista: no debería verse nada; mirar los
+  puntos y la barra de abajo). (5) Scrollear enseguida después de abrir: el itinerario y lo demás están al llegar; y
+  deslizar la galería enseguida (la primera vez puede no moverse si las otras fotos todavía no estaban: el arrastre
+  las monta). (6) «Cambiar» enseguida después de abrir abre «Elige la fecha». (7) La vuelta (back de Android y
+  «Volver») y reduce motion, como antes. Riesgo que queda: si el plan fresco SÍ cambió (otros cupos), su commit
+  re-pinta la hoja cuando llegue la red, aunque sea durante los fundidos.
+  Verificación del orquestador de las tres vueltas (2026-11-28; emulador Pixel 9 Pro XL, dev build, JS de producción
+  con Metro `--no-dev --minify` en 8085 contra el Supabase LOCAL, «Cabalgata cafetera y tubing», una apertura de
+  calentamiento y 3 grabadas a 30 fps; tiempos desde el toque): `main` arranca la foto en 0,27–0,33 s y queda completa
+  en 0,96–1,10 s con 2–3 destellos por apertura (la foto de la tarjeta vacía al tocar y la del encabezado en blanco al
+  llegar los datos); ec52159…f4dbe8b: 0,77 s y 1,20 s, sin destellos; a922699: 0,40–0,45 s y 1,07–1,20 s; 2f559f2:
+  0,44–0,53 s y 0,90–1,17 s, sin destellos ni esqueleto. Es decir: parpadeos resueltos, la expansión pasó de 0,43 a
+  0,30 s y el total quedó a la par de `main`, pero la foto arranca ~0,15 s después (montar la pantalla más 1–2 cuadros
+  hasta que la foto está dibujada, que es lo que evita el destello). En el emulador con el dev build; falta medirlo en
+  un build de release en un teléfono. Buscador de Agencias verificado en el emulador: «guatape» y «MEDELLIN» (sin
+  tildes, mayúsculas, nombre o ciudad), «N de 11 verificadas», orden por Nombre con el filtro, estado vacío con
+  «Limpiar búsqueda» que vuelve a las 11. `npx tsc --noEmit` limpio y `npx jest` 2 corridas sin el aviso (176 suites
+  + 1, 2491 pasan).

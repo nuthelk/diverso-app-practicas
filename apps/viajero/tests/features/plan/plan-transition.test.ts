@@ -24,7 +24,7 @@ const WINDOW = { width: 390, height: 844 };
 const CARD = { x: 16, y: 300, width: 220, height: 260 };
 const HERO = { top: 0, height: 340 };
 
-const origin = (planId: string, rect = CARD): PlanOrigin => ({ planId, rect, photoUri: 'https://fotos.test/penol.jpg', photo: null });
+const origin = (planId: string, rect = CARD): PlanOrigin => ({ planId, rect, photo: null });
 
 afterEach(forgetOrigin);
 

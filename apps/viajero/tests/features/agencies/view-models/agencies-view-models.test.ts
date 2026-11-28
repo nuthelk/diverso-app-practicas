@@ -187,6 +187,108 @@ describe('AgenciesViewModel', () => {
     });
   });
 
+  describe('búsqueda (L28)', () => {
+    test('antes de buscar: sin texto, todas y el total de la lista', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(result.current.query).toBe('');
+      expect(result.current.searching).toBe(false);
+      expect(result.current.total).toBe(3);
+      expect(result.current.noMatches).toBe(false);
+    });
+
+    test('filtra al escribir, en memoria (sin volver a consultar), por nombre y municipio sin tildes', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      await act(() => result.current.setQuery('jardin'));
+      expect(ids(result.current.agencies)).toEqual(['ag-cafe']);
+      expect(result.current.searching).toBe(true);
+      expect(result.current.total).toBe(3);
+
+      await act(() => result.current.setQuery('VIAJES'));
+      expect(ids(result.current.agencies)).toEqual(['ag-eco']);
+      expect(catalog.agencyQueries).toBe(1);
+    });
+
+    test('se combina con el orden elegido, en los dos sentidos', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      // «an» está en las tres: Rutas de ANtioquia, EcoANdes y MontAÑa (sin tilde, «montana»).
+      await act(() => result.current.setQuery('an'));
+      expect(ids(result.current.agencies)).toEqual(['ag-cafe', 'ag-rutas', 'ag-eco']);
+      await act(() => result.current.setSort(AgencySort.mostPlans));
+      expect(ids(result.current.agencies)).toEqual(['ag-eco', 'ag-cafe', 'ag-rutas']);
+      await act(() => result.current.setQuery('rutas'));
+      expect(ids(result.current.agencies)).toEqual(['ag-rutas']);
+      await act(() => result.current.setQuery(''));
+      expect(ids(result.current.agencies)).toEqual(['ag-eco', 'ag-cafe', 'ag-rutas']);
+    });
+
+    test('sin coincidencias: lista vacía y `noMatches` (no es «Aún no hay agencias»)', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('xyz'));
+
+      expect(result.current.agencies).toEqual([]);
+      expect(result.current.hasAgencies).toBe(true);
+      expect(result.current.noMatches).toBe(true);
+    });
+
+    test('`clearQuery` vuelve a todas, en el orden elegido', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setSort(AgencySort.name));
+      await act(() => result.current.setQuery('xyz'));
+
+      await act(() => result.current.clearQuery());
+
+      expect(result.current.query).toBe('');
+      expect(result.current.noMatches).toBe(false);
+      expect(ids(result.current.agencies)).toEqual(['ag-cafe', 'ag-eco', 'ag-rutas']);
+    });
+
+    test('solo espacios no es buscar (todas, sin «N de M»)', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('   '));
+
+      expect(result.current.searching).toBe(false);
+      expect(result.current.agencies).toHaveLength(3);
+    });
+
+    test('lo escrito antes de que lleguen las agencias se aplica al llegar, y sobrevive a una recarga', async () => {
+      const { result } = await setup();
+      await act(() => result.current.setQuery('medellin'));
+      await act(() => result.current.load());
+      expect(ids(result.current.agencies)).toEqual(['ag-rutas']);
+
+      await act(() => result.current.load());
+      expect(ids(result.current.agencies)).toEqual(['ag-rutas']);
+    });
+
+    test('escribir lo mismo no notifica', async () => {
+      const { result, renders } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('rutas'));
+      const before = renders();
+
+      await act(() => result.current.setQuery('rutas'));
+
+      expect(renders()).toBe(before);
+    });
+
+    test('la lista filtrada también es de solo lectura', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('rutas'));
+
+      expect(() => (result.current.agencies as AgencySummary[]).push(eco)).toThrow();
+    });
+  });
+
   describe('desmontar (dispose)', () => {
     test('una carga que termina después de desmontar no lanza', async () => {
       const { result, unmount } = await setup();
