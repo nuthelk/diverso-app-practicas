@@ -9,6 +9,7 @@ import { darkPalette, lightPalette } from '@/ui/theme';
 import { FakeAuth } from '../../../support/fake-auth';
 import { resetFakeRouter } from '../../../support/fake-expo-router';
 import { createGate } from '../../../support/gate';
+import { loadLoginFanPhotos } from '../../../support/login-fan';
 import { advanceTime, animatedTransform, getAnimatedStyle } from '../../../support/reanimated';
 import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
 import { renderScreen, restoreWindowSize, setWindowSize } from '../../../support/render-screen';
@@ -50,6 +51,8 @@ async function renderLogin({
     </SessionProvider>,
     { dependencies: testDependencies({ auth }), mode },
   );
+  // Como en el dispositivo: las fotos del abanico avisan que cargaron (si no, esperaría su tope).
+  await loadLoginFanPhotos();
   return auth;
 }
 

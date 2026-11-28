@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import {
   FAN_LIFT_START,
+  FAN_PHOTOS_WAIT_LIMIT_MS,
   fanPose,
   LOGIN_FAN_HEIGHT,
   LoginPhotoFan,
@@ -12,6 +13,7 @@ import {
 import { LOGIN_FAN_PHOTOS } from '@/features/auth/login-photos';
 import { LoginPhase } from '@/features/auth/view-models/useLoginViewModel';
 
+import { loadLoginFanPhotos } from '../../../support/login-fan';
 import { paintsAbove } from '../../../support/paint-order';
 import { advanceTime, animatedTransform, getAnimatedStyle } from '../../../support/reanimated';
 import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
@@ -35,12 +37,17 @@ function Harness({ onLiftStart }: { onLiftStart?: () => void }) {
   return <LoginPhotoFan phase={phase} onLiftStart={() => onLiftStart?.()} liftOriginY={366} />;
 }
 
-async function renderFan(onLiftStart?: () => void) {
+/** Monta el abanico; salvo [loaded] false, con las 3 fotos ya cargadas (como en caliente). */
+async function renderFan(onLiftStart?: () => void, { loaded = true }: { loaded?: boolean } = {}) {
   await renderWithTheme(<Harness onLiftStart={onLiftStart} />);
+  if (loaded) await loadLoginFanPhotos();
 }
 
 const photo = (side: 'left' | 'center' | 'right') => screen.getByTestId(`login-fan-${side}`, { includeHiddenElements: true });
 const fan = () => screen.getByTestId('login-fan', { includeHiddenElements: true });
+/** Opacidad del grupo de las 3 fotos (sin el colibrí). */
+const photosOpacity = () =>
+  StyleSheet.flatten(screen.getByTestId('login-fan-photos', { includeHiddenElements: true }).props.style).opacity ?? 1;
 const rotation = (side: 'left' | 'right') => animatedTransform(photo(side), 'rotate') as unknown as string;
 const shift = (side: 'left' | 'right', axis: 'translateX' | 'translateY') => animatedTransform(photo(side), axis)!;
 
@@ -219,6 +226,75 @@ describe('fases', () => {
 
     expect(onLiftStart).not.toHaveBeenCalled();
     expect(animatedTransform(fan(), 'translateY')).toBeCloseTo(0, 5);
+  });
+});
+
+/**
+ * En frío las fotos todavía no están decodificadas cuando se monta el login (en el dispositivo se
+ * veían 2 cuadros de tarjetas blancas vacías). El abanico las muestra y arranca su entrada recién
+ * cuando las 3 avisaron `onLoadEnd` (cargó o falló), con un tope por si alguna no avisa nunca.
+ */
+describe('fotos listas antes de mostrarlas (T21)', () => {
+  test('espera a que carguen las 3: hasta entonces las fotos no se ven ni entran; después, la entrada de siempre', async () => {
+    await renderFan(undefined, { loaded: false });
+    expect(photosOpacity()).toBe(0);
+    await advanceTime(200);
+    expect(shift('left', 'translateX')).toBe(68);
+
+    await loadLoginFanPhotos(['left', 'center']);
+    expect(photosOpacity()).toBe(0);
+
+    await loadLoginFanPhotos(['right']);
+    expect(photosOpacity()).toBe(1);
+    expect(shift('left', 'translateX')).toBe(68);
+    expect(getAnimatedStyle(photo('center')).opacity).toBe(0);
+
+    await advanceTime(200);
+    expect(shift('left', 'translateX')).toBeLessThan(68);
+    await advanceTime(1000);
+    expect(rotation('left')).toBe('-9deg');
+    expect(getAnimatedStyle(photo('center')).opacity).toBe(1);
+  });
+
+  test('una foto que no avisa nunca no deja el login sin abanico: al tope se muestran igual', async () => {
+    await renderFan(undefined, { loaded: false });
+    await loadLoginFanPhotos(['left', 'center']);
+
+    await advanceTime(FAN_PHOTOS_WAIT_LIMIT_MS - 10);
+    expect(photosOpacity()).toBe(0);
+    await advanceTime(20);
+    expect(photosOpacity()).toBe(1);
+    await advanceTime(1200);
+    expect(rotation('right')).toBe('9deg');
+    expect(FAN_PHOTOS_WAIT_LIMIT_MS).toBeLessThanOrEqual(500);
+  });
+
+  test('si se entra antes de que carguen, al cargar se reúnen, suben y avisan (la pausa del guard no espera al tope)', async () => {
+    const onLiftStart = jest.fn();
+    await renderFan(onLiftStart, { loaded: false });
+    await changePhase(LoginPhase.loading);
+    await changePhase(LoginPhase.done);
+    await advanceTime(100);
+    expect(onLiftStart).not.toHaveBeenCalled();
+
+    await loadLoginFanPhotos();
+    await advanceTime(FAN_LIFT_START + 40);
+    expect(onLiftStart).toHaveBeenCalledTimes(1);
+    expect(shift('left', 'translateX')).toBe(68);
+  });
+
+  test('reduce motion: también las espera, y aparecen quietas y de golpe', async () => {
+    enableReduceMotion();
+    await renderFan(undefined, { loaded: false });
+    await settleReduceMotion();
+    await advanceTime(16);
+    expect(photosOpacity()).toBe(0);
+
+    await loadLoginFanPhotos();
+    expect(photosOpacity()).toBe(1);
+    expect(rotation('left')).toBe('-9deg');
+    expect(rotation('right')).toBe('9deg');
+    expect(getAnimatedStyle(photo('center')).opacity).toBe(1);
   });
 });
 

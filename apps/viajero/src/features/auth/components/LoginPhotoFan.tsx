@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -54,6 +54,34 @@ const CENTER_FROM_SCALE = 0.94;
  * abanico sigue a la vista (al terminar la subida, a los 960, ya quedaba un hueco de fondo solo).
  */
 export const FAN_LIFT_START = LIFT_DELAY;
+
+/**
+ * Tope de la espera de las fotos (ms): si alguna no avisa `onLoadEnd` (ni al cargar ni al fallar),
+ * el abanico se muestra igual. En frío, en el dev build, tardaban ~0,2 s en estar listas.
+ */
+export const FAN_PHOTOS_WAIT_LIMIT_MS = 500;
+
+type PhotoSlot = 'left' | 'center' | 'right';
+const PHOTO_COUNT = 3;
+
+/**
+ * Si las fotos ya se pueden pintar: las 3 avisaron `onLoadEnd` (cargó o falló) o pasó el tope.
+ * Devuelve también el aviso de cada una (va en su `onLoadEnd`; repetir el mismo lado no cuenta).
+ */
+function usePhotosReady(): [boolean, (slot: PhotoSlot) => void] {
+  const [ready, setReady] = useState(false);
+  const settled = useRef(new Set<PhotoSlot>());
+  useEffect(() => {
+    if (ready) return;
+    const limit = setTimeout(() => setReady(true), FAN_PHOTOS_WAIT_LIMIT_MS);
+    return () => clearTimeout(limit);
+  }, [ready]);
+  const onPhotoSettled = (slot: PhotoSlot) => {
+    settled.current.add(slot);
+    if (settled.current.size === PHOTO_COUNT) setReady(true);
+  };
+  return [ready, onPhotoSettled];
+}
 
 export type FanSide = 'left' | 'right';
 /** Reunidas detrás de la del centro (antes de entrar y al entrar), en abanico, o separadas («cargando»). */
@@ -145,9 +173,14 @@ function useSideStyle({ x, y, rotate }: SideValues) {
  *   y, si el abanico ya no estuviera, quedaría un hueco de fondo solo. Lo tapa el fundido de la
  *   pantalla que entra, y el login sigue montado hasta que la navegación lo quita (`AuthScreenLayout`).
  *
+ * Las fotos se muestran (y la entrada arranca) recién cuando las 3 están listas para pintarse
+ * (`onLoadEnd` de cada `Image`: cargó o falló), con el tope [FAN_PHOTOS_WAIT_LIMIT_MS] por si alguna
+ * no avisa (T21): en frío todavía no estaban decodificadas y se veían tarjetas blancas vacías. Si la
+ * fase ya cambió mientras esperaban, entran directo a la pose de esa fase (y en «listo» suben y avisan).
+ *
  * Reduce motion: sin resortes ni giros, el abanico aparece quieto en −9° / 0° / 9° y no cambia (el
- * view model suelta la pausa al instante, así que no hay nada que avisar). Decorativo: el lector
- * de pantalla no lo ve.
+ * view model suelta la pausa al instante, así que no hay nada que avisar); también espera las fotos y
+ * aparece de golpe, sin fundido. Decorativo: el lector de pantalla no lo ve.
  *
  * [liftOriginY]: a qué altura del bloque está el centro de la pantalla. El `scale(1.25)` del mockup
  * es desde ahí (el abanico ocupa toda la pantalla: `.fl-fan { inset: 0 }`), no desde el bloque.
@@ -171,6 +204,7 @@ export function LoginPhotoFan({
   /** Llega a 1 cuando arranca la subida (sin duración): su final es el aviso de [onLiftStart]. */
   const liftStarted = useSharedValue(0);
   const entered = useRef(false);
+  const [photosReady, onPhotoSettled] = usePhotosReady();
 
   // El aviso va con el último `onLiftStart` (la vista puede pasar uno nuevo en cada render).
   const latestOnLiftStart = useRef(onLiftStart);
@@ -190,16 +224,20 @@ export function LoginPhotoFan({
       liftStarted.set(0);
       return;
     }
+    // Las fotos entran cuando ya se pueden pintar: antes serían tarjetas vacías.
+    if (!photosReady) return;
     const pose = poseForPhase(phase);
     if (!entered.current) {
       entered.current = true;
       moveSide(left, fanPose('left', pose), Timings.fanEnter, LEFT_DELAY);
       moveSide(right, fanPose('right', pose), Timings.fanEnter, RIGHT_DELAY);
       centerIn.set(play(1, Timings.fanCenter));
-      return;
+      // Se entró mientras esperaban las fotos: además de entrar, suben y avisan.
+      if (phase !== LoginPhase.done) return;
+    } else {
+      moveSide(left, fanPose('left', pose), Timings.fanSpread);
+      moveSide(right, fanPose('right', pose), Timings.fanSpread);
     }
-    moveSide(left, fanPose('left', pose), Timings.fanSpread);
-    moveSide(right, fanPose('right', pose), Timings.fanSpread);
     if (phase === LoginPhase.done) {
       lift.set(play(1, Timings.fanGather, LIFT_DELAY));
       liftStarted.set(
@@ -217,7 +255,7 @@ export function LoginPhotoFan({
       liftStarted.set(0);
       lift.set(play(0, Timings.loginFormOut));
     }
-  }, [phase, reduceMotion, left, right, centerIn, lift, liftStarted]);
+  }, [phase, reduceMotion, photosReady, left, right, centerIn, lift, liftStarted]);
 
   const leftStyle = useSideStyle(left);
   const rightStyle = useSideStyle(right);
@@ -235,10 +273,16 @@ export function LoginPhotoFan({
 
   // Solo la sombra: en oscuro el token trae además un borde, que achicaría la foto.
   const shadow = { boxShadow: theme.shadows.floating.boxShadow };
-  const photoFrame = (side: 'left' | 'center' | 'right', source: ImageSourcePropType, style: object) => (
+  const photoFrame = (side: PhotoSlot, source: ImageSourcePropType, style: object) => (
     <Animated.View testID={`login-fan-${side}`} style={[styles.photo, styles[side], shadow, style]}>
       <View style={styles.clip}>
-        <Image testID={`login-fan-${side}-image`} source={source} resizeMode="cover" style={styles.image} />
+        <Image
+          testID={`login-fan-${side}-image`}
+          source={source}
+          resizeMode="cover"
+          onLoadEnd={() => onPhotoSettled(side)}
+          style={styles.image}
+        />
       </View>
     </Animated.View>
   );
@@ -254,7 +298,8 @@ export function LoginPhotoFan({
       <Appear entrance="login" style={styles.logo}>
         <DiversoLogo size={LOGO_SIZE} color={theme.palette.brand} />
       </Appear>
-      <View style={styles.stage}>
+      {/* Montadas (así cargan) pero sin verse hasta que estén listas. */}
+      <View testID="login-fan-photos" style={[styles.stage, !photosReady && styles.waiting]}>
         {/* Orden de pintado = `z-index` del mockup: izquierda (1), derecha (2), centro (3). */}
         {photoFrame('left', LOGIN_FAN_PHOTOS.left, leftStyle)}
         {photoFrame('right', LOGIN_FAN_PHOTOS.right, rightStyle)}
@@ -268,6 +313,7 @@ const styles = StyleSheet.create({
   fan: { height: LOGIN_FAN_HEIGHT, alignItems: 'center' },
   logo: { width: LOGO_SIZE, height: LOGO_SIZE, marginBottom: LOGO_GAP },
   stage: { width: STAGE_WIDTH, height: STAGE_HEIGHT },
+  waiting: { opacity: 0 },
   photo: { position: 'absolute', width: PHOTO_WIDTH, height: PHOTO_HEIGHT, borderRadius: Radii.railPhoto },
   left: { left: 0, top: SIDE_DROP },
   center: { left: SIDE_OFFSET, top: 0 },
