@@ -250,3 +250,7 @@ select pg_temp.ok(not has_function_privilege('authenticated', 'public.politica_d
                   'politica_desde_texto (ahora con notas) sigue sin ser pública');
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0006_politica_notas'

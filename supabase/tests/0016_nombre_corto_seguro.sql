@@ -46,3 +46,7 @@ select pg_temp.ok(not has_function_privilege('authenticated', 'public.nombre_cor
                   'nadie fuera de las funciones del panel puede ejecutarla');
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0016_nombre_corto_seguro'

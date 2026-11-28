@@ -401,6 +401,11 @@ falla, `psql` se detiene con `FALLA: …` y el código de salida es distinto de 
 sale con 0 (los avisos «already a transaction in progress» de los archivos que traen su
 propio `begin` son normales).
 
+Todas juntas, con `supabase test db` (local; corre cada archivo con `pg_prove`). Cada archivo
+trae su propio `begin` sin `commit` y termina con una salida TAP mínima (`1..1` / `ok 1`) que
+solo se imprime si llegó al final sin error: así `pg_prove` marca `ok` o `FAIL` por archivo y no
+queda nada guardado. Un archivo nuevo copia ese pie (ver el final de cualquiera).
+
 ### Pruebas HTTP de pagos y humo con el mock de Wompi
 
 No necesitan llaves reales: `test_pagos.py` levanta un Wompi falso

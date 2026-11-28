@@ -2,8 +2,10 @@
 -- Uso (siempre dentro de una transacción que se deshace, porque modifica datos demo):
 --   (echo 'begin;'; cat supabase/tests/0002_verificacion_cumplimiento.sql; echo 'rollback;') \
 --     | docker exec -i supabase_db_diverso-app psql -U postgres -v ON_ERROR_STOP=1
--- No ejecutes este archivo sin el envoltorio begin … rollback.
+-- No ejecutes este archivo sin el envoltorio begin … rollback. Desde T19 trae además su propio
+-- begin … rollback, para que `supabase test db` (que lo corre suelto) tampoco deje datos.
 \set ON_ERROR_STOP 1
+begin;
 create or replace function pg_temp.como(p_email text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub',
@@ -184,3 +186,9 @@ select pg_temp.falla_con($$insert into agencies (nombre, numero_rnt, matricula_c
                            values ('Mala', 'ABC', '1234')$$,
                          'agencies_rnt_formato', 'RNT con letras se rechaza');
 select 'TODAS LAS PRUEBAS PASARON' as resultado;
+
+rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0002_verificacion_cumplimiento'

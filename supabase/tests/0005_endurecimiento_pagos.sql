@@ -599,3 +599,7 @@ select pg_temp.ok((select count(*) from consents where user_id = pg_temp.uid('vi
                   'la aceptación de la versión nueva queda registrada');
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0005_endurecimiento_pagos'
