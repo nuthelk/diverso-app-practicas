@@ -66,7 +66,7 @@ export function PlanComparator({ plans }: { plans: readonly Plan[] }) {
         rows={vm.rows}
         isBestPrice={vm.isBestPrice}
         availableWidth={width - SIDE_PADDING}
-        onOpenPlan={(plan) => openPlan(router, plan.id)}
+        onOpenPlan={(plan) => openPlan(router, plan)}
       />
     </ScrollView>
   );

@@ -100,6 +100,8 @@ export class FakeCatalogRepository implements Public<CatalogRepository> {
 export class FakeReviews implements Pick<Public<ReviewRepository>, 'byPlan'> {
   reviews: Review[];
   failure: unknown = null;
+  /** Si no es null, la consulta espera a que se complete (respuesta tardía). */
+  gate: Gate | null = null;
   readonly requestedPlanIds: string[] = [];
   readonly limits: number[] = [];
 
@@ -110,6 +112,7 @@ export class FakeReviews implements Pick<Public<ReviewRepository>, 'byPlan'> {
   async byPlan(planId: string, { limit = 20 }: { limit?: number } = {}): Promise<Review[]> {
     this.requestedPlanIds.push(planId);
     this.limits.push(limit);
+    if (this.gate) await this.gate.promise;
     if (this.failure !== null) throw this.failure;
     return this.reviews;
   }

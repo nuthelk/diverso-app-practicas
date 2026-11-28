@@ -23,21 +23,20 @@ const openButton = () => screen.getByRole('button', { name: new RegExp(`^${TITLE
 const spokenName = () => openButton().props.accessibilityLabel as string;
 
 /**
- * El ref que recibió `openPlan` apunta al `View` de la foto (T10 lo mide con `measureInWindow`) y
- * va con su imagen (la ficha la pinta mientras carga).
+ * `openPlan` recibe el plan entero (la ficha lo pinta de una, L28; su foto es la de la tarjeta) y el
+ * ref del `View` de la foto (T10 lo mide con `measureInWindow`).
  */
 function expectOpenedFromPhoto(photoTestID: string) {
   expect(mockOpenPlan).toHaveBeenCalledTimes(1);
-  const [planId, photoRef, photoUri] = mockOpenPlan.mock.calls[0] as [
-    string,
+  const [plan, photoRef] = mockOpenPlan.mock.calls[0] as [
+    { id: string; mainPhoto: string | null },
     { current: { props: { testID?: string; collapsable?: boolean } } | null },
-    string | null,
   ];
-  expect(planId).toBe('plan-1');
+  expect(plan.id).toBe('plan-1');
+  expect(plan.mainPhoto).toBe('https://fotos.test/penol.jpg');
   expect(photoRef.current?.props.testID).toBe(photoTestID);
   // Android aplana los `View` sin estilo propio: sin esto no habría nodo nativo que medir.
   expect(photoRef.current?.props.collapsable).toBe(false);
-  expect(photoUri).toBe('https://fotos.test/penol.jpg');
 }
 
 /**

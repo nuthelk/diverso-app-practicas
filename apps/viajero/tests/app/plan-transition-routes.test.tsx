@@ -76,7 +76,7 @@ async function navigate(action: () => void) {
  */
 async function openFromCard() {
   await navigate(() => {
-    rememberOrigin({ planId: 'p1', rect: { x: 16, y: 300, width: 220, height: 260 }, photoUri: null, photo: null });
+    rememberOrigin({ planId: 'p1', rect: { x: 16, y: 300, width: 220, height: 260 }, photo: null });
     router.push(AppRoutes.plan('p1') as never);
   });
 }

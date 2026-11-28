@@ -3,6 +3,7 @@ import type { ComponentRef } from 'react';
 import { BackHandler, StyleSheet, type View } from 'react-native';
 
 import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
+import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/plan-preview';
 import {
   containerTransformFrame,
   forgetOrigin,
@@ -12,6 +13,7 @@ import {
   type Rect,
 } from '@/features/plan/plan-transition';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
+import { hideSnackbar } from '@/features/shared/snackbar';
 
 import { FakeCatalogRepository, FakeReviews } from '../../../support/fake-catalog-repository';
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
@@ -49,7 +51,7 @@ const CARD: Rect = { x: 16, y: 300, width: 220, height: 260 };
 const HERO = { top: 0, height: 340 };
 const PHOTOS = ['https://f.test/1.jpg', 'https://f.test/2.jpg'];
 
-const plan = () =>
+const plan = (spots = 20, reviewsCount = 0) =>
   new Plan({
     id: 'plan-1',
     agencyId: 'ag-1',
@@ -59,7 +61,9 @@ const plan = () =>
     priceCop: 178000,
     status: PlanStatus.published,
     photos: PHOTOS,
-    dates: [new PlanDate({ id: 'd-1', planId: 'plan-1', date: localDate(2026, 11, 29), totalSpots: 30, availableSpots: 20 })],
+    reviewsCount,
+    averageRating: reviewsCount > 0 ? 4.5 : 0,
+    dates: [new PlanDate({ id: 'd-1', planId: 'plan-1', date: localDate(2026, 11, 29), totalSpots: 30, availableSpots: spots })],
   });
 
 /** La foto de la tarjeta debajo de la ficha: se vuelve a medir al volver (en [rect], o desmontada). */
@@ -80,10 +84,16 @@ function cardPhoto(rect: Rect | null = CARD): PlanPhotoRef & { place: (r: Rect |
   return ref;
 }
 
-function openedFromCard(photo = cardPhoto()) {
-  rememberOrigin({ planId: 'plan-1', rect: CARD, photoUri: PHOTOS[0]!, photo });
+/** Lo que deja `openPlan` al tocar la tarjeta: el plan que ya tenía (L28) y el origen de su foto. */
+function openedFromCard(photo = cardPhoto(), fromCard = plan()) {
+  rememberPlanPreview(fromCard);
+  rememberOrigin({ planId: 'plan-1', rect: CARD, photo });
   return photo;
 }
+
+/** La foto de arriba de la ficha (la primera de la galería). */
+const heroImage = () =>
+  within(screen.getByTestId('plan-hero', { includeHiddenElements: true })).getAllByTestId('plan-photo-image', { includeHiddenElements: true })[0]!;
 
 async function renderPlan(catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } })) {
   await setWindowSize(WINDOW.width, WINDOW.height);
@@ -167,6 +177,8 @@ beforeEach(() => {
 });
 afterEach(async () => {
   forgetOrigin();
+  forgetPlanPreview();
+  await act(async () => hideSnackbar());
   await restoreWindowSize();
   jest.useRealTimers();
   jest.restoreAllMocks();
@@ -231,34 +243,82 @@ describe('al abrir desde una tarjeta', () => {
     expectFrame(1);
   });
 
-  test('mientras carga el plan, la foto de la ficha es la de la tarjeta', async () => {
-    openedFromCard();
+  test('sin tarjeta, mientras carga la barra de estado es la del tema (el marcador no es una foto)', async () => {
     const catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } });
     catalog.gate = createGate();
     await renderPlan(catalog);
 
-    const skeleton = screen.getByTestId('plan-detail-skeleton', { includeHiddenElements: true });
-    const photo = within(skeleton).getByTestId('plan-detail-skeleton-photo', { includeHiddenElements: true });
-    expect(JSON.stringify(photo.props.source)).toContain(PHOTOS[0]);
-    // Es una foto bajo la barra de estado: íconos claros, como con el plan cargado.
-    expect(screen.getByTestId('status-bar', { includeHiddenElements: true }).props.barStyle).toBe('light');
-  });
-
-  test('sin origen, mientras carga la barra de estado es la del tema (el marcador no es una foto)', async () => {
-    const catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } });
-    catalog.gate = createGate();
-    await renderPlan(catalog);
-
-    expect(screen.queryByTestId('plan-detail-skeleton-photo', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('plan-detail-skeleton', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('status-bar', { includeHiddenElements: true })).toBeNull();
   });
 
   test('el origen solo vale para la ficha del mismo plan: otro entra con la entrada por defecto', async () => {
-    rememberOrigin({ planId: 'plan-2', rect: CARD, photoUri: null, photo: cardPhoto() });
+    rememberOrigin({ planId: 'plan-2', rect: CARD, photo: cardPhoto() });
     await renderPlan();
 
     expect(content()).toMatchObject({ opacity: 0, scale: 1, translateY: 24 });
     expect(clip()).toEqual({ left: 0, top: 0, width: 400, height: 800, borderRadius: 0 });
+  });
+});
+
+describe('el plan de la tarjeta se pinta de una (L28)', () => {
+  /** El detalle fresco todavía en camino. */
+  function slowCatalog(fresh = plan()) {
+    const catalog = new FakeCatalogRepository({ details: { 'plan-1': fresh } });
+    catalog.gate = createGate();
+    return catalog;
+  }
+
+  test('sin esqueleto: la hoja y la barra con los datos de la tarjeta desde el primer cuadro, aunque el detalle no llegó', async () => {
+    openedFromCard();
+    const catalog = slowCatalog();
+    await renderPlan(catalog);
+
+    expect(screen.queryByTestId('plan-detail-skeleton', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByRole('header', { name: 'Santa Fe termal' })).toBeOnTheScreen();
+    expect(within(screen.getByTestId('booking-bar')).getByText('20 cupos')).toBeOnTheScreen();
+    expect(catalog.requestedPlanIds).toEqual(['plan-1']);
+  });
+
+  test('parpadeo al cargar el detalle: la foto de arriba es el MISMO elemento antes y después (no se vuelve a montar)', async () => {
+    openedFromCard();
+    const catalog = slowCatalog(plan(3));
+    await renderPlan(catalog);
+    const before = heroImage();
+    expect(JSON.stringify(before.props.source)).toContain(PHOTOS[0]);
+
+    await act(async () => catalog.gate!.resolve());
+
+    // Llegó el detalle fresco (otro objeto, con otros cupos)…
+    expect(within(screen.getByTestId('booking-bar')).getByText('Últimos 3 cupos')).toBeOnTheScreen();
+    // …y la foto sigue siendo la misma vista: expo-image no la vuelve a decodificar (ni pinta un cuadro vacío).
+    expect(heroImage()).toBe(before);
+    expect(JSON.stringify(heroImage().props.source)).toContain(PHOTOS[0]);
+  });
+
+  test('mientras llegan las reseñas, su sección espera con un marcador (no dice «Carga al volver a abrir…»)', async () => {
+    openedFromCard(cardPhoto(), plan(20, 3));
+    const reviews = new FakeReviews();
+    reviews.gate = createGate();
+    await setWindowSize(WINDOW.width, WINDOW.height);
+    await renderScreen(<PlanDetailView planId="plan-1" />, {
+      dependencies: testDependencies({ catalog: new FakeCatalogRepository({ details: { 'plan-1': plan(20, 3) } }), reviews: reviews as never }),
+    });
+
+    expect(screen.getByRole('header', { name: 'Reseñas verificadas (3)' })).toBeOnTheScreen();
+    expect(screen.getAllByTestId('plan-reviews-skeleton', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Carga al volver a abrir…')).toBeNull();
+  });
+
+  test('si el detalle no llega, se queda el plan de la tarjeta y avisa «No pudimos actualizar el plan.»', async () => {
+    openedFromCard();
+    const catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } });
+    catalog.failure = new Error('sin red');
+    await renderPlan(catalog);
+
+    expect(screen.queryByText('No pudimos cargar el plan')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Santa Fe termal' })).toBeOnTheScreen();
+    expect(screen.getByText('No pudimos actualizar el plan.')).toBeOnTheScreen();
   });
 });
 

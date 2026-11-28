@@ -58,7 +58,7 @@ export const PlanWideCard = memo(function PlanWideCard({ plan, badge, isCompared
         scale="rail"
         accessibilityRole="button"
         accessibilityLabel={planAccessibilityLabel(plan, { rntBadge: showsRnt })}
-        onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
+        onPress={() => open(plan, photoRef)}
       >
         <Card testID={testID} style={styles.card}>
           <View ref={photoRef} collapsable={false} testID={`${testID}-photo`} style={styles.photo}>

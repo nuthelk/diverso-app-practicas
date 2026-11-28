@@ -93,8 +93,9 @@ export interface ContainerTransformOptions {
  * navegador; sin historial (enlace directo en frío) hace lo de «Volver» ([onBack], a Explorar) en vez
  * de dejar que Android cierre la app: «atrás» lleva al padre lógico.
  *
- * Devuelve los estilos animados para la vista (que arma el recorte y sus capas), la foto de la
- * tarjeta para pintarla mientras carga y la copia de la foto para la vuelta desde la ficha scrolleada.
+ * Devuelve los estilos animados para la vista (que arma el recorte y sus capas) y la copia de la foto
+ * para la vuelta desde la ficha scrolleada. La foto que crece es la galería de la ficha: desde una
+ * tarjeta la ficha ya tiene el plan en el primer cuadro (`plan-preview.ts`, L28).
  */
 export function useContainerTransform({ planId, heroRef, scrollY, galleryX, coveredTop, onBack, canGoBack }: ContainerTransformOptions) {
   const support = planTransitionSupport();
@@ -259,8 +260,6 @@ export function useContainerTransform({ planId, heroRef, scrollY, galleryX, cove
     /** El tamaño de la ficha (la ventana): el contenido mide esto dentro del recorte. */
     size,
     onLayout,
-    /** La foto de la tarjeta: la ficha la pinta mientras carga el plan. */
-    originPhoto: origin?.photoUri ?? null,
     standIn,
     veilStyle,
     clipStyle,

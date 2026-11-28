@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { Review } from '@/core';
+import { Review, type Plan } from '@/core';
 import { MAX_REVIEWS, usePlanDetailViewModel } from '@/features/plan/view-models/usePlanDetailViewModel';
 
 import { FakeCatalogRepository, testPlanDate, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
@@ -8,8 +8,9 @@ import { createGate } from '../../../support/gate';
 
 /**
  * `usePlanDetailViewModel` con repositorios falsos: carga plan + reseñas (una consulta de cada
- * una), error (también si fallan las reseñas), plan sin fechas, selección de fecha derivada y
- * protección tras desmontar. Port 1:1 de `plan_detail_view_model_test.dart`.
+ * una, a la vez), error (también si fallan las reseñas), plan sin fechas, selección de fecha
+ * derivada y protección tras desmontar. Port de `plan_detail_view_model_test.dart`; desde L28,
+ * además, el plan que ya tenía la tarjeta se pinta de una y se refresca en segundo plano.
  */
 
 const makeReview = (id: string) =>
@@ -32,12 +33,12 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-async function setup() {
+async function setup({ initial = null, notify }: { initial?: Plan | null; notify?: (text: string) => void } = {}) {
   const loadingStates: boolean[] = [];
   let renders = 0;
   const r = await renderHook(() => {
     renders++;
-    const vm = usePlanDetailViewModel({ catalog, reviews, planId: 'plan-1' });
+    const vm = usePlanDetailViewModel({ catalog, reviews, planId: 'plan-1', initial, notify });
     if (loadingStates[loadingStates.length - 1] !== vm.loading) loadingStates.push(vm.loading);
     return vm;
   });
@@ -113,6 +114,100 @@ describe('carga', () => {
 
     expect(result.current.error).toBeNull();
     expect(result.current.plan!.id).toBe('plan-1');
+  });
+
+  test('pide el plan y las reseñas A LA VEZ: las reseñas no esperan a que llegue el plan', async () => {
+    const { result } = await setup();
+    const gate = (catalog.gate = createGate());
+    let done: Promise<void> | undefined;
+    await act(async () => {
+      done = result.current.load();
+    });
+
+    // El plan sigue en camino y las reseñas ya se pidieron (antes, en serie, esperaban al plan).
+    expect(catalog.requestedPlanIds).toEqual(['plan-1']);
+    expect(reviews.requestedPlanIds).toEqual(['plan-1']);
+    expect(result.current.loading).toBe(true);
+
+    await act(async () => {
+      gate.resolve();
+      await done;
+    });
+    expect(result.current.plan!.id).toBe('plan-1');
+    expect(ids(result.current.reviews)).toEqual(['r1', 'r2']);
+  });
+});
+
+describe('con el plan que ya tenía la tarjeta (`initial`, L28)', () => {
+  /** El de la tarjeta: el mismo plan de `catalog.search`, con los cupos de cuando se cargó la lista. */
+  const fromCard = () => testPlan({ reviewsCount: 2, dates: [testPlanDate('f-1', { spots: 9 })] });
+
+  test('se pinta de una: hay plan, no está cargando y no hay error, antes de pedir nada', async () => {
+    const initial = fromCard();
+    const { result } = await setup({ initial });
+
+    expect(result.current.plan).toBe(initial);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.error).toBeNull();
+    expect(ids(result.current.dates)).toEqual(['f-1']);
+    // Las reseñas no vienen con la tarjeta: hasta que lleguen, `reviewsLoading`.
+    expect(result.current.reviews).toEqual([]);
+    expect(result.current.reviewsLoading).toBe(true);
+    expect(catalog.requestedPlanIds).toEqual([]);
+  });
+
+  test('`load` lo refresca en segundo plano sin pasar por «cargando» y trae las reseñas', async () => {
+    const { result, loadingStates } = await setup({ initial: fromCard() });
+    await act(() => result.current.load());
+
+    expect(loadingStates).toEqual([false]);
+    expect(result.current.plan).toBe(catalog.details.get('plan-1'));
+    expect(ids(result.current.dates)).toEqual(['f-1', 'f-2', 'f-3']);
+    expect(ids(result.current.reviews)).toEqual(['r1', 'r2']);
+    expect(result.current.reviewsLoading).toBe(false);
+  });
+
+  test('empezar a refrescar no vuelve a pintar (no cambia nada hasta que llega la respuesta)', async () => {
+    const { result, renders } = await setup({ initial: fromCard() });
+    const before = renders();
+    catalog.gate = createGate();
+    await act(async () => {
+      void result.current.load();
+    });
+
+    expect(renders()).toBe(before);
+  });
+
+  test('si el refresco falla, el plan de la tarjeta se queda a la vista y se avisa (como el detalle de la reserva)', async () => {
+    const notify = jest.fn();
+    const initial = fromCard();
+    reviews.failure = new Error('sin red');
+    const { result } = await setup({ initial, notify });
+    await act(() => result.current.load());
+
+    expect(result.current.plan).toBe(initial);
+    expect(result.current.error).toBeNull();
+    expect(result.current.loading).toBe(false);
+    expect(result.current.reviews).toEqual([]);
+    expect(result.current.reviewsLoading).toBe(false);
+    expect(notify).toHaveBeenCalledWith('No pudimos actualizar el plan.');
+  });
+
+  test('el plan de OTRO id no se usa: carga como siempre', async () => {
+    const { result } = await setup({ initial: testPlan({ id: 'plan-9' }) });
+
+    expect(result.current.plan).toBeNull();
+    expect(result.current.loading).toBe(true);
+  });
+
+  test('sin plan de la tarjeta, un fallo sigue siendo el error de toda la ficha (no se avisa aparte)', async () => {
+    const notify = jest.fn();
+    catalog.failure = new Error('sin red');
+    const { result } = await setup({ notify });
+    await act(() => result.current.load());
+
+    expect(result.current.error).toBe('Revisa tu conexión e intenta de nuevo.');
+    expect(notify).not.toHaveBeenCalled();
   });
 });
 

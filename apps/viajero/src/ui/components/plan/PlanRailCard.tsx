@@ -67,7 +67,7 @@ export const PlanRailCard = memo(function PlanRailCard({ plan, variant = 'catalo
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={planAccessibilityLabel(plan, { spots })}
-      onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
+      onPress={() => open(plan, photoRef)}
       style={styles.card}
     >
       <View

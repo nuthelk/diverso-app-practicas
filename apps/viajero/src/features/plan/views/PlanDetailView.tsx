@@ -27,11 +27,13 @@ import {
   Paragraph,
   PlanDetailSkeleton,
   PlanFacts,
+  ReviewsSkeleton,
   SHEET_OVERLAP,
 } from '../components/PlanDetailParts';
 import { PlanAgencyCard } from '../components/PlanAgencyCard';
 import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '../components/PlanTopBar';
 import { ReviewItem } from '../components/ReviewItem';
+import { takePlanPreview } from '../plan-preview';
 import { useContainerTransform } from '../use-container-transform';
 import { usePlanDetailViewModel } from '../view-models/usePlanDetailViewModel';
 
@@ -57,13 +59,19 @@ export interface PlanDetailViewProps {
  *
  * Abierta desde una tarjeta, la foto de la tarjeta crece hasta ser esta foto y al volver regresa a
  * su lugar (*container transform*, `useContainerTransform`); sin tarjeta, entra con fundido y subida.
+ * Desde una tarjeta, además, la ficha pinta en el primer cuadro el plan que la tarjeta ya tenía
+ * (`takePlanPreview`) y el VM lo refresca en segundo plano: sin esqueleto, y la galería (la foto de
+ * arriba) es la MISMA vista antes y después del refresco (L28: el esqueleto con la foto de la tarjeta
+ * se cambiaba por la galería y expo-image pintaba un cuadro vacío al decodificarla otra vez).
  */
 export function PlanDetailView({ planId }: PlanDetailViewProps) {
   const p = useTheme().palette;
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { catalog, reviews } = useDependencies();
-  const vm = usePlanDetailViewModel({ catalog, reviews, planId });
+  // El plan que ya tenía la tarjeta (una sola vez, solo si es este): se pinta de una (L28).
+  const [preview] = useState(() => takePlanPreview(planId));
+  const vm = usePlanDetailViewModel({ catalog, reviews, planId, initial: preview, notify: showSnackbar });
   const selection = useCompareSelection();
   const [barHeight, setBarHeight] = useState<number | null>(null);
   /** La foto sigue debajo de los botones (antes del umbral): íconos claros y barra superior transparente. */
@@ -129,13 +137,9 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   let compare = null;
   let topBarLayer = null;
   if (vm.loading) {
-    // Abierta desde una tarjeta, el marcador ya lleva su foto: íconos claros como con el plan cargado.
-    body = (
-      <>
-        <PlanDetailSkeleton heroPhoto={transition.originPhoto} />
-        {focused && transition.originPhoto !== null ? <StatusBar style="light" /> : null}
-      </>
-    );
+    // Solo sin el plan de la tarjeta (enlace directo, reservas, reintentar): desde una tarjeta la
+    // ficha ya tiene plan en el primer cuadro y su galería es la foto que crece.
+    body = <PlanDetailSkeleton />;
   } else if (vm.error !== null || vm.plan === null) {
     body = (
       <View style={[styles.flex, { paddingTop: glassTop + GLASS_SIZE }]}>
@@ -173,7 +177,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
           >
             <PlanGallery plan={plan} heroRef={heroRef} scrollX={galleryX} />
             <Animated.View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }, transition.sheetStyle]}>
-              <PlanDetailContent plan={plan} reviews={vm.reviews} />
+              <PlanDetailContent plan={plan} reviews={vm.reviews} reviewsLoading={vm.reviewsLoading} />
             </Animated.View>
           </Animated.ScrollView>
         </View>
@@ -242,8 +246,11 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
   );
 }
 
-/** Lo que scrollea en la hoja: cada bloque a 18 del anterior, como el mockup. */
-function PlanDetailContent({ plan, reviews }: { plan: Plan; reviews: readonly Review[] }) {
+/**
+ * Lo que scrollea en la hoja: cada bloque a 18 del anterior, como el mockup. Con el plan de la
+ * tarjeta a la vista las reseñas pueden no haber llegado ([reviewsLoading]): su sección espera.
+ */
+function PlanDetailContent({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly Review[]; reviewsLoading: boolean }) {
   const p = useTheme().palette;
   const included = includedItems(plan);
   return (
@@ -275,6 +282,8 @@ function PlanDetailContent({ plan, reviews }: { plan: Plan; reviews: readonly Re
         <DetailSection title={`Reseñas verificadas (${plan.reviewsCount})`} gap={10}>
           {reviews.length > 0 ? (
             reviews.map((r) => <ReviewItem key={r.id} review={r} />)
+          ) : reviewsLoading ? (
+            <ReviewsSkeleton count={plan.reviewsCount} />
           ) : (
             <Text style={[TypeScale.meta, { color: p.muted }]}>Carga al volver a abrir…</Text>
           )}
