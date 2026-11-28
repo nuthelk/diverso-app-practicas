@@ -10,7 +10,7 @@ import { PressableScale } from '../motion/PressableScale';
 import { Text } from '../Text';
 import { CompareToggle } from './CompareToggle';
 import { RatingBadge, RntBadge } from './PhotoBadges';
-import { cardPrice, placeAndDuration } from './plan-card-text';
+import { cardPrice, placeAndDuration, planAccessibilityLabel } from './plan-card-text';
 import { PlanPhoto } from './PlanPhoto';
 import { PlanRating } from './PlanRating';
 
@@ -40,7 +40,8 @@ export interface PlanWideCardProps {
 
 /**
  * Tarjeta ancha (296, foto 278 × 156 dentro de una tarjeta blanca de radio 28). Toda la tarjeta es
- * un botón «Abrir {título}» (`openPlan` desde su foto, .97 al presionar); el botón de comparar va
+ * un botón con el resumen como nombre (`planAccessibilityLabel`, con «verificada RNT» si muestra la
+ * insignia; `openPlan` desde su foto, .97 al presionar); el botón de comparar va
  * superpuesto arriba a la derecha como HERMANO, no adentro (ver `CompareToggle`), y no se achica con
  * la tarjeta (como en el mockup).
  */
@@ -49,13 +50,14 @@ export const PlanWideCard = memo(function PlanWideCard({ plan, badge, isCompared
   const open = useOpenPlan();
   const photoRef = useRef<ComponentRef<typeof View>>(null);
   const testID = `plan-wide-card-${plan.id}`;
+  const showsRnt = badge === 'verified' && plan.agency?.isVerified === true;
 
   return (
     <View style={styles.wrapper}>
       <PressableScale
         scale="rail"
         accessibilityRole="button"
-        accessibilityLabel={`Abrir ${plan.title}`}
+        accessibilityLabel={planAccessibilityLabel(plan, { rntBadge: showsRnt })}
         onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
       >
         <Card testID={testID} style={styles.card}>
@@ -63,7 +65,7 @@ export const PlanWideCard = memo(function PlanWideCard({ plan, badge, isCompared
             <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
             {badge === 'rating' ? (
               <RatingBadge plan={plan} style={styles.badge} />
-            ) : plan.agency?.isVerified === true ? (
+            ) : showsRnt ? (
               <RntBadge style={styles.badge} />
             ) : null}
           </View>

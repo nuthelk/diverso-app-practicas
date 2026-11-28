@@ -8,7 +8,7 @@ import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/
 import { Card } from '../Card';
 import { PressableScale } from '../motion/PressableScale';
 import { Text } from '../Text';
-import { cardPrice, durationAndPlace } from './plan-card-text';
+import { cardPrice, durationAndPlace, planAccessibilityLabel } from './plan-card-text';
 import { PlanPhoto } from './PlanPhoto';
 
 /** Ancho y alto de la tarjeta compacta (y `itemWidth` de su `Rail`). */
@@ -23,8 +23,8 @@ const priceType: TypeStyle = { fontSize: 15, fontFamily: manropeFamily('800'), l
 
 /**
  * Tarjeta compacta de «En pocas horas» (296 × 104): miniatura 88 a la izquierda y título (máx. 2
- * líneas), «{duración}, {lugar}» y precio. Botón «Abrir {título}» con `openPlan` desde la miniatura,
- * .97 al presionar (carril).
+ * líneas), «{duración}, {lugar}» y precio. Botón con el resumen como nombre (`planAccessibilityLabel`)
+ * que abre la ficha con `openPlan` desde la miniatura, .97 al presionar (carril).
  */
 export const PlanCompactCard = memo(function PlanCompactCard({ plan }: { plan: Plan }) {
   const p = useTheme().palette;
@@ -36,7 +36,7 @@ export const PlanCompactCard = memo(function PlanCompactCard({ plan }: { plan: P
     <PressableScale
       scale="rail"
       accessibilityRole="button"
-      accessibilityLabel={`Abrir ${plan.title}`}
+      accessibilityLabel={planAccessibilityLabel(plan)}
       onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
     >
       <Card testID={testID} style={styles.card}>

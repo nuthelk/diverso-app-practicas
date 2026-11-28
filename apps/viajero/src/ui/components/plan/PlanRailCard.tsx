@@ -8,7 +8,7 @@ import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/
 import { PressableScale } from '../motion/PressableScale';
 import { Text } from '../Text';
 import { SpotsBadge } from './PhotoBadges';
-import { cardPrice, placeAndDuration, spotsLabel } from './plan-card-text';
+import { cardPrice, placeAndDuration, planAccessibilityLabel, spotsLabel } from './plan-card-text';
 import { PlanPhoto } from './PlanPhoto';
 import { PlanRating } from './PlanRating';
 
@@ -46,8 +46,8 @@ const priceType: TypeStyle = { fontSize: 16, fontFamily: manropeFamily('800'), l
 
 /**
  * Tarjeta de carril (220): foto vertical sin marco y debajo título, lugar, precio y puntaje. Toda la
- * tarjeta es un botón «Abrir {título}» que abre la ficha con `openPlan` desde su foto; se achica a
- * .97 al presionar (carril).
+ * tarjeta es un botón (nombre accesible con el resumen, `planAccessibilityLabel`) que abre la ficha
+ * con `openPlan` desde su foto; se achica a .97 al presionar (carril).
  *
  * `memo`: en los carriles las props son estables (el plan y la salida) y la vista de Explorar no
  * siempre pasa por React Compiler; así una tecla en el buscador no re-pinta cada tarjeta.
@@ -59,13 +59,14 @@ export const PlanRailCard = memo(function PlanRailCard({ plan, variant = 'catalo
   const testID = `plan-rail-card-${plan.id}`;
   const isCatalog = variant === 'catalog';
   const spotsDate = isCatalog ? (departure ?? plan.availableDates[0]) : undefined;
+  const spots = spotsDate ? spotsLabel(spotsDate.availableSpots) : null;
 
   return (
     <PressableScale
       scale="rail"
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Abrir ${plan.title}`}
+      accessibilityLabel={planAccessibilityLabel(plan, { spots })}
       onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
       style={styles.card}
     >
@@ -76,7 +77,7 @@ export const PlanRailCard = memo(function PlanRailCard({ plan, variant = 'catalo
         style={[styles.photo, { height: isCatalog ? PLAN_RAIL_PHOTO_HEIGHT : AGENCY_RAIL_PHOTO_HEIGHT }]}
       >
         <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
-        {spotsDate ? <SpotsBadge label={spotsLabel(spotsDate.availableSpots)} style={styles.spots} /> : null}
+        {spots !== null ? <SpotsBadge label={spots} style={styles.spots} /> : null}
       </View>
       <View style={styles.text}>
         <Text numberOfLines={2} style={[TypeScale.cardTitle, styles.title, { color: p.ink }]}>

@@ -220,7 +220,7 @@ describe('planes de una agencia', () => {
   test('tocar una tarjeta abre su ficha', async () => {
     await renderList();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir El Peñol y malecón — medio día' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^El Peñol y malecón — medio día, / }));
 
     expect(fakeRouter.push).toHaveBeenCalledWith('/plan/penol');
   });

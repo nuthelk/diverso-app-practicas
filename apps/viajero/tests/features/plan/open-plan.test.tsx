@@ -60,7 +60,7 @@ describe('openPlan', () => {
 
   it('tocar una tarjeta abre su ficha', async () => {
     await renderWithTheme(<PlanCompactCard plan={cardPlan()} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir Fin de semana en Guatapé — 2 días' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Fin de semana en Guatapé — 2 días, / }));
     expect(fakeRouter.push).toHaveBeenCalledWith(AppRoutes.plan('plan-1'));
   });
 

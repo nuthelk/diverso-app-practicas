@@ -36,3 +36,30 @@ export function placeAndDuration(plan: Pick<Plan, 'destination' | 'durationText'
 export function durationAndPlace(plan: Pick<Plan, 'destination' | 'durationText'>): string {
   return `${plan.durationText}, ${plan.destination}`;
 }
+
+/**
+ * Nombre accesible de una tarjeta de plan (las cuatro: carril, ancha, compacta y de lista). El lector
+ * de pantalla lee la tarjeta entera como un botón y su nombre tapa los textos de adentro, así que el
+ * nombre resume lo que muestra, como el de las agencias (`agencyAccessibilityLabel`): «Fin de semana
+ * en Guatapé — 2 días, verificada RNT, Guatapé, 2 días / 1 noche, puntaje 4.5 con 6 reseñas,
+ * $ 475.000 por persona, 22 cupos». Sin reseñas, «nueva, sin reseñas todavía» (la tarjeta dice
+ * «Nueva»). [rntBadge]: la tarjeta muestra la insignia «Verificada RNT»; [spots]: el texto de su
+ * insignia de cupos («22 cupos», «dom, 29 nov: 22 cupos»), si la lleva.
+ */
+export function planAccessibilityLabel(
+  plan: Pick<Plan, 'title' | 'destination' | 'durationText' | 'isNew' | 'averageRating' | 'reviewsCount' | 'priceCop'>,
+  { rntBadge = false, spots = null }: { rntBadge?: boolean; spots?: string | null } = {},
+): string {
+  const reviews = `${plan.reviewsCount} ${plan.reviewsCount === 1 ? 'reseña' : 'reseñas'}`;
+  const score = plan.isNew ? 'nueva, sin reseñas todavía' : `puntaje ${plan.averageRating.toFixed(1)} con ${reviews}`;
+  return [
+    plan.title,
+    rntBadge ? 'verificada RNT' : '',
+    placeAndDuration(plan),
+    score,
+    `${formatCOP(plan.priceCop)} por persona`,
+    spots ?? '',
+  ]
+    .filter((part) => part !== '')
+    .join(', ');
+}

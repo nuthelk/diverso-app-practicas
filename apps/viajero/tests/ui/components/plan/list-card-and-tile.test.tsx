@@ -17,7 +17,8 @@ jest.mock('@/features/plan/open-plan', () => ({
 beforeEach(() => mockOpenPlan.mockClear());
 
 const TITLE = 'Fin de semana en Guatapé — 2 días';
-const openButton = () => screen.getByRole('button', { name: `Abrir ${TITLE}` });
+/** El botón de la tarjeta: su nombre empieza por el título (`planAccessibilityLabel`). */
+const openButton = () => screen.getByRole('button', { name: new RegExp(`^${TITLE}, `) });
 
 const palettes = [
   ['claro', 'light', lightPalette],
@@ -62,7 +63,19 @@ describe('PlanListCard (ancho completo, foto 168)', () => {
     expect(styleOf(screen.getByText('4.5 (6)')).fontFamily).toBe('Manrope_800ExtraBold');
   });
 
-  it('«Abrir {título}» abre la ficha desde la foto y se achica a .985 (lista)', async () => {
+  it('el lector la nombra con lo que muestra, con la salida y sus cupos (T21)', async () => {
+    const view = await renderWithTheme(<PlanListCard plan={cardPlan()} />);
+    const summary = 'Guatapé, 2 días / 1 noche, puntaje 4.5 con 6 reseñas, $ 475.000 por persona';
+    expect(openButton().props.accessibilityLabel).toBe(`${TITLE}, ${summary}, dom, 29 nov: 22 cupos`);
+
+    await view.unmount();
+    await renderWithTheme(<PlanListCard plan={cardPlan({ reviewsCount: 0, dates: [] })} variant="agency" />);
+    expect(openButton().props.accessibilityLabel).toBe(
+      `${TITLE}, Guatapé, 2 días / 1 noche, nueva, sin reseñas todavía, $ 475.000 por persona`,
+    );
+  });
+
+  it('tocarla abre la ficha desde la foto y se achica a .985 (lista)', async () => {
     jest.useFakeTimers();
     try {
       await renderWithTheme(<PlanListCard plan={cardPlan()} />);

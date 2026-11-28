@@ -17,7 +17,10 @@ jest.mock('@/features/plan/open-plan', () => ({
 beforeEach(() => mockOpenPlan.mockClear());
 
 const TITLE = 'Fin de semana en Guatapé — 2 días';
-const openButton = () => screen.getByRole('button', { name: `Abrir ${TITLE}` });
+/** El botón de la tarjeta: su nombre empieza por el título (`planAccessibilityLabel`). */
+const openButton = () => screen.getByRole('button', { name: new RegExp(`^${TITLE}, `) });
+/** Lo que el lector dice de la tarjeta: su nombre accesible (tapa los textos de adentro). */
+const spokenName = () => openButton().props.accessibilityLabel as string;
 
 /**
  * El ref que recibió `openPlan` apunta al `View` de la foto (T10 lo mide con `measureInWindow`) y
@@ -106,10 +109,22 @@ describe('PlanRailCard («Para este fin de semana», 220 × 260)', () => {
     expect(styleOf(screen.getByText('Guatapé, 2 días / 1 noche'))).toMatchObject({ color: p.muted, fontSize: 13, fontFamily: 'Manrope_600SemiBold' });
   });
 
-  it('«Abrir {título}» abre la ficha desde la foto', async () => {
+  it('tocarla abre la ficha desde la foto', async () => {
     await renderWithTheme(<PlanRailCard plan={cardPlan()} />);
     await fireEvent.press(openButton());
     expectOpenedFromPhoto('plan-rail-card-plan-1-photo');
+  });
+
+  it('el lector la nombra con lo que muestra: título, lugar y duración, puntaje, precio y cupos (T21)', async () => {
+    await renderWithTheme(<PlanRailCard plan={cardPlan()} />);
+    expect(spokenName()).toBe(
+      `${TITLE}, Guatapé, 2 días / 1 noche, puntaje 4.5 con 6 reseñas, $ 475.000 por persona, 22 cupos`,
+    );
+  });
+
+  it('en la página de la agencia, sin cupos (no hay insignia)', async () => {
+    await renderWithTheme(<PlanRailCard plan={cardPlan()} variant="agency" />);
+    expect(spokenName()).toBe(`${TITLE}, Guatapé, 2 días / 1 noche, puntaje 4.5 con 6 reseñas, $ 475.000 por persona`);
   });
 
   it('en un carril se achica a .97 al presionar', async () => {
@@ -180,10 +195,32 @@ describe('PlanWideCard («Lo más reservado» y «Mejor calificados», 296)', ()
     expect(title.props.numberOfLines).toBe(2);
   });
 
-  it('«Abrir {título}» abre la ficha desde la foto', async () => {
+  it('tocarla abre la ficha desde la foto', async () => {
     await renderWithTheme(<PlanWideCard plan={cardPlan()} badge="rating" />);
     await fireEvent.press(openButton());
     expectOpenedFromPhoto('plan-wide-card-plan-1-photo');
+  });
+
+  it('el lector dice «verificada RNT» solo cuando la tarjeta muestra la insignia (T21)', async () => {
+    const summary = 'Guatapé, 2 días / 1 noche, puntaje 4.5 con 6 reseñas, $ 475.000 por persona';
+    let view = await renderWithTheme(<PlanWideCard plan={cardPlan()} badge="verified" />);
+    expect(spokenName()).toBe(`${TITLE}, verificada RNT, ${summary}`);
+
+    await view.unmount();
+    view = await renderWithTheme(<PlanWideCard plan={cardPlan()} badge="rating" />);
+    expect(spokenName()).toBe(`${TITLE}, ${summary}`);
+
+    const expired = new Agency({
+      id: 'ag-2',
+      name: 'Otra',
+      rntNumber: '1',
+      commercialRegistration: '1',
+      verificationStatus: VerificationStatus.verified,
+      rntValidUntil: new Date(2020, 0, 1),
+    });
+    await view.unmount();
+    await renderWithTheme(<PlanWideCard plan={cardPlan({ agency: expired })} badge="verified" />);
+    expect(spokenName()).toBe(`${TITLE}, ${summary}`);
   });
 
   describe('comparar', () => {
@@ -257,9 +294,12 @@ describe('PlanCompactCard («En pocas horas», 296 × 104)', () => {
     expect(styleOf(screen.getByText(`$${NBSP}119.000`))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_800ExtraBold' });
   });
 
-  it('«Abrir {título}» abre la ficha desde la foto', async () => {
+  it('tocarla abre la ficha desde la foto; el lector la nombra con su resumen (T21)', async () => {
     await renderWithTheme(<PlanCompactCard plan={shortPlan()} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir El Peñol y malecón — medio día' }));
+    const card = screen.getByRole('button', {
+      name: 'El Peñol y malecón — medio día, Guatapé, medio día, puntaje 4.5 con 6 reseñas, $ 119.000 por persona',
+    });
+    await fireEvent.press(card);
     expectOpenedFromPhoto('plan-compact-card-plan-1-photo');
   });
 });

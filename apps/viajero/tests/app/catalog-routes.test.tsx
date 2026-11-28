@@ -257,7 +257,7 @@ describe('selección para comparar (T11)', () => {
     expect(on('PlanListView').getByText('2 de 3 planes')).toBeOnTheScreen();
 
     // La ficha de «p3» (abierta desde la lista) suma el tercero con su botón de vidrio.
-    await fireEvent.press(on('PlanListView').getByRole('button', { name: 'Abrir Plan p3' }));
+    await fireEvent.press(on('PlanListView').getByRole('button', { name: /^Plan p3, / }));
     await settle();
     expect(r.getPathname()).toBe('/plan/p3');
     await fireEvent.press(on('PlanDetailView').getByRole('button', { name: 'Agregar a comparar' }));

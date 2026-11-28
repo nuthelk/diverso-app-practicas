@@ -234,7 +234,7 @@ describe('secciones', () => {
   test('tocar una tarjeta abre su ficha', async () => {
     await renderExplore();
 
-    await fireEvent.press(section('shortTrips').getByRole('button', { name: 'Abrir El Peñol y malecón — medio día' }));
+    await fireEvent.press(section('shortTrips').getByRole('button', { name: /^El Peñol y malecón — medio día, / }));
 
     expect(fakeRouter.push).toHaveBeenCalledWith('/plan/penol');
   });

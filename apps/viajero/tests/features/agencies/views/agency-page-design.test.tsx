@@ -256,7 +256,7 @@ describe('planes publicados', () => {
   test('tocar un plan del carril abre la ficha con la ref de su foto (para el container transform) y la imagen', async () => {
     await renderPage();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir Fin de semana en Guatapé — 2 días' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Fin de semana en Guatapé — 2 días, / }));
 
     expect(mockOpenPlan).toHaveBeenCalledTimes(1);
     const [planId, photoRef, photoUri] = mockOpenPlan.mock.calls[0] as [string, { current: { props: { testID?: string } } | null }, string | null];

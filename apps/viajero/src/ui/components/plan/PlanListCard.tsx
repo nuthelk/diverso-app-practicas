@@ -10,7 +10,7 @@ import { PressableScale } from '../motion/PressableScale';
 import { Text } from '../Text';
 import { CompareToggle } from './CompareToggle';
 import { SpotsBadge } from './PhotoBadges';
-import { cardPrice, departureSpotsLabel, placeAndDuration } from './plan-card-text';
+import { cardPrice, departureSpotsLabel, placeAndDuration, planAccessibilityLabel } from './plan-card-text';
 import { PlanPhoto } from './PlanPhoto';
 import { PlanRating } from './PlanRating';
 import type { PlanCardVariant } from './PlanRailCard';
@@ -34,8 +34,9 @@ export interface PlanListCardProps {
 
 /**
  * Tarjeta de lista (`FinalPlanesAgencia`): ancho completo, foto de 168 con la próxima salida y sus
- * cupos, título, «{lugar}, {duración}» + puntaje y precio. Botón «Abrir {título}» con `openPlan`
- * desde su foto, .985 al presionar (lista); el botón de comparar, si va, es HERMANO superpuesto.
+ * cupos, título, «{lugar}, {duración}» + puntaje y precio. Botón con el resumen como nombre
+ * (`planAccessibilityLabel`, con la salida y sus cupos) que abre la ficha con `openPlan` desde su
+ * foto, .985 al presionar (lista); el botón de comparar, si va, es HERMANO superpuesto.
  */
 export const PlanListCard = memo(function PlanListCard({
   plan,
@@ -49,19 +50,20 @@ export const PlanListCard = memo(function PlanListCard({
   const photoRef = useRef<ComponentRef<typeof View>>(null);
   const testID = `plan-list-card-${plan.id}`;
   const spotsDate = departure ?? plan.availableDates[0];
+  const spots = spotsDate ? departureSpotsLabel(spotsDate) : null;
 
   return (
     <View>
       <PressableScale
         scale="list"
         accessibilityRole="button"
-        accessibilityLabel={`Abrir ${plan.title}`}
+        accessibilityLabel={planAccessibilityLabel(plan, { spots })}
         onPress={() => open(plan.id, photoRef, plan.mainPhoto)}
       >
         <Card testID={testID} variant="list" style={styles.card}>
           <View ref={photoRef} collapsable={false} testID={`${testID}-photo`} style={styles.photo}>
             <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
-            {spotsDate ? <SpotsBadge label={departureSpotsLabel(spotsDate)} style={styles.spots} /> : null}
+            {spots !== null ? <SpotsBadge label={spots} style={styles.spots} /> : null}
           </View>
           <View style={styles.text}>
             <Text style={[TypeScale.cardTitle, { color: p.ink }]}>{plan.title}</Text>

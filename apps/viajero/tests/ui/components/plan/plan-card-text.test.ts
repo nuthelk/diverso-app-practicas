@@ -4,6 +4,7 @@ import {
   departureSpotsLabel,
   durationAndPlace,
   placeAndDuration,
+  planAccessibilityLabel,
   ratingLabel,
   spotsLabel,
 } from '@/ui/components/plan/plan-card-text';
@@ -56,5 +57,34 @@ describe('textos de las tarjetas de plan', () => {
   it('tarjeta compacta («En pocas horas»): «{duración}, {destino}», la duración primero y tal cual', () => {
     expect(durationAndPlace(plan({ destination: 'Guatapé', durationText: 'Medio día' }))).toBe('Medio día, Guatapé');
     expect(durationAndPlace(plan({ destination: 'Medellín', durationText: '3 horas' }))).toBe('3 horas, Medellín');
+  });
+});
+
+/**
+ * El lector de pantalla lee la tarjeta entera como un botón y su nombre tapa los textos de adentro
+ * (T21): el nombre resume lo que muestra, como el de las tarjetas de agencia.
+ */
+describe('planAccessibilityLabel (nombre accesible de las tarjetas)', () => {
+  it('título, lugar y duración, puntaje con reseñas y precio por persona', () => {
+    expect(planAccessibilityLabel(plan({ averageRating: 4.5, reviewsCount: 6 }))).toBe(
+      'Fin de semana en Guatapé — 2 días, Guatapé, 2 días / 1 noche, puntaje 4.5 con 6 reseñas, $ 475.000 por persona',
+    );
+  });
+
+  it('con la insignia «Verificada RNT» la nombra tras el título; con la de cupos, la suma al final', () => {
+    expect(
+      planAccessibilityLabel(plan({ averageRating: 4.5, reviewsCount: 6 }), { rntBadge: true, spots: 'dom, 29 nov: 22 cupos' }),
+    ).toBe(
+      'Fin de semana en Guatapé — 2 días, verificada RNT, Guatapé, 2 días / 1 noche, puntaje 4.5 con 6 reseñas, $ 475.000 por persona, dom, 29 nov: 22 cupos',
+    );
+  });
+
+  it('sin reseñas dice que es nueva y que todavía no tiene (no un 0.0); con una, en singular', () => {
+    expect(planAccessibilityLabel(plan({ reviewsCount: 0 }))).toBe(
+      'Fin de semana en Guatapé — 2 días, Guatapé, 2 días / 1 noche, nueva, sin reseñas todavía, $ 475.000 por persona',
+    );
+    expect(planAccessibilityLabel(plan({ averageRating: 5, reviewsCount: 1, priceCop: 95000 }))).toBe(
+      'Fin de semana en Guatapé — 2 días, Guatapé, 2 días / 1 noche, puntaje 5.0 con 1 reseña, $ 95.000 por persona',
+    );
   });
 });

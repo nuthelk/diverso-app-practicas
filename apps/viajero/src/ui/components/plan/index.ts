@@ -30,6 +30,7 @@ export {
   departureSpotsLabel,
   durationAndPlace,
   placeAndDuration,
+  planAccessibilityLabel,
   ratingLabel,
   spotsLabel,
 } from './plan-card-text';
