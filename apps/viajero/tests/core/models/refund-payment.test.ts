@@ -65,7 +65,6 @@ describe('reembolsos y pagos de la reserva', () => {
       ],
     });
     expect(b.payment!.method).toBe(PaymentMethodOption.bancolombia);
-    expect(b.payment!.referenceText).toBe('Pagado con Bancolombia · ref. DIV-1-1 (prueba)');
     // el más reciente
     expect(b.refund!.status).toBe(RefundStatus.approved);
     expect(b.refundLabel).toBe('Reembolso de prueba aprobado · 50 % · $ 150.000');

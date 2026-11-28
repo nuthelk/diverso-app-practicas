@@ -16,10 +16,6 @@ export class StartedCheckout {
     this.expiresAt = d.expiresAt;
   }
 
-  get amount(): number {
-    return this.amountInCents / 100;
-  }
-
   static fromMap(map: Row): StartedCheckout {
     return new StartedCheckout({
       checkoutUrl: asString(map['checkout_url']),

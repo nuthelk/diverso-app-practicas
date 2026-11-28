@@ -44,11 +44,6 @@ export class Payment {
     this.simulated = d.simulated;
   }
 
-  /** «Pagado con Nequi · ref. DIV-1-1 (prueba)»: el piloto solo cobra en sandbox. */
-  get referenceText(): string {
-    return `Pagado con ${LABEL_PAYMENT_METHOD[this.method]} · ref. ${this.reference} (prueba)`;
-  }
-
   /**
    * «Nequi, ref. SIM-DIV-FUT01 (prueba)», como lo escriben `FinalConfirmacion` y `FinalReservaDetalle`
    * (el piloto solo cobra en sandbox). Sin referencia, «Nequi (prueba)».

@@ -36,7 +36,6 @@ describe('WompiPaymentGateway.iniciar', () => {
     expect(r.checkoutUrl).toBe('https://checkout.wompi.co/p/?public-key=pub_test_x');
     expect(r.reference).toBe('DIV-ABC123-1');
     expect(r.amountInCents).toBe(30000000);
-    expect(r.amount).toBe(300000);
     expect(r.expiresAt).toEqual(utcDate(2026, 10, 25, 15, 30));
   });
 

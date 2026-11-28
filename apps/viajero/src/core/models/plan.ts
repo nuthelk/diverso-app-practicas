@@ -13,7 +13,7 @@ import {
   asStrings,
 } from './row';
 import { Agency } from './profile';
-import { dateToIso, isSameDay, parseDate } from '../utils/dates';
+import { isSameDay, parseDate } from '../utils/dates';
 import { bogotaInstant } from '../utils/bogota-time';
 
 /** Elemento del `jsonb` `plans.itinerario`. */
@@ -28,10 +28,6 @@ export class ItineraryStep {
 
   static fromMap(map: Row): ItineraryStep {
     return new ItineraryStep({ time: asStringOr(map['hora'], ''), activity: asStringOr(map['actividad'], '') });
-  }
-
-  toMap(): { hora: string; actividad: string } {
-    return { hora: this.time, actividad: this.activity };
   }
 }
 
@@ -83,16 +79,6 @@ export class PlanDate {
       totalSpots: asInt(map['cupo_total']),
       availableSpots: asInt(map['cupo_disponible']),
     });
-  }
-
-  /** Resto del panel Flutter antiguo (la app viajero no lo usa). */
-  toInsertMap(): Row {
-    return {
-      plan_id: this.planId,
-      fecha: dateToIso(this.date),
-      cupo_total: this.totalSpots,
-      cupo_disponible: this.availableSpots,
-    };
   }
 }
 

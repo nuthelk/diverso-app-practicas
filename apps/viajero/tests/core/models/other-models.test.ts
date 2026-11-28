@@ -1,7 +1,7 @@
 import { CreatedBooking } from '@/core/models/created-booking';
 import { UserRole, VerificationStatus } from '@/core/models/enums';
 import { StartedCheckout, VerifiedPaymentStatus, VerifiedPayment } from '@/core/models/payment-checkout';
-import { ItineraryStep, Plan, PlanDate } from '@/core/models/plan';
+import { Plan, PlanDate } from '@/core/models/plan';
 import { Agency, Profile } from '@/core/models/profile';
 import { RefundStatus, CancellationResult } from '@/core/models/refund';
 import { Review } from '@/core/models/review';
@@ -90,18 +90,16 @@ describe('Plan', () => {
       isNew: true,
     });
     expect(p.agency?.name).toBe('Rutas');
-    expect(p.itinerary.map((i) => i.toMap())).toEqual([
-      { hora: '06:00', actividad: 'Salida' },
-      { hora: '', actividad: '' },
+    expect(p.itinerary.map((i) => ({ time: i.time, activity: i.activity }))).toEqual([
+      { time: '06:00', activity: 'Salida' },
+      { time: '', activity: '' },
     ]);
     expect(Plan.fromMap({ id: 'p', agency_id: 'a', titulo: 'T', destino: 'D', precio_cop: 1 }).mainPhoto).toBeNull();
   });
 
-  test('PlanDate: hasSpots y toInsertMap con fecha YYYY-MM-DD', () => {
+  test('PlanDate: sin cupos disponibles no tiene cupos', () => {
     const d = new PlanDate({ id: 'd', planId: 'p', date: localDate(2026, 3, 7), totalSpots: 10, availableSpots: 0 });
     expect(d.hasSpots).toBe(false);
-    expect(d.toInsertMap()).toEqual({ plan_id: 'p', fecha: '2026-03-07', cupo_total: 10, cupo_disponible: 0 });
-    expect(new ItineraryStep({ time: '7', activity: 'a' }).toMap()).toEqual({ hora: '7', actividad: 'a' });
   });
 });
 
@@ -113,7 +111,6 @@ describe('pagos, cancelación y reseñas', () => {
       amount_in_cents: 30000000,
       expira_at: '2026-10-25T10:30:00-05:00',
     });
-    expect(c.amount).toBe(300000);
     expect(c.expiresAt).toEqual(utcDate(2026, 10, 25, 15, 30));
   });
 
