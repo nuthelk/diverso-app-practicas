@@ -3,13 +3,11 @@ export {
   Appear,
   appearEntering,
   appearTiming,
-  Stagger,
   type AppearFrom,
   type AppearOptions,
   type AppearProps,
   type AppearTiming,
   type EntranceName,
-  type StaggerProps,
 } from './Appear';
 export {
   BottomSheet,

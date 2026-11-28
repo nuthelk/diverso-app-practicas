@@ -13,8 +13,6 @@ export interface PlanQuery extends SheetFilters {
   readonly category: ExperienceCategory | null;
 }
 
-export const NO_PLAN_QUERY: PlanQuery = { text: '', category: null, destination: null, maxPrice: null, date: null };
-
 /** Cuántos filtros de la hoja están activos (la insignia de «Filtros»); texto y categoría no cuentan. */
 export function countActiveFilters({ destination, maxPrice, date }: SheetFilters): number {
   return (destination !== null ? 1 : 0) + (maxPrice !== null ? 1 : 0) + (date !== null ? 1 : 0);

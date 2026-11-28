@@ -3,7 +3,6 @@ import {
   countActiveFilters,
   matchesPlanQuery,
   nextPlanListSort,
-  NO_PLAN_QUERY,
   sortEntries,
   type PlanQuery,
 } from '@/features/catalog/plan-filters';
@@ -34,6 +33,8 @@ const plan = (id: string, overrides: Partial<PlanData> = {}) =>
     ...overrides,
   });
 
+/** Sin texto, categoría ni filtros de la hoja. */
+const NO_PLAN_QUERY: PlanQuery = { text: '', category: null, destination: null, maxPrice: null, date: null };
 const query = (changes: Partial<PlanQuery>): PlanQuery => ({ ...NO_PLAN_QUERY, ...changes });
 
 describe('countActiveFilters', () => {

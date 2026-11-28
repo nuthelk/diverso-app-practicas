@@ -245,5 +245,3 @@ export function useTravelerDetailsViewModel({
     skip,
   };
 }
-
-export type TravelerDetailsViewModel = ReturnType<typeof useTravelerDetailsViewModel>;

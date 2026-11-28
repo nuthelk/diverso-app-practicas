@@ -105,5 +105,3 @@ export function useComparisonViewModel({
     isBestPrice: (plan: Plan) => best.includes(plan.id),
   };
 }
-
-export type ComparisonViewModel = ReturnType<typeof useComparisonViewModel>;

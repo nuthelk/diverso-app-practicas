@@ -62,8 +62,6 @@ export const AppRoutes = {
   bookings: '/reservas',
   profile: '/perfil',
   paymentResult: diversoConfig.paymentResultPath,
-  compare: '/comparar',
-  reviewBase: '/resena',
 
   /** `/consentimiento` recordando a dónde volver al aceptar (`desde`: ubicación original completa). */
   consentFrom: (location: string) => `/consentimiento?desde=${encodeQueryComponent(location)}`,

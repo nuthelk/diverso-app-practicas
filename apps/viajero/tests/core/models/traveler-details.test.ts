@@ -5,7 +5,6 @@ import {
   formatBirthDate,
   isNumericDocument,
   isValidBirthDate,
-  isValidDocumentNumber,
   isValidPhone,
   maskBirthDate,
   maskPhone,
@@ -118,17 +117,17 @@ describe('número de documento', () => {
   test('CC, CE, TI y PPT: solo dígitos', () => {
     for (const type of [DocumentType.citizenId, DocumentType.foreignerId, DocumentType.identityCard, DocumentType.temporaryProtectionPermit]) {
       expect(isNumericDocument(type)).toBe(true);
-      expect([type, isValidDocumentNumber(type, '1.020.304.050')]).toEqual([type, true]);
+      expect([type, documentNumberProblem(type, '1.020.304.050')]).toEqual([type, null]);
       expect([type, documentNumberProblem(type, 'AB123456')]).toEqual([type, 'digitsOnly']);
-      expect([type, isValidDocumentNumber(type, '12A45')]).toEqual([type, false]);
+      expect([type, documentNumberProblem(type, '12A45')]).toEqual([type, 'digitsOnly']);
     }
   });
 
   test('pasaporte: letras y números (también solo números)', () => {
     expect(isNumericDocument(DocumentType.passport)).toBe(false);
-    expect(isValidDocumentNumber(DocumentType.passport, 'AB123456')).toBe(true);
-    expect(isValidDocumentNumber(DocumentType.passport, 'ab 123 456')).toBe(true);
-    expect(isValidDocumentNumber(DocumentType.passport, '123456789')).toBe(true);
+    expect(documentNumberProblem(DocumentType.passport, 'AB123456')).toBeNull();
+    expect(documentNumberProblem(DocumentType.passport, 'ab 123 456')).toBeNull();
+    expect(documentNumberProblem(DocumentType.passport, '123456789')).toBeNull();
     expect(documentNumberProblem(DocumentType.passport, 'AÑ12345')).toBe('alphanumericOnly');
     expect(documentNumberProblem(DocumentType.passport, 'AB#12345')).toBe('alphanumericOnly');
   });

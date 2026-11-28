@@ -108,14 +108,6 @@ export const EMOJI_EXPERIENCE_CATEGORY: Record<ExperienceCategory, string> = {
   urbano: '🏙️',
 };
 
-/** `BookingStatus.label` de Dart. */
-export const LABEL_BOOKING_STATUS: Record<BookingStatus, string> = {
-  pendiente_pago: 'Pendiente de pago',
-  confirmada: 'Confirmada',
-  cancelada: 'Cancelada',
-  completada: 'Completada',
-};
-
 /** `PaymentMethodOption.label` de Dart. */
 export const LABEL_PAYMENT_METHOD: Record<PaymentMethodOption, string> = {
   pse: 'PSE',

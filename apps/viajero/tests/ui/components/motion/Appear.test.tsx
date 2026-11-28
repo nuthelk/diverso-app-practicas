@@ -1,9 +1,8 @@
 import { screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
-import { Appear, appearEntering, appearTiming, Stagger } from '@/ui/components/motion';
+import { Appear, appearEntering, appearTiming } from '@/ui/components/motion';
 
-import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
 import { renderWithTheme } from '../../support/render-with-theme';
 
 /**
@@ -51,7 +50,7 @@ describe('appearEntering', () => {
   });
 });
 
-describe('Appear y Stagger', () => {
+describe('Appear', () => {
   it('Appear pinta a sus hijos (estado final visible)', async () => {
     await renderWithTheme(
       <Appear index={2} testID="block">
@@ -60,34 +59,5 @@ describe('Appear y Stagger', () => {
     );
     expect(screen.getByText('Salen el domingo')).toBeVisible();
     expect(StyleSheet.flatten(screen.getByTestId('block').props.style)?.opacity ?? 1).toBe(1);
-  });
-
-  it('Stagger envuelve a cada hijo en orden', async () => {
-    await renderWithTheme(
-      <Stagger entrance="list">
-        <Text>Primero</Text>
-        <Text>Segundo</Text>
-        {null}
-        <Text>Tercero</Text>
-      </Stagger>,
-    );
-    expect(screen.getAllByText(/Primero|Segundo|Tercero/).map((el) => el.props.children)).toEqual([
-      'Primero',
-      'Segundo',
-      'Tercero',
-    ]);
-  });
-
-  it('con reduce motion Stagger pinta todo de una (sin entrada)', async () => {
-    enableReduceMotion();
-    await renderWithTheme(
-      <Stagger>
-        <Text>Uno</Text>
-        <Text>Dos</Text>
-      </Stagger>,
-    );
-    await settleReduceMotion();
-    expect(screen.getByText('Uno')).toBeVisible();
-    expect(screen.getByText('Dos')).toBeVisible();
   });
 });

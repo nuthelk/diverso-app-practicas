@@ -100,5 +100,3 @@ export function useBookingDetailViewModel({
     reviewPublished,
   };
 }
-
-export type BookingDetailViewModel = ReturnType<typeof useBookingDetailViewModel>;

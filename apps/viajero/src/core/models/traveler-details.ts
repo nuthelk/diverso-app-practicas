@@ -111,10 +111,6 @@ export function documentNumberProblem(type: DocumentType, text: string): Documen
   return null;
 }
 
-export function isValidDocumentNumber(type: DocumentType, text: string): boolean {
-  return documentNumberProblem(type, text) === null;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Celular (el campo lleva el prefijo «+57» fijo).
 // ---------------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, {
   ReduceMotion,
@@ -87,20 +87,4 @@ export function Appear({ index, entrance, step, delay, from = 'below', children,
       {children}
     </Animated.View>
   );
-}
-
-export interface StaggerProps extends Omit<AppearOptions, 'index'> {
-  from?: AppearFrom;
-  children: ReactNode;
-  /** Estilo de cada bloque. */
-  itemStyle?: StyleProp<ViewStyle>;
-}
-
-/** Envuelve a cada hijo en un `Appear` con su índice (los nulos no cuentan). */
-export function Stagger({ children, itemStyle, ...options }: StaggerProps) {
-  return Children.toArray(children).map((child, index) => (
-    <Appear key={isValidElement(child) && child.key != null ? child.key : index} index={index} style={itemStyle} {...options}>
-      {child}
-    </Appear>
-  ));
 }

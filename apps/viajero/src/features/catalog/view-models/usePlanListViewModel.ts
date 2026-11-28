@@ -240,5 +240,3 @@ export function usePlanListViewModel({
     ...compare,
   };
 }
-
-export type PlanListViewModel = ReturnType<typeof usePlanListViewModel>;

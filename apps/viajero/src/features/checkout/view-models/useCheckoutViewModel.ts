@@ -228,5 +228,3 @@ export function useCheckoutViewModel(
     cancelPending,
   };
 }
-
-export type CheckoutViewModel = ReturnType<typeof useCheckoutViewModel>;

@@ -87,5 +87,3 @@ export function useSignUpViewModel({ auth }: { auth: Public<AuthRepository> }) {
 
   return { ...state, setAcceptsDataPolicy, setAcceptsTerms, submit };
 }
-
-export type SignUpViewModel = ReturnType<typeof useSignUpViewModel>;

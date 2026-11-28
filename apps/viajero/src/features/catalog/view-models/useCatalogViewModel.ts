@@ -213,5 +213,3 @@ export function useCatalogViewModel({
     setSort: (sort: CatalogSort) => updateAndLoad({ sort }),
   };
 }
-
-export type CatalogViewModel = ReturnType<typeof useCatalogViewModel>;
