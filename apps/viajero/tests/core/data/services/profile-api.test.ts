@@ -1,7 +1,12 @@
 import { PostgrestError } from '@supabase/supabase-js';
 
 import { ProfileRepository } from '@/core/data/repositories/profile-repository';
-import { PROFILE_PHOTOS_BUCKET, PROFILE_SELECT, ProfileApiSupabase } from '@/core/data/services/profile-api';
+import {
+  PROFILE_PHOTO_CACHE_SECONDS,
+  PROFILE_PHOTOS_BUCKET,
+  PROFILE_SELECT,
+  ProfileApiSupabase,
+} from '@/core/data/services/profile-api';
 import { DocumentType, UserRole } from '@/core/models/enums';
 import { localDate, utcDate } from '@/core/utils/dates';
 
@@ -17,13 +22,15 @@ import {
 /**
  * `ProfileApiSupabase` (T19) sobre un Supabase falso a nivel HTTP: lo que de verdad le llega a
  * PostgREST (`profiles`) y a Storage (`profile-photos`), y, con `ProfileRepository` encima, el mapeo
- * fila ↔ modelo, la ruta del archivo y el orden subir → guardar la ruta → borrar la anterior.
+ * fila ↔ modelo, la ruta del archivo (una sola, `<uid>/avatar`, que se pisa: 0020) y el orden
+ * subir → guardar la ruta → borrar la foto de antes de 0020.
  */
 
 const UID = 'viajero-1';
 /** 27 de noviembre de 2026, 10:00 en Bogotá. */
 const now = utcDate(2026, 11, 27, 15);
-const NEW_PATH = `${UID}/${now.getTime()}.jpg`;
+/** La única foto del viajero (0020). */
+const AVATAR = `${UID}/avatar`;
 
 /** Fila completa de `profiles` como la devuelve PostgREST con 0019 aplicada. */
 const fullRow = {
@@ -59,6 +66,20 @@ const steps = (requests: HttpRequest[]) => requests.map((p) => `${p.method} ${de
 
 const isProfiles = (p: HttpRequest) => p.path === '/rest/v1/profiles';
 const objectPath = (path: string) => `/storage/v1/object/${PROFILE_PHOTOS_BUCKET}/${path}`;
+const infoPath = (path: string) => `/storage/v1/object/info/${PROFILE_PHOTOS_BUCKET}/${path}`;
+const signPath = (path: string) => `/storage/v1/object/sign/${PROFILE_PHOTOS_BUCKET}/${path}`;
+/** Lo que responde Storage a `info` (snake_case, como el servidor). */
+const infoBody = (path: string, version: string) => ({
+  id: 'o1',
+  name: path,
+  bucket_id: PROFILE_PHOTOS_BUCKET,
+  version,
+  etag: '"251381a625e2d12ee7212cafd5cc4920"',
+  last_modified: '2026-11-28T17:16:44.561Z',
+  created_at: '2026-11-28T17:16:44.561Z',
+  content_type: 'image/jpeg',
+  cache_control: `max-age=${PROFILE_PHOTO_CACHE_SECONDS}`,
+});
 
 describe('ProfileApiSupabase: lo que le llega al servidor', () => {
   test('sin sesión no hay usuario; con sesión, el id de la sesión guardada', async () => {
@@ -102,18 +123,46 @@ describe('ProfileApiSupabase: lo que le llega al servidor', () => {
     expect(patch!.headers['prefer']).toContain('return=representation');
   });
 
-  test('uploadPhoto: POST de los bytes al bucket privado con su tipo, sin pisar un archivo existente', async () => {
+  test('uploadPhoto: POST de los bytes al bucket privado con su tipo; por defecto no pisa un archivo existente', async () => {
     const bytes = new Uint8Array([1, 2, 3]).buffer;
     const { api, sent } = await setup((p) =>
-      p.method === 'POST' && p.path === objectPath(NEW_PATH) ? { body: { Key: `${PROFILE_PHOTOS_BUCKET}/${NEW_PATH}`, Id: 'o1' } } : undefined,
+      p.method === 'POST' && p.path === objectPath(AVATAR) ? { body: { Key: `${PROFILE_PHOTOS_BUCKET}/${AVATAR}`, Id: 'o1' } } : undefined,
     );
-    await api.uploadPhoto(NEW_PATH, bytes, 'image/jpeg');
+    await api.uploadPhoto(AVATAR, bytes, 'image/jpeg');
     const [post] = sent();
-    expect(steps([post!])).toEqual([`POST ${objectPath(NEW_PATH)}`]);
+    expect(steps([post!])).toEqual([`POST ${objectPath(AVATAR)}`]);
     expect(post!.body).toBe(bytes);
     expect(post!.headers['content-type']).toBe('image/jpeg');
     expect(post!.headers['x-upsert']).toBe('false');
     expect(post!.headers['authorization']).toMatch(/^Bearer /);
+  });
+
+  test('uploadPhoto con `overwrite`: pisa el objeto (x-upsert) y lo guarda con una caché HTTP de 60 s', async () => {
+    const { api, sent } = await setup((p) => (p.method === 'POST' ? { body: { Key: 'k', Id: 'o1' } } : undefined));
+    await api.uploadPhoto(AVATAR, new ArrayBuffer(2), 'image/webp', { overwrite: true });
+    const [post] = sent();
+    expect(post!.headers['x-upsert']).toBe('true');
+    expect(post!.headers['content-type']).toBe('image/webp');
+    // La ruta no cambia al pisar: una caché que siga el Cache-Control del objeto no lo sirve viejo por una hora.
+    expect(PROFILE_PHOTO_CACHE_SECONDS).toBe(60);
+    expect(post!.headers['cache-control']).toBe('max-age=60');
+  });
+
+  test('photoVersion: GET de la info del objeto y devuelve su versión (cambia con cada subida)', async () => {
+    const { api, sent } = await setup((p) => (p.method === 'GET' && p.path === infoPath(AVATAR) ? { body: infoBody(AVATAR, 'b3427858') } : undefined));
+    expect(await api.photoVersion(AVATAR)).toBe('b3427858');
+    expect(steps(sent())).toEqual([`GET ${infoPath(AVATAR)}`]);
+    expect(sent()[0]!.headers['authorization']).toMatch(/^Bearer /);
+  });
+
+  test('photoVersion: sin versión usa el ETag; sin ninguno de los dos, null', async () => {
+    const { api } = await setup((p) => {
+      if (p.path === infoPath('con-etag')) return { body: { ...infoBody('con-etag', ''), version: null } };
+      if (p.path === infoPath('sin-nada')) return { body: { ...infoBody('sin-nada', ''), version: null, etag: null } };
+      return undefined;
+    });
+    expect(await api.photoVersion('con-etag')).toBe('"251381a625e2d12ee7212cafd5cc4920"');
+    expect(await api.photoVersion('sin-nada')).toBeNull();
   });
 
   test('removePhotos: DELETE del bucket con las rutas', async () => {
@@ -141,9 +190,10 @@ describe('ProfileApiSupabase: lo que le llega al servidor', () => {
     const storageError = { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' };
     const { api } = await setup((p) => (p.path.startsWith('/storage/') ? { status: 400, body: storageError } : undefined));
     for (const action of [
-      () => api.uploadPhoto(NEW_PATH, new ArrayBuffer(1), 'image/png'),
-      () => api.removePhotos([NEW_PATH]),
-      () => api.signedPhotoUrl(NEW_PATH, 3600),
+      () => api.uploadPhoto(AVATAR, new ArrayBuffer(1), 'image/png', { overwrite: true }),
+      () => api.removePhotos([AVATAR]),
+      () => api.signedPhotoUrl(AVATAR, 3600),
+      () => api.photoVersion(AVATAR),
     ]) {
       const e = await capture<Error>(action);
       expect(e).toBeInstanceOf(Error);
@@ -219,43 +269,50 @@ describe('ProfileRepository sobre ProfileApiSupabase', () => {
     }
   });
 
-  test('foto nueva: sube a `<uid>/<timestamp>.jpg`, guarda la ruta y RECIÉN ENTONCES borra la anterior', async () => {
+  test('foto nueva sobre una de antes de 0020: pisa `<uid>/avatar`, guarda la ruta y RECIÉN ENTONCES borra la vieja', async () => {
     const { repo, sent } = await setup((p) => {
       if (isProfiles(p) && p.method === 'GET') return { body: fullRow };
       if (isProfiles(p) && p.method === 'PATCH') return { body: { ...fullRow, ...(p.body as object) } };
-      if (p.method === 'POST' && p.path === objectPath(NEW_PATH)) return { body: { Key: 'k', Id: 'o1' } };
+      if (p.method === 'POST' && p.path === objectPath(AVATAR)) return { body: { Key: 'k', Id: 'o1' } };
       if (p.method === 'DELETE') return { body: [] };
       return undefined;
     });
     const profile = await repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/jpeg' });
     expect(steps(sent())).toEqual([
       'GET /rest/v1/profiles',
-      `POST ${objectPath(NEW_PATH)}`,
+      `POST ${objectPath(AVATAR)}`,
       'PATCH /rest/v1/profiles',
       `DELETE /storage/v1/object/${PROFILE_PHOTOS_BUCKET}`,
     ]);
-    expect(sent()[2]!.body).toEqual({ foto_path: NEW_PATH });
+    expect(sent()[1]!.headers['x-upsert']).toBe('true');
+    expect(sent()[2]!.body).toEqual({ foto_path: AVATAR });
     expect(sent()[3]!.body).toEqual({ prefixes: [`${UID}/100.jpg`] });
-    expect(profile.photoPath).toBe(NEW_PATH);
+    expect(profile.photoPath).toBe(AVATAR);
   });
 
-  test('si la BD rechaza la ruta (FOTO_PATH_INVALIDO), la foto anterior NO se borra: solo la recién subida', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    try {
-      const { repo, sent } = await setup((p) => {
-        if (isProfiles(p) && p.method === 'GET') return { body: fullRow };
-        if (isProfiles(p) && p.method === 'PATCH') return { status: 400, body: postgrestErrorBody('FOTO_PATH_INVALIDO') };
-        if (p.method === 'POST') return { body: { Key: 'k', Id: 'o1' } };
-        if (p.method === 'DELETE') return { body: [] };
-        return undefined;
-      });
-      const e = await capture<PostgrestError>(() => repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/jpeg' }));
-      expect(e.message).toBe('FOTO_PATH_INVALIDO');
-      const deletes = sent().filter((p) => p.method === 'DELETE');
-      expect(deletes.map((p) => p.body)).toEqual([{ prefixes: [NEW_PATH] }]);
-    } finally {
-      warn.mockRestore();
-    }
+  test('con el avatar ya guardado: solo lo pisa (sin PATCH de la fila ni DELETE)', async () => {
+    const { repo, sent } = await setup((p) => {
+      if (isProfiles(p) && p.method === 'GET') return { body: { ...fullRow, foto_path: AVATAR } };
+      if (p.method === 'POST' && p.path === objectPath(AVATAR)) return { body: { Key: 'k', Id: 'o1' } };
+      return undefined;
+    });
+    const profile = await repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/png' });
+    expect(steps(sent())).toEqual(['GET /rest/v1/profiles', `POST ${objectPath(AVATAR)}`]);
+    expect(sent()[1]!.headers['x-upsert']).toBe('true');
+    expect(profile.photoPath).toBe(AVATAR);
+  });
+
+  test('si la BD rechaza la ruta (FOTO_PATH_INVALIDO), no se borra nada: ni la foto vieja ni el avatar recién subido', async () => {
+    const { repo, sent } = await setup((p) => {
+      if (isProfiles(p) && p.method === 'GET') return { body: fullRow };
+      if (isProfiles(p) && p.method === 'PATCH') return { status: 400, body: postgrestErrorBody('FOTO_PATH_INVALIDO') };
+      if (p.method === 'POST') return { body: { Key: 'k', Id: 'o1' } };
+      if (p.method === 'DELETE') return { body: [] };
+      return undefined;
+    });
+    const e = await capture<PostgrestError>(() => repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/jpeg' }));
+    expect(e.message).toBe('FOTO_PATH_INVALIDO');
+    expect(sent().filter((p) => p.method === 'DELETE')).toEqual([]);
   });
 
   test('si la subida falla, no se toca la fila ni la foto anterior', async () => {
@@ -265,7 +322,7 @@ describe('ProfileRepository sobre ProfileApiSupabase', () => {
       return undefined;
     });
     await expect(repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/png' })).rejects.toThrow('maximum allowed size');
-    expect(steps(sent())).toEqual(['GET /rest/v1/profiles', `POST ${objectPath(`${UID}/${now.getTime()}.png`)}`]);
+    expect(steps(sent())).toEqual(['GET /rest/v1/profiles', `POST ${objectPath(AVATAR)}`]);
   });
 
   test('quitar la foto: la ruta en null y después el archivo', async () => {
@@ -282,11 +339,48 @@ describe('ProfileRepository sobre ProfileApiSupabase', () => {
     expect(profile.photoPath).toBeNull();
   });
 
-  test('photoUrl firma por una hora (createSignedUrl(path, 3600))', async () => {
-    const { repo, sent } = await setup((p) =>
-      p.path.startsWith('/storage/v1/object/sign/') ? { body: { signedURL: `/object/sign/${PROFILE_PHOTOS_BUCKET}/${UID}/100.jpg?token=t` } } : undefined,
-    );
-    expect(await repo.photoUrl(`${UID}/100.jpg`)).toMatch(/\/storage\/v1\/object\/sign\/profile-photos\/viajero-1\/100\.jpg\?token=t$/);
-    expect(sent()[0]!.body).toEqual({ expiresIn: 3600 });
+  test('photo: firma por una hora (createSignedUrl(path, 3600)) y lee la versión; la clave es ruta + versión', async () => {
+    const { repo, sent } = await setup((p) => {
+      if (p.path === signPath(AVATAR)) return { body: { signedURL: `/object/sign/${PROFILE_PHOTOS_BUCKET}/${AVATAR}?token=t` } };
+      if (p.path === infoPath(AVATAR)) return { body: infoBody(AVATAR, 'b3427858') };
+      return undefined;
+    });
+    const photo = await repo.photo(AVATAR);
+    expect(photo!.url).toMatch(/\/storage\/v1\/object\/sign\/profile-photos\/viajero-1\/avatar\?token=t$/);
+    expect(photo!.cacheKey).toBe(`${AVATAR}#b3427858`);
+    expect(steps(sent()).sort()).toEqual([`GET ${infoPath(AVATAR)}`, `POST ${signPath(AVATAR)}`]);
+    expect(sent().find((p) => p.method === 'POST')!.body).toEqual({ expiresIn: 3600 });
+  });
+
+  test('pisar el avatar y volver a pedir la foto: firma de nuevo, y la versión nueva cambia la clave de caché', async () => {
+    let version = 'b3427858';
+    let token = 0;
+    const { repo, sent } = await setup((p) => {
+      if (isProfiles(p) && p.method === 'GET') return { body: { ...fullRow, foto_path: AVATAR } };
+      if (p.method === 'POST' && p.path === objectPath(AVATAR)) {
+        version = '131764ae'; // Storage deja una versión nueva en cada subida, con la misma ruta.
+        return { body: { Key: 'k', Id: 'o1' } };
+      }
+      if (p.path === signPath(AVATAR)) return { body: { signedURL: `/object/sign/${PROFILE_PHOTOS_BUCKET}/${AVATAR}?token=t${++token}` } };
+      if (p.path === infoPath(AVATAR)) return { body: infoBody(AVATAR, version) };
+      return undefined;
+    });
+    const before = await repo.photo(AVATAR);
+    const saved = await repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/jpeg' });
+    const after = await repo.photo(saved.photoPath);
+    expect(saved.photoPath).toBe(AVATAR);
+    expect(sent().filter((p) => p.path === signPath(AVATAR))).toHaveLength(2);
+    expect(after!.url).not.toBe(before!.url);
+    expect([before!.cacheKey, after!.cacheKey]).toEqual([`${AVATAR}#b3427858`, `${AVATAR}#131764ae`]);
+  });
+
+  test('photo: si la info falla, la clave es la URL firmada (nunca la de una foto vieja)', async () => {
+    const { repo } = await setup((p) => {
+      if (p.path === signPath(AVATAR)) return { body: { signedURL: `/object/sign/${PROFILE_PHOTOS_BUCKET}/${AVATAR}?token=t` } };
+      if (p.path === infoPath(AVATAR)) return { status: 404, body: { statusCode: '404', error: 'not_found', message: 'Object not found' } };
+      return undefined;
+    });
+    const photo = await repo.photo(AVATAR);
+    expect(photo!.cacheKey).toBe(photo!.url);
   });
 });

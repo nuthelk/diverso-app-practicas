@@ -15,7 +15,10 @@ export interface ProfileAvatarProps {
   initial: string;
   /** URL firmada (o el archivo local de una foto recién elegida); null sin foto. */
   photoUri: string | null;
-  /** Clave de la caché de `expo-image`: la ruta del archivo, que no cambia cada hora como la URL. */
+  /**
+   * Clave de la caché de `expo-image` (`ProfilePhoto.cacheKey`: ruta + versión del objeto): no cambia
+   * al volver a firmar la URL, pero sí cuando se pisa la foto (la ruta del avatar es siempre la misma).
+   */
   photoKey: string | null;
   /** Cada vez que sube (después de montar), hace pop. */
   pop: number;
