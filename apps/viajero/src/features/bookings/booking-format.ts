@@ -1,4 +1,6 @@
 import {
+  bogotaDay,
+  bogotaTimeText,
   BookingStatus,
   SHORT_DAY_NAMES,
   LABEL_REFUND_STATUS,
@@ -6,6 +8,7 @@ import {
   formatCOP,
   noLineBreaks,
   SHORT_MONTH_NAMES,
+  todayInBogota,
   type Booking,
   type CancellationResult,
   type CancellationPreview,
@@ -15,34 +18,47 @@ import type { SegmentOption } from '@/ui/components/motion';
 
 /**
  * Textos de «Mis reservas» y del detalle (`FinalReservas`, `FinalReservaDetalle`) y el de la política
- * de la hoja de cancelar. Fechas en hora LOCAL del dispositivo, como el `toLocal()` de Flutter.
+ * de la hoja de cancelar. Las salidas se leen en hora de BOGOTÁ, no en la del teléfono (las salidas son
+ * en Antioquia; `core/utils/bogota-time.ts`). La fecha del plan es una `date` de calendario: va tal cual.
  */
 
-const twoDigits = (n: number) => String(n).padStart(2, '0');
-
-/**
- * «mié 2 dic, 09:00». Sin la hora si la reserva no tiene `departureAt` (solo se conoce el día de la
- * fecha del plan); null si no hay ninguna salida conocida.
- */
-export function departureText(b: Booking): string | null {
-  const departure = b.departure;
-  if (departure === null) return null;
-  const day = `${SHORT_DAY_NAMES[departure.getDay()]} ${departure.getDate()} ${SHORT_MONTH_NAMES[departure.getMonth()]}`;
-  return b.departureAt === null ? day : `${day}, ${twoDigits(departure.getHours())}:${twoDigits(departure.getMinutes())}`;
+/** El día de la salida: el de Bogotá de la salida congelada o, si falta, la fecha del plan. */
+function departureDay(b: Booking): Date | null {
+  return b.departureAt !== null ? bogotaDay(b.departureAt) : (b.planDate?.date ?? null);
 }
 
 /**
- * Tiempo que falta para salir: «hoy», «mañana» o «en N días» (por día de CALENDARIO, no por bloques
- * de 24 h), en minúscula porque sigue a la salida en la misma línea («mié 2 dic, 09:00 en 6 días»).
- * Null si el viaje ya salió, no tiene salida o la reserva está cancelada.
+ * El día de la reserva que se muestra sin hora (la caja de la foto, el resumen de la reseña): manda la
+ * fecha del plan; si no está, el día de Bogotá de la salida congelada; sin ninguna, null.
+ */
+export function bookingDay(b: Booking): Date | null {
+  return b.planDate?.date ?? (b.departureAt !== null ? bogotaDay(b.departureAt) : null);
+}
+
+/**
+ * «mié 2 dic, 09:00» en hora de Bogotá. Sin la hora si la reserva no tiene `departureAt` (solo se
+ * conoce el día de la fecha del plan); null si no hay ninguna salida conocida.
+ */
+export function departureText(b: Booking): string | null {
+  const day = departureDay(b);
+  if (day === null) return null;
+  const text = `${SHORT_DAY_NAMES[day.getDay()]} ${day.getDate()} ${SHORT_MONTH_NAMES[day.getMonth()]}`;
+  return b.departureAt === null ? text : `${text}, ${bogotaTimeText(b.departureAt)}`;
+}
+
+/**
+ * Tiempo que falta para salir: «hoy», «mañana» o «en N días» (por día de CALENDARIO de Bogotá, no por
+ * bloques de 24 h), en minúscula porque sigue a la salida en la misma línea («mié 2 dic, 09:00 en 6
+ * días»). Null si el viaje ya salió, no tiene salida o la reserva está cancelada.
  */
 export function countdown(b: Booking, now: Date = new Date()): string | null {
   if (b.status === BookingStatus.cancelled || !b.isUpcoming(now)) return null;
-  const departure = b.departure!;
+  const departure = departureDay(b)!;
+  const today = todayInBogota(now);
   // Como Dart: diferencia entre las fechas Y/M/D en UTC (sin saltos de horario de verano).
   const days = Math.round(
     (Date.UTC(departure.getFullYear(), departure.getMonth(), departure.getDate()) -
-      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
+      Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) /
       (24 * 60 * 60 * 1000),
   );
   if (days === 0) return 'hoy';
@@ -105,11 +121,11 @@ export function bookingStatus(b: Booking, now: Date = new Date()): BookingStatus
 
 /**
  * La caja día/MES de la foto de la tarjeta («2» / «DIC»), con el mes corto en mayúscula como la caja
- * de «Elige la fecha» («SEPT» en septiembre, para coincidir con «vie 25 sept»). Manda la fecha del
- * plan; si no está, la salida congelada; sin ninguna, null.
+ * de «Elige la fecha» («SEPT» en septiembre, para coincidir con «vie 25 sept»). El día es
+ * [bookingDay]: la fecha del plan o el de Bogotá de la salida congelada; sin ninguna, null.
  */
 export function dateBox(b: Booking): { day: string; month: string } | null {
-  const date = b.planDate?.date ?? b.departureAt;
+  const date = bookingDay(b);
   if (date === null) return null;
   return { day: String(date.getDate()), month: SHORT_MONTH_NAMES[date.getMonth()].toUpperCase() };
 }

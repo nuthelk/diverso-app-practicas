@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from 'expo-router/testing-library';
 import { act } from '@testing-library/react-native';
 import { Keyboard, Platform, StyleSheet, type KeyboardEvent } from 'react-native';
 
-import { BookingStatus, DiversoError, ExperienceCategory, formatLongDate, Plan, PlanStatus } from '@/core';
+import { bogotaDay, BookingStatus, DiversoError, ExperienceCategory, formatLongDate, Plan, PlanStatus } from '@/core';
 import { hideSnackbar } from '@/features/shared/snackbar';
 import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
 import { lightPalette, lightTheme } from '@/ui/theme';
@@ -42,11 +42,10 @@ async function openReview({
   url = '/resena/res-1',
   publishFailure = null,
   hasDeparted = true,
+  departure = hasDeparted ? DEPARTED : new Date(Date.now() + 4 * DAY_MS),
   status = BookingStatus.confirmed,
-}: { url?: string; publishFailure?: unknown; hasDeparted?: boolean; status?: BookingStatus } = {}) {
-  const bookings = new FakeBookingRepository([
-    testBooking({ departure: hasDeparted ? DEPARTED : new Date(Date.now() + 4 * DAY_MS), plan: planP1, status }),
-  ]);
+}: { url?: string; publishFailure?: unknown; hasDeparted?: boolean; departure?: Date; status?: BookingStatus } = {}) {
+  const bookings = new FakeBookingRepository([testBooking({ departure, plan: planP1, status })]);
   const reviews = new FakeReviewPublisher();
   reviews.failure = publishFailure;
   const r = await startApp(url, testDependencies({ bookings, reviews }));
@@ -161,7 +160,14 @@ describe('diseño (`FinalResena`)', () => {
     expect(styleOf(screen.getByTestId('review-plan'))).toMatchObject({ borderRadius: 22, padding: 10, backgroundColor: lightPalette.surface });
     expect(styleOf(screen.getByTestId('review-plan-photo'))).toMatchObject({ width: 64, height: 64, borderRadius: 16, overflow: 'hidden' });
     expect(styleOf(card.getByText('Plan p1'))).toMatchObject({ fontSize: 16, lineHeight: 20, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
-    expect(styleOf(card.getByText(formatLongDate(DEPARTED)))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
+    expect(styleOf(card.getByText(formatLongDate(bogotaDay(DEPARTED))))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
+  });
+
+  test('la fecha del resumen es el día de la salida en Bogotá, no en la zona del teléfono', async () => {
+    // 3 de noviembre 03:30 UTC = lunes 2 a las 22:30 en Bogotá (en Tokio, donde corre la suite, ya es el martes 3).
+    await openReview({ departure: new Date('2026-11-03T03:30:00Z') });
+
+    expect(within(screen.getByTestId('review-plan')).getByText('lunes 2 de noviembre de 2026')).toBeOnTheScreen();
   });
 
   test('la pregunta 21/800, la etiqueta en la marca, el campo de 150 con borde y «Publicar reseña» con el avión', async () => {

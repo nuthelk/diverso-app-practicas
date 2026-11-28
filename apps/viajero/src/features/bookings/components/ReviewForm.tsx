@@ -8,6 +8,7 @@ import { PlanPhoto } from '@/ui/components/plan';
 import { RatingLabel, RatingPicker } from '@/ui/components/rating/Rating';
 import { manropeFamily, tracking, useTheme, type TypeStyle } from '@/ui/theme';
 
+import { bookingDay } from '../booking-format';
 import type { ReviewViewModel } from '../view-models/useReviewViewModel';
 
 /** Máximo del comentario (lo que admite el servidor). */
@@ -104,12 +105,12 @@ export function ReviewForm({ vm, onSubmit }: { vm: ReviewViewModel; onSubmit: (c
   );
 }
 
-/** El plan que se reseña: foto de 64 (radio 16), título 16/800 y la fecha larga de la salida. */
+/** El plan que se reseña: foto de 64 (radio 16), título 16/800 y la fecha larga de la salida (día de Bogotá). */
 function PlanSummary({ booking }: { booking: Booking }) {
   const p = useTheme().palette;
   const plan = booking.plan;
   if (plan === null) return null;
-  const date = booking.planDate?.date ?? booking.departure;
+  const date = bookingDay(booking);
   return (
     <Card testID="review-plan" variant="inner" style={styles.summary}>
       <View testID="review-plan-photo" style={styles.photo}>

@@ -3,6 +3,7 @@ import { BackHandler, StyleSheet } from 'react-native';
 
 import {
   Agency,
+  bogotaInstant,
   Booking,
   BookingStatus,
   DiversoError,
@@ -15,6 +16,7 @@ import {
   Plan,
   PlanStatus,
   Refund,
+  todayInBogota,
   VerificationStatus,
   CancellationPreview,
   type BookingRepository,
@@ -42,9 +44,10 @@ afterEach(() => {
 
 const styleOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 
+/** Dentro de [days] días a las [hour] en Bogotá (la suite corre en Asia/Tokio: las salidas se leen en Bogotá). */
 function inDays(days: number, hour = 6) {
-  const today = new Date();
-  return new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour);
+  const today = todayInBogota();
+  return bogotaInstant(today.getFullYear(), today.getMonth() + 1, today.getDate() + days, hour);
 }
 
 function plan({

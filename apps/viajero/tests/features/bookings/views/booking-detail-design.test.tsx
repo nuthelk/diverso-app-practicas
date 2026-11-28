@@ -8,6 +8,7 @@ import {
   ExperienceCategory,
   ItineraryStep,
   localDate,
+  bogotaInstant,
   Payment,
   PaymentMethodOption,
   PaymentStatus,
@@ -48,7 +49,8 @@ jest.mock('expo-status-bar', () => {
  */
 
 const THURSDAY = utcDate(2026, 11, 26, 17);
-const DEPARTURE = new Date(2026, 11, 8, 7, 0);
+/** Martes 8 de diciembre a las 07:00 en Bogotá (la suite corre en Asia/Tokio: la salida se lee en Bogotá). */
+const DEPARTURE = bogotaInstant(2026, 12, 8, 7, 0);
 
 const plan = new Plan({
   id: 'plan-1',
@@ -260,14 +262,14 @@ test('cancelar desde el detalle: la hoja, y luego el estado pasa a «Cancelada»
 });
 
 test('ya viajó y sin reseña: «Ver plan» y «Reseñar» menta; ya reseñada: «Ya dejaste tu reseña»', async () => {
-  await renderDetail(bookingWith({ departureAt: new Date(2026, 10, 20, 7) }));
+  await renderDetail(bookingWith({ departureAt: bogotaInstant(2026, 11, 20, 7) }));
   expect(screen.getByText('Realizada')).toBeOnTheScreen();
   expect(styleOf(within(bar()!).getByRole('button', { name: 'Reseñar' }))).toMatchObject({ minHeight: 52, backgroundColor: lightPalette.mint });
   expect(within(bar()!).queryByRole('button', { name: 'Cancelar' })).toBeNull();
 });
 
 test('ya reseñada: «Ver plan» y el texto «Ya dejaste tu reseña»', async () => {
-  await renderDetail(bookingWith({ departureAt: new Date(2026, 10, 20, 7), hasReview: true }));
+  await renderDetail(bookingWith({ departureAt: bogotaInstant(2026, 11, 20, 7), hasReview: true }));
   expect(within(bar()!).getByRole('button', { name: 'Ver plan' })).toBeOnTheScreen();
   expect(styleOf(within(bar()!).getByText('Ya dejaste tu reseña'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_700Bold', color: lightPalette.muted });
 });

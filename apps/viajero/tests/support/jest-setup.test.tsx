@@ -23,6 +23,12 @@ function Slider({ to }: { to: number }) {
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
+test('el reloj del proceso está en Asia/Tokio (UTC+9), ni en Bogotá ni en UTC (`jest-global-setup.js`)', () => {
+  // Si esto falla, las pruebas de «hora de Bogotá» pasarían también con la zona del teléfono.
+  expect(new Date(Date.UTC(2026, 11, 2, 11, 0)).getHours()).toBe(20);
+  expect(new Date(Date.UTC(2026, 11, 2, 11, 0)).getTimezoneOffset()).toBe(-540);
+});
+
 test('Reanimated anima con el reloj falso de Jest y deja leer el estilo a mitad de camino', async () => {
   await render(<Slider to={100} />);
 

@@ -9,6 +9,8 @@ import {
   PaymentMethodOption,
   PaymentStatus,
   Refund,
+  bogotaInstant,
+  localDate,
 } from '@/core';
 import {
   bookingStatus,
@@ -26,7 +28,9 @@ import {
 
 /**
  * Formatos de «Mis reservas» y del detalle (`FinalReservas`, `FinalReservaDetalle`) y el texto de la
- * política de la hoja de cancelar. Las fechas son locales, como el `toLocal()` de Flutter.
+ * política de la hoja de cancelar. Las salidas (instantes) se leen en hora de BOGOTÁ, no en la del
+ * teléfono (decisión del 2026-11-28): la suite corre en Asia/Tokio, así que se arman con
+ * `bogotaInstant` o en UTC. Las fechas del plan son `date` de calendario (`localDate`): no se corren.
  */
 
 const payment = new Payment({
@@ -73,14 +77,23 @@ function booking({
   });
 }
 
-describe('departureText', () => {
+describe('departureText (en hora de Bogotá)', () => {
   test('con hora congelada: «mié 2 dic, 09:00» (la coma de `FinalReservas`)', () => {
-    expect(departureText(booking({ departureAt: new Date(2026, 11, 2, 9, 0) }))).toBe('mié 2 dic, 09:00');
-    expect(departureText(booking({ departureAt: new Date(2025, 9, 27, 6, 0) }))).toBe('lun 27 oct, 06:00');
+    expect(departureText(booking({ departureAt: bogotaInstant(2026, 12, 2, 9, 0) }))).toBe('mié 2 dic, 09:00');
+    expect(departureText(booking({ departureAt: bogotaInstant(2025, 10, 27, 6, 0) }))).toBe('lun 27 oct, 06:00');
   });
 
-  test('solo con la fecha del plan: sin hora', () => {
-    expect(departureText(booking({ planDate: new Date(2026, 8, 5) }))).toBe('sáb 5 sept');
+  test('una salida a las 11:00 UTC se lee «06:00» aunque el proceso corra en otra zona', () => {
+    expect(departureText(booking({ departureAt: new Date('2026-12-02T11:00:00Z') }))).toBe('mié 2 dic, 06:00');
+  });
+
+  test('cerca de la medianoche UTC también el día es el de Bogotá', () => {
+    // 3 de diciembre 03:30 UTC = miércoles 2 a las 22:30 en Bogotá (en Tokio ya es el jueves 3, 12:30).
+    expect(departureText(booking({ departureAt: new Date('2026-12-03T03:30:00Z') }))).toBe('mié 2 dic, 22:30');
+  });
+
+  test('solo con la fecha del plan: sin hora (una `date` de calendario, no se corre de día)', () => {
+    expect(departureText(booking({ planDate: localDate(2026, 9, 5) }))).toBe('sáb 5 sept');
   });
 
   test('sin salida conocida: null', () => {
@@ -88,27 +101,37 @@ describe('departureText', () => {
   });
 });
 
-describe('countdown (días de calendario, no bloques de 24 h)', () => {
-  const now = new Date(2026, 9, 25, 23, 0);
+describe('countdown (días de calendario de Bogotá, no bloques de 24 h)', () => {
+  const now = bogotaInstant(2026, 10, 25, 23, 0);
 
   test('«hoy», «mañana» y «en 6 días», en minúscula: siguen a la salida en la misma línea', () => {
-    expect(countdown(booking({ departureAt: new Date(2026, 9, 25, 23, 30) }), now)).toBe('hoy');
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 10, 25, 23, 30) }), now)).toBe('hoy');
     // Faltan 2 horas, pero es mañana.
-    expect(countdown(booking({ departureAt: new Date(2026, 9, 26, 1, 0) }), now)).toBe('mañana');
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 10, 26, 1, 0) }), now)).toBe('mañana');
     // Faltan 49 horas: tres días de calendario.
-    expect(countdown(booking({ departureAt: new Date(2026, 9, 28, 0, 0) }), now)).toBe('en 3 días');
-    expect(countdown(booking({ departureAt: new Date(2026, 9, 31, 9, 0) }), now)).toBe('en 6 días');
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 10, 28, 0, 0) }), now)).toBe('en 3 días');
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 10, 31, 9, 0) }), now)).toBe('en 6 días');
   });
 
   test('cruza el cambio de mes', () => {
-    expect(countdown(booking({ departureAt: new Date(2026, 10, 2, 6) }), now)).toBe('en 8 días');
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 11, 2, 6) }), now)).toBe('en 8 días');
+  });
+
+  test('manda el día de Bogotá: a las 20:00 del 25 (01:00 UTC del 26) una salida del 26 a las 06:00 es «mañana»', () => {
+    const evening = bogotaInstant(2026, 10, 25, 20, 0);
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 10, 26, 6, 0) }), evening)).toBe('mañana');
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 10, 25, 22, 0) }), evening)).toBe('hoy');
+  });
+
+  test('solo con la fecha del plan: se cuenta desde el día de Bogotá', () => {
+    expect(countdown(booking({ planDate: localDate(2026, 10, 27) }), bogotaInstant(2026, 10, 25, 20, 0))).toBe('en 2 días');
   });
 
   test('null si ya salió, no tiene salida o está cancelada', () => {
-    expect(countdown(booking({ departureAt: new Date(2026, 9, 25, 22, 0) }), now)).toBeNull();
+    expect(countdown(booking({ departureAt: bogotaInstant(2026, 10, 25, 22, 0) }), now)).toBeNull();
     expect(countdown(booking({}), now)).toBeNull();
     expect(
-      countdown(booking({ departureAt: new Date(2026, 9, 27, 6), status: BookingStatus.cancelled }), now),
+      countdown(booking({ departureAt: bogotaInstant(2026, 10, 27, 6), status: BookingStatus.cancelled }), now),
     ).toBeNull();
   });
 });
@@ -176,12 +199,17 @@ describe('bookingStatus (la píldora de estado)', () => {
 
 describe('dateBox (la caja día/MES sobre la foto)', () => {
   test('día y mes corto en mayúscula, como la caja de «Elige la fecha»', () => {
-    expect(dateBox(booking({ departureAt: new Date(2026, 11, 2, 9) }))).toEqual({ day: '2', month: 'DIC' });
-    expect(dateBox(booking({ planDate: new Date(2026, 8, 25) }))).toEqual({ day: '25', month: 'SEPT' });
+    expect(dateBox(booking({ departureAt: bogotaInstant(2026, 12, 2, 9) }))).toEqual({ day: '2', month: 'DIC' });
+    expect(dateBox(booking({ planDate: localDate(2026, 9, 25) }))).toEqual({ day: '25', month: 'SEPT' });
+  });
+
+  test('con solo la salida congelada, el día de Bogotá (cerca de la medianoche UTC no se corre)', () => {
+    // 1 de enero 03:30 UTC = 31 de diciembre 22:30 en Bogotá.
+    expect(dateBox(booking({ departureAt: new Date('2027-01-01T03:30:00Z') }))).toEqual({ day: '31', month: 'DIC' });
   });
 
   test('la fecha del plan manda sobre la salida congelada (como la cabecera de antes); sin ninguna, null', () => {
-    expect(dateBox(booking({ planDate: new Date(2026, 10, 20), departureAt: new Date(2026, 10, 21, 1) }))).toEqual({ day: '20', month: 'NOV' });
+    expect(dateBox(booking({ planDate: localDate(2026, 11, 20), departureAt: bogotaInstant(2026, 11, 21, 1) }))).toEqual({ day: '20', month: 'NOV' });
     expect(dateBox(booking({}))).toBeNull();
   });
 });

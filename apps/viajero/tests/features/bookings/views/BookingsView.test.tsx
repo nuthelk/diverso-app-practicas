@@ -3,9 +3,11 @@ import { StyleSheet } from 'react-native';
 
 import {
   Agency,
+  bogotaInstant,
   Booking,
   BookingStatus,
   ExperienceCategory,
+  localDate,
   Payment,
   PaymentMethodOption,
   PaymentStatus,
@@ -13,6 +15,7 @@ import {
   PlanStatus,
   SHORT_DAY_NAMES,
   SHORT_MONTH_NAMES,
+  todayInBogota,
   VerificationStatus,
   type BookingRepository,
   type Public,
@@ -229,8 +232,10 @@ describe('tarjeta con la foto del plan', () => {
 });
 
 describe('tarjeta como `FinalReservas`', () => {
-  const NOW = new Date();
-  const inDays = (days: number, hour = 9) => new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + days, hour, 0);
+  // Salidas a una hora de Bogotá (la suite corre en Asia/Tokio): la tarjeta las lee en Bogotá.
+  const TODAY = todayInBogota();
+  const dayIn = (days: number) => localDate(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate() + days);
+  const inDays = (days: number, hour = 9) => bogotaInstant(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate() + days, hour, 0);
 
   test('tarjeta de lista: `surface`, borde 1 `border`, radio 26; foto de 118', async () => {
     await renderBookings([bookingIn('FUT', 5, { plan: plan() })]);
@@ -246,8 +251,8 @@ describe('tarjeta como `FinalReservas`', () => {
   });
 
   test('sobre la foto: caja día/MES, estado y código; los tres del mockup', async () => {
-    const departure = inDays(6);
-    await renderBookings([bookingAt('DIV-FUT02', departure, { plan: plan() })]);
+    const departure = dayIn(6);
+    await renderBookings([bookingAt('DIV-FUT02', inDays(6), { plan: plan() })]);
 
     const header = within(screen.getByTestId('booking-header'));
     const box = screen.getByTestId('date-badge');
@@ -263,8 +268,8 @@ describe('tarjeta como `FinalReservas`', () => {
   });
 
   test('cuerpo: título 16/800, agencia, «salida en N días» con la cuenta en la marca', async () => {
-    const departure = inDays(6, 9);
-    await renderBookings([bookingAt('FUT', departure, { plan: plan() })]);
+    const departure = dayIn(6);
+    await renderBookings([bookingAt('FUT', inDays(6, 9), { plan: plan() })]);
 
     expect(styleOf(screen.getByText('Comuna 13 y memoria'))).toMatchObject({ fontSize: 16, lineHeight: 21, fontFamily: 'Manrope_800ExtraBold' });
     expect(styleOf(screen.getByText('EcoAndes Viajes'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
