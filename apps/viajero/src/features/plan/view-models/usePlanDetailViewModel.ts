@@ -37,6 +37,14 @@ const stateWith = (plan: Plan | null): PlanDetailState => ({
 export const REFRESH_FAILED_NOTICE = 'No pudimos actualizar el plan.';
 
 /**
+ * Los dos planes traen los mismos datos (otra lectura de la misma fila). `Plan` es un valor sin ciclos
+ * (agencia, fechas, itinerario), así que su JSON alcanza; cuesta mucho menos que re-pintar la hoja.
+ */
+function samePlan(a: Plan, b: Plan): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
  * ViewModel de la ficha del plan (`PlanDetailViewModel`): carga el plan y sus 4 reseñas más
  * recientes A LA VEZ (si fallan las reseñas, falla toda la ficha: comportamiento preservado,
  * gotcha 13) y guarda la fecha elegida en la barra de reserva.
@@ -93,7 +101,10 @@ export function usePlanDetailViewModel({
     update({ loading: shown === null, reviewsLoading: true, error: null, dateId: null, dateSheetOpen: false, pendingDateId: null });
     try {
       const [plan, list] = await Promise.all([catalog.planDetail(planId), reviews.byPlan(planId, { limit: MAX_REVIEWS })]);
-      update({ plan, reviews: Object.freeze([...list]) });
+      // Si el fresco es igual al que ya se ve (lo normal al abrir desde una tarjeta), se queda el mismo
+      // objeto: la hoja no se vuelve a pintar entera justo mientras la ficha termina de abrirse.
+      const current = latest.current.plan;
+      update({ plan: current !== null && samePlan(current, plan) ? current : plan, reviews: Object.freeze([...list]) });
     } catch (e) {
       console.warn('PlanDetailViewModel.load:', e);
       if (shown !== null) notifyRef.current?.(REFRESH_FAILED_NOTICE);

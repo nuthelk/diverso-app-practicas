@@ -167,6 +167,17 @@ describe('con el plan que ya tenía la tarjeta (`initial`, L28)', () => {
     expect(result.current.reviewsLoading).toBe(false);
   });
 
+  test('si el plan fresco es igual al de la tarjeta, se queda el MISMO objeto: la hoja no se vuelve a pintar entera', async () => {
+    const initial = fromCard();
+    // Otra instancia (otra lectura de la base) con los mismos datos.
+    catalog.details.set('plan-1', fromCard());
+    const { result } = await setup({ initial });
+    await act(() => result.current.load());
+
+    expect(result.current.plan).toBe(initial);
+    expect(ids(result.current.reviews)).toEqual(['r1', 'r2']);
+  });
+
   test('empezar a refrescar no vuelve a pintar (no cambia nada hasta que llega la respuesta)', async () => {
     const { result, renders } = await setup({ initial: fromCard() });
     const before = renders();
