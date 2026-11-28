@@ -13,8 +13,8 @@ import {
   asStrings,
 } from './row';
 import { Agency } from './profile';
-import { dateToIso, utcDate, isSameDay, parseDate } from '../utils/dates';
-import { BOGOTA_OFFSET_MS } from '../utils/bogota-time';
+import { dateToIso, isSameDay, parseDate } from '../utils/dates';
+import { bogotaInstant } from '../utils/bogota-time';
 
 /** Elemento del `jsonb` `plans.itinerario`. */
 export class ItineraryStep {
@@ -196,8 +196,8 @@ export class Plan {
    * Misma cuenta que el servidor (`(fecha + hora_salida) at time zone 'America/Bogota'`).
    */
   departureOf(date: PlanDate): Date {
-    const day = utcDate(date.date.getFullYear(), date.date.getMonth() + 1, date.date.getDate());
-    return new Date(day.getTime() + this.departureMinutes * 60_000 + BOGOTA_OFFSET_MS);
+    const day = date.date;
+    return bogotaInstant(day.getFullYear(), day.getMonth() + 1, day.getDate(), 0, this.departureMinutes);
   }
 
   /** La salida de [date] ya ocurrió (o es justo ahora): ya no se puede reservar ni pagar. */

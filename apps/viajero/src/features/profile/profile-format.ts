@@ -1,4 +1,4 @@
-import { BOGOTA_OFFSET_MS, isValidPhone, LONG_MONTH_NAMES, maskPhone, normalizePhone } from '@/core';
+import { bogotaClock, isValidPhone, LONG_MONTH_NAMES, maskPhone, normalizePhone } from '@/core';
 
 /**
  * «Viajero desde noviembre de 2026» (`FinalPerfil`): el mes y el año del alta EN BOGOTÁ. El alta es
@@ -6,8 +6,8 @@ import { BOGOTA_OFFSET_MS, isValidPhone, LONG_MONTH_NAMES, maskPhone, normalizeP
  * siguiente, y el teléfono puede estar en otra zona.
  */
 export function travelerSinceText(createdAt: Date): string {
-  const bogota = new Date(createdAt.getTime() - BOGOTA_OFFSET_MS);
-  return `Viajero desde ${LONG_MONTH_NAMES[bogota.getUTCMonth()]} de ${bogota.getUTCFullYear()}`;
+  const { month, year } = bogotaClock(createdAt);
+  return `Viajero desde ${LONG_MONTH_NAMES[month - 1]} de ${year}`;
 }
 
 /**
