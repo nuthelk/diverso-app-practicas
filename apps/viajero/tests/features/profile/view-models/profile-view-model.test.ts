@@ -522,6 +522,19 @@ describe('foto en el borrador', () => {
     expect(r.result.current.edit.hasPhoto).toBe(false);
   });
 
+  test('elegir otra fuente limpia el aviso anterior: cámara negada y luego la galería cancelada, sin aviso', async () => {
+    const r = await editing();
+    picker.next = { status: 'denied' };
+    await pick(r, 'camera');
+    expect(r.result.current.edit.message).toBe(CAMERA_DENIED_MESSAGE);
+
+    picker.next = { status: 'canceled' };
+    await pick(r, 'library');
+
+    expect(r.result.current.edit.message).toBeNull();
+    expect(r.result.current.edit.hasPhoto).toBe(false);
+  });
+
   test('si la cámara no abre (sin cámara) o el formato no sirve: un mensaje', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     const r = await editing();

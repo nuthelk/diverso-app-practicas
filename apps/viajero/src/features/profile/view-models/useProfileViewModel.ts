@@ -233,9 +233,13 @@ export function useProfileViewModel(
   const setDraftName = (name: string) => updateEdit({ name });
   const setDraftPhone = (text: string) => updateEdit({ phone: maskPhone(text) });
 
-  /** «Tomar foto» / «Elegir de la galería»: la foto queda en el borrador hasta guardar. */
+  /**
+   * «Tomar foto» / «Elegir de la galería»: la foto queda en el borrador hasta guardar. Elegir una
+   * fuente limpia el aviso anterior (p. ej. la cámara negada, si después se cancela la galería).
+   */
   const pickPhoto = async (source: PhotoSource): Promise<void> => {
     if (latest.current.edit.saving) return;
+    updateEdit({ message: null });
     let result;
     try {
       result = await photoPicker.pick(source);
