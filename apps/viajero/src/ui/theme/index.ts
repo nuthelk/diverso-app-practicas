@@ -22,13 +22,11 @@ export {
   type BaseTextStyle,
   type FontWeight,
 } from './typography';
-export { cssBlurFromFlutter, Shadows, lightShadows, darkShadows, type ShadowTokens } from './shadows';
+export { lightShadows, darkShadows, type ShadowTokens } from './shadows';
 export {
   Curves,
   Durations,
-  interval,
   screenOptions,
-  PageTransitions,
   Easings,
   Timings,
   Entrances,
@@ -42,8 +40,6 @@ export {
   pressTimingFor,
   type PressKind,
   type Curve,
-  type TransitionFrame,
-  type PageTransition,
   type BezierPoints,
   type EasingName,
   type TimingToken,
