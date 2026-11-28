@@ -80,9 +80,25 @@ export function sessionRedirect({
   return atConsent ? null : AppRoutes.consentFrom(atSignUp ? AppRoutes.travelerDetails : location);
 }
 
-/** Pantallas de acceso: pueden pedir la pausa del guard (D-l) y no pasan al fondo vacío al irse. */
+/** Pantallas de acceso: pueden pedir la pausa del guard (D-l). */
 export function isAuthScreen(path: string): boolean {
   return path === AppRoutes.login || path === AppRoutes.signUp;
+}
+
+/**
+ * Pantallas sin datos protegidos de las que el guard saca al usuario: las de acceso y el
+ * consentimiento. Una vez a la vista, no pasan al fondo vacío cuando el guard las saca
+ * (`StickyScreenLayout`): se quedan montadas hasta que la navegación las quita, y la pantalla
+ * siguiente entra encima sin cuadros vacíos (D-l; el consentimiento, T21). Las protegidas sí se
+ * cambian por el fondo vacío en ese mismo render: sin sesión o sin el consentimiento al día no
+ * pueden seguir a la vista.
+ *
+ * El consentimiento es la sala de espera del guard: con la respuesta «aceptado», `isScreenVisible`
+ * pasa a false (el redirect lo manda a `desde`) un render ANTES de que la navegación monte el
+ * destino. Si en ese render se cambiara por el fondo vacío, quedarían commits sin ninguna pantalla.
+ */
+export function isStickyScreen(path: string): boolean {
+  return isAuthScreen(path) || path === AppRoutes.consent;
 }
 
 /**

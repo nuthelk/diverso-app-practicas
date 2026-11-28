@@ -4,10 +4,11 @@ import { Text, View } from 'react-native';
 import { StickyScreenLayout } from '@/router/StickyScreenLayout';
 
 /**
- * La pantalla de acceso no carga datos protegidos: una vez a la vista, el guard no la cambia por el
- * fondo vacío al sacarla (D-l). Se queda montada hasta que la navegación la quita, así la pantalla
- * siguiente entra con su fundido ENCIMA del abanico y no queda ningún cuadro vacío entre las dos.
- * Si nunca estuvo a la vista (un enlace a `/login` con sesión) no se monta.
+ * Las pantallas de acceso y el consentimiento no cargan datos protegidos: una vez a la vista, el
+ * guard no las cambia por el fondo vacío al sacarlas (D-l, T21). Se quedan montadas hasta que la
+ * navegación las quita, así la pantalla siguiente entra con su fundido ENCIMA (del abanico, o de
+ * «Antes de continuar») y no queda ningún cuadro vacío entre las dos. Si nunca estuvo a la vista (un
+ * enlace a `/login` con sesión) no se monta.
  */
 
 const content = <Text testID="login">login</Text>;

@@ -147,3 +147,32 @@ test.each([
     }
   },
 );
+
+test('crear la cuenta con el consentimiento pendiente y aceptarlo: «Antes de continuar» sigue a la vista hasta que entra «Completa tus datos», sin cuadros vacíos', async () => {
+  const auth = new SigningUpAuth({ userId: null });
+  const r = await openSignUp(auth);
+  await createAccount();
+  await act(async () => auth.openQueries[0]!.resolve(['tratamiento_datos', 'terminos_viajero']));
+  await settle();
+  expect(r.getPathnameWithParams()).toBe('/consentimiento?desde=%2Fregistro%2Fdatos');
+
+  for (const box of screen.getAllByRole('checkbox')) await fireEvent.press(box);
+  frames.length = 0;
+  await fireEvent.press(screen.getByText('Aceptar y continuar'));
+  await settle();
+  expect(auth.recordedConsents).toEqual(['tratamiento_datos', 'terminos_viajero']);
+  expect(auth.openQueries).toHaveLength(2);
+
+  await act(async () => auth.openQueries[1]!.resolve([]));
+  await settle();
+
+  // Se sigue con el paso 2 del registro, no se vuelve al formulario de la cuenta.
+  expect(r.getPathname()).toBe('/registro/datos');
+  expect(visibleScreen('TravelerDetailsView')).toBeOnTheScreen();
+  expect(screen.queryByTestId('consent-screen')).toBeNull();
+  expect(frames.length).toBeGreaterThan(0);
+  expect(frames.filter((frame) => !frame.includes('consent-screen') && !frame.includes('screen-TravelerDetailsView'))).toEqual(
+    [],
+  );
+  expect(frames.flat()).not.toContain('screen-SignUpView');
+});

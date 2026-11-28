@@ -120,6 +120,42 @@ test('guardando: «Aceptar y continuar» muestra el progreso y «Cerrar sesión�
   await act(async () => gate.resolve());
 });
 
+/** Marca las dos casillas, toca «Aceptar y continuar» y deja que se guarde y se vuelva a consultar. */
+async function acceptDocuments() {
+  for (const checkbox of screen.getAllByRole('checkbox')) await fireEvent.press(checkbox);
+  await fireEvent.press(screen.getByRole('button', { name: 'Aceptar y continuar' }));
+  await act(flushMicrotasks);
+  await act(flushMicrotasks);
+}
+
+test('aceptada desde aquí, mientras el guard se la lleva: la tarjeta sigue con «Aceptar y continuar» cargando y «Cerrar sesión» sin poder usarse (T21)', async () => {
+  const auth = await renderConsent({ auth: new FakeAuth({ consentResponses: [PENDING, []] }) });
+  await acceptDocuments();
+
+  expect(auth.recordedConsents).toEqual(PENDING);
+  expect(auth.consentQueries).toBe(2);
+  expect(screen.getByTestId('consent-card')).toBeOnTheScreen();
+  expect(screen.getByTestId('button-spinner')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeDisabled();
+});
+
+test('aceptada desde aquí pero el servidor pide otra versión: se puede volver a aceptar', async () => {
+  const auth = await renderConsent({ auth: new FakeAuth({ consentResponses: [PENDING, ['terminos_viajero']] }) });
+  await acceptDocuments();
+
+  expect(auth.consentQueries).toBe(2);
+  expect(screen.queryByTestId('button-spinner')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Aceptar y continuar' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeEnabled();
+});
+
+test('al día sin aceptar nada aquí (el guard se la lleva): el progreso, nunca la tarjeta (T21)', async () => {
+  await renderConsent({ auth: new FakeAuth() });
+  expect(screen.getByTestId('consent-checking')).toBeOnTheScreen();
+  expect(screen.queryByTestId('consent-card')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Aceptar y continuar' })).toBeNull();
+});
+
 test('verificando: el progreso de la marca en lugar de la tarjeta', async () => {
   const auth = new FakeAuth();
   jest.spyOn(auth, 'pendingConsents').mockReturnValue(new Promise(() => {}));

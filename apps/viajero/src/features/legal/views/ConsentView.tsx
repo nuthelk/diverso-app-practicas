@@ -32,7 +32,8 @@ function consentSpacing(windowHeight: number) {
  * en la tabla de rutas); la alternativa es cerrar sesión.
  *
  * Es el destino del guard por consentimiento: si no se pudo verificar qué falta aceptar, muestra
- * un aviso con «Reintentar» en vez de dejar pasar. Al aceptar, el guard saca al usuario de aquí.
+ * un aviso con «Reintentar» en vez de dejar pasar. Al aceptar, el guard saca al usuario de aquí y
+ * esta pantalla sigue a la vista, sin ofrecer nada, hasta que entra la siguiente (T21).
  */
 export function ConsentView() {
   const p = useTheme().palette;
@@ -43,6 +44,8 @@ export function ConsentView() {
   const [acceptsTerms, setAcceptsTerms] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** La autorización se guardó desde aquí (el servidor puede pedir otra versión: ver [leaving]). */
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // `PopScope(canPop: false)`: el botón atrás de Android no cierra esta pantalla.
@@ -58,13 +61,20 @@ export function ConsentView() {
     if (!acceptsDataPolicy || !acceptsTerms) return;
     setSaving(true);
     setError(null);
-    const saved = await consent.accept();
+    const recorded = await consent.accept();
     setSaving(false);
-    if (!saved) setError('No pudimos guardar tu autorización. Intenta de nuevo.');
+    setSaved(recorded);
+    if (!recorded) setError('No pudimos guardar tu autorización. Intenta de nuevo.');
   };
 
+  // Al día, el guard saca al usuario de aquí, y esta pantalla sigue a la vista hasta que entra la
+  // siguiente (`StickyScreenLayout`): no vuelve a ofrecer nada. Si se aceptó aquí, la tarjeta queda
+  // con «Aceptar y continuar» cargando; si no (ya estaba al día), el progreso. Si al volver a
+  // consultar el servidor pide otra versión (`pending`), se puede aceptar de nuevo.
+  const leaving = consent.state === ConsentState.accepted;
+  const busy = saving || (leaving && saved);
   const unverified = consent.state === ConsentState.error;
-  const checking = consent.state === ConsentState.checking && !saving;
+  const checking = (consent.state === ConsentState.checking || leaving) && !busy;
   const spacing = consentSpacing(height);
 
   let content;
@@ -135,12 +145,12 @@ export function ConsentView() {
         {unverified ? (
           <Button label="Reintentar" onPress={() => void consent.retry()} />
         ) : checking ? null : (
-          <Button label="Aceptar y continuar" loading={saving} onPress={() => void handleAccept()} />
+          <Button label="Aceptar y continuar" loading={busy} onPress={() => void handleAccept()} />
         )}
         <Button
           variant="mutedText"
           label="Cerrar sesión"
-          disabled={saving}
+          disabled={busy}
           onPress={() => void consent.signOut()}
           style={styles.signOut}
         />

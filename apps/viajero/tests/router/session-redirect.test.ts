@@ -1,5 +1,6 @@
 import { ConsentState } from '@/features/legal/view-models/consent-view-model';
 import { encodeQueryComponent, safeDestination, isScreenVisible, sessionRedirect } from '@/router';
+import { isStickyScreen } from '@/router/session-redirect';
 
 /**
  * La decisión del redirect es una función pura: sesión + consentimiento + ubicación. Port 1:1 de
@@ -149,6 +150,20 @@ describe('pausa de la pantalla de acceso (holdAuthScreen, D-l)', () => {
     expect(isScreenVisible({ hasSession: true, consent: ConsentState.checking, routeName: '(tabs)', holdAuthScreen: true })).toBe(
       false,
     );
+  });
+});
+
+describe('isStickyScreen (qué pantallas siguen montadas mientras el guard las saca)', () => {
+  test('las de acceso y el consentimiento, que no muestran datos protegidos (D-l, T21)', () => {
+    for (const path of ['/login', '/registro', '/consentimiento']) {
+      expect([path, isStickyScreen(path)]).toEqual([path, true]);
+    }
+  });
+
+  test('ninguna protegida: esas pasan al fondo vacío en cuanto el guard las saca', () => {
+    for (const path of ['/', '/agencias', '/reservas', '/perfil', '/plan/p1', '/registro/datos', '/comparar', '/pago/resultado']) {
+      expect([path, isStickyScreen(path)]).toEqual([path, false]);
+    }
   });
 });
 

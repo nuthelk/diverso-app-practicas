@@ -11,7 +11,7 @@ import { planPresentsWithTransform, planScreenOptions } from '@/features/plan/pl
 import { screenOptions, useTheme } from '@/ui/theme';
 
 import { StickyScreenLayout } from './StickyScreenLayout';
-import { isAuthScreen, isScreenVisible, routeLocation, sessionRedirect } from './session-redirect';
+import { isScreenVisible, isStickyScreen, routeLocation, sessionRedirect } from './session-redirect';
 import { useLocation } from './location';
 
 /**
@@ -58,9 +58,10 @@ function useGuard({
  * 2. `useGuard`: navega al destino de `sessionRedirect`.
  *
  * Las dos reciben la pausa de la pantalla de acceso (`session.holdAuthScreen`, D-l): mientras dura,
- * el login sigue montado y nadie lo saca aunque ya haya sesión. Y el login, una vez a la vista, no
- * pasa al fondo vacío cuando el guard lo saca (`StickyScreenLayout`): la pantalla siguiente entra con
- * su fundido encima de él, sin cuadros vacíos.
+ * el login sigue montado y nadie lo saca aunque ya haya sesión. Y las pantallas sin datos protegidos
+ * de las que el guard saca al usuario (el login, el registro y el consentimiento: `isStickyScreen`),
+ * una vez a la vista, no pasan al fondo vacío cuando el guard las saca (`StickyScreenLayout`): la
+ * pantalla siguiente entra con su transición encima de ellas, sin cuadros vacíos.
  *
  * [ready]: fuentes cargadas. Hasta entonces, y mientras se lee la sesión guardada, no se monta
  * ninguna pantalla (la splash sigue visible).
@@ -140,7 +141,7 @@ export function AppNavigation({ ready }: { ready: boolean }) {
           const visible =
             appReady && isScreenVisible({ hasSession, consent: consentState, routeName: route.name, params, holdAuthScreen });
           const placeholder = <View style={{ flex: 1, backgroundColor: theme.pageBackground }} />;
-          if (isAuthScreen(routeLocation(route.name, params))) {
+          if (isStickyScreen(routeLocation(route.name, params))) {
             return (
               <StickyScreenLayout visible={visible} placeholder={placeholder}>
                 {children}
