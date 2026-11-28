@@ -37,7 +37,10 @@ export class Profile {
   readonly birthDate: Date | null;
   readonly documentType: DocumentType | null;
   readonly documentNumber: string | null;
-  /** Objeto del bucket privado `profile-photos` (`<id>/<timestamp>.jpg`); null sin foto. */
+  /**
+   * Objeto del bucket privado `profile-photos`: `<id>/avatar` (0020, uno por viajero, se pisa) o, en
+   * cuentas que no cambiaron la foto desde 0019, `<id>/<timestamp>.<ext>`; null sin foto.
+   */
   readonly photoPath: string | null;
 
   constructor(d: ProfileData) {

@@ -2,8 +2,23 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Row } from '../../models/row';
 
-/** Bucket PRIVADO de las fotos de perfil (D-f): cada quien lee y escribe solo `<su id>/…`. */
+/**
+ * Bucket PRIVADO de las fotos de perfil (D-f): cada quien escribe solo `<su id>/avatar` (0020) y
+ * lee y borra eso y sus fotos de antes de 0020 (`<su id>/<archivo>.<ext>`).
+ */
 export const PROFILE_PHOTOS_BUCKET = 'profile-photos';
+
+/**
+ * `Cache-Control` (`max-age`) con que se guarda cada foto: 0, ninguna caché HTTP la reusa sin
+ * preguntar. El avatar se pisa en la MISMA ruta, y Storage manda el Cache-Control del objeto también
+ * en `info` (de donde sale la versión, [ProfileApi.photoVersion]); la caché HTTP del teléfono (OkHttp
+ * en Android, NSURLCache en iOS) lo respeta. Con 60 s, justo después de pisar el avatar `info` salía
+ * de esa caché con la versión VIEJA, la clave de `expo-image` era la de la foto anterior y se veía la
+ * anterior (L27, en el dispositivo); con la hora que pone supabase-js por defecto, una hora. No se
+ * pierde nada: la imagen la guarda `expo-image` con su propia clave (ruta + versión), cada firma es
+ * otra URL (la CDN casi nunca la reusa) y la Smart CDN de la nube no usa este valor (invalida al pisar).
+ */
+export const PROFILE_PHOTO_CACHE_SECONDS = 0;
 
 /**
  * Columnas de `profiles` que lee la app, NOMBRADAS (no `*`): contra una base sin la migración 0019
@@ -26,19 +41,29 @@ export interface ProfileApi {
   profile(userId: string): Promise<Row>;
   /** `update` de [changes] (columnas de la BD) en la fila de [userId]; devuelve la fila guardada. */
   updateProfile(userId: string, changes: Row): Promise<Row>;
-  /** Sube [bytes] a [path] dentro del bucket. */
-  uploadPhoto(path: string, bytes: ArrayBuffer, contentType: string): Promise<void>;
+  /**
+   * Sube [bytes] a [path] dentro del bucket. Sin [overwrite] falla si el objeto ya existe; con
+   * `overwrite: true` lo pisa (`upsert`).
+   */
+  uploadPhoto(path: string, bytes: ArrayBuffer, contentType: string, options?: { overwrite?: boolean }): Promise<void>;
   /** Borra objetos del bucket. */
   removePhotos(paths: string[]): Promise<void>;
   /** URL firmada de [path] que vence en [expiresInSeconds]. */
   signedPhotoUrl(path: string, expiresInSeconds: number): Promise<string>;
+  /**
+   * Versión actual del objeto [path] (Storage la cambia en cada subida, aunque la ruta sea la misma;
+   * sin versión, el ETag); null si no da ninguna. Falla si el objeto no existe. Es un GET que la caché
+   * HTTP del teléfono reusa según el Cache-Control del objeto: solo es «actual» porque las fotos se
+   * suben con [PROFILE_PHOTO_CACHE_SECONDS] = 0.
+   */
+  photoVersion(path: string): Promise<string | null>;
 }
 
 /**
- * `ProfileApi` sobre Supabase (migración 0019, T19). Las políticas de la BD hacen el resto: RLS deja
- * leer y editar solo la fila propia sin cambiar el `rol`, los checks y `guard_profile_datos` validan
- * los datos, y el bucket solo acepta `<uid>/<archivo>` de imagen de hasta 5 MB. No registra nada: un
- * error de la BD puede traer en su detalle la fila con el documento (R7).
+ * `ProfileApi` sobre Supabase (migraciones 0019 y 0020). Las políticas de la BD hacen el resto: RLS
+ * deja leer y editar solo la fila propia sin cambiar el `rol`, los checks y `guard_profile_datos`
+ * validan los datos, y el bucket solo acepta subir `<uid>/avatar`, de imagen y de hasta 5 MB. No
+ * registra nada: un error de la BD puede traer en su detalle la fila con el documento (R7).
  */
 export class ProfileApiSupabase implements ProfileApi {
   private readonly client: SupabaseClient;
@@ -70,9 +95,12 @@ export class ProfileApiSupabase implements ProfileApi {
     return data as Row;
   }
 
-  async uploadPhoto(path: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
-    // Cada foto tiene un nombre nuevo (`<uid>/<timestamp>.<ext>`): nunca se pisa un archivo.
-    const { error } = await this.photos().upload(path, bytes, { contentType, upsert: false });
+  async uploadPhoto(path: string, bytes: ArrayBuffer, contentType: string, { overwrite = false } = {}): Promise<void> {
+    const { error } = await this.photos().upload(path, bytes, {
+      contentType,
+      upsert: overwrite,
+      cacheControl: String(PROFILE_PHOTO_CACHE_SECONDS),
+    });
     if (error) throw error;
   }
 
@@ -85,6 +113,12 @@ export class ProfileApiSupabase implements ProfileApi {
     const { data, error } = await this.photos().createSignedUrl(path, expiresInSeconds);
     if (error) throw error;
     return data.signedUrl;
+  }
+
+  async photoVersion(path: string): Promise<string | null> {
+    const { data, error } = await this.photos().info(path);
+    if (error) throw error;
+    return data.version || data.etag || null;
   }
 
   private photos() {

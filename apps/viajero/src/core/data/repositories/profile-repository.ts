@@ -10,17 +10,36 @@ import {
 import { dateToIso } from '../../utils/dates';
 import type { ProfileApi } from '../services/profile-api';
 
-/** La URL firmada de la foto dura una hora (D-f); la caché de `expo-image` usa la ruta, no la URL. */
+/**
+ * La URL firmada de la foto dura una hora (D-f); la caché de `expo-image` no usa la URL sino
+ * [ProfilePhoto.cacheKey].
+ */
 export const PROFILE_PHOTO_URL_SECONDS = 3600;
 
-/** Formatos que acepta el bucket `profile-photos`. */
-export type ProfilePhotoType = 'image/jpeg' | 'image/png' | 'image/webp';
+/** Formatos que acepta el bucket `profile-photos` (`allowed_mime_types` de 0019). */
+export const PROFILE_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export type ProfilePhotoType = (typeof PROFILE_PHOTO_TYPES)[number];
 
-const PHOTO_EXTENSION: Record<ProfilePhotoType, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
+const isProfilePhotoType = (contentType: string): contentType is ProfilePhotoType =>
+  (PROFILE_PHOTO_TYPES as readonly string[]).includes(contentType);
+
+/**
+ * La única foto de cada viajero (0020): `<id>/avatar`, sin extensión (el nombre no depende del
+ * formato) y que se pisa en cada cambio. Es la única ruta que el bucket deja subir.
+ */
+export const profileAvatarPath = (userId: string): string => `${userId}/avatar`;
+
+/** La foto lista para mostrar con `expo-image`. */
+export interface ProfilePhoto {
+  /** URL firmada por [PROFILE_PHOTO_URL_SECONDS]. */
+  url: string;
+  /**
+   * Clave de la caché: la ruta + la versión del objeto. No cambia cuando se vuelve a firmar (la URL
+   * cambia cada vez), así la foto no se vuelve a bajar en cada carga, pero SÍ cuando se pisa el avatar
+   * (la ruta es la misma y la versión no). Sin versión, la URL firmada.
+   */
+  cacheKey: string;
+}
 
 /**
  * Perfil del viajero con sesión: sus datos («Completa tus datos», «Editar perfil») y su foto. Aquí
@@ -79,23 +98,22 @@ export class ProfileRepository {
   }
 
   /**
-   * Sube una foto nueva a `<id>/<timestamp>.<ext>` (un nombre nuevo cada vez, así la caché por ruta
-   * nunca muestra la vieja), guarda la ruta y RECIÉN ENTONCES borra la anterior. Si guardar falla,
-   * la anterior se queda y la recién subida se borra.
+   * Pisa la foto del viajero en [profileAvatarPath] (0020). Si `foto_path` ya es el avatar, no hay
+   * nada más que hacer; si no (sin foto, o una de antes de 0020 `<id>/<archivo>.<ext>`), guarda la
+   * ruta y RECIÉN ENTONCES borra la vieja (sin garantía: si falla, queda ese objeto, pero ya no se
+   * crean más). El avatar recién subido nunca se borra: si guardar la ruta falla, queda sin usar y el
+   * próximo intento lo pisa (la foto que se ve sigue siendo la anterior). Un formato que el bucket no
+   * acepta no llega al servidor (`ArgumentError`: el selector ya lo filtra).
    */
   async uploadPhoto({ bytes, contentType }: { bytes: ArrayBuffer; contentType: ProfilePhotoType }): Promise<Profile> {
+    if (!isProfilePhotoType(contentType)) throw new ArgumentError('Formato de foto no admitido.');
     const uid = await this.userId();
-    const previous = Profile.fromMap(await this.api.profile(uid)).photoPath;
-    const path = `${uid}/${this.clock().getTime()}.${PHOTO_EXTENSION[contentType]}`;
-    await this.api.uploadPhoto(path, bytes, contentType);
-    let saved: Profile;
-    try {
-      saved = Profile.fromMap(await this.api.updateProfile(uid, { foto_path: path }));
-    } catch (e) {
-      await this.removeQuietly([path]);
-      throw e;
-    }
-    if (previous !== null && previous !== path) await this.removeQuietly([previous]);
+    const current = Profile.fromMap(await this.api.profile(uid));
+    const path = profileAvatarPath(uid);
+    await this.api.uploadPhoto(path, bytes, contentType, { overwrite: true });
+    if (current.photoPath === path) return current;
+    const saved = Profile.fromMap(await this.api.updateProfile(uid, { foto_path: path }));
+    if (current.photoPath !== null) await this.removeQuietly([current.photoPath]);
     return saved;
   }
 
@@ -109,10 +127,18 @@ export class ProfileRepository {
     return saved;
   }
 
-  /** URL firmada de la foto por [PROFILE_PHOTO_URL_SECONDS]; null sin foto. */
-  async photoUrl(photoPath: string | null): Promise<string | null> {
+  /**
+   * La foto de [photoPath] para mostrar: una URL firmada NUEVA cada vez (también justo después de
+   * pisar el avatar) y su clave de caché ([ProfilePhoto.cacheKey]); null sin foto. Si no se puede
+   * firmar, lanza; si no se puede leer la versión, la clave es la URL (nunca una clave vieja).
+   */
+  async photo(photoPath: string | null): Promise<ProfilePhoto | null> {
     if (photoPath === null) return null;
-    return this.api.signedPhotoUrl(photoPath, PROFILE_PHOTO_URL_SECONDS);
+    const [url, version] = await Promise.all([
+      this.api.signedPhotoUrl(photoPath, PROFILE_PHOTO_URL_SECONDS),
+      this.api.photoVersion(photoPath).catch(() => null),
+    ]);
+    return { url, cacheKey: version === null ? url : `${photoPath}#${version}` };
   }
 
   /** Un archivo que no se pudo borrar queda huérfano en el bucket, pero el perfil ya está bien. */

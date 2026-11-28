@@ -56,12 +56,12 @@ describe('sin foto', () => {
 });
 
 describe('con foto', () => {
-  test('la imagen cubre el círculo, con la ruta como clave de caché, y se anuncia «Foto de perfil»', async () => {
+  test('la imagen cubre el círculo, con su clave de caché (ruta + versión), y se anuncia «Foto de perfil»', async () => {
     await renderWithTheme(
-      <ProfileAvatar testID="avatar" size={92} initial="A" photoUri="https://firmada.test/u/1.jpg" photoKey="u/1.jpg" pop={0} />,
+      <ProfileAvatar testID="avatar" size={92} initial="A" photoUri="https://firmada.test/u/avatar" photoKey="u/avatar#v1" pop={0} />,
     );
     const photo = screen.getByTestId('avatar-photo');
-    expect(photo.props.source).toEqual([expect.objectContaining({ uri: 'https://firmada.test/u/1.jpg', cacheKey: 'u/1.jpg' })]);
+    expect(photo.props.source).toEqual([expect.objectContaining({ uri: 'https://firmada.test/u/avatar', cacheKey: 'u/avatar#v1' })]);
     expect(photo.props.contentFit).toBe('cover');
     expect(screen.getByRole('image', { name: 'Foto de perfil' })).toBeOnTheScreen();
     expect(screen.queryByText('A', hidden)).toBeNull();

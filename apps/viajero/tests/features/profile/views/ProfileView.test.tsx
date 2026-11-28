@@ -9,7 +9,7 @@ import { darkPalette, lightPalette, SnackbarDurations } from '@/ui/theme';
 import { FakeAuth } from '../../../support/fake-auth';
 import { fakeFileSystem, resetFakeFileSystem } from '../../../support/fake-file-system';
 import { deniedPermission, launchImageLibraryAsync, pickedResult, requestCameraPermissionsAsync, resetFakeImagePicker } from '../../../support/fake-image-picker';
-import { FakeProfileRepository, signedPhotoUrl, testProfile } from '../../../support/fake-profile-repository';
+import { FakeProfileRepository, photoCacheKey, signedPhotoUrl, testProfile } from '../../../support/fake-profile-repository';
 import { createGate } from '../../../support/gate';
 import { advanceTime, animatedTransform } from '../../../support/reanimated';
 import { testDependencies } from '../../../support/test-dependencies';
@@ -328,9 +328,29 @@ describe('«Editar perfil»', () => {
     expect(profiles.uploads).toEqual(['image/jpeg']);
     expect(profiles.uploadedBytes).toEqual([fakeFileSystem.bytes]);
     expect(screen.getByTestId('profile-avatar-photo').props.source).toEqual([
-      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/1.jpg'), cacheKey: 'viajero-1/1.jpg' }),
+      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/avatar'), cacheKey: photoCacheKey('viajero-1/avatar', 2) }),
     ]);
     expect(screen.getByText('Perfil actualizado.')).toBeOnTheScreen();
+  });
+
+  test('pisar el avatar: la misma ruta, pero `expo-image` recibe otra clave de caché (no muestra la foto vieja)', async () => {
+    profiles.profile = testProfile({ photoPath: 'viajero-1/avatar' });
+    launchImageLibraryAsync.mockResolvedValueOnce(pickedResult({ uri: 'file:///cache/ImagePicker/otra.jpg' }));
+    await renderProfile();
+    expect(screen.getByTestId('profile-avatar-photo').props.source).toEqual([
+      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/avatar'), cacheKey: photoCacheKey('viajero-1/avatar', 1) }),
+    ]);
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar foto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elegir de la galería' }));
+    await advanceTime(600);
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(600);
+
+    expect(profiles.profile.photoPath).toBe('viajero-1/avatar');
+    expect(screen.getByTestId('profile-avatar-photo').props.source).toEqual([
+      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/avatar'), cacheKey: photoCacheKey('viajero-1/avatar', 2) }),
+    ]);
   });
 
   test('si la subida falla, la foto anterior se queda y la hoja lo dice', async () => {

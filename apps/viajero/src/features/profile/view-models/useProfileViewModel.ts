@@ -6,6 +6,7 @@ import {
   normalizePhone,
   type AuthRepository,
   type Profile,
+  type ProfilePhoto,
   type ProfileRepository,
   type Public,
 } from '@/core';
@@ -83,6 +84,8 @@ interface ProfileState {
    */
   traveler: Profile | null;
   photoUrl: string | null;
+  /** Clave de caché de [photoUrl] (`ProfilePhoto.cacheKey`, o la URI local de la foto recién subida). */
+  photoKey: string | null;
   loading: boolean;
   /** Mensaje para el usuario si el perfil no se pudo cargar. */
   error: string | null;
@@ -108,12 +111,19 @@ const initialState: ProfileState = {
   profile: null,
   traveler: null,
   photoUrl: null,
+  photoKey: null,
   loading: true,
   error: null,
   email: '',
   avatarPop: 0,
   edit: closedEdit,
 };
+
+/** Lo que guarda el estado de [photo]: su URL y su clave de caché (sin foto, las dos en null). */
+const shownPhoto = (photo: ProfilePhoto | null): Pick<ProfileState, 'photoUrl' | 'photoKey'> => ({
+  photoUrl: photo?.url ?? null,
+  photoKey: photo?.cacheKey ?? null,
+});
 
 /** El celular del borrador cambió respecto del que tenía al abrir (se comparan los dígitos). */
 const phoneChanged = (edit: EditState) => normalizePhone(edit.phone) !== normalizePhone(edit.initialPhone);
@@ -137,10 +147,14 @@ function phoneProblem(edit: EditState): string | null {
  * correo sale de la sesión, así que se ve aunque el perfil no cargue.
  *
  * Guardar escribe solo lo que cambió: primero nombre y celular (`updateBasics`) y después la foto
- * (`uploadPhoto` o `removePhoto`). Si la foto falla, lo anterior queda guardado, la foto anterior
- * intacta (el repositorio la borra solo después de guardar la nueva) y la hoja sigue abierta con el
- * aviso para reintentar. Un error al guardar muestra el aviso amable. Los errores se registran sin
- * datos (`loggableError`, R7).
+ * (`uploadPhoto` o `removePhoto`). Si la foto falla, lo anterior queda guardado, la foto que se ve
+ * intacta (Storage pisa el avatar entero o no lo toca, y una foto de antes de 0020 se borra solo
+ * después de guardar la ruta nueva) y la hoja sigue abierta con el aviso para reintentar. Un error al
+ * guardar muestra el aviso amable. Los errores se registran sin datos (`loggableError`, R7).
+ *
+ * La foto (0020) vive siempre en la misma ruta (`<id>/avatar`): después de subirla se vuelve a pedir
+ * `profiles.photo`, que da una URL firmada nueva y una clave de caché con la versión nueva del objeto;
+ * con la ruta sola como clave, `expo-image` seguiría mostrando la foto vieja.
  */
 export function useProfileViewModel(
   {
@@ -148,7 +162,7 @@ export function useProfileViewModel(
     profiles,
   }: {
     auth: Pick<Public<AuthRepository>, 'currentProfile' | 'currentUserEmail' | 'signOut'>;
-    profiles: Pick<Public<ProfileRepository>, 'current' | 'updateBasics' | 'uploadPhoto' | 'removePhoto' | 'photoUrl'>;
+    profiles: Pick<Public<ProfileRepository>, 'current' | 'updateBasics' | 'uploadPhoto' | 'removePhoto' | 'photo'>;
   },
   { photoPicker = devicePhotoPicker }: { photoPicker?: PhotoPicker } = {},
 ) {
@@ -162,14 +176,14 @@ export function useProfileViewModel(
   }, []);
   const updateEdit = (changes: Partial<EditState>) => update({ edit: { ...latest.current.edit, ...changes } });
 
-  /** URL firmada de la foto; si no se puede firmar, null (el avatar muestra la inicial). */
-  const signedUrlOf = useCallback(
-    async (photoPath: string | null): Promise<string | null> => {
+  /** URL firmada de la foto y su clave de caché; si no se puede firmar, null (el avatar muestra la inicial). */
+  const photoOf = useCallback(
+    async (photoPath: string | null): Promise<ProfilePhoto | null> => {
       if (photoPath === null) return null;
       try {
-        return await profiles.photoUrl(photoPath);
+        return await profiles.photo(photoPath);
       } catch (e) {
-        console.warn('ProfileViewModel.photoUrl:', loggableError(e));
+        console.warn('ProfileViewModel.photo:', loggableError(e));
         return null;
       }
     },
@@ -204,9 +218,9 @@ export function useProfileViewModel(
       update({ loading: false, error: LOAD_ERROR, email });
       return;
     }
-    const photoUrl = await signedUrlOf(traveler?.photoPath ?? null);
-    update({ profile, traveler, photoUrl, loading: false, error: null, email });
-  }, [auth, profiles, signedUrlOf, update]);
+    const photo = await photoOf(traveler?.photoPath ?? null);
+    update({ profile, traveler, ...shownPhoto(photo), loading: false, error: null, email });
+  }, [auth, profiles, photoOf, update]);
 
   /** Abre «Editar perfil» con un borrador de lo que se muestra. */
   const openEdit = () => {
@@ -269,8 +283,14 @@ export function useProfileViewModel(
   };
 
   /** Lo que guardó el servidor pasa a ser el perfil (es la fila completa: también el de viajero). */
-  const applySaved = (saved: Profile, photoUrl: string | null) =>
-    update({ profile: saved, traveler: saved, photoUrl, error: null });
+  const applySaved = (saved: Profile, photo: ProfilePhoto | null) =>
+    update({ profile: saved, traveler: saved, ...shownPhoto(photo), error: null });
+
+  /** La foto que se muestra ahora (para guardar el nombre sin tocarla). */
+  const currentPhoto = (): ProfilePhoto | null => {
+    const { photoUrl, photoKey } = latest.current;
+    return photoUrl === null ? null : { url: photoUrl, cacheKey: photoKey ?? photoUrl };
+  };
 
   /** «Guardar cambios». */
   const save = async (): Promise<SaveResult> => {
@@ -295,7 +315,7 @@ export function useProfileViewModel(
       const phone = changedPhone ? (digits === '' ? null : digits) : (profile?.phone ?? null);
       try {
         const saved = await profiles.updateBasics({ name, phone });
-        applySaved(saved, latest.current.photoUrl);
+        applySaved(saved, currentPhoto());
         // Un reintento (si la foto falla) ya no vuelve a enviar los datos.
         updateEdit({ initialPhone: maskPhone(normalizePhone(saved.phone ?? '')) });
       } catch (e) {
@@ -316,8 +336,9 @@ export function useProfileViewModel(
         updateEdit({ saving: false, message: PHOTO_UPLOAD_ERROR });
         return 'failed';
       }
-      // Si la URL nueva no se puede firmar, se ve la foto local que se acaba de subir.
-      applySaved(saved, (await signedUrlOf(saved.photoPath)) ?? photo.photo.uri);
+      // Una URL firmada y una clave NUEVAS (la ruta del avatar no cambió, su versión sí). Si no se
+      // puede firmar, se ve la foto local que se acaba de subir, con su URI como clave.
+      applySaved(saved, (await photoOf(saved.photoPath)) ?? { url: photo.photo.uri, cacheKey: photo.photo.uri });
     } else if (photo.kind === 'removed') {
       try {
         applySaved(await profiles.removePhoto(), null);
@@ -357,9 +378,9 @@ export function useProfileViewModel(
     }
   }, [auth]);
 
-  const { profile, traveler, edit } = state;
+  const { profile, traveler, edit, photoKey } = state;
   const name = profile?.name ?? DEFAULT_NAME;
-  const photoKey = traveler?.photoPath ?? null;
+  const hasSavedPhoto = (traveler?.photoPath ?? null) !== null;
   const draftPhoto = edit.photo;
   return {
     profile,
@@ -376,7 +397,10 @@ export function useProfileViewModel(
     /** Solo si el perfil de viajero se leyó y le faltan los datos del paso 2. */
     showDetailsNotice: traveler !== null && !traveler.hasTravelerDetails,
     photoUrl: state.photoUrl,
-    /** Clave de la caché de la foto: la ruta del archivo (la URL firmada cambia cada hora). */
+    /**
+     * Clave de la caché de la foto: ruta + versión del objeto. La URL firmada cambia en cada carga y
+     * la ruta del avatar nunca: ninguna de las dos sirve sola (bajar de nuevo / foto vieja).
+     */
     photoKey,
     avatarPop: state.avatarPop,
     /** Sin perfil no hay qué editar (se reintenta la carga). */
@@ -390,7 +414,7 @@ export function useProfileViewModel(
       message: edit.message,
       pop: edit.pop,
       initial: initialOf(edit.name.trim() || name),
-      hasPhoto: draftPhoto.kind === 'picked' || (draftPhoto.kind === 'unchanged' && photoKey !== null),
+      hasPhoto: draftPhoto.kind === 'picked' || (draftPhoto.kind === 'unchanged' && hasSavedPhoto),
       photoUri:
         draftPhoto.kind === 'picked' ? draftPhoto.photo.uri : draftPhoto.kind === 'removed' ? null : state.photoUrl,
       photoKey: draftPhoto.kind === 'picked' ? draftPhoto.photo.uri : draftPhoto.kind === 'removed' ? null : photoKey,

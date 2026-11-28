@@ -30,11 +30,30 @@ export type Responder = (request: HttpRequest) => HttpResponse | Promise<HttpRes
 /** Por defecto PostgREST contesta `[]` y el resto `{}`. */
 const defaultResponder: Responder = (p) => ({ body: p.path.startsWith('/rest/') ? [] : {} });
 
-export function createFakeSupabase(responder: Responder = defaultResponder): {
+/** Una respuesta guardada por la caché HTTP de [createFakeSupabase] (`httpCache`). */
+interface CachedResponse {
+  storedAt: number;
+  maxAgeSeconds: number;
+  status: number;
+  body: string | null;
+  headers: Record<string, string>;
+}
+
+/**
+ * [httpCache]: el cliente tiene una caché HTTP como la del teléfono (OkHttp en Android, NSURLCache en
+ * iOS): un GET cuya respuesta trae `Cache-Control: max-age=N` (N > 0) se vuelve a servir de la caché,
+ * SIN llegar al servidor (no queda en `requests`), hasta que pasan N segundos. Sin la opción, cada
+ * pedido llega al servidor.
+ */
+export function createFakeSupabase(
+  responder: Responder = defaultResponder,
+  { httpCache = false }: { httpCache?: boolean } = {},
+): {
   client: SupabaseClient;
   requests: HttpRequest[];
 } {
   const requests: HttpRequest[] = [];
+  const cache = new Map<string, CachedResponse>();
 
   const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -56,15 +75,23 @@ export function createFakeSupabase(responder: Responder = defaultResponder): {
       }
     }
     const request: HttpRequest = { method: init?.method ?? 'GET', url, path: url.pathname, params, headers, body };
+    const cacheable = httpCache && request.method === 'GET';
+    const hit = cacheable ? cache.get(url.href) : undefined;
+    if (hit !== undefined && (Date.now() - hit.storedAt) / 1000 < hit.maxAgeSeconds) {
+      return new Response(hit.body, { status: hit.status, headers: hit.headers });
+    }
     requests.push(request);
 
     const r = await responder(request);
     const status = r.status ?? 200;
     const noBody = r.body === undefined || status === 204;
-    return new Response(noBody ? null : JSON.stringify(r.body), {
-      status,
-      headers: { 'Content-Type': 'application/json', ...r.headers },
-    });
+    const responseBody = noBody ? null : JSON.stringify(r.body);
+    const responseHeaders = { 'Content-Type': 'application/json', ...r.headers };
+    const maxAge = Number(/max-age=(\d+)/i.exec(r.headers?.['cache-control'] ?? '')?.[1] ?? 0);
+    if (cacheable && status === 200 && maxAge > 0) {
+      cache.set(url.href, { storedAt: Date.now(), maxAgeSeconds: maxAge, status, body: responseBody, headers: responseHeaders });
+    }
+    return new Response(responseBody, { status, headers: responseHeaders });
   };
 
   const client = createClient('http://127.0.0.1:54331', 'clave-de-prueba', {

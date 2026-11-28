@@ -14,7 +14,7 @@ import {
 } from '@/features/profile/view-models/useProfileViewModel';
 
 import { FakeAuth } from '../../../support/fake-auth';
-import { FakeProfileRepository, signedPhotoUrl, testProfile } from '../../../support/fake-profile-repository';
+import { FakeProfileRepository, photoCacheKey, signedPhotoUrl, testProfile } from '../../../support/fake-profile-repository';
 import { createGate } from '../../../support/gate';
 
 /**
@@ -243,11 +243,26 @@ describe('aviso «Completa tus datos»', () => {
 });
 
 describe('foto', () => {
-  test('con foto: la URL firmada de su ruta, y la ruta como clave de la caché', async () => {
+  test('con foto: la URL firmada de su ruta, y la clave de caché del repositorio (ruta + versión del objeto)', async () => {
+    profiles.profile = testProfile({ photoPath: 'viajero-1/avatar' });
+    const { result } = await loaded();
+    expect(result.current.photoUrl).toBe(signedPhotoUrl('viajero-1/avatar'));
+    expect(result.current.photoKey).toBe(photoCacheKey('viajero-1/avatar', 1));
+  });
+
+  test('volver a cargar sin cambios de foto (otra URL firmada) mantiene la clave: la caché no vuelve a bajarla', async () => {
+    profiles.profile = testProfile({ photoPath: 'viajero-1/avatar' });
+    const { result } = await loaded();
+    await act(() => result.current.load());
+    expect(profiles.signedPaths).toEqual(['viajero-1/avatar', 'viajero-1/avatar']);
+    expect(result.current.photoKey).toBe(photoCacheKey('viajero-1/avatar', 1));
+  });
+
+  test('una foto de antes de 0020 (`<id>/<timestamp>.jpg`) se sigue mostrando', async () => {
     profiles.profile = testProfile({ photoPath: 'viajero-1/7.jpg' });
     const { result } = await loaded();
     expect(result.current.photoUrl).toBe(signedPhotoUrl('viajero-1/7.jpg'));
-    expect(result.current.photoKey).toBe('viajero-1/7.jpg');
+    expect(result.current.photoKey).toBe(photoCacheKey('viajero-1/7.jpg', 1));
   });
 
   test('si no se puede firmar la URL: sin foto (la inicial) y sin error', async () => {
@@ -446,13 +461,36 @@ describe('foto en el borrador', () => {
     expect(profiles.uploads).toEqual(['image/jpeg']);
     expect(profiles.uploadedBytes).toEqual([BYTES]);
     expect(profiles.savedBasics).toEqual([]); // el nombre y el celular no cambiaron
-    expect(r.result.current.photoUrl).toBe(signedPhotoUrl('viajero-1/1.jpg'));
-    expect(r.result.current.photoKey).toBe('viajero-1/1.jpg');
+    expect(r.result.current.photoUrl).toBe(signedPhotoUrl('viajero-1/avatar'));
+    expect(r.result.current.photoKey).toBe(photoCacheKey('viajero-1/avatar', 2));
     expect(r.result.current.edit.open).toBe(false);
     expect(r.result.current.avatarPop).toBe(1);
   });
 
-  test('si la URL nueva no se puede firmar, el avatar usa la foto local recién subida', async () => {
+  test('pisar el avatar (la ruta no cambia): pide otra URL firmada y la clave de caché cambia, así se ve la foto nueva', async () => {
+    profiles.profile = testProfile({ photoPath: 'viajero-1/avatar' });
+    const r = await editing();
+    const before = r.result.current.photoKey;
+    expect(before).toBe(photoCacheKey('viajero-1/avatar', 1));
+    picker.next = { status: 'picked', photo: PICKED };
+    await pick(r, 'camera');
+
+    expect(await save(r)).toBe('saved');
+
+    expect(profiles.profile.photoPath).toBe('viajero-1/avatar');
+    // Una firma al cargar y otra DESPUÉS de subir (no se reusa la URL de antes).
+    expect(profiles.signedPaths).toEqual(['viajero-1/avatar', 'viajero-1/avatar']);
+    expect(r.result.current.photoKey).toBe(photoCacheKey('viajero-1/avatar', 2));
+    expect(r.result.current.photoKey).not.toBe(before);
+
+    // Y otra vez: cada foto nueva, otra clave.
+    await act(async () => r.result.current.openEdit());
+    await pick(r, 'library');
+    expect(await save(r)).toBe('saved');
+    expect(r.result.current.photoKey).toBe(photoCacheKey('viajero-1/avatar', 3));
+  });
+
+  test('si la URL nueva no se puede firmar, el avatar usa la foto local recién subida (con su propia clave)', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     const r = await editing();
     picker.next = { status: 'picked', photo: PICKED };
@@ -461,6 +499,7 @@ describe('foto en el borrador', () => {
 
     expect(await save(r)).toBe('saved');
     expect(r.result.current.photoUrl).toBe(PICKED.uri);
+    expect(r.result.current.photoKey).toBe(PICKED.uri);
   });
 
   test('un error de subida no borra la foto anterior: el aviso va en la hoja y la foto elegida se queda', async () => {
