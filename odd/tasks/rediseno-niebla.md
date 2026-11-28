@@ -552,7 +552,12 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
   `PageTitle`, `BrandPanel`, `WelcomeHummingbird`, `BookingBar` viejo, `Grid`…) tras verificar con el servicio de
   lenguaje que no tienen referencias; quitar `@expo-google-fonts/roboto` (OK-2); mover `Tabs` a `expo-router/js-tabs`
   si se prefiere el nombre no deprecado.
-- Tests primero: ninguno nuevo; los de tokens fallan si queda un color fuera de la paleta (lista blanca).
+  Sumado el 2026-11-28 (decisión del usuario): las horas de salida (reservas, detalle, itinerario) se muestran
+  SIEMPRE en hora de Bogotá, no en la del teléfono (hoy `departureText` de `booking-format.ts` usa `getHours()`, como
+  el `toLocal()` de Flutter; con el emulador en UTC una salida de las 6:00 se ve a las 11:00). Usar
+  `core/utils/bogota-time.ts`. También: el atrás de Android en frío en otras pantallas (agencia…) que cierra la app.
+- Tests primero: ninguno nuevo; los de tokens fallan si queda un color fuera de la paleta (lista blanca). Para la
+  hora: una salida 11:00 UTC se lee «6:00 a. m.» con el reloj del proceso en otra zona (`TZ`).
 - Hecho: `rg` no encuentra `colorScheme.` ni `Roboto` en `src`.
 
 ### T21 Verificación final
@@ -562,11 +567,13 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
 
 ## Decisiones que necesitan OK del usuario
 
-Respuestas del usuario del 2026-11-27. Pendiente: OK-1 (se pregunta en T19).
+Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pendiente.
 
 - OK-1 Push de la migración 0019 a la base en la nube (`supabase db push`): columnas nuevas con datos personales y
   bucket privado `profile-photos`. Hasta entonces todo se prueba en el Supabase local.
-  → **PENDIENTE** (2026-11-27): se le pregunta al usuario al llegar a T19.
+  → **APROBADO con condición** (2026-11-28): primero en el Supabase local con Docker (0019 + pruebas SQL); solo si
+  pasan, el orquestador hace `supabase db push` a la nube. Se le avisó que con la versión legal nueva todos
+  (viajeros y agencias del panel) vuelven a aceptar los documentos.
 - OK-2 Dependencias: agregar `@expo-google-fonts/manrope@^0.4.3` (JS), `expo-image-picker@~58.0.10` (nativa) y
   declarar `expo-file-system@~58.0.15` (ya enlazada); quitar `@expo-google-fonts/roboto` en T20. Se instalan con
   `npx expo install`. No se suma librería de hojas, SVG, degradados ni selector de fecha.
