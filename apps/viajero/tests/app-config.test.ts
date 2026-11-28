@@ -35,3 +35,8 @@ test('expo-file-system y expo-image-picker son dependencias directas de la versi
   expect(dependencies['expo-image-picker']).toBe('~58.0.10');
   expect(dependencies['expo-file-system']).toBe('~58.0.15');
 });
+
+test('sin @expo-google-fonts/roboto: Niebla usa solo Manrope (OK-2, T20)', () => {
+  const { dependencies } = require('../package.json') as { dependencies: Record<string, string> };
+  expect(Object.keys(dependencies).filter((name) => name.includes('roboto'))).toEqual([]);
+});

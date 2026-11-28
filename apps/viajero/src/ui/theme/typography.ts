@@ -1,8 +1,8 @@
 import type { TextStyle } from 'react-native';
 
 /**
- * Tipografía. Niebla usa Manrope 400–800 en TODAS las plataformas (D-d; antes Roboto en Android y
- * web y la fuente del sistema en iOS). Cada peso es su propio archivo y su propia familia
+ * Tipografía. Niebla usa Manrope 400–800 en TODAS las plataformas (D-d; la app anterior usaba otra
+ * fuente en Android y web y la del sistema en iOS). Cada peso es su propio archivo y su propia familia
  * (`Manrope_800ExtraBold`, cargada con expo-font en `fonts.ts`): Android no elige archivo por
  * `fontWeight`, y en web un `fontWeight` sobre un archivo de un solo peso sintetiza negritas. Por
  * eso el peso SIEMPRE se resuelve a una familia y nunca se manda `fontWeight` con Manrope.
@@ -79,7 +79,6 @@ export const AppText = {
   headingXl: 24,
   heading2xl: 25,
   heading3xl: 26,
-  /** Título de cada pestaña; ver `PageTitle`. */
   pageTitle: 28,
   /** Cifras y códigos que son el dato de la pantalla. */
   figure: 30,
@@ -88,18 +87,6 @@ export const AppText = {
   /** Nombre de la marca en el panel de bienvenida. */
   brand: 42,
 } as const;
-
-const robotoFiles: Record<number, string> = {
-  100: 'Roboto_100Thin',
-  200: 'Roboto_200ExtraLight',
-  300: 'Roboto_300Light',
-  400: 'Roboto_400Regular',
-  500: 'Roboto_500Medium',
-  600: 'Roboto_600SemiBold',
-  700: 'Roboto_700Bold',
-  800: 'Roboto_800ExtraBold',
-  900: 'Roboto_900Black',
-};
 
 export function numericWeight(weight: FontWeight | undefined): number {
   if (weight === undefined || weight === 'normal' || weight === 'regular') return 400;
@@ -113,11 +100,6 @@ export function numericWeight(weight: FontWeight | undefined): number {
   if (weight === 'black' || weight === 'condensed') return 900;
   const n = Number(weight);
   return Number.isFinite(n) ? Math.min(900, Math.max(100, Math.round(n / 100) * 100)) : 400;
-}
-
-/** Familia de Roboto (expo-google-fonts) que corresponde a un peso. Solo lo viejo; T20 la borra. */
-export function robotoFamily(weight: FontWeight | undefined): string {
-  return robotoFiles[numericWeight(weight)];
 }
 
 /** Los archivos de Manrope que carga la app (`@expo-google-fonts/manrope`, sin 200/300). */
@@ -211,7 +193,7 @@ export const TypeScale = {
   dateBoxSmall: typeStyle(10, 800, 12),
 } as const satisfies Record<string, TypeStyle>;
 
-/** Monospace de `EmptyState.details` (`fontFamily: 'monospace'`). */
+/** Monospace del detalle técnico de `StatusMessage` (`fontFamily: 'monospace'`). */
 export const monospaceFamily = { ios: 'Menlo', others: 'monospace' } as const;
 
 /** Lo que un `DefaultTextStyle` deja heredar. `height: null` = altura natural de la fuente. */

@@ -12,7 +12,6 @@ export { AppInsets, AppRadii, AppTheme, MIN_TOUCH_TARGET, Radii, pillRadius, tou
 export {
   AppText,
   monospaceFamily,
-  robotoFamily,
   manropeFamily,
   numericWeight,
   resolveTextStyle,

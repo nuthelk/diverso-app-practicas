@@ -1,4 +1,4 @@
-import { manropeFamily, robotoFamily, resolveTextStyle, textTheme, tracking, TypeScale } from '@/ui/theme';
+import { manropeFamily, resolveTextStyle, textTheme, tracking, TypeScale } from '@/ui/theme';
 
 /** Escala M3 2021 tal como la resuelve `Theme.of(context).textTheme` en la app Flutter (§3.4). */
 describe('textTheme', () => {
@@ -40,10 +40,6 @@ describe('Manrope por peso (todas las plataformas, D-d)', () => {
     expect(manropeFamily('100')).toBe('Manrope_400Regular');
     expect(manropeFamily('900')).toBe('Manrope_800ExtraBold');
     expect(manropeFamily('black')).toBe('Manrope_800ExtraBold');
-  });
-
-  it('Roboto sigue disponible para lo viejo hasta T20', () => {
-    expect(robotoFamily('700')).toBe('Roboto_700Bold');
   });
 });
 
