@@ -1,16 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import type { AgencySummary } from '@/core';
 import { Grid } from '@/features/catalog/components/Grid';
+import { SearchBar } from '@/features/catalog/components/SearchBar';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { Button, Skeleton, StatusMessage, Text } from '@/ui/components';
 import { Appear, SegmentedControl } from '@/ui/components/motion';
 import { AppTheme, manropeFamily, Radii, Stagger, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { AGENCY_SORT_OPTIONS, verifiedCountLabel } from '../agency-format';
+import { AGENCY_SORT_OPTIONS, agencyCountLabel, noAgencyMatchesMessage } from '../agency-format';
 import { AgencyCard } from '../components/AgencyCard';
 import { useAgenciesViewModel } from '../view-models/useAgenciesViewModel';
 
@@ -30,11 +31,17 @@ const SKELETON_CARD_HEIGHT = 186;
 const countType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('700'), letterSpacing: 0 };
 
 /**
- * Pestaña «Agencias» (`FinalAgencias`): «Agencias» 28/800 con «N verificadas» a la derecha y el
- * segmentado Puntaje / Más planes / Nombre (radios, «Ordenar agencias») fijos arriba; debajo la lista de
- * `AgencyCard`, que entra escalonada (480 ms, 14 px, 50 ms por tarjeta) y vuelve a hacerlo al cambiar el
- * orden (otra `key`). Reordenar es en memoria con `sortAgencies` (el VM), sin volver a consultar. En
+ * Pestaña «Agencias» (`FinalAgencias`): «Agencias» 28/800 con «N verificadas» a la derecha, el buscador
+ * de Explorar («Buscar agencia o municipio…», L28) y el segmentado Puntaje / Más planes / Nombre
+ * (radios, «Ordenar agencias») fijos arriba; debajo la lista de `AgencyCard`, que entra escalonada (480
+ * ms, 14 px, 50 ms por tarjeta) y vuelve a hacerlo al cambiar el orden (otra `key`). Escribir filtra
+ * tecla a tecla y no la re-escalona. Ordenar y filtrar es en memoria (el VM), sin volver a consultar. En
  * pantallas anchas (> 640) las tarjetas van en columnas.
+ *
+ * Buscando, el contador dice «3 de 11 verificadas» (región `polite`: el lector lo anuncia) y, si no
+ * queda ninguna, «Sin resultados» con lo buscado y «Limpiar búsqueda». La lista vuelve arriba (sin
+ * animar) al cambiar lo buscado: con el scroll de antes, las primeras coincidencias quedaban arriba,
+ * fuera de la vista. Arrastrar la lista cierra el teclado y una tarjeta se toca con el teclado abierto.
  *
  * Se puede tirar para recargar aunque la lista esté vacía o haya fallado. Una recarga que falla deja lo
  * que ya se veía (el error solo se muestra sin agencias).
@@ -47,8 +54,20 @@ export function AgenciesView() {
   const { width } = useWindowDimensions();
   const gridWidth = width > AppTheme.bpCompact ? width - SIDE * 2 : null;
   const [refreshing, setRefreshing] = useState(false);
-  const { load } = vm;
+  const { load, setQuery, clearQuery } = vm;
   const tabBarClearance = useTabBarClearance();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  // Lo buscado cambió: la lista (otra) empieza arriba, sin animación.
+  const toTop = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
+  const search = (text: string) => {
+    setQuery(text);
+    toTop();
+  };
+  const clearSearch = () => {
+    clearQuery();
+    toTop();
+  };
 
   useEffect(() => {
     void load();
@@ -81,6 +100,15 @@ export function AgenciesView() {
         message="Cuando una agencia verificada publique planes, la verás aquí."
       />
     );
+  } else if (vm.noMatches) {
+    body = (
+      <StatusMessage
+        icon="search"
+        title="Sin resultados"
+        message={noAgencyMatchesMessage(vm.query)}
+        action={<Button variant="tonal" size="medium" label="Limpiar búsqueda" onPress={clearSearch} />}
+      />
+    );
   } else {
     body = <AgencyList key={vm.sort} agencies={vm.agencies} gridWidth={gridWidth} />;
   }
@@ -94,11 +122,28 @@ export function AgenciesView() {
             Agencias
           </Text>
           {vm.hasAgencies ? (
-            <Text height={null} numberOfLines={1} style={[countType, { color: p.muted }]}>
-              {verifiedCountLabel(vm.agencies.length)}
+            <Text
+              testID="agencies-count"
+              height={null}
+              numberOfLines={1}
+              accessibilityLiveRegion="polite"
+              style={[countType, { color: p.muted }]}
+            >
+              {agencyCountLabel({ shown: vm.agencies.length, total: vm.total, searching: vm.searching })}
             </Text>
           ) : null}
         </View>
+        {vm.hasAgencies || vm.loading ? (
+          <SearchBar
+            testID="agencies-search"
+            value={vm.query}
+            onChangeText={search}
+            onClear={clearSearch}
+            returnKeyType="search"
+            placeholder="Buscar agencia o municipio…"
+            accessibilityLabel="Buscar agencias"
+          />
+        ) : null}
         {vm.hasAgencies || vm.loading ? (
           <SegmentedControl
             testID="agencies-sort"
@@ -111,10 +156,13 @@ export function AgenciesView() {
         ) : null}
       </View>
       <ScrollView
+        ref={scrollRef}
         testID="agencies-scroll"
         style={styles.flex}
         contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance }]}
         alwaysBounceVertical
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[p.brand]} tintColor={p.brand} />}
       >
         {body}
