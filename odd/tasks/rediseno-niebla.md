@@ -2307,3 +2307,18 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   anterior falla, o al borrar una cuenta: `profiles` cae en cascada pero sus objetos quedan en el bucket; la supresión
   es manual); sin cuota por usuario (cada viajero puede subir fotos de 5 MB a su carpeta sin guardarlas); el admin ve
   el documento (como toda la fila); el texto legal es borrador y lo de menores necesita revisión jurídica.
+  Verificación del orquestador (2026-11-28, emulador Pixel 9 Pro XL con el dev build de T18, Metro en 8083 contra el
+  Supabase LOCAL: `EXPO_PUBLIC_SUPABASE_URL=http://localhost:54331` + `adb reverse tcp:54331`): `supabase db reset` +
+  `supabase test db` (18 archivos, «All tests successful»), tsc del viajero y del panel limpios, jest 178 suites + 1
+  omitida (2424 pasan) y vitest del panel en verde. De punta a punta en el dispositivo, con una cuenta de prueba LOCAL
+  (`t19.prueba@diverso.test`, contraseña aleatoria no guardada; se borró con el `db reset` final): `/registro` con los
+  avisos de campos vacíos y casillas → «Crear cuenta» → «Completa tus datos» paso 2 → «Completar después» → Explorar;
+  Perfil muestra el aviso «Completa tus datos» (ahora sí se lee el perfil de viajero) → la pantalla en modo `desde`
+  Perfil → guardar escribe fecha, `cc`, número y celular en `profiles` y vuelve a Perfil SIN el aviso; «Editar
+  perfil» → galería → recorte → «Guardar cambios» → snackbar «Perfil actualizado.», la foto en el avatar de 92 (URL
+  firmada) y un solo objeto en `profile-photos/<uid>/`; con los consentimientos de la cuenta bajados a v2 por SQL, la
+  app abre en «Antes de continuar», la política dice «Versión v3-2026-11» con las secciones nuevas (datos para pagar,
+  menores, «4. Quién ve tus datos») y aceptar guarda los dos consentimientos v3 y entra a Explorar. No se probó: el
+  checkout bloqueando el pago de una cuenta sin datos (el `pay()` crea la reserva si los tiene; con la cuenta de
+  prueba sin datos solo se abrió el checkout) — lo cubren `CheckoutView.test` y `payment-routes.test`. La nube: con
+  `supabase migration list --remote` está en 0018; el push solo agrega 0019.
