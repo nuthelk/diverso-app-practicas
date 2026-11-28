@@ -256,7 +256,7 @@ Necesidades de datos:
 - T17 [x] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: cb61a1d, 5828e05, 2423dd5, 271d511, 58bd4b7, 1624888, 15c5b4c, 76529e9, 7ca3b65, ba7b3b2 (ver L20; `profiles` va sobre un adaptador provisional de solo lectura hasta T19)
 - T18 [x] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: 6e51517, ed4b3b8, 83325e3, 32484d8, 7ddfc66, 3340317, 72d4ea2, 3a7356e, f160ee3 (ver L21; OK-2 instalado; el rebuild del dev build de Android (OK-3) queda para el orquestador; guardar y la foto, de punta a punta tras T19)
 - T19 [x] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: 677f0b5, 78b5696, 95ca677, 3eb27c0, d286e36, 8a41302 (ver L22; el push a la nube (OK-1) y el despliegue del panel con `v3-2026-11` quedan para el orquestador: «Para el push a la nube» de L22)
-- T20 [ ] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: pendiente
+- T20 [x] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: e11d8fd, 924ce40, 08d68b6, 047ba31, ec67aca, 7622504, 2ba4c40, 091686c, 3acfad6, da6a230, 77231a3, eaae248, 8cf46a5, 1c09061, 67a2ded, 64d9eb9, ee0fa0c, 6d08c52 (ver L23; horas en Bogotá, atrás de Android en frío y el aviso de la foto incluidos; sin rebuild: Roboto no estaba en `app.json`)
 - T21 [ ] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: —
 
 ## Detalle de tareas
@@ -2328,3 +2328,109 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   checkout bloqueando el pago de una cuenta sin datos (el `pay()` crea la reserva si los tiene; con la cuenta de
   prueba sin datos solo se abrió el checkout) — lo cubren `CheckoutView.test` y `payment-routes.test`. La nube: con
   `supabase migration list --remote` está en 0018; el push solo agrega 0019.
+- L23 (T20, 2026-11-28; commits e11d8fd reloj de Bogotá en `core/utils`, 924ce40 salidas de las reservas en hora de
+  Bogotá + Jest en Asia/Tokio, 08d68b6 vencimiento de la reserva pendiente, 047ba31 «hoy» del calendario de Filtros,
+  ec67aca vigencia del RNT, 7622504 atrás de Android en frío (`useSafeBack`), 2ba4c40 aviso de la foto al cambiar de
+  fuente, 091686c documento legal con `ScreenHeader` y la paleta, 3acfad6 404 con `StatusMessage`, da6a230 componentes
+  sin referencias, 77231a3 sin `colorScheme` ni `components`, eaae248 sin Roboto, 8cf46a5 íconos viejos, 1c09061 escala
+  M3, `AppText`, `AppInsets` y `AppRadii`, 67a2ded transiciones, curvas, duraciones y sombras viejas, 64d9eb9 helpers,
+  constantes y tipos sin uso, ee0fa0c `expo-router/js-tabs`, 6d08c52 miembros de modelos sin uso). Qué quedó:
+  **Horas en Bogotá** (decisión del 2026-11-28): `core/utils/bogota-time.ts` es el único lugar con la cuenta:
+  `bogotaClock(instante)` (`BogotaClock`: año, mes 1–12, día, `weekday` 0 = domingo, hora, minuto), `bogotaDay(instante)`
+  (el día de Bogotá como medianoche LOCAL, la convención de las `date` de Postgres de `dates.ts`, así se formatea con
+  los mismos helpers), `todayInBogota(now)` = `bogotaDay(now)`, `bogotaTimeText(instante)` («06:00») y
+  `bogotaInstant(año, mes, día, hora?, minuto?)` (lo inverso; `Plan.departureOf` y `travelerSinceText` lo usan).
+  Cambiaron: `departureText` (tarjeta de Mis reservas y detalle: «mié 2 dic, 06:00» con día y hora de `departureAt` en
+  Bogotá; sin `departureAt`, el día de la fecha del plan sin hora), `countdown` («hoy», «mañana», «en N días» por día de
+  calendario de Bogotá entre `todayInBogota(now)` y el día de la salida), `dateBox` y la fecha larga del resumen de la
+  reseña (`bookingDay`: la fecha del plan o el día de Bogotá de la salida congelada), `pendingBookingText` («Vence a las
+  06:10»), el calendario de Filtros (`FiltersSheet` y `DatePicker`: el borde de «hoy», el primer día elegible, el arranque
+  en mañana y el tope de 365 días salen de `todayInBogota()`) y `Agency.isVerified` («Verificada RNT» vigente hasta hoy
+  inclusive en Bogotá). Revisado sin cambio, porque son `date` de calendario (se leen como medianoche local y se
+  formatean con campos locales; correrlas a Bogotá sería el error contrario): las fechas del plan (`formatShortDate`,
+  `formatLongDate`, `date-options`, «14 el 29/11» de `comparison-row`, `catalog-sections`, que ya usaba
+  `todayInBogota`), la de nacimiento (`traveler-details`) y las del checkout (`PlanSummary`, `TripDetail`). No hay
+  `toLocale*` ni `Intl.DateTimeFormat` (solo `Intl.Segmenter`); las comparaciones de instantes (`isUpcoming`,
+  `hasDeparted`, la retención de 30 min) no dependen de la zona. Jest: `tests/support/jest-global-setup.js` (`globalSetup`)
+  fija `TZ = 'Asia/Tokyo'` para toda la suite y `jest-setup.test.tsx` comprueba que el proceso está en UTC+9.
+  **Atrás de Android en frío**: `useSafeBack(raíz)` (`src/router/use-safe-back.ts`, en `@/router`) devuelve el «Volver»
+  (`safeGoBack` a la raíz lógica) y, con la pantalla enfocada, escucha `hardwareBackPress`: con historial devuelve false
+  (lo atiende el navegador); sin historial hace lo de «Volver» y lo da por atendido (el criterio de la ficha, 472c054).
+  Lo usan: la agencia (→ `/agencias`), sus planes (→ `/agencia/:id`), `/planes/:seccion` (→ `/`), el comparador (→ `/`),
+  el checkout (→ `/plan/:planId`), el resultado del pago, que es la vuelta de Wompi (→ `/reservas`), la confirmación
+  `/reserva/:id` (→ `/reservas`), el detalle `/reservas/:id` (→ `/reservas`; cambia su `BackHandler` propio por el
+  hook), la reseña (→ `/reservas`), el documento legal (→ `/`, el guard decide si es el login), `/registro` sin sesión
+  (→ `/login`) y la 404 (→ `/`). Conservan el suyo la ficha (vuelta animada), «Completa tus datos» (cierra el menú) y el
+  consentimiento (bloquea). **Perfil**: `pickPhoto` limpia el aviso anterior al elegir otra fuente (cámara negada y luego
+  la galería cancelada: sin aviso). **Limpieza**: 13 archivos de `src` (1560 líneas) y 6 de pruebas (805): `ui/components/material/{Buttons,Surfaces,TextField}`,
+  `SectionLabel`, `page/{CollapsibleHeader,PageTitle}`, `plan/{Plan,PriceText}` (con `VerifiedBadge`,
+  `ItineraryStepRow`, `CancellationCard`), `rating/PlanScore`, `feedback/EmptyState`, `features/catalog/components/PlanCard`
+  (el viejo) y `features/shell/components/{TopBar,ButtonSpinner}`; las pruebas `material`, `CollapsibleHeader`, `plan`,
+  `price-score` (lo de `AgencyAvatar` pasó a su prueba), `PlanCard` y `theme/components`. Dentro de archivos vivos:
+  `RatingStars`, `ReviewStars` y `NewBadge`; `Stagger` (el componente); `DefaultTextStyle` y la prop `variant` de `Text`
+  (la base es `BASE_TEXT_STYLE`, el `bodyMedium` de antes); del tema, `colorScheme` (`ColorScheme`, `materialSchemeFrom`,
+  `light/darkColorScheme`), `components` (`ThemeComponents`, con `navigationBar` y `dialog`), `diverso`
+  (`DiversoColors.light/dark`; la paleta de las agencias queda como `agencyPalette`) y `textTheme`; `AppText`,
+  `AppInsets`, `AppRadii`, las semillas de `AppTheme`, `Radii.cta` y `TypeScale.dateBox`; `Shadows` y
+  `cssBlurFromFlutter`; `PageTransitions`, `interval` y las curvas y duraciones viejas (quedan `Curves.easeInOut` y
+  `Durations.skeleton` del esqueleto); `robotoFamily` y `robotoFiles`; 74 nombres de íconos viejos (quedan
+  `explore_off_rounded` y `luggage_rounded`, por eso MaterialIcons se sigue cargando); `LABEL_BOOKING_STATUS`,
+  `isValidDocumentNumber`, `AppRoutes.compare` y `reviewBase`, los `XViewModel = ReturnType<…>` de 10 view models que
+  nadie importa, `Payment.referenceText`, `StartedCheckout.amount`, `ItineraryStep.toMap` y `PlanDate.toInsertMap`;
+  `NO_PLAN_QUERY` pasó a su prueba. `@expo-google-fonts/roboto` con `npm uninstall` (una línea de `package.json`, siete
+  del lock). Para poder borrar se migró lo que aún usaba la capa vieja, con el mismo color que daba la derivada (el
+  inventario pedía «solo tokens y `ScreenHeader`»): `LegalView` (`ScreenHeader` en vez de `TopBar`, `muted`, `mint` al
+  55 %, `onMint`, `ink`, los tamaños de `AppText` como números; testID `legal-view`), `NotFoundView` (`StatusMessage`
+  con la ubicación de detalle y «Ir al inicio» tonal), `Skeleton` (`palette.tonal` = el `surfaceContainerHigh` de
+  antes), `AgencyAvatar` y el emoji 40 de `PlanPhoto`/`BookingPhoto`. Los 6 imports de `expo-router/tabs` pasan a
+  `expo-router/js-tabs`. Hecho: `rg "colorScheme\.|Roboto" src` no encuentra nada y `tsc --noEmit --noUnusedLocals`
+  queda limpio también en `src`.
+  Decisiones y desvíos: (a) **Jest en Asia/Tokio para toda la suite**: un `process.env.TZ` dentro de la prueba no cambia
+  la zona (Jest le da a cada archivo su copia de `process.env`; probado), así que va en `globalSetup`, que corre en el
+  proceso principal antes de los workers (y sirve con `--runInBand`). Tokio y no UTC: con UTC los campos locales son los
+  UTC y una mezcla de los dos pasaría; en Tokio Bogotá, UTC y la zona local son tres relojes distintos. Antes de T20 la
+  suite pasaba entera con `TZ=UTC` (escondía el error: las pruebas armaban la salida con `new Date(a, m, d, h)` local y
+  la leían local); con Tokio fallaba una (`booking-detail-design`, «en 12 días»). Esas pruebas pasan a `bogotaInstant` o
+  a UTC. (b) Las prioridades no cambian: `departureText` y `countdown` mandan con la salida congelada, la caja y la
+  reseña con la fecha del plan. `Booking.departure` sigue cayendo a la medianoche local de la fecha del plan si falta
+  `salida_at`, pero la columna es `not null` desde 0005: no se tocó. (c) `isVerified` y el calendario de Filtros no son
+  horas, pero dependían del día del teléfono y se ven (la insignia, el «hoy»): pasan a Bogotá con su prueba. (d) **Atrás
+  centralizado en un hook, no en `AppNavigation`**: cada pantalla ya tenía su raíz en su «Volver»; el hook usa ese
+  mismo destino para el back de Android, así no pueden divergir. (e) **Qué se dejó aunque solo lo usen pruebas**: lo
+  que les sirve para observar o reiniciar código vivo (`contrastRatio`, `glyphOf`/`iconNames`, `forgetPlansToCompare`,
+  `forgetPlanPresentations`, `FAN_LIFT_START`, los getters de `ConsentViewModel`); los patrones de `AppRoutes` (los
+  prueba la tabla de rutas). Falsos positivos del análisis: las vistas que se exportan como ruta (`export { X as default }`),
+  `WompiPaymentModal.native` y los mapas que se leen por clave (`Easings`, `Timings`, `Entrances`, `PressScale`,
+  `LABEL_*`, `SORT_LABELS`, `DOCUMENT_INPUT`, `PLAN_SECTION_SLUGS`). Siguen porque se usan: `Grid` (la lista ancha de
+  Agencias y `PlanCardList`), `pageBackground` y `textColor` del tema (`AppNavigation`, `AppShell`, `Text`; son
+  `background` e `ink`), `screenOptions`. (f) **Cómo se buscó**: un script con el servicio de lenguaje de TypeScript
+  (`findReferences` de cada export, de cada propiedad de objeto exportado y de cada miembro de clase de `src`, sin contar
+  `import`/`export`), `rg` del identificador exacto en `src` y `tests`, y `tsc --noUnusedLocals`. (g)
+  **`expo-router/js-tabs`**: en 58.0.33 `./tabs` y `./js-tabs` apuntan al mismo archivo (`build/layouts/Tabs.js`); el
+  `@deprecated` es del `Tabs` de la raíz y recomienda `js-tabs`. Sin cambio de conducta. (h) **Roboto no pide
+  rebuild**: no estaba en ningún plugin de `app.json` (`expo-font` va sin opciones; la fuente se cargaba en tiempo de
+  ejecución con `useFonts`).
+  Gotchas: (1) Git Bash descarta `TZ=Asia/Tokyo` (pasa `TZ=UTC`): para correr algo en otra zona a mano hay que lanzarlo
+  desde node con `env`. Con el `globalSetup` ya no hace falta. (2) Para probar `appFonts` en Android y web:
+  `jest.isolateModules` + `jest.replaceProperty(Platform, 'OS', …)` sobre el `react-native` del módulo aislado. (3)
+  `consent.test` exige que, mientras el guard espera, no haya ningún testID `^screen-` montado; el documento legal se ve
+  en ese estado, por eso su testID es `legal-view`. (4) Después del `npm uninstall`, los commits anteriores a eaae248 no
+  compilan con el `node_modules` compartido (falta Roboto): para revisar uno, reinstalar. (5) `git rm` deja el borrado
+  preparado (L21 gotcha 1): los commits de la limpieza van con `git commit -- <rutas>`. (6) Heredocs largos de bash con
+  backticks y comillas se rompieron otra vez (backticks ejecutados, «unexpected EOF»): los scripts van a archivo.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` completo en verde antes de cada commit; los commits intermedios de
+  la limpieza (091686c a 77231a3) se revisaron además con `tsc` en un worktree temporal (solo falla el import de Roboto
+  que ya no está en el `node_modules` compartido). Al final 173 suites + 1 omitida, 2372 pasan y 6 omitidas (antes de T20
+  178 + 1 y 2424; neto −52: entran las de abajo y salen las del código borrado). Nuevas o rehechas: `bogota-time.test` (+10),
+  `booking-format.test` (salida, cuenta y caja en Bogotá, +5), `ReviewView.test` (+1), `checkout-pending.test` (+1),
+  `FiltersSheet.test` (+1, y la de «los anteriores a hoy» en hora de Bogotá), `other-models.test` (+1), `jest-setup.test`
+  (+1), `tests/app/cold-back-routes.test.tsx` (19 con el router real: 12 pantallas en frío y 7 con historial),
+  `profile-view-model.test` (+1), `fonts.test` (+3: sin Roboto en Android, web e iOS), `app-config.test` (+1) y
+  `tokens.test` (lista blanca: el tema solo trae paleta, sombras, fondo y color de texto). Sin emulador, adb, la app ni
+  Supabase (prohibido en esta tarea): quedan para el orquestador y T21 las horas con el emulador en UTC (Mis reservas,
+  detalle, reseña, el vencimiento de la pendiente y el «hoy» de Filtros de 19:00 a 24:00 de Bogotá), el back de Android
+  con enlaces directos en frío (`diverso://agencia/<id>`, `/agencia/<id>/planes`, `/planes/fin-de-semana`,
+  `/comparar?ids=…`, `/checkout/<plan>/<fecha>`, `/pago/resultado?id=…`, `/reserva/<id>`, `/reservas/<id>`,
+  `/resena/<id>`, `/legal/privacidad`, una ruta que no existe) y con historial, el aviso de la cámara negada y la galería
+  cancelada, el documento legal y la 404 en claro y oscuro, el color de los esqueletos y el arranque sin Roboto (Metro
+  con `-c`).
