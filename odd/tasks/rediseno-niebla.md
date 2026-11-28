@@ -2779,3 +2779,16 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   haber avatares con 60 (con 0019 `<uid>/avatar` no se podía subir: no tiene extensión) y una foto vieja de 0019 tiene
   otra ruta (su `info` cacheado no se cruza con el del avatar): todo avatar nace con `max-age=0`. Después del push, en
   la primera foto subida contra la nube: `metadata->>'cacheControl' = 'max-age=0'` (consulta de solo lectura).
+  Verificación del orquestador (2026-11-28): 1c23b7d, 992481b, 421b8ec, aec0811 y aa6652b sin líneas de atribución;
+  revisado 0020 (`es_avatar_de_mi_perfil` compara el nombre exacto con sesión; insert/update solo el avatar, también en
+  el `with check`; select/delete el avatar o los nombres de 0019; el trigger sigue `security definer` y solo cambia la
+  regla de la ruta). `supabase test db` 19 archivos en verde, `npx tsc --noEmit` limpio y `npx jest` sin el aviso del
+  worker (175 suites + 1; 2426 pasan con 992481b, 2428 con aec0811). En el emulador contra el Supabase LOCAL con
+  `viajero@demo.com` y dos fotos de prueba en la galería (una A verde y una B naranja, borradas al final): con 992481b
+  la primera foto dejó un solo objeto `<uid>/avatar` y `foto_path` apuntándolo, pero pisarla por la B mostró la A en
+  la hoja y la tarjeta hasta reiniciar: el `info()` con `max-age=60` salía de la caché HTTP de OkHttp (confirmado con
+  las cabeceras del endpoint `object/info`). Con aec0811: «Quitar foto» deja `foto_path` en null y el bucket vacío;
+  A (17:54:02) → B (17:54:27) → A (17:54:52), cada cambio dentro del minuto que antes fallaba: la tarjeta muestra la
+  foto recién guardada, el bucket tiene siempre UN objeto con versión nueva y `max-age=0`; la última sigue al cambiar
+  de pestaña y tras un arranque en frío. No se probaron en el dispositivo la foto de antes de 0020 que pasa al avatar ni
+  guardar sin red (los cubren `0020_foto_perfil_unica.sql` y las pruebas del repositorio y del VM).
