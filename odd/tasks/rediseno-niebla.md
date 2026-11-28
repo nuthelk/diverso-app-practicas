@@ -2921,3 +2921,62 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   que antes; TalkBack: el campo se anuncia «Buscar agencias», el contador se anuncia al cambiar y «Sin resultados» se lee
   como encabezado; claro y oscuro. Sin verificar: todo lo de arriba en el dispositivo, iOS (sigue el plan B de T10: sin
   transform, pero con el plan de la tarjeta de una) y web.
+  **A/B del orquestador** (2026-11-28, emulador Android, el mismo dev build con JS de producción: Metro `--no-dev
+  --minify` en 8085; «Cabalgata cafetera y tubing», una apertura de calentamiento y 3 grabadas por rama,
+  `screenrecord` a 30 fps). Parpadeo: ARREGLADO (en `main`, 2–3 destellos de un cuadro por apertura, al tocar y a
+  ~2,4 s; en esta rama, ninguno; sin esqueleto). Velocidad: EMPEORÓ. `main`: toque → empieza a crecer 0,33 / 0,33 /
+  0,27 s, toque → quieta 0,97 / 1,10 / 1,00 s. Esta rama (hasta f4dbe8b): 0,77 / 0,77 / 0,77 s y 1,20 / 1,20 / 1,20
+  s. Una apertura: presión 1,43–1,57 s, un cambio leve de pantalla entera a 1,93 s (la ficha montándose con opacidad 0
+  y la barra de estado), crece desde 2,20 s y quieta a 2,60 s: crecía corto, pero arrancaba ~0,45 s tarde.
+  **Causas** (confirmadas en el código): (1) el primer commit de la ficha pintaba el plan ENTERO (4badbfc): todas las
+  fotos de la galería (una vista de expo-image y un pedido de Glide cada una), la hoja completa (agencia, secciones,
+  itinerario, reseñas con sus esqueletos animados), la barra de reserva, «Elige la fecha», el aviso y la barra de
+  arriba, en el mismo commit que tenía que aparecer; antes era un esqueleto liviano: el montaje se veía ~0,2 s más
+  tarde que en `main`. (2) La espera a la foto (6418501) era un `setTimeout` de 120 ms de JS agendado en un efecto
+  pasivo DESPUÉS de ese commit, y el `onDisplay` también llega por JS: con el hilo de JS ocupado (ese render y los
+  re-renders de después: foco, alto de la barra, reduce motion) vencía tarde (~270 ms entre el montaje y el
+  arranque). Además la barra de estado pasaba a clara en el montaje, con la ficha todavía invisible sobre la lista (el
+  «cambio leve» de 1,93 s). En la presión no corre nada caro: `openPlan` mide con `measureInWindow` (síncrono en
+  Fabric), guarda dos referencias y hace `push`.
+  **Arreglo** (commit a922699): (1) **primer render liviano**: abierta desde una tarjeta, la ficha monta solo la foto
+  de arriba (la PRIMERA de la galería, `PlanGallery firstPhotoOnly`) y la cabecera de la hoja (`PlanFacts`: chips,
+  título, puntaje), que es lo único que se ve en los primeros cuadros (hoja, barra y vidrio entran a los 120 / 170 /
+  190 ms). El resto (las otras fotos y los puntos, la agencia y las secciones, la barra de reserva, «Elige la fecha»,
+  el aviso, la barra de arriba, comparar y la barra de estado clara) se monta un cuadro DESPUÉS de que la foto empieza a
+  crecer (`useContainerTransform().detailed`, vía `afterNextFrame` = `requestAnimationFrame`), sin remontar la foto ni la
+  cabecera (mismos elementos: probado). La hoja, la barra y el vidrio arrancan sus demoras desde que la foto empezó a
+  crecer pero recién con el resto montado: si ese render se demora entran tarde, nunca vacías. Sin tarjeta, iOS o con
+  reduce motion, la ficha entera desde el primer render, como antes. (2) **el tope en el hilo de UI**: en el commit del
+  montaje (`useLayoutEffect`), el recorte, la foto y el velo quedan agendados con `withDelay(PlanOpen.photoWait)`: si
+  el hilo de JS está ocupado, crece igual a los 120 ms. Si el `onDisplay` llega antes, se arranca en el acto (todavía
+  no había empezado nada); si llega después, se ignora (ya creció). Atrás mientras espera cancela el arranque agendado
+  (el recorte queda invisible) y el resto de la ficha. Descartado: arrancar con una `ImageRef` ya decodificada de la
+  tarjeta (`Image.loadAsync` al apoyar el dedo): en Android una `ImageRef` también pasa por Glide (`DecodedModelLoader`)
+  y se pone en la vista con `postAtFrontOfQueue`, así que tampoco garantiza el primer cuadro, y decodificaba una foto
+  entera por cada toque que termina en scroll. Riesgo a mirar: el montaje del resto cae durante los primeros cuadros
+  del crecimiento (antes caía después): si en el teléfono se ve un tirón, pasarlo al final de la foto (300 ms) cuesta
+  ~0,2 s de «quieta».
+  **Pruebas** (primero en rojo, 4 fallaban): `container-transform.test.tsx` (+5): el primer render trae una sola foto,
+  el título y nada de barra, «La experiencia», itinerario, puntos ni barra de estado; al `onDisplay` la ficha se ve y
+  crece con la hoja todavía liviana y el resto queda pedido para el cuadro siguiente (retenido con un doble de
+  `afterNextFrame`), y al soltarlo llega sin remontar la foto; con ese cuadro retenido la foto crece entera y hoja,
+  barra y vidrio siguen en 0 hasta que el resto se monta; al montar ya hay tres `withDelay(120)` (recorte, foto y
+  velo: el tope vive en la animación, no en un temporizador de JS); sin tarjeta, la ficha entera de una. Las del plan
+  de la tarjeta (L28) ahora esperan ese cuadro para leer la barra, las reseñas y el aviso. Gotchas: (1) en Jest
+  `requestAnimationFrame` es `setTimeout(0)` (`react-native-worklets`, `mockedRequestAnimationFrame`), igual que lo
+  que Reanimated agenda «en el hilo de UI»: no se pueden separar con el reloj; por eso el doble de `afterNextFrame`.
+  (2) Las exportaciones de `react-native-reanimated` no se espían con `jest.spyOn` («Cannot redefine property»): el
+  archivo lo mockea con `{ __esModule: true, ...actual, withDelay: jest.fn(actual.withDelay) }`. (3) Un estilo animado
+  leído justo después de un `set` en el mismo tick puede ser el viejo: avanzar el reloj antes de leerlo.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` 2 corridas seguidas sin el aviso del worker (176 suites + 1
+  omitida, 2486 pasan y 6 omitidas; +5). Sin emulador, adb ni Metro.
+  **Para volver a medir** (la misma A/B: dev build, Metro `--no-dev --minify` en 8085, «Cabalgata cafetera y tubing»,
+  una de calentamiento y 3 grabadas por rama a 30 fps, `main` contra a922699): (1) toque → empieza a crecer: igual o
+  menos que `main` (~0,3 s); ahí entra la espera a la foto, que con el hilo de JS libre debería ser 1 a 3 cuadros y
+  nunca más de 4 (tope de 120 ms en el hilo de UI). (2) toque → quieta: claramente menos que `main` (~1,0 s); lo
+  esperado, arranque + ~0,43 s (barra quieta), o sea ~0,7–0,8 s. (3) Cero destellos: al tocar (la foto de la tarjeta
+  nunca gris ni del fondo) y ~0,4 s después (llega el detalle fresco); tampoco cuando, un cuadro después de arrancar,
+  se monta el resto (la foto de arriba sigue igual, la hoja aparece ya con su contenido). (4) Ningún cambio de pantalla
+  entera antes de que la foto crezca (la barra de estado pasa a clara recién al crecer). (5) Mirar si hay un tirón en
+  los primeros cuadros del crecimiento (el montaje del resto). (6) La vuelta con el back de Android y «Volver» (~9
+  cuadros) y reduce motion (fundido de 150 ms) como antes. El buscador de «Agencias» no cambió.
