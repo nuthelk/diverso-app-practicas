@@ -154,8 +154,14 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     );
   } else {
     const plan = vm.plan;
-    topBarLayer = <PlanTopBar title={plan.title} scrollY={scrollY} metrics={topBar} reduceMotion={reduceMotion} solid={!photoOnTop} />;
-    compare = (
+    // Desde una tarjeta, el primer render es liviano: la foto de arriba (solo la primera) y la cabecera
+    // de la hoja, que es lo único que se ve en los primeros cuadros. El resto llega un cuadro después de
+    // que la foto empieza a crecer (`transition.detailed`), sin remontar ni la foto ni la cabecera.
+    const complete = transition.detailed;
+    topBarLayer = complete ? (
+      <PlanTopBar title={plan.title} scrollY={scrollY} metrics={topBar} reduceMotion={reduceMotion} solid={!photoOnTop} />
+    ) : null;
+    compare = complete ? (
       <CompareToggle
         size={GLASS_SIZE}
         planTitle={plan.title}
@@ -163,7 +169,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
         onPress={() => toggleCompare(plan)}
         style={[styles.glass, { top: glassTop, right: GLASS_INSET }]}
       />
-    );
+    ) : null;
     body = (
       <>
         <View testID="plan-detail-content" style={styles.flex}>
@@ -176,34 +182,47 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
             scrollEventThrottle={16}
             onScroll={onScroll}
           >
-            <PlanGallery plan={plan} heroRef={heroRef} scrollX={galleryX} onHeroDisplay={transition.onHeroDisplay} />
+            <PlanGallery
+              plan={plan}
+              heroRef={heroRef}
+              scrollX={galleryX}
+              onHeroDisplay={transition.onHeroDisplay}
+              firstPhotoOnly={!complete}
+            />
             <Animated.View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }, transition.sheetStyle]}>
-              <PlanDetailContent plan={plan} reviews={vm.reviews} reviewsLoading={vm.reviewsLoading} />
+              <PlanDetailContent plan={plan} reviews={vm.reviews} reviewsLoading={vm.reviewsLoading} complete={complete} />
             </Animated.View>
           </Animated.ScrollView>
         </View>
         {/* Debajo del scroll, no encima: el contenido termina donde empieza la barra. */}
         <Animated.View testID="plan-detail-bar" style={transition.barStyle}>
-          <BookingBar
-            plan={plan}
-            selectedDate={vm.selectedDate}
-            onChangeDate={vm.openDateSheet}
-            onBook={(f) => router.push(AppRoutes.checkout(plan.id, f.id) as Href)}
-            onSeeOtherPlans={goBack}
-            onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
-          />
+          {complete ? (
+            <BookingBar
+              plan={plan}
+              selectedDate={vm.selectedDate}
+              onChangeDate={vm.openDateSheet}
+              onBook={(f) => router.push(AppRoutes.checkout(plan.id, f.id) as Href)}
+              onSeeOtherPlans={goBack}
+              onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
+            />
+          ) : null}
         </Animated.View>
-        <DateSheet
-          visible={vm.dateSheetOpen}
-          groups={vm.dateGroups}
-          pendingId={vm.pendingDate?.id ?? null}
-          confirmLabel={vm.confirmLabel}
-          onPick={vm.pickDate}
-          onConfirm={vm.confirmDate}
-          onClose={vm.closeDateSheet}
-        />
-        <SnackbarHost bottomOffset={barHeight === null ? undefined : barHeight + SNACKBAR_ABOVE_BAR} />
-        {focused && photoOnTop ? <StatusBar style="light" /> : null}
+        {complete ? (
+          <>
+            <DateSheet
+              visible={vm.dateSheetOpen}
+              groups={vm.dateGroups}
+              pendingId={vm.pendingDate?.id ?? null}
+              confirmLabel={vm.confirmLabel}
+              onPick={vm.pickDate}
+              onConfirm={vm.confirmDate}
+              onClose={vm.closeDateSheet}
+            />
+            <SnackbarHost bottomOffset={barHeight === null ? undefined : barHeight + SNACKBAR_ABOVE_BAR} />
+            {/* Con la ficha todavía invisible sobre la tarjeta, la barra de estado no cambia. */}
+            {focused && photoOnTop ? <StatusBar style="light" /> : null}
+          </>
+        ) : null}
       </>
     );
   }
@@ -249,14 +268,34 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
 
 /**
  * Lo que scrollea en la hoja: cada bloque a 18 del anterior, como el mockup. Con el plan de la
- * tarjeta a la vista las reseñas pueden no haber llegado ([reviewsLoading]): su sección espera.
+ * tarjeta a la vista las reseñas pueden no haber llegado ([reviewsLoading]): su sección espera. Sin
+ * [complete] (el primer render de la ficha que crece desde una tarjeta), solo la cabecera.
  */
-function PlanDetailContent({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly Review[]; reviewsLoading: boolean }) {
-  const p = useTheme().palette;
-  const included = includedItems(plan);
+function PlanDetailContent({
+  plan,
+  reviews,
+  reviewsLoading,
+  complete,
+}: {
+  plan: Plan;
+  reviews: readonly Review[];
+  reviewsLoading: boolean;
+  complete: boolean;
+}) {
   return (
     <View testID="plan-detail-column" style={styles.column}>
       <PlanFacts plan={plan} />
+      {complete ? <PlanDetailRest plan={plan} reviews={reviews} reviewsLoading={reviewsLoading} /> : null}
+    </View>
+  );
+}
+
+/** Todo lo de la hoja debajo de la cabecera: la agencia, las secciones y las reseñas. */
+function PlanDetailRest({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly Review[]; reviewsLoading: boolean }) {
+  const p = useTheme().palette;
+  const included = includedItems(plan);
+  return (
+    <>
       {plan.agency !== null ? <PlanAgencyCard agency={plan.agency} /> : null}
       {plan.description !== '' ? (
         <DetailSection title="La experiencia" gap={6}>
@@ -290,7 +329,7 @@ function PlanDetailContent({ plan, reviews, reviewsLoading }: { plan: Plan; revi
           )}
         </DetailSection>
       ) : null}
-    </View>
+    </>
   );
 }
 

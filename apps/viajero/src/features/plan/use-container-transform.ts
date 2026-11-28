@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BackHandler, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import { useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PlanOpen, timingConfig, Timings, useReduceMotion } from '@/ui/theme';
 
+import { afterNextFrame } from './after-next-frame';
 import { HERO_HEIGHT, SHEET_OVERLAP } from './components/PlanGallery';
 import {
   containerTransformFrame,
@@ -149,55 +150,113 @@ export function useContainerTransform({
   // cuadro, taparía la foto de la tarjeta con el fondo de la ficha. Con una foto que crecer, el recorte
   // queda invisible (la tarjeta se sigue viendo debajo del `transparentModal`) hasta que expo-image
   // avisa que la dibujó (`onHeroDisplay`), o a lo sumo `PlanOpen.photoWait`; recién ahí crece.
+  //
+  // Ese tope corre en el hilo de UI: al montar se agenda la foto, el velo y el recorte con `withDelay`
+  // (la A/B del orquestador midió ~270 ms de espera con un `setTimeout` de JS de 120: el hilo de JS
+  // estaba ocupado con el render de la ficha entera y el temporizador vencía tarde). Si el `onDisplay`
+  // llega antes, se arranca en el acto (no había empezado nada); si llega después, ya creció sola.
   const [waitsForHero] = useState(() => origin !== null && heroPhoto !== null);
   const heroShown = useRef(!waitsForHero);
   const revealed = useSharedValue(waitsForHero ? 0 : 1);
   /** La entrada que ya arrancó (cambia si reduce motion llega tarde; la misma no se reinicia). */
   const started = useRef<PlanMotion | null>(null);
+  /** Cuándo empieza (o empezó) a crecer la foto, en el reloj de JS: el tope agendado o el `onDisplay`. */
+  const growsAt = useRef<number | null>(null);
+  // Primer render liviano con transform: solo la foto de arriba y la cabecera de la hoja (lo demás no
+  // se ve en los primeros cuadros: hoja, barra y vidrio entran después). El resto de la ficha se monta
+  // un cuadro después de que la foto empieza a crecer, así el render grande no la demora (A/B, L28).
+  const [detailed, setDetailed] = useState(() => origin === null);
+  const followersStarted = useRef(false);
+  const cancelDetails = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     win.set({ width: size.width, height: size.height });
   }, [size.width, size.height, win]);
 
-  const runEntry = (current: PlanMotion) => {
-    if (leaving.current || started.current === current) return;
-    started.current = current;
+  /** El resto de la ficha, un cuadro después de que la foto empieza a crecer (en [delay] ms). */
+  const scheduleDetails = (delay: number) => {
+    cancelDetails.current?.();
+    let cancelFrame: (() => void) | null = null;
+    const timer = setTimeout(() => {
+      cancelFrame = afterNextFrame(() => setDetailed(true));
+    }, delay);
+    cancelDetails.current = () => {
+      clearTimeout(timer);
+      cancelFrame?.();
+    };
+  };
+
+  /** La foto, el velo y el recorte del transform, en [delay] ms y en el hilo de UI (0 = ya). */
+  const growTransform = (delay: number) => {
+    growsAt.current = Date.now() + delay;
+    motion.set('transform');
+    const photo = timingConfig(Timings.containerTransform, false);
+    const dim = timingConfig(Timings.dim, false);
+    if (delay === 0) {
+      revealed.set(1);
+      progress.set(withTiming(1, photo));
+      veil.set(withTiming(1, dim));
+    } else {
+      revealed.set(withDelay(delay, withTiming(1, { duration: 0, reduceMotion: ReduceMotion.Never }), ReduceMotion.Never));
+      progress.set(withDelay(delay, withTiming(1, photo), ReduceMotion.Never));
+      veil.set(withDelay(delay, withTiming(1, dim), ReduceMotion.Never));
+    }
+    scheduleDetails(delay);
+  };
+
+  /** Fundido (reduce motion) o subida (sin tarjeta): la ficha entera de una, sin esperar a nada. */
+  const runPlain = (current: Exclude<PlanMotion, 'transform'>) => {
+    cancelDetails.current?.();
     revealed.set(1);
     motion.set(current);
-    const main = current === 'transform' ? Timings.containerTransform : current === 'fade' ? Timings.reducedFade : Timings.planRise;
-    progress.set(withTiming(1, timingConfig(main, false)));
+    progress.set(withTiming(1, timingConfig(current === 'fade' ? Timings.reducedFade : Timings.planRise, false)));
     veil.set(withTiming(1, timingConfig(current === 'fade' ? Timings.reducedFade : Timings.dim, false)));
-    if (current === 'transform') {
-      sheet.set(withDelay(PlanOpen.sheetDelay, withTiming(1, timingConfig(Timings.planRise, false))));
-      bar.set(withDelay(PlanOpen.barDelay, withTiming(1, timingConfig(Timings.planRise, false))));
-      glass.set(withDelay(PlanOpen.glassDelay, withTiming(1, timingConfig(Timings.planGlassIn, false))));
-    } else {
-      sheet.set(1);
-      bar.set(1);
-      glass.set(1);
-    }
+    sheet.set(1);
+    bar.set(1);
+    glass.set(1);
+    setDetailed(true);
   };
-  // `onHeroDisplay` llega desde expo-image: arranca la entrada de AHORA (reduce motion pudo llegar).
-  const runCurrentEntry = useRef<() => void>(() => {});
-  useEffect(() => {
-    runCurrentEntry.current = () => runEntry(entry);
+
+  // `onHeroDisplay` llega desde expo-image: si la foto todavía esperaba, crece ya. Se actualiza en un
+  // efecto de layout: el `onDisplay` puede llegar antes que los efectos pasivos del montaje.
+  const onHeroShown = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    onHeroShown.current = () => {
+      if (leaving.current || started.current !== 'transform') return;
+      if (growsAt.current !== null && Date.now() < growsAt.current) growTransform(0);
+    };
   });
 
-  /** La foto de la ficha ya se dibujó (o se cansó de esperarla): recién ahí la ficha se ve y crece. */
+  /** La foto de la ficha ya se dibujó: si la ficha la estaba esperando, se ve y crece en el acto. */
   const showHero = useCallback(() => {
     if (heroShown.current) return;
     heroShown.current = true;
-    runCurrentEntry.current();
+    onHeroShown.current();
   }, []);
 
+  // En el commit del montaje (efecto de layout): así el tope queda agendado en el hilo de UI aunque el
+  // hilo de JS se ocupe después. Si reduce motion llega un render tarde, pasa a fundido.
+  useLayoutEffect(() => {
+    if (leaving.current || started.current === entry) return;
+    started.current = entry;
+    if (entry === 'transform') growTransform(heroShown.current ? 0 : PlanOpen.photoWait);
+    else runPlain(entry);
+    // Solo lee refs, shared values y setters: la entrada arranca cuando cambia `entry`.
+  }, [entry]);
+
+  // Hoja, barra y vidrio, a sus demoras desde que la foto empezó a crecer, pero recién con el resto de la
+  // ficha montado: si ese render se demora, entran tarde y nunca vacías.
   useEffect(() => {
-    if (entry === 'transform' && !heroShown.current) {
-      const timer = setTimeout(showHero, PlanOpen.photoWait);
-      return () => clearTimeout(timer);
-    }
-    runEntry(entry);
-    // `runEntry` lee solo refs y shared values: la entrada arranca cuando cambia `entry`.
-  }, [entry, showHero]);
+    if (!detailed || followersStarted.current || leaving.current || started.current !== 'transform') return;
+    followersStarted.current = true;
+    const from = growsAt.current ?? Date.now();
+    const after = (delay: number) => Math.max(0, from + delay - Date.now());
+    sheet.set(withDelay(after(PlanOpen.sheetDelay), withTiming(1, timingConfig(Timings.planRise, false)), ReduceMotion.Never));
+    bar.set(withDelay(after(PlanOpen.barDelay), withTiming(1, timingConfig(Timings.planRise, false)), ReduceMotion.Never));
+    glass.set(withDelay(after(PlanOpen.glassDelay), withTiming(1, timingConfig(Timings.planGlassIn, false)), ReduceMotion.Never));
+  }, [detailed, sheet, bar, glass]);
+
+  useEffect(() => () => cancelDetails.current?.(), []);
 
   /**
    * «Atrás» del usuario sobre la ficha: la vuelta y, al terminar, [onBack]. Una segunda vez mientras
@@ -210,6 +269,10 @@ export function useContainerTransform({
       return;
     }
     leaving.current = true;
+    // Todavía esperaba su foto: se cancela el arranque agendado en el hilo de UI (no aparece nada), y
+    // el resto de la ficha ya no hace falta montarlo.
+    if (growsAt.current !== null && Date.now() < growsAt.current) revealed.set(0);
+    cancelDetails.current?.();
     const exit = exitFor();
     if (exit.kind === 'transform') {
       if (exit.hero.top < 0) setStandIn({ top: exit.hero.top, page: Math.max(0, Math.round(galleryX.get() / Math.max(1, size.width))) });
@@ -311,6 +374,11 @@ export function useContainerTransform({
     onLayout,
     /** Para el `onDisplay` de la foto de arriba (la galería): la ficha la espera para crecer. */
     onHeroDisplay: showHero,
+    /**
+     * Ya se puede montar la ficha entera. Con transform, false en el primer render (solo la foto de
+     * arriba y la cabecera de la hoja) y true un cuadro después de que la foto empieza a crecer.
+     */
+    detailed,
     standIn,
     veilStyle,
     clipStyle,

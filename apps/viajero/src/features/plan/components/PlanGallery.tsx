@@ -43,6 +43,11 @@ export interface PlanGalleryProps {
   scrollX?: SharedValue<number>;
   /** expo-image dibujó la primera foto: el *container transform* la espera para crecer (L28). */
   onHeroDisplay?: () => void;
+  /**
+   * Solo la primera foto (el primer render de la ficha que crece desde una tarjeta): las demás y los
+   * puntos llegan después. La primera es el MISMO elemento en los dos casos (misma `key` y lugar).
+   */
+  firstPhotoOnly?: boolean;
 }
 
 /**
@@ -53,10 +58,12 @@ export interface PlanGalleryProps {
  * decorativa. El contenedor es un nodo nativo medible (`collapsable={false}`): el *container
  * transform* (T10) crece hasta aquí (con scroll 0 está en y = 0) y lo vuelve a medir al volver.
  */
-export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDisplay }: PlanGalleryProps) {
+export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDisplay, firstPhotoOnly = false }: PlanGalleryProps) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const total = plan.photos.length;
+  // Las etiquetas («Foto 1 de 3») cuentan todas aunque todavía se pinte una: la primera no cambia.
+  const pages = firstPhotoOnly ? plan.photos.slice(0, 1) : plan.photos;
   // El desplazamiento de la galería en el hilo de UI: los puntos lo siguen sin re-pintar React.
   const ownScrollX = useSharedValue(0);
   const scrollX = externalScrollX ?? ownScrollX;
@@ -79,7 +86,7 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDis
           onScroll={onScroll}
           style={StyleSheet.absoluteFill}
         >
-          {plan.photos.map((url, i) => (
+          {pages.map((url, i) => (
             <View
               key={`${i}-${url}`}
               accessible={total > 1}
@@ -99,7 +106,7 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDis
         importantForAccessibility="no-hide-descendants"
         style={[styles.gradient, { backgroundImage: HERO_GRADIENT }]}
       />
-      {total > 1 ? (
+      {total > 1 && !firstPhotoOnly ? (
         <View
           testID="gallery-dots"
           pointerEvents="none"

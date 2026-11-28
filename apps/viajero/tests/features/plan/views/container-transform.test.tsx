@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import type { ComponentRef } from 'react';
 import { BackHandler, StyleSheet, type View } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 
-import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
+import { ExperienceCategory, ItineraryStep, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
 import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/plan-preview';
 import {
   containerTransformFrame,
@@ -14,6 +15,7 @@ import {
 } from '@/features/plan/plan-transition';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
 import { hideSnackbar } from '@/features/shared/snackbar';
+import { PlanOpen } from '@/ui/theme';
 
 import { FakeCatalogRepository, FakeReviews } from '../../../support/fake-catalog-repository';
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
@@ -37,6 +39,14 @@ jest.mock('@/features/plan/plan-transition', () => ({
   ...jest.requireActual('@/features/plan/plan-transition'),
   planTransitionSupport: () => mockSupport,
 }));
+/**
+ * `withDelay` de verdad, envuelto para ver CON QUÉ demora se agenda la entrada (las exportaciones ESM de
+ * Reanimated no se pueden espiar con `jest.spyOn`). No cambia ninguna animación.
+ */
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return { __esModule: true, ...actual, withDelay: jest.fn((...args: unknown[]) => actual.withDelay(...args)) };
+});
 
 /**
  * Container transform de la tarjeta a la ficha (D-a, `FinalExplorar`): la foto de la tarjeta crece
@@ -98,6 +108,12 @@ const heroImage = () =>
 /** expo-image avisa que dibujó la foto de arriba (`onDisplay`): recién ahí la ficha tapa la tarjeta. */
 async function heroDrawn() {
   await fireEvent(heroImage(), 'display');
+}
+
+/** La foto ya crece y pasó un cuadro: el resto de la ficha (barra, hoja entera) ya se montó. */
+async function heroDrawnAndFrame() {
+  await heroDrawn();
+  await advanceTime(16);
 }
 
 async function renderPlan(catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } })) {
@@ -347,6 +363,109 @@ describe('parpadeo al tocar la tarjeta: la ficha no la tapa hasta que su foto se
   });
 });
 
+describe('primer cuadro liviano: la foto crece sin esperar a la ficha entera (A/B del orquestador, L28)', () => {
+  /** Un plan con hoja larga: experiencia, itinerario y dos fotos. */
+  const longPlan = () =>
+    new Plan({
+      id: 'plan-1',
+      agencyId: 'ag-1',
+      title: 'Santa Fe termal',
+      destination: 'Santa Fe de Antioquia',
+      category: ExperienceCategory.culture,
+      priceCop: 178000,
+      status: PlanStatus.published,
+      photos: PHOTOS,
+      description: 'Aguas termales y pueblo patrimonio.',
+      itinerary: [new ItineraryStep({ time: '06:00', activity: 'Salida' }), new ItineraryStep({ time: '09:00', activity: 'Termales' })],
+      dates: [new PlanDate({ id: 'd-1', planId: 'plan-1', date: localDate(2026, 11, 29), totalSpots: 30, availableSpots: 20 })],
+    });
+  const heroImages = () =>
+    within(screen.getByTestId('plan-hero', { includeHiddenElements: true })).getAllByTestId('plan-photo-image', { includeHiddenElements: true });
+
+  async function openLong() {
+    openedFromCard(cardPhoto(), longPlan());
+    await renderPlan(new FakeCatalogRepository({ details: { 'plan-1': longPlan() } }));
+  }
+
+  test('el primer render trae solo la foto de arriba y la cabecera de la hoja: ni la barra, ni el resto de la hoja, ni las otras fotos', async () => {
+    await openLong();
+
+    expect(heroImages()).toHaveLength(1);
+    expect(screen.getByRole('header', { name: 'Santa Fe termal' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('booking-bar')).toBeNull();
+    expect(screen.queryByText('La experiencia')).toBeNull();
+    expect(screen.queryByTestId('itinerary-card')).toBeNull();
+    expect(screen.queryByTestId('gallery-dots', { includeHiddenElements: true })).toBeNull();
+    // La barra de estado tampoco cambia mientras la ficha espera invisible su foto (la lista sigue a la vista).
+    expect(screen.queryByTestId('status-bar', { includeHiddenElements: true })).toBeNull();
+  });
+
+  test('al dibujarse la foto la ficha se ve y crece YA, sin esperar al render grande; el resto llega en el cuadro siguiente sin remontar la foto', async () => {
+    const frames: (() => void)[] = [];
+    jest.spyOn(require('@/features/plan/after-next-frame'), 'afterNextFrame').mockImplementation(((callback: () => void) => {
+      frames.push(callback);
+      return () => {};
+    }) as never);
+    await openLong();
+    const hero = heroImage();
+
+    await heroDrawn();
+    await advanceTime(32);
+    // Destapada y creciendo con la hoja todavía liviana: la apertura no espera a la ficha entera.
+    expect(clipOpacity()).toBe(1);
+    expect(content().scale).toBeGreaterThan(260 / 340);
+    expect(screen.queryByTestId('booking-bar')).toBeNull();
+    // El resto quedó pedido para el cuadro siguiente al arranque.
+    expect(frames).toHaveLength(1);
+
+    await act(async () => frames.forEach((run) => run()));
+    expect(screen.getByTestId('booking-bar')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'La experiencia' })).toBeOnTheScreen();
+    expect(screen.getByTestId('itinerary-card')).toBeOnTheScreen();
+    expect(heroImages()).toHaveLength(2);
+    expect(heroImage()).toBe(hero);
+    expect(screen.getByTestId('status-bar', { includeHiddenElements: true }).props.barStyle).toBe('light');
+  });
+
+  test('la hoja, la barra y los botones no aparecen vacíos: esperan a que el resto de la ficha se haya montado', async () => {
+    const frames: (() => void)[] = [];
+    jest.spyOn(require('@/features/plan/after-next-frame'), 'afterNextFrame').mockImplementation(((callback: () => void) => {
+      frames.push(callback);
+      return () => {};
+    }) as never);
+    await openLong();
+    await heroDrawn();
+
+    // La foto crece entera aunque el resto no haya llegado…
+    await advanceTime(400);
+    expectFrame(1);
+    // …y la hoja, la barra y el vidrio siguen sin verse.
+    expect([opacityOf('plan-detail-sheet'), opacityOf('plan-detail-bar'), opacityOf('plan-detail-glass')]).toEqual([0, 0, 0]);
+
+    await act(async () => frames.forEach((run) => run()));
+    await advanceTime(500);
+    expect(screen.getByTestId('booking-bar')).toBeOnTheScreen();
+    expect([opacityOf('plan-detail-sheet'), opacityOf('plan-detail-bar'), opacityOf('plan-detail-glass')]).toEqual([1, 1, 1]);
+  });
+
+  test('el tope de la espera queda agendado en la animación al montar (hilo de UI): no depende de un temporizador de JS', async () => {
+    const withDelay = Reanimated.withDelay as unknown as jest.Mock;
+    withDelay.mockClear();
+    openedFromCard();
+    await renderPlan();
+
+    // Antes de que pase ningún tiempo: la foto, el velo y el recorte ya llevan su arranque a los 120 ms.
+    const delays = withDelay.mock.calls.map(([delay]) => delay);
+    expect(delays.filter((delay) => delay === PlanOpen.photoWait).length).toBeGreaterThanOrEqual(3);
+  });
+
+  test('sin tarjeta, el primer render ya es la ficha entera (no hay foto que crezca)', async () => {
+    await renderPlan(new FakeCatalogRepository({ details: { 'plan-1': longPlan() } }));
+    expect(screen.getByTestId('booking-bar')).toBeOnTheScreen();
+    expect(screen.getByTestId('itinerary-card')).toBeOnTheScreen();
+  });
+});
+
 describe('el plan de la tarjeta se pinta de una (L28)', () => {
   /** El detalle fresco todavía en camino. */
   function slowCatalog(fresh = plan()) {
@@ -362,7 +481,9 @@ describe('el plan de la tarjeta se pinta de una (L28)', () => {
 
     expect(screen.queryByTestId('plan-detail-skeleton', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByRole('header', { name: 'Santa Fe termal' })).toBeOnTheScreen();
+    await heroDrawnAndFrame();
     expect(within(screen.getByTestId('booking-bar')).getByText('20 cupos')).toBeOnTheScreen();
+    expect(screen.queryByTestId('plan-detail-skeleton', { includeHiddenElements: true })).toBeNull();
     expect(catalog.requestedPlanIds).toEqual(['plan-1']);
   });
 
@@ -372,6 +493,8 @@ describe('el plan de la tarjeta se pinta de una (L28)', () => {
     await renderPlan(catalog);
     const before = heroImage();
     expect(JSON.stringify(before.props.source)).toContain(PHOTOS[0]);
+    await heroDrawnAndFrame();
+    expect(heroImage()).toBe(before);
 
     await act(async () => catalog.gate!.resolve());
 
@@ -390,6 +513,7 @@ describe('el plan de la tarjeta se pinta de una (L28)', () => {
     await renderScreen(<PlanDetailView planId="plan-1" />, {
       dependencies: testDependencies({ catalog: new FakeCatalogRepository({ details: { 'plan-1': plan(20, 3) } }), reviews: reviews as never }),
     });
+    await heroDrawnAndFrame();
 
     expect(screen.getByRole('header', { name: 'Reseñas verificadas (3)' })).toBeOnTheScreen();
     expect(screen.getAllByTestId('plan-reviews-skeleton', { includeHiddenElements: true }).length).toBeGreaterThan(0);
@@ -401,6 +525,7 @@ describe('el plan de la tarjeta se pinta de una (L28)', () => {
     const catalog = new FakeCatalogRepository({ details: { 'plan-1': plan() } });
     catalog.failure = new Error('sin red');
     await renderPlan(catalog);
+    await heroDrawnAndFrame();
 
     expect(screen.queryByText('No pudimos cargar el plan')).toBeNull();
     expect(screen.getByRole('header', { name: 'Santa Fe termal' })).toBeOnTheScreen();
