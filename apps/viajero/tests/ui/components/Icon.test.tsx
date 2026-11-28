@@ -103,8 +103,9 @@ describe('Icon', () => {
     expect(dark.color).toBe(darkTheme.palette.muted);
   });
 
-  it('los nombres viejos (estilo Flutter) siguen resolviendo igual', () => {
-    expect(glyphOf('star_rounded')).toEqual(['MI', 'star']);
-    expect(glyphOf('storefront_outlined')).toEqual(['MCI', 'storefront-outline']);
+  it('de los nombres viejos (estilo Flutter) quedan solo los que se usan, en MaterialIcons', () => {
+    expect(iconNames.filter((name) => name.includes('_'))).toEqual(['explore_off_rounded', 'luggage_rounded']);
+    expect(glyphOf('explore_off_rounded')).toEqual(['MI', 'explore-off']);
+    expect(glyphOf('luggage_rounded')).toEqual(['MI', 'luggage']);
   });
 });

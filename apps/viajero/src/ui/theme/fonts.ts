@@ -24,7 +24,7 @@ const manrope = {
 
 export const appFonts = {
   ...manrope,
-  // Íconos: Feather para Niebla; las Material para las pantallas viejas.
+  // Íconos: Feather y MaterialCommunityIcons (Niebla); MaterialIcons para los dos nombres viejos que quedan.
   ...Feather.font,
   ...MaterialIcons.font,
   ...MaterialCommunityIcons.font,
