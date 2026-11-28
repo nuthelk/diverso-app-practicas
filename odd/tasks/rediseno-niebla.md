@@ -255,7 +255,7 @@ Necesidades de datos:
 - T16 [x] Login con abanico + pausa del guard + consentimiento — S4, D-l — worker — commit: 022bf7e, 22cc8f5, 30659c7, 1d37654, ef451d3, e2ec382, 155e743, 6f779db (ver L19)
 - T17 [x] Registro `/registro` + «Completa tus datos» `/registro/datos` (se puede saltar; obligatoria para pagar, OK-8) — S5, D-i, D-j — worker — commit: cb61a1d, 5828e05, 2423dd5, 271d511, 58bd4b7, 1624888, 15c5b4c, 76529e9, 7ca3b65, ba7b3b2 (ver L20; `profiles` va sobre un adaptador provisional de solo lectura hasta T19)
 - T18 [x] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: 6e51517, ed4b3b8, 83325e3, 32484d8, 7ddfc66, 3340317, 72d4ea2, 3a7356e, f160ee3 (ver L21; OK-2 instalado; el rebuild del dev build de Android (OK-3) queda para el orquestador; guardar y la foto, de punta a punta tras T19)
-- T19 [ ] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: pendiente (push a la nube: OK-1)
+- T19 [x] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: 677f0b5, 78b5696, 95ca677, 3eb27c0, d286e36, 8a41302 (ver L22; el push a la nube (OK-1) y el despliegue del panel con `v3-2026-11` quedan para el orquestador: «Para el push a la nube» de L22)
 - T20 [ ] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: pendiente
 - T21 [ ] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: —
 
@@ -627,7 +627,9 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
 - R10 ~~La carpeta de los mockups es temporal (OK-5).~~ Resuelto: copiados a `odd/diseno/niebla/`.
 - R11 Versión legal desfasada: si la app con `LEGAL_VERSION` nueva habla con una base sin 0019 (nube antes de OK-1),
   `registrar_consentimiento` falla con `VERSION_DESACTUALIZADA` y nadie puede aceptar ni registrarse con
-  consentimiento. La versión nueva de la app y el push de 0019 salen juntos.
+  consentimiento. La versión nueva de la app y el push de 0019 salen juntos. También al revés: con 0019 en la nube,
+  el panel y la app con la v2 (los de `main`) quedan trabados en el consentimiento. Orden del push y qué hacer con la
+  cuenta demo: «Para el push a la nube» de L22.
 
 ## Log
 
@@ -2182,3 +2184,126 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   pantalla roja «Cannot find native module 'ExponentImagePicker'»; recargar la app lo resolvió (el código actual solo
   tiene `import type`). No visto: la splash oscura (pide poner el emulador en modo oscuro), el pop y el snackbar de un
   guardado exitoso (tras T19), reduce motion y TalkBack: quedan para T21.
+- L22 (T19, 2026-11-28; commits 677f0b5 `supabase test db` lee las pruebas SQL (pie TAP), 78b5696 migración 0019 +
+  sus pruebas, 95ca677 política de datos y versión legal `v3-2026-11` en los tres lugares, 3eb27c0 la cuenta demo con
+  sus datos en el seed, d286e36 `ProfileApiSupabase`, 8a41302 la app real sobre `ProfileApiSupabase` sin el adaptador
+  provisional). Qué quedó: `supabase/migrations/0019_datos_viajero.sql`: tipo `public.document_type` (`cc`, `ce`,
+  `ti`, `pasaporte`, `ppt`); en `profiles` `fecha_nacimiento date`, `tipo_documento`, `numero_documento text` y
+  `foto_path text`, todas opcionales, con `profiles_documento_completo` (tipo y número van juntos),
+  `profiles_numero_documento_formato` (`^[A-Z0-9]{4,20}$`) y `profiles_fecha_nacimiento_minima` (desde 1900-01-01);
+  trigger `profiles_guard_datos` (`before insert or update of fecha_nacimiento, foto_path`) con
+  `guard_profile_datos()` (`security definer`): `FECHA_NACIMIENTO_INVALIDA` si es posterior a `(now() at time zone
+  'America/Bogota')::date` y `FOTO_PATH_INVALIDO` si `foto_path` no calza `^<id del perfil>/[a-z0-9._-]+\.(png|jpe?g|webp)$`
+  (`~*`) o no existe en `storage.objects` de `profile-photos`; solo revalida lo que cambió. Bucket `profile-photos`
+  PRIVADO, 5 MB (5242880), `image/png`, `image/jpeg`, `image/webp` (`on conflict do update`); `es_foto_de_mi_perfil(name)`
+  (sql `stable`, solo `authenticated`: con sesión, exactamente `<uid>/<archivo>` y extensión png/jpg/jpeg/webp) y las
+  políticas `profile_photos_select/insert/update/delete` `to authenticated`. `version_documentos_legales()` →
+  `v3-2026-11`. Las políticas de `profiles` no cambian (`profiles_select_own`: titular y admin; `profiles_update_own`:
+  sin cambiar el `rol`). `supabase/tests/0019_datos_viajero.sql` (87): seed (la demo con datos, santiago sin ellos),
+  tipo y columnas, bucket privado de 5 MB con 3 tipos, el viajero sube png/jpg/webp/JPEG, lee, renombra y borra solo lo
+  suyo; no sube a la carpeta ajena, a la raíz, a una subcarpeta, ni `.svg`/`.html`/sin extensión; otro viajero, una
+  agencia, el admin y el anónimo no leen ni escriben su carpeta; checks (tipo sin número, número sin tipo, puntos,
+  minúsculas, < 4 y > 20, antes de 1900), nacimiento futuro en Bogotá (también con la sesión en UTC+14 y UTC−11),
+  `foto_path` ajeno, inexistente, de otro bucket, svg, con `..`, sin carpeta o URL → `FOTO_PATH_INVALIDO`, también sin
+  sesión; editar el nombre con la foto ya borrada; otro viajero, una agencia y el anónimo no ven la fila ni la
+  encuentran por el número (el admin sí, como antes); el `rol` no cambia (tampoco colado con los datos);
+  `registrar_consentimiento` con `v2-2026-10` → `VERSION_DESACTUALIZADA`; cuentas que solo aceptaron la v2 (viajero y
+  agencia) vuelven a tener los dos pendientes y el registro con la v2 no guarda consentimientos; con la v3 sí. Seed:
+  `viajero@demo.com` con 1996-08-14, `cc` 1036123456 (el celular 3104567890 ya venía); `santiago@demo.com` sin datos
+  para ver «Completa tus datos». Textos legales (OK-9): la política de datos pasa a 8 secciones, igual en la app y en el
+  panel: «2. Datos que tratamos» nombra fecha de nacimiento y tipo y número de documento (los 5 tipos) «para poder
+  pagar una reserva» y la foto opcional; «3. Finalidades» suma el seguro de viaje y la lista de viajeros de la salida
+  (por eso son obligatorios para pagar) y mostrar la foto; «4. Quién ve tus datos» (nueva): solo el titular, la agencia
+  solo los de sus propias salidas «cuando el panel de agencias lo permita», la foto nunca, el equipo de Diverso solo
+  para solicitudes o autoridad; «5. Derechos del titular» suma cómo corregir cada dato; «7. Seguridad y conservación»
+  suma el almacenamiento privado con enlaces de una hora, el borrado de la foto anterior y la conservación/supresión;
+  «8. Autorización y vigencia» avisa que un cambio de fondo pide aceptar de nuevo y cita `v3-2026-11`. Versión en
+  `LEGAL_VERSION` (app), `VERSION_LEGAL` (panel) y 0019. En la app: `ProfileApiSupabase` y `PROFILE_SELECT` en
+  `core/data/services/profile-api.ts` (`select`/`update` de `profiles` con `.single().throwOnError()`; `storage`
+  `upload(path, bytes, { contentType, upsert: false })`, `remove`, `createSignedUrl`; los errores de Storage se lanzan
+  crudos); `real-dependencies.ts` usa `new ProfileRepository({ api: new ProfileApiSupabase({ client }) })`; se borraron
+  `composition/provisional-profile-api.ts` y su prueba. Pruebas SQL: todas con un pie TAP y 0002 con su propio
+  `begin … rollback`; 0002 y 0005 usan `version_documentos_legales()` en vez de `v2-2026-10`.
+  Decisiones y desvíos: (a) **`supabase test db` no podía quedar en verde tal cual**: es `pg_prove` (pgTAP) y las
+  pruebas del repo son scripts de psql con `NOTICE`, así que TODAS daban «No plan found in TAP output» (FAIL) desde
+  antes de T19. Se sumó a cada archivo un pie (`\echo '1..1'` y `\echo 'ok 1 - <archivo>'`) que solo se imprime si el
+  archivo llegó al final (con `ON_ERROR_STOP` una aserción que falla corta antes): `pg_prove` marca `ok` o `FAIL` por
+  archivo. 0002 era el único sin `begin` y `pg_prove` lo corre suelto: habría guardado sus datos; ahora trae su propio
+  `begin … rollback`. El envoltorio documentado sigue sirviendo (con el aviso de siempre). README actualizado. (b)
+  **Columnas nombradas en `ProfileApiSupabase`** (`PROFILE_SELECT`), no `*`: si la app nueva habla con una base sin
+  0019 (R11), leer el perfil de viajero falla con 42703 → «no se puede leer» → el checkout NO bloquea el pago y Perfil
+  se ve sin el aviso, igual que con el adaptador provisional. Con `*` la fila vieja parecería un perfil SIN datos y
+  nadie podría pagar (guardarlos también fallaría). (c) **`useProfileViewModel` sigue con dos fuentes** (L21 lo dejaba
+  como opción): `auth.currentProfile()` hace `select()` = `*` y funciona con y sin 0019, `profiles.current()` necesita
+  0019. Pasar a una sola fuente ahora no cambia nada visible y quita esa red de seguridad mientras la nube no tenga
+  0019; se revisa después del push (T20 o después: cambian las pruebas que usan el nombre de `FakeAuth`). Solo se
+  actualizaron los comentarios. (d) **El guardia también aplica sin sesión** (a diferencia de `guard_agency_logo_url`):
+  ningún proceso necesita guardar una fecha futura ni una foto que no existe; el seed pasa por él. (e) **Bucket**:
+  exactamente un nivel (`array_length(storage.foldername(name), 1) = 1`, el `<uid>/<archivo>` del encargo) y la
+  extensión de imagen también en `select` (un objeto que no es imagen no se lista ni se firma; igual no se puede
+  subir). El admin NO lee las fotos (D-f: nadie más las necesita); sí sigue viendo la fila de `profiles` como antes, y
+  la política lo dice («El equipo de Diverso solo consulta estos datos…»). (f) **Número**: la BD tiene el check de D-f
+  (letras y dígitos, 4–20); «solo dígitos salvo pasaporte» queda solo en la app (la app es más estricta que la BD, nunca
+  al revés). (g) **Texto legal, para revisión jurídica**: se quitó «No solicitamos … datos de menores de edad» porque la
+  app acepta tarjeta de identidad (7 a 17 años) y la frase sería falsa; en su lugar, el artículo 7 de la Ley 1581
+  (autorización del representante, interés superior). La foto se declara opcional y no biométrica. Para corregir fecha
+  o documento hay que escribir al canal de atención: una vez completos, la app no deja editarlos (Perfil solo enlaza
+  «Completa tus datos» si faltan) — hueco de producto, no de T19. La política no promete nada que la base no haga hoy
+  (la agencia todavía no ve estos datos: «cuando el panel de agencias lo permita»). (h) La prueba del panel compara
+  ahora TODOS los títulos y párrafos de la política con `legal-document.ts` (antes solo los de pagos). (i) El panel
+  sigue con identificadores en español (`VERSION_LEGAL`, `POLITICA_DATOS`, `secciones`…): el `CLAUDE.md` pide
+  renombrarlos, pero es todo el feature `legal` del panel, fuera del alcance de T19.
+  Gotchas: (1) un script de node escrito con heredoc perdió la barra de `"\\echo"` y el pie quedó `echo '1..1'` (error
+  de sintaxis en psql); otro heredoc largo con comillas simples cortó el shell («unexpected EOF»): los scripts y textos
+  largos se escriben con la herramienta de archivos (y la barra con `String.fromCharCode(92)`). (2) Los `.sql` del repo
+  están en CRLF en el árbol de trabajo (`core.autocrlf`): los scripts que agregan líneas respetan el fin de línea del
+  archivo (el índice queda en LF). (3) `storage.extension('<uid>/sin')` devuelve `sin` (sin punto devuelve el nombre
+  entero): igual cae fuera de la lista. (4) 0005 fijaba `v2-2026-10` y 0002 registraba con ella: con 0019 las dos
+  fallaban; ahora usan `version_documentos_legales()` y el valor exacto lo fija solo 0019. (5) `LegalPage.test.tsx` del
+  panel busca `VERSIÓN V2-2026-10` en mayúsculas: un `rg v2-2026` sin `-i` no la encuentra. (6) `supabase test db` y
+  `db reset` son locales por defecto en la CLI 3.4 («Target: local stack (127.0.0.1:54332)»), pero la salida menciona
+  el proyecto enlazado: nada de `--remote`. (7) `supabase migration up --local` avisa que `--local` sobra (es el
+  default) y desaparece en la v4.
+  Verificación: `supabase db reset` + `supabase test db` en verde antes de cada commit con SQL (al final 18 archivos,
+  «All tests successful»), y cada archivo también con el envoltorio `begin … rollback` (0019: 87). Una mutación
+  (política sin extensión ni nivel) hace fallar 0019. App del viajero: `npx tsc --noEmit` limpio y `npx jest` 178
+  suites + 1 omitida, 2424 pasan, 6 omitidas (antes 2406: +7 de `legal-document.test.ts`, +16 de
+  `core/data/services/profile-api.test.ts`, −5 de `provisional-profile-api.test.ts`; `dependencies.test.tsx` comprueba
+  que `profiles` va sobre `ProfileApiSupabase`). Panel: `npx tsc --noEmit` limpio y `npx vitest run` 78 archivos, 1105
+  pasan. De punta a punta contra el Supabase LOCAL con una prueba temporal de Jest (entorno `node`, cliente real,
+  `ProfileApiSupabase` + `ProfileRepository`, las cuentas demo del seed; borrada después, sin crear cuentas): la cuenta
+  demo llega con los datos completos; una foto PNG se sube, se guarda la ruta, se firma y la URL firmada devuelve los
+  mismos bytes; reemplazarla deja solo la nueva en el bucket; santiago no firma la foto, no lee la fila, no sube a esa
+  carpeta ni la lista; Storage rechaza `image/gif`, un `.svg` y 5 MB + 1 byte; `FOTO_PATH_INVALIDO` (inexistente y
+  ajena), `FECHA_NACIMIENTO_INVALIDA` (mañana en Bogotá) y el cambio de `rol`; santiago guarda sus datos (pasaporte
+  «ab-123 456» → `AB123456`, revertido después); `registrar_consentimiento` con la v2 → `VERSION_DESACTUALIZADA` y con
+  `v3-2026-11` bien; al final la base quedó como el seed (sin fotos). Sin emulador, adb ni la app (prohibido): el
+  registro de punta a punta (crea una cuenta), «Editar perfil» con una foto real del dispositivo, el pop y el snackbar
+  de un guardado exitoso, el paso de una cuenta vieja por `/consentimiento` en la app (en SQL: con solo la v2 tiene los
+  dos pendientes) y «Aceptar documentos» en el panel quedan para el orquestador y T21.
+  Para el push a la nube (OK-1, lo hace el orquestador): (1) **Qué se rompe si la nube recibe 0019 ANTES que los
+  clientes nuevos**: todas las cuentas de la nube quedan con consentimientos v2 → pendientes. El **panel desplegado con
+  `VERSION_LEGAL = 'v2-2026-10'`** (el de `main` hoy) manda la v2 → `registrar_consentimiento` responde
+  `VERSION_DESACTUALIZADA`: ninguna agencia puede aceptar y queda trabada en «Aceptar documentos»; una agencia nueva se
+  registra sin consentimientos (`handle_new_user` no los guarda con otra versión) y cae en lo mismo. La **app del
+  viajero** con la v2 (cualquier build, dev build o bundle de Metro de `main` u otra rama; tiendas: no hay, EAS está
+  fuera de alcance): los viajeros van a `/consentimiento` y al aceptar falla igual; el registro crea la cuenta sin
+  consentimientos. Lo que NO se rompe: los clientes viejos no piden las columnas nuevas ni el bucket. (2) **Al revés**
+  (cliente nuevo contra la nube sin 0019, R11): la v3 da `VERSION_DESACTUALIZADA` para todos y el perfil de viajero es
+  ilegible (42703): el checkout no bloquea, pero «Completa tus datos» y la foto no guardan. (3) **Orden sugerido**: tener
+  listo el build del panel de esta rama (`v3-2026-11`) → `supabase db push` (solo agrega 0019: la nube debería estar en
+  0018; revisar antes `supabase migration list`) → desplegar el panel enseguida (la ventana entre los dos es el corte
+  de las agencias) → recargar la app (Metro/dev build). Mientras esta rama no esté en `main`, todo lo que corra desde
+  `main` contra la nube queda con la v2. (4) **Cuenta demo**: el seed NO corre con `db push`. En la nube
+  `viajero@demo.com` (si existe) queda sin fecha ni documento → el checkout la manda a «Completa tus datos» (se puede
+  completar desde la app). Para dejarla como en local, en el SQL editor de la nube: `update public.profiles set
+  fecha_nacimiento = date '1996-08-14', tipo_documento = 'cc', numero_documento = '1036123456' where id = (select id
+  from auth.users where email = 'viajero@demo.com');`. Las cuentas demo de la nube (viajeros y agencias) pasarán una vez
+  por `/consentimiento` y «Aceptar documentos»: es el efecto buscado (OK-9); si se quiere evitar en las demo, insertar
+  sus consentimientos con `version_documentos_legales()` como el bloque «Autorizaciones…» del seed. (5) **Después del
+  push**: `select public.version_documentos_legales()` = `v3-2026-11`; en el dashboard, `profile-photos` privado, 5 MB y
+  los 3 tipos (el límite global de Storage de la nube debe ser ≥ 5 MB). Las pruebas de `supabase/tests` NO se corren en
+  la nube (modifican datos y dependen de las cuentas demo). (6) **Riesgos que quedan**: fotos huérfanas (si borrar la
+  anterior falla, o al borrar una cuenta: `profiles` cae en cascada pero sus objetos quedan en el bucket; la supresión
+  es manual); sin cuota por usuario (cada viajero puede subir fotos de 5 MB a su carpeta sin guardarlas); el admin ve
+  el documento (como toda la fila); el texto legal es borrador y lo de menores necesita revisión jurídica.
