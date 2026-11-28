@@ -79,7 +79,7 @@ interface ProfileState {
   profile: Profile | null;
   /**
    * El perfil de VIAJERO (`profiles.current()`): datos del paso 2 y foto. null = no se pudo leer
-   * (con el adaptador provisional, una base sin 0019): no sabemos si faltan datos ni si hay foto.
+   * (sin red, o una base sin la migración 0019): no sabemos si faltan datos ni si hay foto.
    */
   traveler: Profile | null;
   photoUrl: string | null;
@@ -129,17 +129,18 @@ function phoneProblem(edit: EditState): string | null {
  * ViewModel del perfil (`FinalPerfil`, T18): carga lo que se muestra, edita nombre, celular y foto
  * en un borrador («Editar perfil») y cierra la sesión.
  *
- * Dos fuentes hasta T19: lo básico sale de `auth.currentProfile()` (la fila de `profiles` como hoy,
- * funciona sin la migración 0019) y el perfil de viajero de `profiles.current()`, que con el
- * adaptador provisional y una base sin 0019 no se puede leer: entonces la pantalla se ve igual, con
- * la inicial y sin el aviso «Completa tus datos» (no se sabe si faltan). El correo sale de la
- * sesión, así que se ve aunque el perfil no cargue.
+ * Dos fuentes (decisión de T19, L22): lo básico sale de `auth.currentProfile()` (la fila de
+ * `profiles` con `*`, funciona con y sin la migración 0019) y el perfil de viajero de
+ * `profiles.current()` (`ProfileApiSupabase`, que nombra las columnas de 0019): contra una base sin
+ * 0019 ese no se puede leer y la pantalla se ve igual, con la inicial y sin el aviso «Completa tus
+ * datos» (no se sabe si faltan). Se pasa a una sola fuente cuando la nube tenga 0019 (R11). El
+ * correo sale de la sesión, así que se ve aunque el perfil no cargue.
  *
  * Guardar escribe solo lo que cambió: primero nombre y celular (`updateBasics`) y después la foto
  * (`uploadPhoto` o `removePhoto`). Si la foto falla, lo anterior queda guardado, la foto anterior
  * intacta (el repositorio la borra solo después de guardar la nueva) y la hoja sigue abierta con el
- * aviso para reintentar. Hasta T19 el adaptador provisional rechaza toda escritura: «Guardar
- * cambios» muestra el aviso amable. Los errores se registran sin datos (`loggableError`, R7).
+ * aviso para reintentar. Un error al guardar muestra el aviso amable. Los errores se registran sin
+ * datos (`loggableError`, R7).
  */
 export function useProfileViewModel(
   {

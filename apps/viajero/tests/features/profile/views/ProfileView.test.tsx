@@ -159,7 +159,7 @@ describe('aviso «Completa tus datos»', () => {
   test('si el perfil de viajero no se puede leer (base sin 0019) tampoco: no sabemos si faltan, y la pantalla se ve igual', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     auth.profile = testProfile({ withDetails: false, name: 'Ana' });
-    profiles.failure = new StateError('Los datos del viajero llegan con la migración 0019 (T19).');
+    profiles.failure = new StateError('column profiles.fecha_nacimiento does not exist');
     await renderProfile();
 
     expect(screen.queryByTestId('traveler-details-notice')).toBeNull();
@@ -293,9 +293,9 @@ describe('«Editar perfil»', () => {
     expect(screen.queryByText('Perfil actualizado.')).toBeNull();
   });
 
-  test('si guardar falla (hasta T19 el adaptador provisional no escribe): aviso amable en la hoja y nada cambia', async () => {
+  test('si guardar falla: aviso amable en la hoja y nada cambia', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
-    profiles.saveFailure = new StateError('Los datos del viajero llegan con la migración 0019 (T19).');
+    profiles.saveFailure = new StateError('sin conexión');
     await renderProfile();
     await openSheet();
     await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Beatriz');

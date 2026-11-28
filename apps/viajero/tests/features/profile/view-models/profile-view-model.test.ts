@@ -20,9 +20,9 @@ import { createGate } from '../../../support/gate';
 /**
  * `useProfileViewModel` con `FakeAuth`, `FakeProfileRepository` y una cámara/galería de mentira.
  *
- * Dos fuentes (T18, hasta T19): lo básico (nombre, teléfono, alta) sale de `auth.currentProfile()`,
- * que funciona hoy; el perfil de VIAJERO (`profiles.current()`: datos completos y foto) puede no
- * leerse (con el adaptador provisional, la base sin 0019 lo rechaza): entonces la pantalla se ve
+ * Dos fuentes (T18; T19 las conserva, L22): lo básico (nombre, teléfono, alta) sale de
+ * `auth.currentProfile()`, que funciona con y sin 0019; el perfil de VIAJERO (`profiles.current()`:
+ * datos completos y foto) puede no leerse (sin red, o una base sin 0019): entonces la pantalla se ve
  * igual, con la inicial y SIN el aviso «Completa tus datos» (no sabemos si faltan).
  *
  * «Editar perfil» trabaja sobre un borrador: nada toca el perfil hasta «Guardar cambios».

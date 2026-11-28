@@ -7,6 +7,7 @@ import {
   CatalogApiSupabase,
   CatalogRepository,
   EdgeFunctionsApiSupabase,
+  ProfileApiSupabase,
   ProfileRepository,
   ReviewRepository,
   WompiPaymentGateway,
@@ -14,7 +15,6 @@ import {
 import { createSupabaseClient } from '@/core/data/services/supabase-client';
 
 import type { Dependencies } from './DependenciesProvider';
-import { ProvisionalProfileApi } from './provisional-profile-api';
 
 /**
  * Cableado de producción (`main.dart`): el cliente de Supabase se crea una vez y se pasa por
@@ -36,8 +36,7 @@ export function createRealDependencies(client: SupabaseClient = createSupabaseCl
       catalog: new CatalogRepository({ api: new CatalogApiSupabase({ client }) }),
       reviews: new ReviewRepository({ client }),
       gateway: new WompiPaymentGateway({ edgeFunctions }),
-      // Provisional hasta T19 (migración 0019): lee el perfil como hoy y no escribe.
-      profiles: new ProfileRepository({ api: new ProvisionalProfileApi({ client }) }),
+      profiles: new ProfileRepository({ api: new ProfileApiSupabase({ client }) }),
     },
   };
 }

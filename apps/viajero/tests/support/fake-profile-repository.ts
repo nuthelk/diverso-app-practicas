@@ -64,7 +64,8 @@ function withChanges(p: Profile, changes: Partial<ProfileData>): Profile {
 
 /**
  * `ProfileRepository` sin Supabase (T17): guarda en memoria, registra cada llamada y puede fallar
- * o quedar en espera. La `ProfileApi` real llega en T19.
+ * o quedar en espera. La `ProfileApi` real (`ProfileApiSupabase`, T19) se prueba aparte, con
+ * `fake-supabase`.
  */
 export class FakeProfileRepository implements Public<ProfileRepository> {
   profile: Profile;
