@@ -1,4 +1,4 @@
-import { useBottomTabBarHeight } from 'expo-router/tabs';
+import { useBottomTabBarHeight } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Alto de la píldora de la barra de pestañas flotante (S3, `FinalTabBar`). */

@@ -1,4 +1,4 @@
-import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/tabs';
+import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { use } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';

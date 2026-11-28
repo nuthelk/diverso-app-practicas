@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router/tabs';
+import { Tabs } from 'expo-router/js-tabs';
 
 import { useTheme } from '@/ui/theme';
 

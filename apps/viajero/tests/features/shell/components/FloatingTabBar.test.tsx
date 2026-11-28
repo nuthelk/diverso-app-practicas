@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/tabs';
+import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { StyleSheet } from 'react-native';
 import { LinearTransition } from 'react-native-reanimated';
 

@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react-native';
-import { BottomTabBarHeightContext } from 'expo-router/tabs';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import type { ReactElement } from 'react';
 import { Dimensions } from 'react-native';
 

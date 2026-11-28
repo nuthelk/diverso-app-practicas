@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react-native';
-import { BottomTabBarHeightContext } from 'expo-router/tabs';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import type { ReactNode } from 'react';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
