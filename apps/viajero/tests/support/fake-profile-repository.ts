@@ -3,8 +3,10 @@ import {
   localDate,
   normalizeDocumentNumber,
   Profile,
+  profileAvatarPath,
   UserRole,
   type ProfileData,
+  type ProfilePhoto,
   type ProfilePhotoType,
   type ProfileRepository,
   type Public,
@@ -46,6 +48,9 @@ export function testProfile({ withDetails = true, ...overrides }: { withDetails?
 /** La URL «firmada» que da el doble para [photoPath]. */
 export const signedPhotoUrl = (photoPath: string) => `https://firmada.test/${photoPath}`;
 
+/** La clave de caché que da el doble para [photoPath] en su [version] (la 1 es la de antes de subir nada). */
+export const photoCacheKey = (photoPath: string, version = 1) => `${photoPath}#v${version}`;
+
 /** Copia de [p] con [changes] (el `Profile` no tiene `copyWith`). */
 function withChanges(p: Profile, changes: Partial<ProfileData>): Profile {
   return new Profile({
@@ -76,8 +81,13 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
   saveFailure: unknown = null;
   /** Si no es null, subir y quitar la foto lo lanzan (los datos sí se guardan). */
   photoFailure: unknown = null;
-  /** Si no es null, `photoUrl` lo lanza (no se pudo firmar la URL). */
+  /** Si no es null, `photo` lo lanza (no se pudo firmar la URL). */
   photoUrlFailure: unknown = null;
+  /**
+   * Versión del objeto de la foto (como la de Storage): cada subida la sube, aunque la ruta sea la
+   * misma (`<id>/avatar`), y con ella cambia la clave de caché ([photoCacheKey]).
+   */
+  photoVersion = 1;
   /** Si no es null, `current` y las escrituras esperan a que se complete. */
   gate: Gate | null = null;
 
@@ -130,7 +140,8 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
     if (this.photoFailure !== null) throw this.photoFailure;
     this.uploads.push(contentType);
     this.uploadedBytes.push(bytes);
-    this.profile = withChanges(this.profile, { photoPath: `${this.profile.id}/${this.uploads.length}.jpg` });
+    this.photoVersion++;
+    this.profile = withChanges(this.profile, { photoPath: profileAvatarPath(this.profile.id) });
     return this.profile;
   }
 
@@ -143,10 +154,10 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
     return this.profile;
   }
 
-  async photoUrl(photoPath: string | null): Promise<string | null> {
+  async photo(photoPath: string | null): Promise<ProfilePhoto | null> {
     if (photoPath === null) return null;
     this.signedPaths.push(photoPath);
     if (this.photoUrlFailure !== null) throw this.photoUrlFailure;
-    return signedPhotoUrl(photoPath);
+    return { url: signedPhotoUrl(photoPath), cacheKey: photoCacheKey(photoPath, this.photoVersion) };
   }
 }

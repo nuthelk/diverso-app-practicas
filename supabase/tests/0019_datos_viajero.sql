@@ -3,6 +3,10 @@
 -- Cada viajero lee y escribe solo `profile-photos/<su id>/<archivo>` y solo imágenes (png, jpg, jpeg, webp;
 -- máx. 5 MB); nadie más ve esas fotos ni el documento de la fila de `profiles` (salvo el admin, como antes);
 -- los checks y el guardia `guard_profile_datos` rechazan datos incompletos o inválidos; el `rol` sigue fijo.
+-- (0020) La foto pasa a ser UN objeto por viajero, `<su id>/avatar`, que se pisa: ya no se suben ni se guardan en
+-- `foto_path` otros nombres; las fotos de 0019 (`<uid>/<archivo>.<ext>`) se siguen leyendo y borrando. Las
+-- pruebas de abajo que subían o guardaban esos nombres ahora usan el avatar (marcadas con «(0020)»); lo propio de
+-- 0020 está en `0020_foto_perfil_unica.sql`.
 -- Uso (sobre la BD local ya migrada; NO requiere db reset ni deja datos):
 --   (echo "begin;"; cat supabase/tests/0019_datos_viajero.sql; echo "rollback;") | docker exec -i supabase_db_diverso-app psql -U postgres -v ON_ERROR_STOP=1 -q
 -- o todas juntas con `supabase test db`. Todo corre dentro de una transacción que termina en ROLLBACK (los
@@ -93,23 +97,20 @@ select pg_temp.ok((select public and file_size_limit = 2097152 from storage.buck
                   'PRESERVE: agency-logos y plan-photos no cambian');
 
 -- 3. El viajero escribe y lee solo su carpeta ---------------------------------------------------------------------------
+-- (0020) Con 0019 el viajero subía `<uid>/<timestamp>.jpg`, png, webp y jpeg (también en mayúsculas); ahora solo
+-- sube `<uid>/avatar`. Esas fotos quedan como objetos que ya existían (se crean como postgres) y se siguen leyendo.
+insert into storage.objects (bucket_id, name) values ('profile-photos', current_setting('t.v') || '/1764300000000.jpg');
+insert into storage.objects (bucket_id, name) values ('profile-photos', current_setting('t.v') || '/foto.png');
+insert into storage.objects (bucket_id, name) values ('profile-photos', current_setting('t.v') || '/foto.webp');
+insert into storage.objects (bucket_id, name) values ('profile-photos', current_setting('t.v') || '/foto.JPEG');
 select pg_temp.como('viajero@demo.com');
 set role authenticated;
 select pg_temp.ok(pg_temp.filas(format($q$insert into storage.objects (bucket_id, name) values ('profile-photos', %L)$q$,
-                                       current_setting('t.v') || '/1764300000000.jpg')) = 1,
-                  'el viajero sube un jpg a su carpeta (<uid>/<timestamp>.jpg, como la app)');
-select pg_temp.ok(pg_temp.filas(format($q$insert into storage.objects (bucket_id, name) values ('profile-photos', %L)$q$,
-                                       current_setting('t.v') || '/foto.png')) = 1,
-                  'el viajero sube un png a su carpeta');
-select pg_temp.ok(pg_temp.filas(format($q$insert into storage.objects (bucket_id, name) values ('profile-photos', %L)$q$,
-                                       current_setting('t.v') || '/foto.webp')) = 1,
-                  'el viajero sube un webp a su carpeta');
-select pg_temp.ok(pg_temp.filas(format($q$insert into storage.objects (bucket_id, name) values ('profile-photos', %L)$q$,
-                                       current_setting('t.v') || '/foto.JPEG')) = 1,
-                  'el viajero sube un jpeg (extensión en mayúsculas) a su carpeta');
+                                       current_setting('t.v') || '/avatar')) = 1,
+                  '(0020) el viajero sube su foto a su carpeta (<uid>/avatar, como la app)');
 select pg_temp.ok((select count(*) from storage.objects where bucket_id = 'profile-photos'
-                      and name like current_setting('t.v') || '/%') = 5,
-                  'el viajero lee sus fotos (las 4 que subió y la vieja; el svg no es una foto de perfil)');
+                      and name like current_setting('t.v') || '/%') = 6,
+                  'el viajero lee sus fotos (el avatar, las 4 de 0019 con jpg, png, webp y JPEG, y la vieja; el svg no es una foto de perfil)');
 select pg_temp.ok((select count(*) from storage.objects where bucket_id = 'profile-photos'
                       and name not like current_setting('t.v') || '/%') = 0,
                   'el viajero no lee la foto de otro viajero');
@@ -132,14 +133,18 @@ select pg_temp.falla_con(format($q$insert into storage.objects (bucket_id, name)
                                 current_setting('t.v') || '/sin-extension'),
                          'row-level security', 'no sube un archivo sin extensión');
 
+-- (0020) Lo que se actualiza es el avatar (lo pisa el upsert); una foto de 0019 ya no se toca.
+select pg_temp.ok(pg_temp.filas(format($q$update storage.objects set metadata = '{"mimetype":"image/png"}' where bucket_id = 'profile-photos' and name = %L$q$,
+                                       current_setting('t.v') || '/avatar')) = 1,
+                  '(0020) el viajero actualiza su avatar (upsert del cliente de Storage)');
 select pg_temp.ok(pg_temp.filas(format($q$update storage.objects set name = %L where bucket_id = 'profile-photos' and name = %L$q$,
-                                       current_setting('t.v') || '/foto-2.png', current_setting('t.v') || '/foto.png')) = 1,
-                  'el viajero actualiza un objeto de su carpeta (upsert del cliente de Storage)');
+                                       current_setting('t.v') || '/foto-2.png', current_setting('t.v') || '/foto.png')) = 0,
+                  '(0020) una foto de 0019 ya no se actualiza (0 filas)');
 select pg_temp.falla_con(format($q$update storage.objects set name = %L where bucket_id = 'profile-photos' and name = %L$q$,
-                                current_setting('t.s') || '/movida.png', current_setting('t.v') || '/foto-2.png'),
+                                current_setting('t.s') || '/movida.png', current_setting('t.v') || '/avatar'),
                          'row-level security', 'no mueve su foto a la carpeta de otro viajero');
 select pg_temp.falla_con(format($q$update storage.objects set name = %L where bucket_id = 'profile-photos' and name = %L$q$,
-                                current_setting('t.v') || '/foto-2.html', current_setting('t.v') || '/foto-2.png'),
+                                current_setting('t.v') || '/foto-2.html', current_setting('t.v') || '/avatar'),
                          'row-level security', 'no renombra su foto a una extensión no permitida');
 select pg_temp.ok(pg_temp.filas(format($q$update storage.objects set name = %L where bucket_id = 'profile-photos' and name = %L$q$,
                                        current_setting('t.s') || '/cambiada.jpg', current_setting('t.s') || '/foto-s.jpg')) = 0,
@@ -149,7 +154,7 @@ select pg_temp.ok(pg_temp.filas(format($q$delete from storage.objects where buck
                   'no borra la foto de otro viajero (0 filas)');
 select pg_temp.ok(pg_temp.filas(format($q$delete from storage.objects where bucket_id = 'profile-photos' and name = %L$q$,
                                        current_setting('t.v') || '/foto.webp')) = 1,
-                  'el viajero borra un objeto de su carpeta (la foto anterior, al reemplazarla)');
+                  'el viajero borra un objeto de su carpeta (la foto anterior, al reemplazarla; (0020) una de 0019)');
 select pg_temp.ok((select count(*) from storage.objects where bucket_id = 'plan-photos') > 0,
                   'PRESERVE: el viajero sigue leyendo las fotos de los planes (plan-photos es público)');
 reset role;
@@ -246,9 +251,10 @@ reset role;
 -- 5. foto_path: solo un objeto propio que existe ---------------------------------------------------------------------
 select pg_temp.como('viajero@demo.com');
 set role authenticated;
+-- (0020) El único foto_path nuevo que vale es `<id>/avatar` (con 0019 era cualquier `<id>/<archivo>.<ext>` que existiera).
 select pg_temp.ok(pg_temp.filas(format($q$update profiles set foto_path = %L where id = %L$q$,
-                                       current_setting('t.v') || '/1764300000000.jpg', current_setting('t.v'))) = 1,
-                  'foto_path acepta un objeto propio que existe en profile-photos');
+                                       current_setting('t.v') || '/avatar', current_setting('t.v'))) = 1,
+                  'foto_path acepta un objeto propio que existe en profile-photos ((0020) su avatar)');
 select pg_temp.falla_con(format($q$update profiles set foto_path = %L where id = %L$q$,
                                 current_setting('t.s') || '/foto-s.jpg', current_setting('t.v')),
                          'FOTO_PATH_INVALIDO', 'foto_path rechaza la foto de otro viajero');
@@ -268,12 +274,12 @@ select pg_temp.falla_con(format($q$update profiles set foto_path = 'suelta.jpg' 
                          'FOTO_PATH_INVALIDO', 'foto_path rechaza una ruta sin la carpeta del viajero');
 select pg_temp.falla_con(format($q$update profiles set foto_path = 'https://evil.example/foto.jpg' where id = %L$q$, current_setting('t.v')),
                          'FOTO_PATH_INVALIDO', 'foto_path rechaza una URL');
-select pg_temp.ok((select foto_path = current_setting('t.v') || '/1764300000000.jpg'
+select pg_temp.ok((select foto_path = current_setting('t.v') || '/avatar'
                      from profiles where id = current_setting('t.v')::uuid),
                   'los rechazos no cambian el foto_path guardado');
 -- Un foto_path que no se toca no se revalida: editar el nombre funciona aunque el archivo ya no esté.
 select pg_temp.ok(pg_temp.filas(format($q$delete from storage.objects where bucket_id = 'profile-photos' and name = %L$q$,
-                                       current_setting('t.v') || '/1764300000000.jpg')) = 1,
+                                       current_setting('t.v') || '/avatar')) = 1,
                   'el viajero borra el archivo de su foto');
 select pg_temp.ok(pg_temp.filas(format($q$update profiles set nombre = 'Valentina R.' where id = %L$q$, current_setting('t.v'))) = 1,
                   'editar el nombre no revalida un foto_path que no cambió');
