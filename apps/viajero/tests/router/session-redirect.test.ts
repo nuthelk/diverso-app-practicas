@@ -221,12 +221,23 @@ describe('registro: /registro y /registro/datos (T17, D-j)', () => {
     expect(redirect('/registro/datos?desde=%2Fcheckout%2Fp1%2Ff1')).toBeNull();
   });
 
-  test('con sesión pero sin confirmar el consentimiento, /registro va al consentimiento y de ahí a los datos', () => {
-    for (const state of [ConsentState.checking, ConsentState.pending, ConsentState.error]) {
+  test('con sesión y el consentimiento pendiente o sin verificar, /registro va al consentimiento y de ahí a los datos', () => {
+    for (const state of [ConsentState.pending, ConsentState.error]) {
       expect(redirect('/registro', { consent: state })).toBe('/consentimiento?desde=%2Fregistro%2Fdatos');
+    }
+    for (const state of [ConsentState.checking, ConsentState.pending, ConsentState.error]) {
       expect(redirect('/registro/datos', { consent: state })).toBe('/consentimiento?desde=%2Fregistro%2Fdatos');
     }
     expect(redirect('/consentimiento?desde=%2Fregistro%2Fdatos')).toBe('/registro/datos');
+  });
+
+  test('recién creada la cuenta, mientras se verifica el consentimiento /registro se queda a la vista (T21)', () => {
+    // Sin pasar por el progreso de /consentimiento: con la respuesta va directo a los datos o a la autorización.
+    expect(redirect('/registro', { consent: ConsentState.checking })).toBeNull();
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.checking, routeName: 'registro/index' })).toBe(true);
+    // Lo protegido sigue esperando, y el login (que ya no tiene nada que mostrar al soltar su pausa) va al progreso.
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.checking, routeName: 'registro/datos' })).toBe(false);
+    expect(redirect('/login', { consent: ConsentState.checking })).toBe('/consentimiento?desde=%2Flogin');
   });
 
   test('la pausa del guard también vale en /registro (es pantalla de acceso)', () => {

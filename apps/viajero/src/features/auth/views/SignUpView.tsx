@@ -40,7 +40,9 @@ const NO_ERRORS: SignUpFieldErrors = { name: null, email: null, password: null }
  * legales. El estado vive en `useSignUpViewModel`; los campos y sus avisos, aquí.
  *
  * Crear la cuenta no navega ni pausa el guard: con la sesión nueva el guard lleva a «Completa tus
- * datos» (`/registro/datos`), que entra por encima de esta pantalla (`AuthScreenLayout`).
+ * datos» (`/registro/datos`), que entra por encima de esta pantalla (`AuthScreenLayout`). Mientras
+ * verifica el consentimiento de la cuenta nueva, esta pantalla sigue a la vista con «Crear cuenta»
+ * cargando (T21): sin pasar por `/consentimiento` ni por el fondo vacío.
  */
 export function SignUpView() {
   const p = useTheme().palette;

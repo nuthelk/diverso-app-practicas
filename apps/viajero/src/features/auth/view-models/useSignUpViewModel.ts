@@ -50,7 +50,10 @@ const initialState: SignUpState = {
  *
  * En éxito no navega ni pausa el guard (D-l: solo entrar lo pausa): con la sesión nueva el guard
  * lleva a «Completa tus datos» (`/registro` → `/registro/datos`). El trigger `handle_new_user`
- * guarda el consentimiento con la versión legal de la app.
+ * guarda el consentimiento con la versión legal de la app. Mientras el guard verifica ese
+ * consentimiento esta pantalla sigue a la vista (T21), así que con la sesión abierta sigue cargando
+ * hasta que el guard se la lleva (y un segundo toque no vuelve a crear la cuenta). Sin sesión al
+ * responder (si GoTrue pidiera confirmar el correo) deja de cargar y se queda en el formulario.
  *
  * El estado vive en un `useState` y en un ref espejo que lee [submit]: un envío hecho con el cierre
  * de un render anterior (doble toque) ve que ya está cargando. Una respuesta tardía después de
@@ -82,7 +85,9 @@ export function useSignUpViewModel({ auth }: { auth: Public<AuthRepository> }) {
       update({ loading: false, error: 'No pudimos crear la cuenta. ¿Ese correo ya está registrado?' });
       return;
     }
-    update({ loading: false });
+    // Con la sesión abierta el guard se lleva la pantalla cuando sabe a dónde: hasta entonces, cargando.
+    const signedIn = (await auth.currentUserId().catch(() => null)) !== null;
+    if (!signedIn) update({ loading: false });
   };
 
   return { ...state, setAcceptsDataPolicy, setAcceptsTerms, submit };

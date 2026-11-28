@@ -84,6 +84,34 @@ test('con las dos casillas y el formulario válido crea la cuenta con nombre y c
   expect(result.current.error).toBeNull();
 });
 
+test('con la sesión abierta sigue cargando: el guard se lleva la pantalla cuando sabe a dónde (T21)', async () => {
+  // Como supabase-js con la confirmación de correo apagada: la sesión nueva queda abierta al crear la cuenta.
+  auth.signUpTraveler = async (data) => {
+    auth.signUps.push({ ...data });
+    auth.changeSession('nuevo-1');
+  };
+  const { result } = await setup();
+  await acceptBoth(result);
+  await submit(result.current);
+
+  expect(auth.signUps).toHaveLength(1);
+  expect(result.current.loading).toBe(true);
+  expect(result.current.error).toBeNull();
+  // Un segundo toque mientras espera al guard no vuelve a crear la cuenta.
+  await submit(result.current);
+  expect(auth.signUps).toHaveLength(1);
+});
+
+test('sin sesión al responder (si GoTrue pidiera confirmar el correo) deja de cargar y se queda en el formulario', async () => {
+  // Con la respuesta en la misma vuelta React junta los renders (L19, gotcha 3): se mira el estado final.
+  const { result } = await setup();
+  await acceptBoth(result);
+  await submit(result.current);
+  expect(auth.signUps).toHaveLength(1);
+  expect(result.current.loading).toBe(false);
+  expect(result.current.error).toBeNull();
+});
+
 test('un segundo envío mientras responde se ignora (también con el cierre de un render viejo)', async () => {
   const { result } = await setup();
   await acceptBoth(result);

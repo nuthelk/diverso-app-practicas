@@ -34,6 +34,16 @@ function queryParam(query: string, name: string): string | null {
  * [holdAuthScreen] (D-l): la pantalla de acceso pidió una pausa para terminar su animación (el
  * abanico que se reúne al entrar). Mientras dura, nadie sale de ella aunque ya tenga sesión; al
  * soltarla, el guard decide como siempre. Así no se pasa por pantallas vacías.
+ *
+ * Recién creada la cuenta (`/registro` con sesión), mientras el consentimiento se **verifica** el
+ * registro se queda donde está (T21): no es una pantalla protegida, sigue a la vista con «Crear
+ * cuenta» cargando y, con la respuesta, va directo a «Completa tus datos» o a la autorización. Pasar
+ * por el progreso de `/consentimiento` eran dos navegaciones, y al quedar aceptado esa pantalla se
+ * cambiaba por el fondo vacío hasta que montaba la siguiente. La consulta no se salta: el trigger
+ * `handle_new_user` guarda la autorización solo si la versión legal de la app coincide con la del
+ * servidor, y si no, la omite sin error; el registro no puede saber cuál pasó. El login no hace lo
+ * mismo: al soltar su pausa ya no tiene nada que mostrar (el abanico subió), así que si todavía se
+ * verifica va al progreso del consentimiento.
  */
 export function sessionRedirect({
   hasSession,
@@ -64,6 +74,8 @@ export function sessionRedirect({
     if (atConsent) return safeDestination(queryParam(query, 'desde')) ?? AppRoutes.explore;
     return null;
   }
+  // Recién creada la cuenta: el registro espera a la vista la respuesta del consentimiento.
+  if (atSignUp && consent === ConsentState.checking) return null;
   // Desde el registro, al aceptar se sigue con el paso 2 (no se vuelve al formulario de la cuenta).
   return atConsent ? null : AppRoutes.consentFrom(atSignUp ? AppRoutes.travelerDetails : location);
 }
