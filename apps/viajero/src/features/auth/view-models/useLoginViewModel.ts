@@ -107,7 +107,7 @@ export function useLoginViewModel({
 
   /**
    * La vista avisa que el abanico empezó a subir: se suelta la pausa y el guard sigue. La pantalla
-   * se queda en «listo» (el login sigue montado mientras entra la siguiente, `AuthScreenLayout`).
+   * se queda en «listo» (el login sigue montado mientras entra la siguiente, `StickyScreenLayout`).
    */
   const startLeaving = () => {
     if (latest.current.phase !== LoginPhase.done || latest.current.leaving) return;

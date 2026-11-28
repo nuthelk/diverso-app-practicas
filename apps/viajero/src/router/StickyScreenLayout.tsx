@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react';
  *
  * Si nunca estuvo a la vista (un enlace a `/login` con sesión) no se monta: no asoma.
  */
-export function AuthScreenLayout({
+export function StickyScreenLayout({
   visible,
   placeholder,
   children,

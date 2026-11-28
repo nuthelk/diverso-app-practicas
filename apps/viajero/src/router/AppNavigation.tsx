@@ -10,7 +10,7 @@ import type { ConsentState } from '@/features/legal/view-models/consent-view-mod
 import { planPresentsWithTransform, planScreenOptions } from '@/features/plan/plan-transition';
 import { screenOptions, useTheme } from '@/ui/theme';
 
-import { AuthScreenLayout } from './AuthScreenLayout';
+import { StickyScreenLayout } from './StickyScreenLayout';
 import { isAuthScreen, isScreenVisible, routeLocation, sessionRedirect } from './session-redirect';
 import { useLocation } from './location';
 
@@ -59,7 +59,7 @@ function useGuard({
  *
  * Las dos reciben la pausa de la pantalla de acceso (`session.holdAuthScreen`, D-l): mientras dura,
  * el login sigue montado y nadie lo saca aunque ya haya sesión. Y el login, una vez a la vista, no
- * pasa al fondo vacío cuando el guard lo saca (`AuthScreenLayout`): la pantalla siguiente entra con
+ * pasa al fondo vacío cuando el guard lo saca (`StickyScreenLayout`): la pantalla siguiente entra con
  * su fundido encima de él, sin cuadros vacíos.
  *
  * [ready]: fuentes cargadas. Hasta entonces, y mientras se lee la sesión guardada, no se monta
@@ -142,9 +142,9 @@ export function AppNavigation({ ready }: { ready: boolean }) {
           const placeholder = <View style={{ flex: 1, backgroundColor: theme.pageBackground }} />;
           if (isAuthScreen(routeLocation(route.name, params))) {
             return (
-              <AuthScreenLayout visible={visible} placeholder={placeholder}>
+              <StickyScreenLayout visible={visible} placeholder={placeholder}>
                 {children}
-              </AuthScreenLayout>
+              </StickyScreenLayout>
             );
           }
           return visible ? children : placeholder;

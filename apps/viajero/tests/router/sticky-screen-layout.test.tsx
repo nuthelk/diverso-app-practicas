@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 
-import { AuthScreenLayout } from '@/router/AuthScreenLayout';
+import { StickyScreenLayout } from '@/router/StickyScreenLayout';
 
 /**
  * La pantalla de acceso no carga datos protegidos: una vez a la vista, el guard no la cambia por el
@@ -15,23 +15,23 @@ const placeholder = <View testID="empty" />;
 
 test('a la vista muestra la pantalla', async () => {
   await render(
-    <AuthScreenLayout visible placeholder={placeholder}>
+    <StickyScreenLayout visible placeholder={placeholder}>
       {content}
-    </AuthScreenLayout>,
+    </StickyScreenLayout>,
   );
   expect(screen.getByTestId('login')).toBeOnTheScreen();
 });
 
 test('si el guard la saca (deja de estar a la vista) sigue montada, no pasa al fondo vacío', async () => {
   const { rerender } = await render(
-    <AuthScreenLayout visible placeholder={placeholder}>
+    <StickyScreenLayout visible placeholder={placeholder}>
       {content}
-    </AuthScreenLayout>,
+    </StickyScreenLayout>,
   );
   await rerender(
-    <AuthScreenLayout visible={false} placeholder={placeholder}>
+    <StickyScreenLayout visible={false} placeholder={placeholder}>
       {content}
-    </AuthScreenLayout>,
+    </StickyScreenLayout>,
   );
   expect(screen.getByTestId('login')).toBeOnTheScreen();
   expect(screen.queryByTestId('empty')).toBeNull();
@@ -39,17 +39,17 @@ test('si el guard la saca (deja de estar a la vista) sigue montada, no pasa al f
 
 test('si nunca estuvo a la vista no se monta (no asoma en un arranque con sesión)', async () => {
   const { rerender } = await render(
-    <AuthScreenLayout visible={false} placeholder={placeholder}>
+    <StickyScreenLayout visible={false} placeholder={placeholder}>
       {content}
-    </AuthScreenLayout>,
+    </StickyScreenLayout>,
   );
   expect(screen.queryByTestId('login')).toBeNull();
   expect(screen.getByTestId('empty')).toBeOnTheScreen();
 
   await rerender(
-    <AuthScreenLayout visible placeholder={placeholder}>
+    <StickyScreenLayout visible placeholder={placeholder}>
       {content}
-    </AuthScreenLayout>,
+    </StickyScreenLayout>,
   );
   expect(screen.getByTestId('login')).toBeOnTheScreen();
 });

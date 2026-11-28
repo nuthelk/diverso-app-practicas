@@ -171,7 +171,7 @@ function useSideStyle({ x, y, rotate }: SideValues) {
  *   EMPIEZA a subir ([FAN_LIFT_START]) llama a [onLiftStart]: ahí se suelta la pausa del guard.
  *   No se apaga solo (el mockup lo funde de 420 a 920 ms): la pantalla siguiente tarda en aparecer
  *   y, si el abanico ya no estuviera, quedaría un hueco de fondo solo. Lo tapa el fundido de la
- *   pantalla que entra, y el login sigue montado hasta que la navegación lo quita (`AuthScreenLayout`).
+ *   pantalla que entra, y el login sigue montado hasta que la navegación lo quita (`StickyScreenLayout`).
  *
  * Las fotos se muestran (y la entrada arranca) recién cuando las 3 están listas para pintarse
  * (`onLoadEnd` de cada `Image`: cargó o falló), con el tope [FAN_PHOTOS_WAIT_LIMIT_MS] por si alguna
