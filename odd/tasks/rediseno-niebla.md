@@ -257,7 +257,7 @@ Necesidades de datos:
 - T18 [x] Perfil + hoja «Editar perfil» + foto — S5, D-f — worker — commit: 6e51517, ed4b3b8, 83325e3, 32484d8, 7ddfc66, 3340317, 72d4ea2, 3a7356e, f160ee3 (ver L21; OK-2 instalado; el rebuild del dev build de Android (OK-3) queda para el orquestador; guardar y la foto, de punta a punta tras T19)
 - T19 [x] Backend: migración 0019, bucket `profile-photos`, pruebas SQL, `ProfileApi` real, política de privacidad + `LEGAL_VERSION` nueva (OK-9), aplicado en local — S5, D-f — worker — commit: 677f0b5, 78b5696, 95ca677, 3eb27c0, d286e36, 8a41302 (ver L22; el push a la nube (OK-1) y el despliegue del panel con `v3-2026-11` quedan para el orquestador: «Para el push a la nube» de L22)
 - T20 [x] Limpieza: capa Material vieja, componentes muertos, Roboto — D-k — worker — commit: e11d8fd, 924ce40, 08d68b6, 047ba31, ec67aca, 7622504, 2ba4c40, 091686c, 3acfad6, da6a230, 77231a3, eaae248, 8cf46a5, 1c09061, 67a2ded, 64d9eb9, ee0fa0c, 6d08c52 (ver L23; horas en Bogotá, atrás de Android en frío y el aviso de la foto incluidos; sin rebuild: Roboto no estaba en `app.json`)
-- T21 [x] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: 7ed59a0, 5f9162c, aea4806, 1c5e961, 3d99782, 2fe1ccf (ver L24, L25 y la verificación del orquestador al final de L25; sin rebuild: desde 73a6a4d no cambió nada nativo)
+- T21 [x] Verificación final: tsc, jest, dev build reconstruido, recorrido claro/oscuro/reduce motion/lector de pantalla — S1 — inline + usuario — commit: 7ed59a0, 5f9162c, aea4806, 1c5e961, 3d99782, 2fe1ccf, 61c3365, 4850753 (ver L24, L25 y la verificación del orquestador al final de L25, y L26; sin rebuild: desde 73a6a4d no cambió nada nativo)
 
 ## Detalle de tareas
 
@@ -2585,3 +2585,65 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   en el Supabase local hasta el próximo `db reset`. Los primeros cuadros de un relanzamiento muestran un login viejo: es
   la captura de la tarea que guarda Android, no la app. Quedan escuchando un node en 8083 (Metro anterior, TaskStop no lo
   cierra en Windows) y el Metro de 8084.
+- L26 (T21, 2026-11-28; commits 61c3365 `AuthScreenLayout` pasa a llamarse `StickyScreenLayout`, 4850753 el
+  consentimiento sigue a la vista hasta que monta el destino). El fondo vacío al aceptar en «Antes de continuar» que
+  quedó fuera en L25 (e). **Causa**: el mismo mecanismo que el defecto 1 de L25, en el consentimiento.
+  `isScreenVisible` es «el redirect no la sacaría de su ubicación»; con la respuesta «aceptado», `sessionRedirect` en
+  `/consentimiento` devuelve `desde` (o `/`), así que en ese mismo render `screenLayout` cambiaba el consentimiento por
+  el fondo vacío, y recién en el efecto siguiente `useGuard` hacía `dismissAll` + `replace` y se montaba el destino. El
+  login y el registro no tienen ese hueco porque, una vez a la vista, se quedan montados mientras el guard los saca
+  (`AuthScreenLayout`, T16); el consentimiento no estaba en ese grupo. Evidencia en Jest (el `Profiler` de L25 alrededor
+  del stack, anotando los testID de cada commit desde el toque): aceptar → Explorar `[consent-screen (tarjeta, botón
+  cargando)] → [] → [screen-CatalogView]`; aceptar → `desde` igual, con `[screen-ProfileView]`; crear la cuenta con el
+  consentimiento pendiente y aceptar `[consent-screen] → [] → [screen-TravelerDetailsView]`; un enlace a `/perfil` con
+  la verificación en curso que responde «al día» `[] → [] → [screen-ProfileView]` (dos commits vacíos), y «Cerrar
+  sesión» en el consentimiento `[] → [login-screen]`. Después del arreglo: `[consent-screen …] ×2 → [destino]` en los
+  cuatro y `[consent-screen] → [login-screen]` al cerrar sesión.
+  **Arreglo**, en el guard (quien decide qué se pinta mientras saca a alguien de una pantalla): `isStickyScreen(path)`
+  en `session-redirect.ts` (las de acceso + `/consentimiento`: pantallas sin datos protegidos de las que el guard saca
+  al usuario), y `screenLayout` envuelve esas en `StickyScreenLayout` (el `AuthScreenLayout` de T16, renombrado con el
+  servicio de lenguaje de TypeScript porque ya no es solo de acceso): una vez a la vista se quedan montadas hasta que la
+  navegación las quita, y el destino entra encima. Si nunca estuvo a la vista (un enlace a `/consentimiento` sin sesión),
+  sigue sin montarse. `isScreenVisible` y `sessionRedirect` no cambian: las protegidas siguen pasando al fondo vacío en
+  ese mismo render y no se montan mientras se verifica (`consent.test` sin tocar); `isAuthScreen` queda solo para la
+  pausa (D-l). `ConsentView`: como ahora sigue a la vista con `accepted`, ya no vuelve a ofrecer nada en ese estado: si
+  se aceptó ahí (`saved`), la tarjeta queda con «Aceptar y continuar» cargando y «Cerrar sesión» deshabilitado; si no
+  hubo que aceptar (el enlace en frío), el progreso, nunca las casillas. Si al volver a consultar el servidor pide otra
+  versión (`pending`), se puede aceptar de nuevo (no se queda cargando). Por qué no en `isScreenVisible` (el
+  consentimiento siempre visible con sesión): un `/consentimiento` que nunca estuvo a la vista asomaría un instante, y
+  cerrar sesión seguiría pasando por el fondo vacío; la regla «una vez a la vista, se queda» ya existía para el login.
+  Sin demoras ni animaciones, sin dependencias nuevas ni cambio nativo (no pide rebuild).
+  Decisiones y desvíos: (a) Cambia también «Cerrar sesión» en el consentimiento (mismo mecanismo; no estaba en el
+  encargo): ya no hay fondo vacío, pero en ese instante la tarjeta cambia por el progreso (sin sesión el VM vuelve a
+  `checking`) mientras entra el login. No se congeló la tarjeta: queda para mirar en el dispositivo. (b) El login que
+  suelta su pausa con la verificación en curso (L19 d) pasa por el progreso del consentimiento; ahora ese progreso sigue
+  a la vista hasta Explorar, sin el fondo vacío al quedar aceptado. (c) El registro al día (5f9162c) y el login de T16
+  (35c7935) no se tocaron: solo cambió el nombre del componente que ya usaban.
+  Gotchas: (1) El script del servicio de lenguaje (en el scratchpad, sin commit) renombró el símbolo y sus usos, pero
+  `getEditsForFileRename` no devolvió cambios con las rutas de Windows y `findRenameLocations` con `findInComments` solo
+  mira los archivos que importan el símbolo: los dos imports del archivo renombrado y los comentarios de `SignUpView`,
+  `useLoginViewModel` y `LoginPhotoFan` se cambiaron a mano (nombre de módulo y comentarios, ningún string de
+  contrato). (2) Mantener una pantalla a la vista mientras se va obliga a mirar qué pinta en el estado en que se va: sin
+  el cambio de `ConsentView`, el `Profiler` mostraba la tarjeta con las casillas al responder «al día» un enlace en frío.
+  (3) Las pruebas de rutas no llegan a ver el botón volver a su texto (sin el cambio de `ConsentView`, las tres de
+  aceptar pasaban igual; solo caía la del enlace en frío): eso lo prueba `consent-design.test`. (4) Los `node -e` con
+  comillas dentro de un heredoc se rompieron otra vez (L20, L23, L25): los scripts van a un archivo del scratchpad.
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` completo antes de cada commit; tras 4850753, 2 corridas seguidas
+  sin el aviso del worker, las dos con 175 suites + 1 omitida, 2407 pasan y 6 omitidas (antes 174 + 1 y 2397; +10).
+  Nuevas: `tests/app/consent-handoff.test.tsx` (4, con el router real y cada commit: aceptar → Explorar, aceptar →
+  `desde` `/perfil`, un enlace con la verificación en curso que responde «al día», «Cerrar sesión»),
+  `sign-up-handoff.test` (+1: crear la cuenta con el consentimiento pendiente → aceptar → «Completa tus datos», sin
+  volver al formulario), `consent-design.test` (+3: aceptado desde ahí sigue cargando; si el servidor pide otra versión
+  se puede volver a aceptar; al día sin aceptar, el progreso) y `session-redirect.test` (+2, `isStickyScreen`);
+  `sticky-screen-layout.test` es `auth-screen-layout.test` renombrado. Contra el código de antes, 9 de las 10 estaban en
+  rojo (la de «otra versión» no: es la guarda de no quedarse cargando). Sin emulador, adb, Metro, navegador ni Supabase
+  (prohibido en esta tarea). Queda para el orquestador en el dispositivo (grabando a 10 fps como en L25): (1) una
+  cuenta con el consentimiento pendiente (en el Supabase local, borrar sus filas de `public.consents`) → «Antes de
+  continuar» → las dos casillas → «Aceptar y continuar»: el botón sigue cargando y Explorar entra con su fundido encima,
+  sin cuadros de fondo solo; (2) lo mismo entrando por un enlace protegido en frío (`diverso://perfil`,
+  `/reservas/<id>`): al aceptar llega a ese enlace, y si la cuenta está al día el progreso de «Antes de continuar» sigue
+  hasta que entra, sin mostrar las casillas; (3) crear una cuenta con el consentimiento pendiente (R11: la app con otra
+  versión legal) → aceptar → «Completa tus datos» entra desde la derecha encima, sin volver al formulario; (4) «Cerrar
+  sesión» en «Antes de continuar»: sin fondo vacío; mirar si se nota el cambio de la tarjeta por el progreso durante el
+  fundido del login; (5) que siga igual: registro al día → «Completa tus datos» (5f9162c), «Cuenta demo» → Explorar
+  (35c7935) y salir → login, y que con el consentimiento pendiente ninguna pantalla protegida asome.
