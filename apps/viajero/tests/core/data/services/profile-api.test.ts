@@ -47,12 +47,18 @@ const fullRow = {
 
 type Handler = (request: HttpRequest) => HttpResponse | undefined;
 
-/** Cliente real de supabase-js con sesión; [handler] contesta lo que no sea el login (si devuelve undefined, 404). */
-async function setup(handler: Handler = () => undefined) {
-  const { client, requests } = createFakeSupabase((p) => {
-    if (p.path === '/auth/v1/token') return { body: fakeSession(UID) };
-    return handler(p) ?? { status: 404, body: { message: 'sin respuesta en la prueba' } };
-  });
+/**
+ * Cliente real de supabase-js con sesión; [handler] contesta lo que no sea el login (si devuelve
+ * undefined, 404). Con [httpCache], el cliente tiene la caché HTTP del teléfono (`createFakeSupabase`).
+ */
+async function setup(handler: Handler = () => undefined, { httpCache = false }: { httpCache?: boolean } = {}) {
+  const { client, requests } = createFakeSupabase(
+    (p) => {
+      if (p.path === '/auth/v1/token') return { body: fakeSession(UID) };
+      return handler(p) ?? { status: 404, body: { message: 'sin respuesta en la prueba' } };
+    },
+    { httpCache },
+  );
   await client.auth.signInWithPassword({ email: 'ana@diverso.test', password: 'x' });
   const api = new ProfileApiSupabase({ client });
   const repo = new ProfileRepository({ api, clock: () => now });
@@ -134,18 +140,20 @@ describe('ProfileApiSupabase: lo que le llega al servidor', () => {
     expect(post!.body).toBe(bytes);
     expect(post!.headers['content-type']).toBe('image/jpeg');
     expect(post!.headers['x-upsert']).toBe('false');
+    expect(post!.headers['cache-control']).toBe('max-age=0');
     expect(post!.headers['authorization']).toMatch(/^Bearer /);
   });
 
-  test('uploadPhoto con `overwrite`: pisa el objeto (x-upsert) y lo guarda con una caché HTTP de 60 s', async () => {
+  test('uploadPhoto con `overwrite`: pisa el objeto (x-upsert) y lo guarda SIN caché HTTP (max-age=0)', async () => {
     const { api, sent } = await setup((p) => (p.method === 'POST' ? { body: { Key: 'k', Id: 'o1' } } : undefined));
     await api.uploadPhoto(AVATAR, new ArrayBuffer(2), 'image/webp', { overwrite: true });
     const [post] = sent();
     expect(post!.headers['x-upsert']).toBe('true');
     expect(post!.headers['content-type']).toBe('image/webp');
-    // La ruta no cambia al pisar: una caché que siga el Cache-Control del objeto no lo sirve viejo por una hora.
-    expect(PROFILE_PHOTO_CACHE_SECONDS).toBe(60);
-    expect(post!.headers['cache-control']).toBe('max-age=60');
+    // Storage devuelve este Cache-Control también en `info` (la versión): con max-age > 0 el teléfono la
+    // reusa y, al pisar el avatar, la clave de caché sería la de la foto vieja (L27).
+    expect(PROFILE_PHOTO_CACHE_SECONDS).toBe(0);
+    expect(post!.headers['cache-control']).toBe('max-age=0');
   });
 
   test('photoVersion: GET de la info del objeto y devuelve su versión (cambia con cada subida)', async () => {
@@ -372,6 +380,54 @@ describe('ProfileRepository sobre ProfileApiSupabase', () => {
     expect(sent().filter((p) => p.path === signPath(AVATAR))).toHaveLength(2);
     expect(after!.url).not.toBe(before!.url);
     expect([before!.cacheKey, after!.cacheKey]).toEqual([`${AVATAR}#b3427858`, `${AVATAR}#131764ae`]);
+  });
+
+  /**
+   * Storage falso con el avatar de V: cada subida deja otra versión y guarda el Cache-Control que
+   * mandó el cliente (o [storedCacheControl], para un objeto subido antes del arreglo), y `info`
+   * responde con ese Cache-Control, como el Storage real (comprobado en local: `max-age=60` en `info`).
+   */
+  function storageWithAvatar({ storedCacheControl }: { storedCacheControl?: string } = {}): Handler {
+    let version = 0;
+    let cacheControl = 'max-age=3600';
+    let token = 0;
+    return (p) => {
+      if (isProfiles(p) && p.method === 'GET') return { body: { ...fullRow, foto_path: AVATAR } };
+      if (p.method === 'POST' && p.path === objectPath(AVATAR)) {
+        version++;
+        cacheControl = storedCacheControl ?? p.headers['cache-control'] ?? 'max-age=3600';
+        return { body: { Key: 'k', Id: 'o1' } };
+      }
+      if (p.path === signPath(AVATAR)) return { body: { signedURL: `/object/sign/${PROFILE_PHOTOS_BUCKET}/${AVATAR}?token=t${++token}` } };
+      if (p.method === 'GET' && p.path === infoPath(AVATAR)) {
+        return { body: infoBody(AVATAR, `v${version}`), headers: { 'cache-control': cacheControl } };
+      }
+      return undefined;
+    };
+  }
+
+  test('con la caché HTTP del teléfono (OkHttp): pisar el avatar y pedir la foto enseguida da la versión NUEVA', async () => {
+    const { repo, sent } = await setup(storageWithAvatar(), { httpCache: true });
+    await repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/jpeg' }); // foto A
+    const before = await repo.photo(AVATAR);
+    await repo.uploadPhoto({ bytes: new ArrayBuffer(5), contentType: 'image/jpeg' }); // foto B, segundos después
+    const after = await repo.photo(AVATAR);
+
+    expect(before!.cacheKey).toBe(`${AVATAR}#v1`);
+    expect(after!.cacheKey).toBe(`${AVATAR}#v2`);
+    // La segunda lectura de la versión llegó al servidor: no salió de la caché del teléfono.
+    expect(sent().filter((p) => p.path === infoPath(AVATAR))).toHaveLength(2);
+  });
+
+  test('control: con un avatar guardado con max-age=60 (lo de antes del arreglo) la caché da la versión vieja, como en el dispositivo', async () => {
+    const { repo, sent } = await setup(storageWithAvatar({ storedCacheControl: 'max-age=60' }), { httpCache: true });
+    await repo.uploadPhoto({ bytes: new ArrayBuffer(4), contentType: 'image/jpeg' });
+    const before = await repo.photo(AVATAR);
+    await repo.uploadPhoto({ bytes: new ArrayBuffer(5), contentType: 'image/jpeg' });
+    const after = await repo.photo(AVATAR);
+
+    expect(after!.cacheKey).toBe(before!.cacheKey); // la foto A otra vez
+    expect(sent().filter((p) => p.path === infoPath(AVATAR))).toHaveLength(1);
   });
 
   test('photo: si la info falla, la clave es la URL firmada (nunca la de una foto vieja)', async () => {

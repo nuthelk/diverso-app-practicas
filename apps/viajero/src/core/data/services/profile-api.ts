@@ -9,13 +9,16 @@ import type { Row } from '../../models/row';
 export const PROFILE_PHOTOS_BUCKET = 'profile-photos';
 
 /**
- * `Cache-Control` (`max-age`) con que se guarda cada foto. El avatar se pisa en la MISMA ruta, así
- * que con la hora que pone supabase-js por defecto una caché HTTP que siga esa cabecera (la CDN de
- * Storage en la nube, la descarga autenticada) podría servir la foto vieja hasta una hora; con 60 s
- * la ventana es corta y una foto que no cambia igual se reusa. La app no depende de esto para ver la
- * nueva: `expo-image` usa una clave con la versión del objeto (`ProfileRepository.photo`).
+ * `Cache-Control` (`max-age`) con que se guarda cada foto: 0, ninguna caché HTTP la reusa sin
+ * preguntar. El avatar se pisa en la MISMA ruta, y Storage manda el Cache-Control del objeto también
+ * en `info` (de donde sale la versión, [ProfileApi.photoVersion]); la caché HTTP del teléfono (OkHttp
+ * en Android, NSURLCache en iOS) lo respeta. Con 60 s, justo después de pisar el avatar `info` salía
+ * de esa caché con la versión VIEJA, la clave de `expo-image` era la de la foto anterior y se veía la
+ * anterior (L27, en el dispositivo); con la hora que pone supabase-js por defecto, una hora. No se
+ * pierde nada: la imagen la guarda `expo-image` con su propia clave (ruta + versión), cada firma es
+ * otra URL (la CDN casi nunca la reusa) y la Smart CDN de la nube no usa este valor (invalida al pisar).
  */
-export const PROFILE_PHOTO_CACHE_SECONDS = 60;
+export const PROFILE_PHOTO_CACHE_SECONDS = 0;
 
 /**
  * Columnas de `profiles` que lee la app, NOMBRADAS (no `*`): contra una base sin la migración 0019
@@ -49,7 +52,9 @@ export interface ProfileApi {
   signedPhotoUrl(path: string, expiresInSeconds: number): Promise<string>;
   /**
    * Versión actual del objeto [path] (Storage la cambia en cada subida, aunque la ruta sea la misma;
-   * sin versión, el ETag); null si no da ninguna. Falla si el objeto no existe.
+   * sin versión, el ETag); null si no da ninguna. Falla si el objeto no existe. Es un GET que la caché
+   * HTTP del teléfono reusa según el Cache-Control del objeto: solo es «actual» porque las fotos se
+   * suben con [PROFILE_PHOTO_CACHE_SECONDS] = 0.
    */
   photoVersion(path: string): Promise<string | null>;
 }
