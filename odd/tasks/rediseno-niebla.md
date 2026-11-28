@@ -2662,7 +2662,8 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   No se probaron en el dispositivo el enlace protegido en frío (punto 2) ni el registro con el consentimiento pendiente
   (punto 3, necesita otra versión legal en la app): los cubren `consent-handoff.test` y `sign-up-handoff.test`.
 - L27 (fuera de las T, riesgo (6) de L22; 2026-11-28; rama `fix/profile-photo-single-slot` desde `feat/viajero-rediseno`;
-  commits 1c23b7d migración 0020 y pruebas SQL, 992481b la app). **Por qué**: con 0019 cada foto era un objeto nuevo
+  commits 1c23b7d migración 0020 y pruebas SQL, 992481b la app, aec0811 las fotos sin caché HTTP tras la verificación del
+  orquestador: ver «Corrección» al final). **Por qué**: con 0019 cada foto era un objeto nuevo
   (`<uid>/<timestamp>.<ext>`): guardar `foto_path` y RECIÉN ENTONCES borrar la anterior, sin garantía. Quedaban
   huérfanas si ese borrado fallaba, si fallaba el de rescate (guardar la ruta falló) o si la app moría entre pasos, y las
   políticas dejaban subir cualquier `<uid>/<nombre>.(png|jpg|jpeg|webp)`: llamando a la API directo se llenaba la
@@ -2680,8 +2681,8 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   objeto, pero ya no crecen). Limpiar a mano va por la API de Storage (dashboard o `remove` con la service role): un
   `delete` directo en `storage.objects` falla aunque sea postgres (`storage.protect_delete()`), y borrar la fila no
   borra el archivo. **App**: `profileAvatarPath(uid)` (única fuente del nombre); `ProfileApi.uploadPhoto(…, {
-  overwrite })` → `x-upsert` y `cacheControl` de 60 s (`PROFILE_PHOTO_CACHE_SECONDS`: la ruta ya no cambia, así que una
-  caché HTTP que siga el `Cache-Control` del objeto no la sirve vieja por la hora que pone supabase-js por defecto);
+  overwrite })` → `x-upsert` y `cacheControl` `PROFILE_PHOTO_CACHE_SECONDS` (primero 60 s; desde aec0811, 0: ver
+  «Corrección»);
   `ProfileRepository.uploadPhoto`: valida el tipo (`PROFILE_PHOTO_TYPES`, `ArgumentError` sin llamar al servidor; se
   fue `PHOTO_EXTENSION`), pisa el avatar, escribe `foto_path` solo si todavía no es el avatar y, si era uno viejo, lo
   borra después de guardar; NUNCA borra el avatar recién subido (si guardar la ruta falla, queda sin usar y el próximo
@@ -2706,7 +2707,7 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   acepta el avatar; marcado con «(0020)», como 0005 con 0006/0007. TS primero en rojo (39 fallaban) y después en verde:
   `profile-repository.test` (avatar, mismo nombre para png/webp, avatar ya guardado = solo pisar, vieja borrada después
   de guardar, el avatar nunca se borra, tipo inválido, `photo` con versión / sin versión / al pisar), `profile-api.test`
-  (`x-upsert` y `cache-control: max-age=60`, `info`, orden de los pedidos, al pisar se firma otra vez y cambia la
+  (`x-upsert` y `cache-control` de la subida, `info`, orden de los pedidos, al pisar se firma otra vez y cambia la
   clave), `profile-view-model.test` (pisar el avatar pide otra firma y cambia `photoKey`; recargar la mantiene; foto
   vieja se sigue viendo), `ProfileView.test` (la `cacheKey` que recibe `expo-image` cambia al pisar). Verificación:
   `supabase db reset` + `supabase test db` (19 archivos, «All tests successful»); en el viajero `npx tsc --noEmit`
@@ -2715,7 +2716,8 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   perfil). Además, a mano contra el Storage LOCAL con la cuenta demo (script del scratchpad, sin commit): upsert dos
   veces → el mismo objeto con otra `version`, sin `upsert` → 409, `<uid>/otra.jpg` → 403 (RLS), `text/html` → 415, la
   URL firmada sirve `Content-Type` del objeto; el avatar se borró al final. En local la descarga firmada responde
-  `Expires` (vencimiento del token) y no el `Cache-Control` del objeto: por eso la frescura no depende de los 60 s.
+  `Expires` (vencimiento del token) y no el `Cache-Control` del objeto. De ahí saqué, MAL, que la frescura no dependía de
+  los 60 s: `info` sí manda el `Cache-Control` del objeto, y esas pruebas (Python sin caché HTTP) no podían verlo.
   Sin emulador, adb, Metro ni nube; sin dependencias nuevas ni cambio nativo (no pide rebuild).
   Queda para el orquestador **en el dispositivo** (contra el Supabase LOCAL): (1) cuenta sin foto → «Editar perfil» →
   galería → guardar: el avatar se ve y en la base hay UN objeto `<uid>/avatar` y `foto_path = '<uid>/avatar'`;
@@ -2736,3 +2738,44 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   dashboard, y una foto subida y cambiada desde la app contra la nube (que `storage.info()` responda; si no, la clave
   pasa a ser la URL firmada: la foto se ve igual de nueva, pero se baja en cada carga). Queda igual: al borrar una
   cuenta su avatar queda en el bucket (`profiles` cae en cascada, Storage no); la supresión es manual por la API.
+  **Verificación del orquestador** (2026-11-28, emulador con el dev build contra el Supabase LOCAL): SQL 19/19, tsc y
+  jest 2× (2426) en verde; la primera foto (A) bien: un objeto `<uid>/avatar` y `foto_path`. **Defecto**: al pisarla
+  con B (17:39:52) el bucket quedó bien (un objeto, `version` a734… → ed21…), pero la hoja que se cerraba y la tarjeta
+  de 92 mostraron A en todos los cuadros (grabación a 10 fps); tras un arranque en frío (pasado más de 60 s), B.
+  **Causa** (la confirmó el orquestador): el Storage manda el `Cache-Control` del objeto también en `GET
+  /storage/v1/object/info/…` (`cache-control: max-age=60`, `etag`, `last-modified`), y la red de React Native en Android
+  (OkHttp, con caché HTTP) reusó la respuesta de `info()` de la carga anterior durante 60 s: `photoVersion()` dio la
+  versión de A, la clave `<ruta>#<versión>` era la de A y `expo-image` mostró A. Con el `max-age=3600` por defecto de
+  supabase-js habría durado una hora. Jest no lo veía (la API es un doble sin caché HTTP) ni mis pruebas a mano (Python,
+  sin caché HTTP). **Gotcha**: en Storage, `info` devuelve el `Cache-Control` del OBJETO y la caché HTTP de RN (OkHttp;
+  NSURLCache en iOS) lo respeta; cualquier GET de metadatos de un objeto que se pisa en la misma ruta hereda su TTL.
+  **Corrección** (aec0811): `PROFILE_PHOTO_CACHE_SECONDS = 0` → toda foto se sube con `cache-control: max-age=0`, así
+  `info` responde `max-age=0` y la caché del teléfono tiene que volver a preguntar (comprobado en local: con 60 `info`
+  responde `max-age=60` y con 0, `max-age=0`; `info` ignora `If-None-Match` y responde 200 siempre, así que la
+  revalidación siempre trae la versión actual). No se pierde nada: la imagen la sigue guardando `expo-image` con su
+  clave (ruta + versión), cada firma es otra URL (la CDN casi nunca reusa una), y la Smart CDN de la nube (Pro o más)
+  no usa este TTL: invalida al pisar, en hasta 60 s, y el TTL es solo para los clientes (documentación de Supabase
+  «Smart CDN»; en el plan gratis, según storage-js, el TTL vale «en el navegador y en la CDN»: con 0 no se cachea, y
+  con firmas nuevas en cada carga tampoco se aprovechaba). Comparado con: (a) una versión del lado de la BD (RPC que
+  lea `storage.objects.version`; PostgREST responde por POST y sin `max-age`): no depende de la semántica HTTP y
+  arreglaría también los objetos ya subidos con 60, pero ata un contrato público a columnas internas de Storage que
+  están cambiando (versionado: `archived_at`, `is_versioned`) y no cambia nada para los bytes de la imagen; (b)
+  `list` (POST, no se cachea): búsqueda por prefijo y API en reemplazo. Se eligió arreglar la causa (el TTL del
+  objeto), sin SQL nuevo: 0020 no cambia. **Pruebas** (primero en rojo, 3 fallaban): `fake-supabase` suma una caché
+  HTTP opcional (`httpCache`: reusa un GET sin llegar al servidor mientras su `max-age` no venza, como OkHttp);
+  `profile-api.test`: toda subida lleva `cache-control: max-age=0` (con y sin `overwrite`), y con `ProfileRepository`
+  encima y un Storage falso que devuelve en `info` el `Cache-Control` con que se subió: subir A, `photo`, pisar con B,
+  `photo` → `#v2` y la segunda lectura de la versión llega al servidor (con 60 daba `#v1`, el defecto del
+  dispositivo); y un control con el objeto guardado con `max-age=60` que da la versión vieja (lo que pasaba). Resultados:
+  `npx tsc --noEmit` limpio; `npx jest` 2 corridas seguidas sin el aviso del worker (175 suites + 1 omitida, 2428 pasan
+  y 6 omitidas, +2). Sin cambios de SQL (no hizo falta `db reset`), ni emulador, adb, Metro o nube. **Para volver a
+  mirar en el dispositivo** (Supabase LOCAL; recargar el bundle con aec0811): (1) el avatar que dejó la verificación
+  (`viajero@demo.com`) sigue guardado con `max-age=60`: la PRIMERA vez que se pisa, si `info` se leyó en los 60 s de
+  antes (abrir Perfil y cambiar la foto enseguida), todavía puede verse la vieja hasta 60 s; para probar limpio, pisarla
+  una vez y esperar más de 60 s, o quitarla y subir otra; desde ahí el objeto queda con `max-age=0` (en la base,
+  `metadata->>'cacheControl'`); (2) con ese objeto: A → guardar → B → guardar enseguida: la hoja y la tarjeta muestran
+  B en el primer cuadro después de guardar (grabar a 10 fps), y otra vez con C; (3) salir de la pestaña y volver, y un
+  arranque en frío: sigue la última; (4) los puntos (1), (3), (4) y (5) de arriba siguen valiendo. En la nube no puede
+  haber avatares con 60 (con 0019 `<uid>/avatar` no se podía subir: no tiene extensión) y una foto vieja de 0019 tiene
+  otra ruta (su `info` cacheado no se cruza con el del avatar): todo avatar nace con `max-age=0`. Después del push, en
+  la primera foto subida contra la nube: `metadata->>'cacheControl' = 'max-age=0'` (consulta de solo lectura).
