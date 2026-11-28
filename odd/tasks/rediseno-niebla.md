@@ -2434,3 +2434,22 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   `/resena/<id>`, `/legal/privacidad`, una ruta que no existe) y con historial, el aviso de la cámara negada y la galería
   cancelada, el documento legal y la 404 en claro y oscuro, el color de los esqueletos y el arranque sin Roboto (Metro
   con `-c`).
+  Verificación del orquestador (2026-11-28): los 19 commits sin líneas de atribución; `npx tsc --noEmit` limpio y
+  `npx jest` 173 suites + 1 omitida, 2372 pasan y 6 omitidas (un aviso nuevo, «A worker process has failed to exit
+  gracefully», que la corrida de T19 no tenía: revisarlo en T21 con varias corridas y `--detectOpenHandles`). En el
+  emulador (Pixel 9 Pro XL, zona GMT, dev build de T18 sin rebuild, Metro nuevo con `--clear` en 8084 contra el
+  Supabase LOCAL): arranque en frío sin Roboto y sin errores en Metro (los `AppText.photoEmoji` del log del Metro
+  anterior eran estados intermedios que Fast Refresh empujó durante la limpieza); «Cuenta demo» entra directo a
+  Explorar (el seed deja los consentimientos en v3); con el reloj en 14:47 UTC (09:47 de Bogotá), Mis reservas muestra
+  DIV-FUT02 «jue 3 dic, 09:00 en 5 días» y DIV-FUT01 «mié 9 dic, 07:00 en 11 días» (`salida_at` 14:00 y 12:00 UTC: antes
+  de T20 se veían 14:00 y 12:00). Atrás de Android en frío (`am force-stop` + `am start -d <enlace>`, captura, back,
+  captura y `mCurrentFocus`): la app sigue en primer plano en las 11 y cada una llega a su raíz: la agencia a Agencias,
+  sus planes a la agencia, `/planes/fin-de-semana`, `/comparar?ids=…`, `/legal/privacidad` y la 404 a Explorar, el
+  checkout a la ficha del plan, y `/pago/resultado?id=x`, `/reserva/<id>`, `/reservas/<id>` y `/resena/<id>` a Mis
+  reservas. Con historial: Explorar → ficha → fila de la agencia → back vuelve a la ficha (no a Agencias). Perfil: con
+  la cámara negada (`pm revoke` + `user-fixed`), «Tomar foto» muestra el aviso; «Elegir de la galería» → back cancela →
+  el aviso ya no está (el permiso se devolvió con sus flags de antes). No se probó en el dispositivo: el vencimiento de
+  la reserva pendiente (usa el mismo `bogotaTimeText` que Mis reservas, y lo cubre `checkout-pending.test`), el «hoy»
+  de Filtros entre las 19:00 y las 24:00 de Bogotá (habría que mover el reloj del emulador), `/registro` sin sesión, y
+  el documento legal, la 404 y los esqueletos en oscuro (quedan para el recorrido de T21). Queda un proceso de node
+  escuchando en el 8083 (el Metro anterior, que `TaskStop` no cerró en Windows) y el `adb reverse tcp:8083`.
