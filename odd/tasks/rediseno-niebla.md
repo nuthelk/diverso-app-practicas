@@ -2647,3 +2647,15 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   sesión» en «Antes de continuar»: sin fondo vacío; mirar si se nota el cambio de la tarjeta por el progreso durante el
   fundido del login; (5) que siga igual: registro al día → «Completa tus datos» (5f9162c), «Cuenta demo» → Explorar
   (35c7935) y salir → login, y que con el consentimiento pendiente ninguna pantalla protegida asome.
+  Verificación del orquestador (2026-11-28): 61c3365, 4850753 y ae8556f sin líneas de atribución; revisado que
+  `isStickyScreen` solo suma `/consentimiento` (comparación exacta) a las de acceso y que `screenLayout` sigue cambiando
+  las protegidas por el fondo vacío. `npx tsc --noEmit` limpio y `npx jest` 2 corridas sin el aviso del worker (175
+  suites + 1, 2407 pasan). En el emulador contra el Supabase LOCAL, con los consentimientos de `viajero@demo.com`
+  dejados pendientes por SQL (se borraron sus filas v3): **antes** del arreglo, «Aceptar y continuar» → ~0,6 s de fondo
+  vacío (6 cuadros a 10 fps) → Explorar; **después**, el botón sigue cargando sobre el consentimiento y Explorar entra
+  con su fundido encima (un cuadro con las dos pantallas superpuestas), sin cuadros vacíos. «Cerrar sesión» en «Antes de
+  continuar»: sin fondo vacío; la tarjeta pasa a la rueda de progreso ~0,5 s mientras se cierra la sesión y después
+  entra el login (se lee como «procesando»; se deja así). Al final se volvió a entrar con la cuenta demo y se aceptó: sus
+  dos consentimientos v3 quedan con `origen = 'app'` (el seed los pone con `seed`; el próximo `db reset` lo deja igual).
+  No se probaron en el dispositivo el enlace protegido en frío (punto 2) ni el registro con el consentimiento pendiente
+  (punto 3, necesita otra versión legal en la app): los cubren `consent-handoff.test` y `sign-up-handoff.test`.
