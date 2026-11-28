@@ -2980,3 +2980,60 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   entera antes de que la foto crezca (la barra de estado pasa a clara recién al crecer). (5) Mirar si hay un tirón en
   los primeros cuadros del crecimiento (el montaje del resto). (6) La vuelta con el back de Android y «Volver» (~9
   cuadros) y reduce motion (fundido de 150 ms) como antes. El buscador de «Agencias» no cambió.
+  **Segunda A/B del orquestador** (a922699, igual que la primera; tiempos desde el toque): `main` crece a 0,33 s,
+  foto a pantalla completa a 0,76, completa y quieta a 0,96 (el cambio esqueleto → contenido, con el destello
+  blanco), 2–3 destellos. a922699: crece a 0,43 / 0,40 / ~0,45 s, foto completa a 0,73 / 0,66 / ~0,7, completa y
+  quieta a 1,13 / 1,07 / 1,20, cero destellos, sin tirón al crecer. Cuadro a cuadro (t:diferencia): presión 1,37–1,50,
+  montaje 1,73–1,77, crece 1,80–2,10 (0,30 s), y hoja y barra entran recién de 2,23 a 2,50: ~0,43 s DESPUÉS de empezar
+  a crecer, no a los 120 / 170 / 190 ms. **Causa**: con a922699 hoja, barra y vidrio esperaban al commit diferido, que
+  montaba TODO lo demás (en el dispositivo, ~0,3 s), y el refresco del detalle (red ~0,4 s) caía en ese mismo tramo y
+  re-pintaba la hoja entera aunque el plan fuera igual. La espera a la foto NO llegó al tope: crece 30–70 ms después
+  del montaje (1,77 → 1,80), o sea por el `onDisplay` (1–2 cuadros de decodificado); bajar el tope a 60–80 ms no
+  cambiaría ese caso y abriría la puerta al destello cuando el decodificado tarda. Tampoco se arrancó a crecer con la
+  foto transparente encima de la de la tarjeta: con la curva enfática, en el primer cuadro el recorte ya va por ~⅓ y
+  por la foto transparente se vería la lista, no la tarjeta (la vista de la tarjeta no crece con el recorte).
+  **Medido en Jest con el `Profiler` de React** (suma de `actualDuration` por commit, 30 aperturas tras 3 de
+  calentamiento, plan con 5 fotos, agencia, 6 «Incluye», 8 pasos, política, 4 reseñas y 8 salidas; Node con JIT y
+  SIN React Compiler, que en Jest no corre (`babel-preset-expo` lo prende solo si el `caller` trae
+  `supportsReactCompiler`): sirven para comparar, no son tiempos del teléfono). Antes (a922699): 1er commit 9 ms
+  (mediana), el diferido 15–21, el del detalle fresco 22–25; el esqueleto sin tarjeta (lo de `main`) 5. Partes sueltas
+  al montar: reseñas ×4 6–7, itinerario de 8 pasos 2,7–4, galería de 5 fotos 2,9–4 (1 foto 1–1,7), «Incluye» 1,5–2,
+  barra de reserva ~2, cabecera 1,2–2, agencia ~1, «Elige la fecha» oculta ~1, aviso ~0. Después (2f559f2): 1er commit
+  5,6 ms (media; mediana 6, contra 4,7 del esqueleto), primer viewport 10,4, lo de abajo 18 (con la apertura quieta)
+  y el detalle fresco 22 en Jest (sin el compilador, cualquier cambio de estado re-pinta todo el árbol; con el
+  compilador y el plan igual, solo cambian las reseñas).
+  **Arreglo**: (1) 4c7f25c: si el plan fresco es igual al que se ve (`JSON` de `Plan`: lo normal, la misma fila de
+  hace segundos), se queda el MISMO objeto y solo llegan las reseñas: no se re-pinta la hoja durante la apertura. (2)
+  2f559f2: **tres etapas** (`PlanStage` de `useContainerTransform`): `photo` (el primer render: solo la foto de arriba;
+  la cabecera también salió de ahí), `firstScreen` (un cuadro después de que la foto empieza a crecer: cabecera,
+  agencia, «La experiencia», «Incluye», la barra de reserva, comparar, los puntos, el aviso y la barra de estado clara)
+  y `full` (con la apertura quieta, `OPEN_SETTLES` = 430 ms desde que empezó a crecer, sacado de los tokens:
+  itinerario, punto de encuentro, política, reseñas, las otras fotos, la barra de arriba y «Elige la fecha»). Hoja,
+  barra y vidrio arrancan en el efecto de LAYOUT del commit del primer viewport (antes, en un efecto pasivo del commit
+  de todo). Scrollear la ficha o deslizar la galería antes de `full` lo monta en el acto (`onScrollBeginDrag` →
+  `showFull`), y «Cambiar» monta «Elige la fecha» ya abierta. Nada se remonta entre etapas (cada parte tiene su lugar
+  en el árbol: probado con la foto y la cabecera). Sin tarjeta, iOS y reduce motion: `full` desde el primer render.
+  **Pruebas** (primero en rojo, 5 + 1 fallaban): `container-transform.test.tsx`, el bloque de etapas rehecho (9): el
+  primer render es solo la foto (ni cabecera, ni barra, ni agencia, ni puntos, ni barra de estado); al `onDisplay`
+  crece con la hoja vacía y, al soltar el cuadro retenido, llega SOLO el primer viewport, con la misma foto; hoja y
+  barra entran a sus demoras (a los 134 ms la hoja ya, la barra no; a los 184 la barra) sin que lo de abajo esté; lo
+  de abajo y las otras fotos a los ~430 ms sin remontar foto ni cabecera; con el primer viewport retenido, hoja, barra
+  y vidrio esperan aunque la foto termine; scrollear monta lo de abajo; «Cambiar» abre la hoja igual; el tope en el
+  hilo de UI y sin tarjeta todo de una. `plan-detail-view-model.test.ts` (+1): plan fresco igual → el mismo objeto.
+  Gotcha: el `Profiler` en Jest mide con resolución de 1 ms (sumar muchas corridas) y con `jest.useFakeTimers` hay
+  que dejar `performance` sin falsear (`doNotFake: ['performance']`); el script quedó fuera del repo (scratchpad).
+  Verificación: `npx tsc --noEmit` limpio y `npx jest` 2 corridas seguidas sin el aviso del worker (176 suites + 1
+  omitida, 2491 pasan y 6 omitidas). Sin emulador, adb ni Metro.
+  **Para volver a medir** (la misma A/B, `main` contra 2f559f2): (1) toque → crece: lo esperable es el montaje como el
+  de `main` (el primer commit ya cuesta casi lo mismo que su esqueleto) más los 1–2 cuadros del `onDisplay`, o sea
+  ~0,35–0,40 s: el objetivo de ≤ 0,35 queda justo y esos 1–2 cuadros son exactamente lo que evita el destello (sin
+  ellos `main` crece antes, pero con el cuadro vacío); si aparecen esperas de 4 cuadros, es el tope y conviene
+  mirarlo. (2) Hoja, barra y vidrio: ~0,12 / 0,17 / 0,19 s después de empezar a crecer (si el commit del primer
+  viewport tarda más, la hoja se corre lo que tarde, la barra seguramente no). (3) Completa y quieta: ~0,43–0,45 s
+  después de empezar a crecer, ~0,8–0,85 s desde el toque (`main` 0,96). (4) Cero destellos, también cuando entra el
+  primer viewport y cuando, ya quieta, se monta lo de abajo (fuera de la vista: no debería verse nada; mirar los
+  puntos y la barra de abajo). (5) Scrollear enseguida después de abrir: el itinerario y lo demás están al llegar; y
+  deslizar la galería enseguida (la primera vez puede no moverse si las otras fotos todavía no estaban: el arrastre
+  las monta). (6) «Cambiar» enseguida después de abrir abre «Elige la fecha». (7) La vuelta (back de Android y
+  «Volver») y reduce motion, como antes. Riesgo que queda: si el plan fresco SÍ cambió (otros cupos), su commit
+  re-pinta la hoja cuando llegue la red, aunque sea durante los fundidos.
