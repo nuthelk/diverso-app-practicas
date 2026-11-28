@@ -20,6 +20,11 @@
 --      delete para `<uid>/<archivo>`: cada viajero lee y escribe solo lo suyo. Privado porque la foto
 --      es un dato personal (Ley 1581) y nadie más la necesita hoy: la app la muestra con una URL
 --      firmada de una hora.
+--   5. Versión de los documentos legales v3-2026-11 (OK-9): la política de datos ahora nombra la
+--      fecha de nacimiento, el documento y la foto. Debe coincidir con `LEGAL_VERSION` de la app del
+--      viajero y `VERSION_LEGAL` del panel. Todos (viajeros y agencias) vuelven a aceptar:
+--      `consentimientos_pendientes()` compara contra esta versión, y un cliente que todavía mande la
+--      v2 recibe VERSION_DESACTUALIZADA en `registrar_consentimiento`.
 --
 -- Sin cambios de políticas en `profiles`: `profiles_select_own` (0001) ya deja ver la fila solo al
 -- titular y al admin, y `profiles_update_own` ya permite editar las columnas nuevas sin cambiar el
@@ -133,3 +138,9 @@ create policy profile_photos_update on storage.objects
 create policy profile_photos_delete on storage.objects
   for delete to authenticated
   using (bucket_id = 'profile-photos' and public.es_foto_de_mi_perfil(name));
+
+-- ---------------------------------------------------------------------
+-- 5. Versión vigente de los documentos legales (OK-9)
+-- ---------------------------------------------------------------------
+create or replace function public.version_documentos_legales()
+returns text language sql immutable as $$ select 'v3-2026-11'::text $$;

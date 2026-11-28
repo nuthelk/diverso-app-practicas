@@ -155,9 +155,11 @@ reset role;
 
 -- 7. Registro: nadie se hace admin; consentimiento queda como evidencia --
 -- auth.users.id no tiene valor por defecto en las versiones recientes de Auth.
+-- La aceptación usa la versión vigente, sea cual sea (0019 la subió a v3-2026-11).
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
 values (gen_random_uuid(), 'atacante@x.com', '{"nombre":"X","rol":"admin"}', '{}'),
-       (gen_random_uuid(), 'nuevo@x.com', '{"nombre":"Nuevo","rol":"viajero","consentimiento_version":"v2-2026-10"}', '{}'),
+       (gen_random_uuid(), 'nuevo@x.com',
+        jsonb_build_object('nombre', 'Nuevo', 'rol', 'viajero', 'consentimiento_version', public.version_documentos_legales()), '{}'),
        (gen_random_uuid(), 'sinconsent@x.com', '{"nombre":"Sin","rol":"viajero"}', '{}');
 select pg_temp.ok((select rol = 'viajero' from profiles p join auth.users u on u.id = p.id
                     where u.email = 'atacante@x.com'),
