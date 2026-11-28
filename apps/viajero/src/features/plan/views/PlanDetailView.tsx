@@ -34,7 +34,7 @@ import { PlanAgencyCard } from '../components/PlanAgencyCard';
 import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '../components/PlanTopBar';
 import { ReviewItem } from '../components/ReviewItem';
 import { takePlanPreview } from '../plan-preview';
-import { useContainerTransform } from '../use-container-transform';
+import { useContainerTransform, type PlanStage } from '../use-container-transform';
 import { usePlanDetailViewModel } from '../view-models/usePlanDetailViewModel';
 
 /** Aire entre el aviso y la barra de reserva. */
@@ -154,14 +154,16 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     );
   } else {
     const plan = vm.plan;
-    // Desde una tarjeta, el primer render es liviano: la foto de arriba (solo la primera) y la cabecera
-    // de la hoja, que es lo único que se ve en los primeros cuadros. El resto llega un cuadro después de
-    // que la foto empieza a crecer (`transition.detailed`), sin remontar ni la foto ni la cabecera.
-    const complete = transition.detailed;
+    // Desde una tarjeta, por etapas (`transition.stage`): el primer render es solo la foto de arriba; un
+    // cuadro después de que empieza a crecer, lo del primer viewport (cabecera, agencia, «La experiencia»,
+    // «Incluye», la barra, comparar); con la apertura quieta, lo de abajo, las otras fotos, la barra de
+    // arriba y «Elige la fecha». Nada se remonta entre etapas: cada parte entra en su lugar del árbol.
+    const firstScreen = transition.stage !== 'photo';
+    const complete = transition.stage === 'full';
     topBarLayer = complete ? (
       <PlanTopBar title={plan.title} scrollY={scrollY} metrics={topBar} reduceMotion={reduceMotion} solid={!photoOnTop} />
     ) : null;
-    compare = complete ? (
+    compare = firstScreen ? (
       <CompareToggle
         size={GLASS_SIZE}
         planTitle={plan.title}
@@ -181,6 +183,8 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
             onScroll={onScroll}
+            // Scrollear antes de que la apertura termine: lo de abajo se monta en el acto.
+            onScrollBeginDrag={complete ? undefined : transition.showFull}
           >
             <PlanGallery
               plan={plan}
@@ -188,15 +192,17 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
               scrollX={galleryX}
               onHeroDisplay={transition.onHeroDisplay}
               firstPhotoOnly={!complete}
+              dots={firstScreen}
+              onDragStart={complete ? undefined : transition.showFull}
             />
             <Animated.View testID="plan-detail-sheet" style={[styles.sheet, { backgroundColor: p.background }, transition.sheetStyle]}>
-              <PlanDetailContent plan={plan} reviews={vm.reviews} reviewsLoading={vm.reviewsLoading} complete={complete} />
+              <PlanDetailContent plan={plan} reviews={vm.reviews} reviewsLoading={vm.reviewsLoading} stage={transition.stage} />
             </Animated.View>
           </Animated.ScrollView>
         </View>
         {/* Debajo del scroll, no encima: el contenido termina donde empieza la barra. */}
         <Animated.View testID="plan-detail-bar" style={transition.barStyle}>
-          {complete ? (
+          {firstScreen ? (
             <BookingBar
               plan={plan}
               selectedDate={vm.selectedDate}
@@ -207,17 +213,20 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
             />
           ) : null}
         </Animated.View>
-        {complete ? (
+        {/* «Cambiar» antes de que la apertura termine la abre igual (se monta ya abierta). */}
+        {complete || vm.dateSheetOpen ? (
+          <DateSheet
+            visible={vm.dateSheetOpen}
+            groups={vm.dateGroups}
+            pendingId={vm.pendingDate?.id ?? null}
+            confirmLabel={vm.confirmLabel}
+            onPick={vm.pickDate}
+            onConfirm={vm.confirmDate}
+            onClose={vm.closeDateSheet}
+          />
+        ) : null}
+        {firstScreen ? (
           <>
-            <DateSheet
-              visible={vm.dateSheetOpen}
-              groups={vm.dateGroups}
-              pendingId={vm.pendingDate?.id ?? null}
-              confirmLabel={vm.confirmLabel}
-              onPick={vm.pickDate}
-              onConfirm={vm.confirmDate}
-              onClose={vm.closeDateSheet}
-            />
             <SnackbarHost bottomOffset={barHeight === null ? undefined : barHeight + SNACKBAR_ABOVE_BAR} />
             {/* Con la ficha todavía invisible sobre la tarjeta, la barra de estado no cambia. */}
             {focused && photoOnTop ? <StatusBar style="light" /> : null}
@@ -268,34 +277,35 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
 
 /**
  * Lo que scrollea en la hoja: cada bloque a 18 del anterior, como el mockup. Con el plan de la
- * tarjeta a la vista las reseñas pueden no haber llegado ([reviewsLoading]): su sección espera. Sin
- * [complete] (el primer render de la ficha que crece desde una tarjeta), solo la cabecera.
+ * tarjeta a la vista las reseñas pueden no haber llegado ([reviewsLoading]): su sección espera. Desde
+ * una tarjeta va por etapas ([stage]): vacía en el primer render, el primer viewport y después lo de
+ * abajo, cada parte en su lugar (no se remonta lo que ya estaba).
  */
 function PlanDetailContent({
   plan,
   reviews,
   reviewsLoading,
-  complete,
+  stage,
 }: {
   plan: Plan;
   reviews: readonly Review[];
   reviewsLoading: boolean;
-  complete: boolean;
+  stage: PlanStage;
 }) {
   return (
     <View testID="plan-detail-column" style={styles.column}>
-      <PlanFacts plan={plan} />
-      {complete ? <PlanDetailRest plan={plan} reviews={reviews} reviewsLoading={reviewsLoading} /> : null}
+      {stage !== 'photo' ? <PlanFirstScreen plan={plan} /> : null}
+      {stage === 'full' ? <PlanBelowFold plan={plan} reviews={reviews} reviewsLoading={reviewsLoading} /> : null}
     </View>
   );
 }
 
-/** Todo lo de la hoja debajo de la cabecera: la agencia, las secciones y las reseñas. */
-function PlanDetailRest({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly Review[]; reviewsLoading: boolean }) {
-  const p = useTheme().palette;
+/** Lo de la hoja que se ve al abrir (el primer viewport): la cabecera, la agencia, «La experiencia» e «Incluye». */
+function PlanFirstScreen({ plan }: { plan: Plan }) {
   const included = includedItems(plan);
   return (
     <>
+      <PlanFacts plan={plan} />
       {plan.agency !== null ? <PlanAgencyCard agency={plan.agency} /> : null}
       {plan.description !== '' ? (
         <DetailSection title="La experiencia" gap={6}>
@@ -307,6 +317,15 @@ function PlanDetailRest({ plan, reviews, reviewsLoading }: { plan: Plan; reviews
           <IncludesChips items={included} />
         </DetailSection>
       ) : null}
+    </>
+  );
+}
+
+/** Lo de abajo del primer viewport: itinerario, punto de encuentro, política y las reseñas. */
+function PlanBelowFold({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly Review[]; reviewsLoading: boolean }) {
+  const p = useTheme().palette;
+  return (
+    <>
       {plan.itinerary.length > 0 ? (
         <DetailSection title="Itinerario" gap={12}>
           <ItineraryCard steps={plan.itinerary} />

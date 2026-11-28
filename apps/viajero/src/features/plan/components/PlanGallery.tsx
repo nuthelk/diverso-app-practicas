@@ -44,10 +44,14 @@ export interface PlanGalleryProps {
   /** expo-image dibujó la primera foto: el *container transform* la espera para crecer (L28). */
   onHeroDisplay?: () => void;
   /**
-   * Solo la primera foto (el primer render de la ficha que crece desde una tarjeta): las demás y los
-   * puntos llegan después. La primera es el MISMO elemento en los dos casos (misma `key` y lugar).
+   * Solo la primera foto (mientras se abre desde una tarjeta): las demás llegan con la apertura quieta.
+   * La primera es el MISMO elemento en los dos casos (misma `key` y lugar).
    */
   firstPhotoOnly?: boolean;
+  /** Los puntos de página (con más de una foto). Sin ellos, el primer render es solo la foto. */
+  dots?: boolean;
+  /** El dedo empezó a deslizar la galería (la ficha monta ahí las fotos que faltaban). */
+  onDragStart?: () => void;
 }
 
 /**
@@ -58,7 +62,15 @@ export interface PlanGalleryProps {
  * decorativa. El contenedor es un nodo nativo medible (`collapsable={false}`): el *container
  * transform* (T10) crece hasta aquí (con scroll 0 está en y = 0) y lo vuelve a medir al volver.
  */
-export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDisplay, firstPhotoOnly = false }: PlanGalleryProps) {
+export function PlanGallery({
+  plan,
+  heroRef,
+  scrollX: externalScrollX,
+  onHeroDisplay,
+  firstPhotoOnly = false,
+  dots = true,
+  onDragStart,
+}: PlanGalleryProps) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const total = plan.photos.length;
@@ -84,6 +96,7 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDis
           showsHorizontalScrollIndicator={false}
           scrollEventThrottle={16}
           onScroll={onScroll}
+          onScrollBeginDrag={onDragStart}
           style={StyleSheet.absoluteFill}
         >
           {pages.map((url, i) => (
@@ -106,7 +119,7 @@ export function PlanGallery({ plan, heroRef, scrollX: externalScrollX, onHeroDis
         importantForAccessibility="no-hide-descendants"
         style={[styles.gradient, { backgroundImage: HERO_GRADIENT }]}
       />
-      {total > 1 && !firstPhotoOnly ? (
+      {total > 1 && dots ? (
         <View
           testID="gallery-dots"
           pointerEvents="none"
