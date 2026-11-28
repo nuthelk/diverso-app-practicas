@@ -20,6 +20,7 @@ import {
   type BookingRepository,
   type Public,
 } from '@/core';
+import { bookingAccessibilityLabel } from '@/features/bookings/booking-format';
 import { BookingsView } from '@/features/bookings/views/BookingsView';
 import { lightPalette } from '@/ui/theme';
 import { hideSnackbar, showSnackbar } from '@/features/shared/snackbar';
@@ -301,7 +302,7 @@ describe('tarjeta como `FinalReservas`', () => {
     jest.useFakeTimers();
     try {
       await renderBookings([bookingIn('FUT', 5)]);
-      const open = screen.getByLabelText('Ver detalle de la reserva FUT');
+      const open = screen.getByRole('button', { name: /reserva FUT,/ });
       await fireEvent(open, 'pressIn');
       await advanceTime(200);
       expect(animatedTransform(screen.getByTestId('booking-card-FUT'), 'scale')).toBeCloseTo(0.985, 5);
@@ -312,15 +313,34 @@ describe('tarjeta como `FinalReservas`', () => {
       jest.useRealTimers();
     }
   });
+
+  test('el lector la nombra con su resumen: plan, agencia, código, estado, salida, personas y total (T21)', async () => {
+    const booking = bookingIn('DIV-FUT02', 5, { plan: plan() });
+    await renderBookings([booking]);
+
+    const open = screen.getByRole('button', { name: /reserva DIV-FUT02,/ });
+    expect(open.props.accessibilityLabel).toBe(bookingAccessibilityLabel(booking));
+    expect(open.props.accessibilityLabel).toMatch(
+      /^Comuna 13 y memoria, EcoAndes Viajes, reserva DIV-FUT02, confirmada, salida .+, \d\d:\d\d en 5 días, 2 personas, total \$ 190\.000$/,
+    );
+  });
 });
 
 describe('acciones por estado', () => {
   const actionsOf = (code: string) => within(screen.getByTestId(`booking-footer-${code}`));
 
+  test('«Cancelar» dice qué reserva cancela (hay varias en la lista); el texto sigue siendo «Cancelar» (T21)', async () => {
+    await renderBookings([bookingIn('DIV-FUT01', 5), bookingIn('DIV-FUT02', 9)]);
+
+    const cancel = actionsOf('DIV-FUT02').getByRole('button', { name: 'Cancelar la reserva DIV-FUT02' });
+    expect(within(cancel).getByText('Cancelar')).toBeOnTheScreen();
+    expect(actionsOf('DIV-FUT01').getByRole('button', { name: 'Cancelar la reserva DIV-FUT01' })).toBeOnTheScreen();
+  });
+
   test('confirmada próxima: solo «Cancelar», contorno rojo de 40', async () => {
     await renderBookings([bookingIn('FUT', 5)]);
 
-    const cancel = actionsOf('FUT').getByRole('button', { name: 'Cancelar' });
+    const cancel = actionsOf('FUT').getByRole('button', { name: 'Cancelar la reserva FUT' });
     expect(styleOf(cancel)).toMatchObject({ minHeight: 40, borderColor: lightPalette.dangerBorder, backgroundColor: lightPalette.surface });
     expect(actionsOf('FUT').queryByRole('button', { name: 'Reseñar' })).toBeNull();
     expect(actionsOf('FUT').queryByText('Ya dejaste tu reseña')).toBeNull();
@@ -333,7 +353,7 @@ describe('acciones por estado', () => {
     const review = actionsOf('PAS').getByRole('button', { name: 'Reseñar' });
     expect(styleOf(review)).toMatchObject({ minHeight: 40, backgroundColor: lightPalette.mint });
     expect(icons('star')[0]!.color).toBe(lightPalette.onMint);
-    expect(actionsOf('PAS').queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    expect(actionsOf('PAS').queryByRole('button', { name: /^Cancelar/ })).toBeNull();
   });
 
   test('ya reseñada: «Ya dejaste tu reseña» en texto, sin botones', async () => {
@@ -349,7 +369,7 @@ describe('acciones por estado', () => {
 
     expect(actionsOf('PEN').getByRole('button', { name: 'Completar pago' })).toBeOnTheScreen();
     expect(actionsOf('PEN').getByRole('button', { name: 'Ya pagué, verificar' })).toBeOnTheScreen();
-    expect(actionsOf('PEN').getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
+    expect(actionsOf('PEN').getByRole('button', { name: 'Cancelar la reserva PEN' })).toBeOnTheScreen();
     expect(styleOf(actionsOf('PEN').getByRole('button', { name: 'Completar pago' })).backgroundColor).toBe(lightPalette.brand);
   });
 
@@ -364,8 +384,8 @@ describe('acciones por estado', () => {
   test('las acciones son hermanas del botón de la tarjeta, no van dentro (el lector las alcanza)', async () => {
     await renderBookings([bookingIn('FUT', 5)]);
 
-    const open = screen.getByLabelText('Ver detalle de la reserva FUT');
-    expect(within(open).queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    const open = screen.getByRole('button', { name: /reserva FUT,/ });
+    expect(within(open).queryByRole('button', { name: /^Cancelar/ })).toBeNull();
   });
 });
 
@@ -527,7 +547,7 @@ test('los avisos van sobre la barra flotante, a su holgura', async () => {
 test('tocar la tarjeta abre el detalle de esa reserva', async () => {
   await renderBookings([bookingIn('FUTURA', 5)]);
 
-  await fireEvent.press(screen.getByLabelText('Ver detalle de la reserva FUTURA'));
+  await fireEvent.press(screen.getByRole('button', { name: /reserva FUTURA,/ }));
 
   expect(fakeRouter.push).toHaveBeenCalledWith('/reservas/FUTURA');
 });

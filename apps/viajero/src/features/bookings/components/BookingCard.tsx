@@ -18,7 +18,17 @@ import {
   type TypeStyle,
 } from '@/ui/theme';
 
-import { bookingStatus, countdown, dateBox, departureText, refundText, refundTone, travelersText, type RefundTone } from '../booking-format';
+import {
+  bookingAccessibilityLabel,
+  bookingStatus,
+  countdown,
+  dateBox,
+  departureText,
+  refundText,
+  refundTone,
+  travelersText,
+  type RefundTone,
+} from '../booking-format';
 import { BookingPhoto } from './BookingPhoto';
 
 /** Alto de la foto (`FinalReservas`). */
@@ -63,9 +73,11 @@ export interface BookingCardProps {
  * las acciones («Reseñar» menta, «Ya dejaste tu reseña», «Cancelar» con contorno rojo; si falta
  * pagar, «Ya pagué, verificar» y «Completar pago» debajo). El historial va al 85 %.
  *
- * La parte de arriba es UN botón «Ver detalle de la reserva {código}» que, al presionarlo, achica la
- * tarjeta ENTERA a .985 (como el `:active` del mockup). Las acciones quedan FUERA de él: en RN un
- * botón dentro de otro elemento accesible no se puede enfocar con el lector de pantalla.
+ * La parte de arriba es UN botón que, al presionarlo, achica la tarjeta ENTERA a .985 (como el
+ * `:active` del mockup); su nombre resume la tarjeta (`bookingAccessibilityLabel`: el lector no lee
+ * los textos de adentro). Las acciones quedan FUERA de él: en RN un botón dentro de otro elemento
+ * accesible no se puede enfocar con el lector de pantalla. «Cancelar» dice qué reserva cancela
+ * («Cancelar la reserva DIV-FUT02»): en la lista hay varios.
  */
 export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCancel, onPay, onVerify }: BookingCardProps) {
   const theme = useTheme();
@@ -100,7 +112,7 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
         onPressIn={() => scale.set(withTiming(pressedScale, pressConfig))}
         onPressOut={() => scale.set(withTiming(1, pressConfig))}
         accessibilityRole="button"
-        accessibilityLabel={`Ver detalle de la reserva ${booking.code}`}
+        accessibilityLabel={bookingAccessibilityLabel(booking)}
       >
         <View testID="booking-header" style={styles.photo}>
           <BookingPhoto booking={booking} />
@@ -170,7 +182,15 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
                 Ya dejaste tu reseña
               </Text>
             ) : null}
-            {onCancel ? <Button variant="dangerOutline" size="small" label="Cancelar" onPress={onCancel} /> : null}
+            {onCancel ? (
+              <Button
+                variant="dangerOutline"
+                size="small"
+                label="Cancelar"
+                accessibilityLabel={`Cancelar la reserva ${booking.code}`}
+                onPress={onCancel}
+              />
+            ) : null}
           </View>
         </View>
         {hasPayment ? (

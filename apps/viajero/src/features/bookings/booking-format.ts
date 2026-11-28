@@ -120,6 +120,31 @@ export function bookingStatus(b: Booking, now: Date = new Date()): BookingStatus
 }
 
 /**
+ * Nombre accesible de la tarjeta de «Mis reservas». El lector lee la parte de arriba de la tarjeta
+ * como UN botón y su nombre tapa los textos de adentro, así que resume la tarjeta: «Fin de semana en
+ * Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, confirmada, salida mié 2 dic, 09:00 en
+ * 5 días, 2 personas, total $ 660.000». La salida y la cuenta regresiva son las de la tarjeta (en hora
+ * de Bogotá); si la tarjeta muestra la línea de reembolso, también va. Las personas y el total están
+ * en el pie (fuera del botón), pero se repiten para que el botón diga de qué reserva se trata entera.
+ */
+export function bookingAccessibilityLabel(b: Booking, now: Date = new Date()): string {
+  const departure = departureText(b);
+  const remaining = countdown(b, now);
+  return [
+    b.plan?.title ?? 'Plan',
+    b.plan?.agency?.name ?? '',
+    `reserva ${b.code}`,
+    bookingStatus(b, now).label.toLowerCase(),
+    departure === null ? '' : `salida ${departure}${remaining === null ? '' : ` ${remaining}`}`,
+    refundText(b) ?? '',
+    travelersText(b.pax),
+    `total ${formatCOP(b.totalAmount)}`,
+  ]
+    .filter((part) => part !== '')
+    .join(', ');
+}
+
+/**
  * La caja día/MES de la foto de la tarjeta («2» / «DIC»), con el mes corto en mayúscula como la caja
  * de «Elige la fecha» («SEPT» en septiembre, para coincidir con «vie 25 sept»). El día es
  * [bookingDay]: la fecha del plan o el de Bogotá de la salida congelada; sin ninguna, null.

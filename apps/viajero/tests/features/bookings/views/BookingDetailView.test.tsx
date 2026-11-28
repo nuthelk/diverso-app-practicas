@@ -176,7 +176,7 @@ describe('tarjeta de «Mis reservas»', () => {
   test('la tarjeta se anuncia como botón con la reserva', async () => {
     await openApp('/reservas', [bookingWith()]);
 
-    const card = screen.getByLabelText('Ver detalle de la reserva DIV-CC70944A');
+    const card = screen.getByLabelText(/reserva DIV-CC70944A,/);
     expect(card).toHaveProp('accessibilityRole', 'button');
   });
 

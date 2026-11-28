@@ -1,18 +1,24 @@
 import {
+  Agency,
   Booking,
   BookingStatus,
+  ExperienceCategory,
   RefundStatus,
+  Plan,
   PlanDate,
+  PlanStatus,
   CancellationResult,
   CancellationPreview,
   Payment,
   PaymentMethodOption,
   PaymentStatus,
   Refund,
+  VerificationStatus,
   bogotaInstant,
   localDate,
 } from '@/core';
 import {
+  bookingAccessibilityLabel,
   bookingStatus,
   bookingTabOptions,
   countdown,
@@ -229,6 +235,63 @@ test('previewRefunds: la hoja pinta el reembolso solo si de verdad devuelve algo
   expect(previewRefunds(previewOf(true, 50))).toBe(true);
   expect(previewRefunds(previewOf(true, 0))).toBe(false);
   expect(previewRefunds(previewOf(false, 0))).toBe(false);
+});
+
+/**
+ * El lector de pantalla lee la parte de arriba de la tarjeta como UN botón y su nombre tapa los textos
+ * de adentro (T21): el nombre resume la tarjeta, con la salida y la cuenta regresiva en hora de Bogotá.
+ */
+describe('bookingAccessibilityLabel (nombre accesible de la tarjeta de Mis reservas)', () => {
+  const now = bogotaInstant(2026, 11, 27, 12, 0);
+  const guatape = new Plan({
+    id: 'p',
+    agencyId: 'a',
+    title: 'Fin de semana en Guatapé — 2 días',
+    destination: 'Guatapé',
+    category: ExperienceCategory.relax,
+    priceCop: 330000,
+    status: PlanStatus.published,
+    agency: new Agency({ id: 'a', name: 'Café y Montaña Tours', rntNumber: '1', commercialRegistration: '1', verificationStatus: VerificationStatus.verified }),
+  });
+  const card = (overrides: Partial<ConstructorParameters<typeof Booking>[0]> = {}) =>
+    new Booking({
+      id: 'b',
+      code: 'DIV-FUT02',
+      planDateId: 'pd',
+      travelerId: 'v',
+      pax: 2,
+      totalAmount: 660000,
+      status: BookingStatus.confirmed,
+      createdAt: new Date(2026, 9, 1),
+      departureAt: bogotaInstant(2026, 12, 2, 9, 0),
+      plan: guatape,
+      ...overrides,
+    });
+
+  test('plan, agencia, código, estado, salida con su cuenta regresiva, personas y total', () => {
+    expect(bookingAccessibilityLabel(card(), now)).toBe(
+      'Fin de semana en Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, confirmada, salida mié 2 dic, 09:00 en 5 días, 2 personas, total $ 660.000',
+    );
+  });
+
+  test('la salida en hora de Bogotá aunque el proceso corra en otra zona (11:00 UTC = 06:00)', () => {
+    expect(bookingAccessibilityLabel(card({ departureAt: new Date('2026-12-02T11:00:00Z') }), now)).toContain(
+      'salida mié 2 dic, 06:00 en 5 días',
+    );
+  });
+
+  test('cancelada: sin cuenta regresiva y con la línea de reembolso, como la tarjeta', () => {
+    const cancelled = card({ status: BookingStatus.cancelled, payments: [payment], refunds: [refund(RefundStatus.approved, 100, 660000)] });
+    expect(bookingAccessibilityLabel(cancelled, now)).toBe(
+      `Fin de semana en Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, cancelada, salida mié 2 dic, 09:00, ${refundText(cancelled)}, 2 personas, total $ 660.000`,
+    );
+  });
+
+  test('sin plan ni salida conocida: «Plan» (lo que dice la tarjeta) y nada de agencia ni salida; 1 persona', () => {
+    expect(bookingAccessibilityLabel(card({ plan: null, departureAt: null, pax: 1, totalAmount: 95000 }), now)).toBe(
+      'Plan, reserva DIV-FUT02, confirmada, 1 persona, total $ 95.000',
+    );
+  });
 });
 
 test('travelersText: singular y plural', () => {
