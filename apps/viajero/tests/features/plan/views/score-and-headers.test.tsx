@@ -4,7 +4,6 @@ import { StyleSheet } from 'react-native';
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus } from '@/core';
 import { AgencyView } from '@/features/agencies/views/AgencyView';
 import { AgenciesView } from '@/features/agencies/views/AgenciesView';
-import { PlanCard } from '@/features/catalog/components/PlanCard';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
 import { darkPalette } from '@/ui/theme';
@@ -18,7 +17,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
  * Lo que de `puntaje_nueva_test.dart` y `cabeceras_test.dart` toca las pantallas de T5: la
- * tarjeta y la ficha dicen «Nueva» sin 0.0; Agencias (Niebla, T15) lleva el título fijo arriba, fuera
+ * ficha dice «Nueva» sin 0.0 (las tarjetas Niebla, en `ui/components/plan`); Agencias (Niebla, T15) lleva el título fijo arriba, fuera
  * de la lista. Ni la ficha (T9) ni la página de la agencia (T15) usan ya la cabecera colapsable: la
  * hoja monta la foto y «Volver» flota encima.
  */
@@ -53,23 +52,6 @@ beforeEach(async () => {
   await setWindowSize(600, 1000);
 });
 afterEach(restoreWindowSize);
-
-describe('tarjeta del catálogo', () => {
-  test('sin reseñas dice «Nueva», sin estrella ni 0.0', async () => {
-    await renderScreen(<PlanCard plan={plan()} />);
-    expect(screen.getByText('Nueva')).toBeOnTheScreen();
-    expect(screen.queryByText('0.0')).toBeNull();
-    expect(screen.queryAllByTestId('icon-star_rounded', { includeHiddenElements: true })).toHaveLength(0);
-  });
-
-  test('PRESERVE: con reseñas sigue mostrando ★ 4.5 y la cantidad', async () => {
-    await renderScreen(<PlanCard plan={plan({ reviews: 3, rating: 4.5 })} />);
-    expect(screen.getByText('4.5')).toBeOnTheScreen();
-    expect(screen.getByText('(3)')).toBeOnTheScreen();
-    expect(screen.queryAllByTestId('icon-star_rounded', { includeHiddenElements: true })).toHaveLength(1);
-    expect(screen.queryByText('Nueva')).toBeNull();
-  });
-});
 
 describe('ficha del plan', () => {
   test('sin reseñas dice «Nueva» y no habla de reseñas verificadas', async () => {

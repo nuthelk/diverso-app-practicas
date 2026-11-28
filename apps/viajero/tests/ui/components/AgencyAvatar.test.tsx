@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { AgencySummary } from '@/core/models/agency-summary';
 import { AgencyAvatar, agencyColor, hashFnv1a } from '@/ui/components';
 
 import { renderWithTheme } from '../support/render-with-theme';
@@ -64,5 +65,20 @@ describe('AgencyAvatar', () => {
     await fireEvent(logo, 'error', { nativeEvent: { error: 'HTTP 404' } });
     expect(screen.getByText('RA')).toBeOnTheScreen();
     expect(screen.queryByTestId('agency-avatar-logo')).toBeNull();
+  });
+});
+
+describe('AgencyAvatar con el modelo de core', () => {
+  it('acepta AgencySummary (iniciales del modelo)', async () => {
+    const agency = new AgencySummary({
+      id: 'ag-rutas',
+      name: 'Rutas de Antioquia Cultural',
+      city: 'Medellín',
+      planCount: 6,
+      rating: 4.5,
+      reviewsTotal: 2,
+    });
+    await renderWithTheme(<AgencyAvatar agency={agency} />);
+    expect(screen.getByText(agency.initials)).toBeOnTheScreen();
   });
 });

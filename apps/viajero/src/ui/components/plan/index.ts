@@ -1,8 +1,7 @@
 /**
  * Tarjetas de plan Niebla (T5 del rediseño). Se importan de `@/ui/components/plan`: no se reexportan
  * en `@/ui/components` porque abren la ficha con `openPlan` (navegación) y el índice general lo
- * importa casi toda la app. `PriceText` y lo de `Plan.tsx` (pantallas viejas) siguen en el índice
- * general hasta que sus pantallas migren (T7, T9, T14, T15) y T20 los borre.
+ * importa casi toda la app.
  */
 export { CompareToggle, COMPARE_ADD_LABEL, COMPARE_REMOVE_LABEL, COMPARE_TOGGLE_SIZE, type CompareToggleProps } from './CompareToggle';
 export { ON_PHOTO, PHOTO_BADGE_HEIGHT, RatingBadge, RntBadge, SpotsBadge } from './PhotoBadges';

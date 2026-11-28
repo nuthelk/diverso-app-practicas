@@ -24,7 +24,7 @@ export interface StatusMessageProps {
 /**
  * Estado vacío o de error Niebla («Sin resultados» de `FinalPlanesAgencia`): ícono 24 en un círculo
  * `tonal` de 56, título 17/800, mensaje 14/500/21 `muted` centrado, detalle técnico opcional y una
- * acción. Reemplaza a `EmptyState` (capa vieja) en las pantallas que migran.
+ * acción. Es el estado vacío, de error y la 404 de toda la app (el `EmptyState` viejo se borró en T20).
  */
 export function StatusMessage({ icon, title, message, details, action, testID }: StatusMessageProps) {
   const p = useTheme().palette;
