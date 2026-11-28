@@ -50,6 +50,11 @@ export class ConsentViewModel {
   /** Se incrementa en cada consulta o cambio de sesión: una respuesta vieja no pisa a una nueva. */
   private revision = 0;
   private disposed = false;
+  /**
+   * El tiempo límite de cada consulta en vuelo. [dispose] los cancela: una consulta colgada no deja
+   * un temporizador vivo (15 s) después de desechar el VM.
+   */
+  private readonly timeouts = new Set<ReturnType<typeof setTimeout>>();
 
   constructor({ auth }: { auth: Public<AuthRepository> }) {
     this.auth = auth;
@@ -113,6 +118,7 @@ export class ConsentViewModel {
     try {
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new TimeoutError('consentimiento: tiempo agotado')), ConsentViewModel.timeoutMs);
+        this.timeouts.add(timer);
       });
       const pendingDocuments = await Promise.race([this.auth.pendingConsents(), timeout]);
       if (this.disposed || revision !== this.revision) return;
@@ -126,6 +132,7 @@ export class ConsentViewModel {
       this.update({ state: ConsentState.error });
     } finally {
       clearTimeout(timer);
+      if (timer !== undefined) this.timeouts.delete(timer);
     }
   }
 
@@ -158,5 +165,7 @@ export class ConsentViewModel {
     this.disposed = true;
     this.listeners.clear();
     this.unsubscribeSession();
+    for (const timer of this.timeouts) clearTimeout(timer);
+    this.timeouts.clear();
   }
 }
