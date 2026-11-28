@@ -223,7 +223,7 @@ describe('selección para comparar (T11)', () => {
     const catalog = new FakeCatalogRepository({ plans: [reviewed('p1'), reviewed('p2')] });
     const r = await startApp(AppRoutes.explore, testDependencies({ auth, catalog, reviews: new FakeReviews() as never }));
 
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Agregar a comparar' })[0]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: /^Agregar a comparar: / })[0]!);
     expect(compareSelection().map((p) => p.id)).toEqual(['p1']);
 
     await act(async () => auth.changeSession(null));
@@ -244,15 +244,15 @@ describe('selección para comparar (T11)', () => {
     };
 
     // Explorar: «p1» desde la tarjeta ancha de «Lo más reservado».
-    await fireEvent.press(on('CatalogView').getAllByRole('button', { name: 'Agregar a comparar' })[0]!);
+    await fireEvent.press(on('CatalogView').getAllByRole('button', { name: /^Agregar a comparar: / })[0]!);
     await fireEvent.press(on('CatalogView').getByRole('button', { name: 'Ver todos: Lo más reservado' }));
     await settle();
 
     // La lista de la sección ya lo trae elegido y suma «p2».
     expect(r.getPathname()).toBe('/planes/mas-reservados');
     const listItem = (id: string) => within(on('PlanListView').getByTestId(`plan-list-item-${id}`));
-    expect(listItem('p1').getByRole('button', { name: 'Quitar de comparar' })).toBeOnTheScreen();
-    await fireEvent.press(listItem('p2').getByRole('button', { name: 'Agregar a comparar' }));
+    expect(listItem('p1').getByRole('button', { name: /^Quitar de comparar: / })).toBeOnTheScreen();
+    await fireEvent.press(listItem('p2').getByRole('button', { name: /^Agregar a comparar: / }));
     await settle();
     expect(on('PlanListView').getByText('2 de 3 planes')).toBeOnTheScreen();
 
@@ -260,7 +260,7 @@ describe('selección para comparar (T11)', () => {
     await fireEvent.press(on('PlanListView').getByRole('button', { name: /^Plan p3, / }));
     await settle();
     expect(r.getPathname()).toBe('/plan/p3');
-    await fireEvent.press(on('PlanDetailView').getByRole('button', { name: 'Agregar a comparar' }));
+    await fireEvent.press(on('PlanDetailView').getByRole('button', { name: /^Agregar a comparar: / }));
     await back('PlanDetailView');
 
     // De vuelta en la lista: los tres, en el orden en que se eligieron, y de ahí al comparador.

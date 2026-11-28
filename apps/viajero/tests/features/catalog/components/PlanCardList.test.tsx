@@ -45,7 +45,7 @@ test('la variante de agencia muestra solo la duración', async () => {
 test('sin `onToggleCompare` no hay botón de comparar', async () => {
   await renderWithTheme(<PlanCardList entries={entries.slice(0, 2)} gridWidth={null} animationKey="k" />);
 
-  expect(screen.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Agregar a comparar: / })).toBeNull();
 });
 
 test('con `onToggleCompare`, cada tarjeta compara su plan y marca las elegidas', async () => {
@@ -54,9 +54,9 @@ test('con `onToggleCompare`, cada tarjeta compara su plan y marca las elegidas',
     <PlanCardList entries={entries.slice(0, 2)} compareIds={['b']} onToggleCompare={onToggleCompare} gridWidth={null} animationKey="k" />,
   );
 
-  expect(screen.getAllByRole('button', { name: 'Agregar a comparar' })).toHaveLength(1);
-  expect(screen.getAllByRole('button', { name: 'Quitar de comparar' })).toHaveLength(1);
-  await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+  expect(screen.getAllByRole('button', { name: /^Agregar a comparar: / })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: /^Quitar de comparar: / })).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: /^Agregar a comparar: / }));
   expect(onToggleCompare).toHaveBeenCalledWith(plans[0]);
 });
 

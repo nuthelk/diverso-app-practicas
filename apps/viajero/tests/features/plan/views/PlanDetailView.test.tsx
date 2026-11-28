@@ -436,7 +436,7 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
     await renderPlanDetail(catalogWithDates());
 
     const back = screen.getByRole('button', { name: 'Volver' });
-    const compare = screen.getByRole('button', { name: 'Agregar a comparar' });
+    const compare = screen.getByRole('button', { name: /^Agregar a comparar: / });
     // Zona segura de arriba de las pruebas: 24 (+ 5, los 52 del mockup sobre sus 47).
     expect(styleOf(back)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, left: 16 });
     expect(styleOf(compare)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, right: 16 });
@@ -455,7 +455,7 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
     expect(gallery.props).toMatchObject({ horizontal: true, pagingEnabled: true });
     // Los botones de vidrio quedan fijos, fuera del scroll.
     expect(within(scroll).queryByRole('button', { name: 'Volver' })).toBeNull();
-    expect(within(scroll).queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+    expect(within(scroll).queryByRole('button', { name: /^Agregar a comparar: / })).toBeNull();
   });
 
   test('con la foto bajo la barra de estado los íconos son claros; al subir la hoja, los del tema', async () => {
@@ -578,7 +578,7 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
     expect(screen.queryByTestId('plan-detail-skeleton')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
     expect(fakeRouter.replace).toHaveBeenCalledWith('/');
-    expect(screen.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Agregar a comparar: / })).toBeNull();
   });
 });
 
@@ -615,10 +615,10 @@ describe('comparar desde la ficha (la selección de Explorar)', () => {
   test('«Agregar a comparar» lo suma a la selección y pasa a «Quitar de comparar»', async () => {
     await renderPlanDetail(catalogWithDates());
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Agregar a comparar: / }));
 
     expect(compareSelection().map((p) => p.id)).toEqual(['plan-1']);
-    const remove = screen.getByRole('button', { name: 'Quitar de comparar' });
+    const remove = screen.getByRole('button', { name: /^Quitar de comparar: / });
     expect(remove.props.accessibilityState).toMatchObject({ selected: true });
     expect(styleOf(remove).backgroundColor).toBe(lightPalette.brand);
   });
@@ -627,17 +627,17 @@ describe('comparar desde la ficha (la selección de Explorar)', () => {
     toggleCompared(testPlan({ id: 'plan-1' }));
     await renderPlanDetail(catalogWithDates());
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Quitar de comparar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Quitar de comparar: / }));
 
     expect(compareSelection()).toEqual([]);
-    expect(screen.getByRole('button', { name: 'Agregar a comparar' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Agregar a comparar: / })).toBeOnTheScreen();
   });
 
   test('con la selección llena no se agrega y lo avisa', async () => {
     ['a', 'b', 'c'].forEach((id) => toggleCompared(testPlan({ id })));
     await renderPlanDetail(catalogWithDates());
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Agregar a comparar: / }));
 
     expect(compareSelection().map((p) => p.id)).toEqual(['a', 'b', 'c']);
     expect(screen.getByText('Puedes comparar hasta 3 planes a la vez.')).toBeOnTheScreen();

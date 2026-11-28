@@ -320,7 +320,7 @@ describe('comparar desde la lista (T11)', () => {
   const tray = () => screen.queryByTestId('compare-tray');
   const inTray = () => within(screen.getByTestId('compare-tray'));
   const compareButtonOf = (id: string) =>
-    within(screen.getByTestId(`plan-list-item-${id}`)).getByRole('button', { name: /de comparar$|a comparar$/ });
+    within(screen.getByTestId(`plan-list-item-${id}`)).getByRole('button', { name: /^(Agregar a|Quitar de) comparar: / });
   const listPaddingBottom = () => StyleSheet.flatten(screen.getByTestId('plan-list-scroll').props.contentContainerStyle).paddingBottom;
   /** Deja correr la entrada de la bandeja (220 ms). */
   const settleTray = () => advanceTime(400);
@@ -331,11 +331,11 @@ describe('comparar desde la lista (T11)', () => {
   ])('cada tarjeta de la lista %s trae «Agregar a comparar», hermano de la tarjeta (no la abre)', async (_, scope) => {
     await renderList(scope);
 
-    expect(screen.getAllByRole('button', { name: 'Agregar a comparar' })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /^Agregar a comparar: / })).toHaveLength(3);
     await fireEvent.press(compareButtonOf('penol'));
 
     expect(compareSelection().map((p) => p.id)).toEqual(['penol']);
-    expect(compareButtonOf('penol').props.accessibilityLabel).toBe('Quitar de comparar');
+    expect(compareButtonOf('penol').props.accessibilityLabel).toBe('Quitar de comparar: El Peñol y malecón — medio día');
     expect(fakeRouter.push).not.toHaveBeenCalled();
   });
 
@@ -388,7 +388,7 @@ describe('comparar desde la lista (T11)', () => {
     await renderList();
     await settleTray();
 
-    expect(compareButtonOf('penol').props.accessibilityLabel).toBe('Quitar de comparar');
+    expect(compareButtonOf('penol').props.accessibilityLabel).toBe('Quitar de comparar: El Peñol y malecón — medio día');
     expect(inTray().getByText('2 de 3 planes')).toBeOnTheScreen();
     // El que no es de esta lista también sigue elegido (con su foto y título en la bandeja).
     expect(inTray().getByText('Café en Jardín')).toBeOnTheScreen();
@@ -397,7 +397,7 @@ describe('comparar desde la lista (T11)', () => {
   test('sin planes no hay qué comparar: ni botones ni bandeja vacía', async () => {
     await renderList(WEEKEND, { catalog: testCatalog([]) });
 
-    expect(screen.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Agregar a comparar: / })).toBeNull();
     expect(tray()).toBeNull();
   });
 });

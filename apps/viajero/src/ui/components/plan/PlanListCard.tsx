@@ -82,7 +82,7 @@ export const PlanListCard = memo(function PlanListCard({
         </Card>
       </PressableScale>
       {onToggleCompare ? (
-        <CompareToggle selected={isCompared} onPress={() => onToggleCompare(plan)} style={styles.compare} />
+        <CompareToggle planTitle={plan.title} selected={isCompared} onPress={() => onToggleCompare(plan)} style={styles.compare} />
       ) : null}
     </View>
   );

@@ -57,7 +57,7 @@ async function runAnimation() {
 }
 
 async function addToCompare() {
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Agregar a comparar' })[0]!);
+  await fireEvent.press(screen.getAllByRole('button', { name: /^Agregar a comparar: / })[0]!);
   await runAnimation();
 }
 
@@ -131,7 +131,7 @@ test('la ✕ de una miniatura quita ese plan y vuelve la pista', async () => {
   expect(inTray().getByText('Elige al menos 2 planes')).toBeOnTheScreen();
   expect(compareButton()).toBeDisabled();
   // La tarjeta del plan quitado vuelve a poder agregarse.
-  expect(screen.getAllByRole('button', { name: 'Agregar a comparar' }).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('button', { name: /^Agregar a comparar: / }).length).toBeGreaterThan(0);
 });
 
 test('«Limpiar» vacía la selección y la bandeja desaparece', async () => {
@@ -143,7 +143,7 @@ test('«Limpiar» vacía la selección y la bandeja desaparece', async () => {
   await runAnimation();
 
   expect(tray()).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Quitar de comparar' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Quitar de comparar: / })).toBeNull();
 });
 
 test('respeta el máximo de 3: el cuarto plan no entra', async () => {
@@ -254,7 +254,7 @@ test('con reduce motion la bandeja aparece y se va sin animación', async () => 
   await renderCatalog();
   await settleReduceMotion();
 
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Agregar a comparar' })[0]!);
+  await fireEvent.press(screen.getAllByRole('button', { name: /^Agregar a comparar: / })[0]!);
   expect(tray()).toBeOnTheScreen();
   // Sin animación: un valor escrito desde JS llega al estilo en el cuadro siguiente.
   await act(async () => {
@@ -277,7 +277,7 @@ test('«Limpiar» vacía la selección y la bandeja se va (no queda congelada co
   await fireEvent.press(inTray().getByText('Limpiar'));
   await runAnimation();
 
-  expect(screen.getAllByRole('button', { name: 'Agregar a comparar' })).toHaveLength(4);
+  expect(screen.getAllByRole('button', { name: /^Agregar a comparar: / })).toHaveLength(4);
   expect(tray()).toBeNull();
 });
 

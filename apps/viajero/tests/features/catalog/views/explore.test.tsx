@@ -223,11 +223,11 @@ describe('secciones', () => {
   test('las tarjetas anchas comparan sin abrir la ficha', async () => {
     await renderExplore();
 
-    await fireEvent.press(section('mostBooked').getAllByRole('button', { name: 'Agregar a comparar' })[0]!);
+    await fireEvent.press(section('mostBooked').getAllByRole('button', { name: /^Agregar a comparar: / })[0]!);
     await advanceTime(400);
 
     expect(within(screen.getByTestId('compare-tray')).getByText('1 de 3 planes')).toBeOnTheScreen();
-    expect(section('mostBooked').getByRole('button', { name: 'Quitar de comparar' })).toBeOnTheScreen();
+    expect(section('mostBooked').getByRole('button', { name: /^Quitar de comparar: / })).toBeOnTheScreen();
     expect(fakeRouter.push).not.toHaveBeenCalled();
   });
 
@@ -314,7 +314,7 @@ describe('modo resultados', () => {
     const results = within(screen.getByTestId('results'));
     expect(results.getByText('4 planes')).toBeOnTheScreen();
     expect(results.getAllByTestId(/^plan-list-card-[a-z]+$/)).toHaveLength(4);
-    expect(results.getAllByRole('button', { name: 'Agregar a comparar' })).toHaveLength(4);
+    expect(results.getAllByRole('button', { name: /^Agregar a comparar: / })).toHaveLength(4);
     expect(results.getByRole('button', { name: 'Orden: Mejor calificados' })).toHaveTextContent(/Mejor calificados$/);
   });
 

@@ -185,7 +185,7 @@ describe('página de agencia', () => {
     expect(page.getByText('Comuna 13 y memoria')).toBeOnTheScreen();
     expect(page.getByText('Santa Fe de Antioquia')).toBeOnTheScreen();
     // Aquí no se compara: el carril de la agencia no trae el botón del comparador.
-    expect(page.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+    expect(page.queryByRole('button', { name: /^Agregar a comparar: / })).toBeNull();
   });
 
   test('tocar un plan abre /plan/:id como en el catálogo', async () => {

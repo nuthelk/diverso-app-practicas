@@ -3,7 +3,14 @@
  * en `@/ui/components` porque abren la ficha con `openPlan` (navegación) y el índice general lo
  * importa casi toda la app.
  */
-export { CompareToggle, COMPARE_ADD_LABEL, COMPARE_REMOVE_LABEL, COMPARE_TOGGLE_SIZE, type CompareToggleProps } from './CompareToggle';
+export {
+  CompareToggle,
+  COMPARE_ADD_LABEL,
+  COMPARE_REMOVE_LABEL,
+  COMPARE_TOGGLE_SIZE,
+  compareToggleLabel,
+  type CompareToggleProps,
+} from './CompareToggle';
 export { ON_PHOTO, PHOTO_BADGE_HEIGHT, RatingBadge, RntBadge, SpotsBadge } from './PhotoBadges';
 export {
   CATEGORY_TILE_HEIGHT,

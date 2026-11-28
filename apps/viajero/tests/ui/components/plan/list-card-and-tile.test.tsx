@@ -96,8 +96,8 @@ describe('PlanListCard (ancho completo, foto 168)', () => {
     const toggle = jest.fn();
     const plan = cardPlan();
     await renderWithTheme(<PlanListCard plan={plan} onToggleCompare={toggle} />);
-    expect(within(openButton()).queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+    expect(within(openButton()).queryByRole('button', { name: `Agregar a comparar: ${TITLE}` })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: `Agregar a comparar: ${TITLE}` }));
     expect(toggle).toHaveBeenCalledWith(plan);
     expect(mockOpenPlan).not.toHaveBeenCalled();
   });

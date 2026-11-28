@@ -228,16 +228,16 @@ describe('PlanWideCard («Lo más reservado» y «Mejor calificados», 296)', ()
       const toggle = jest.fn();
       const plan = cardPlan();
       await renderWithTheme(<PlanWideCard plan={plan} badge="verified" onToggleCompare={toggle} />);
-      expect(within(openButton()).queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+      expect(within(openButton()).queryByRole('button', { name: `Agregar a comparar: ${TITLE}` })).toBeNull();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Agregar a comparar' }));
+      await fireEvent.press(screen.getByRole('button', { name: `Agregar a comparar: ${TITLE}` }));
       expect(toggle).toHaveBeenCalledWith(plan);
       expect(mockOpenPlan).not.toHaveBeenCalled();
     });
 
     it('va arriba a la derecha de la foto (16 del borde de la tarjeta)', async () => {
       await renderWithTheme(<PlanWideCard plan={cardPlan()} badge="verified" onToggleCompare={() => {}} />);
-      expect(styleOf(screen.getByRole('button', { name: 'Agregar a comparar' }))).toMatchObject({
+      expect(styleOf(screen.getByRole('button', { name: `Agregar a comparar: ${TITLE}` }))).toMatchObject({
         position: 'absolute',
         top: 16,
         right: 16,
@@ -246,12 +246,12 @@ describe('PlanWideCard («Lo más reservado» y «Mejor calificados», 296)', ()
 
     it('elegido: «Quitar de comparar» y `selected`', async () => {
       await renderWithTheme(<PlanWideCard plan={cardPlan()} badge="verified" isCompared onToggleCompare={() => {}} />);
-      expect(screen.getByRole('button', { name: 'Quitar de comparar' })).toBeSelected();
+      expect(screen.getByRole('button', { name: `Quitar de comparar: ${TITLE}` })).toBeSelected();
     });
 
     it('sin `onToggleCompare` no hay botón', async () => {
       await renderWithTheme(<PlanWideCard plan={cardPlan()} badge="verified" />);
-      expect(screen.queryByRole('button', { name: 'Agregar a comparar' })).toBeNull();
+      expect(screen.queryByRole('button', { name: `Agregar a comparar: ${TITLE}` })).toBeNull();
     });
   });
 });

@@ -153,6 +153,7 @@ export function PlanDetailView({ planId }: PlanDetailViewProps) {
     compare = (
       <CompareToggle
         size={GLASS_SIZE}
+        planTitle={plan.title}
         selected={selection.some((s) => s.id === plan.id)}
         onPress={() => toggleCompare(plan)}
         style={[styles.glass, { top: glassTop, right: GLASS_INSET }]}
