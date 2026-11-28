@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { EMOJI_EXPERIENCE_CATEGORY, type Booking } from '@/core';
 import { Icon, Text } from '@/ui/components';
-import { AppText, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
 /**
  * Foto del plan de una reserva (`FotoReserva`) que llena a su contenedor, o un respaldo menta con el
@@ -22,7 +22,7 @@ export function BookingPhoto({ booking }: { booking: Booking }) {
       {plan === null ? (
         <Icon name="luggage_rounded" size={40} color={p.onMint} />
       ) : (
-        <Text accessible={false} importantForAccessibility="no" style={{ fontSize: AppText.photoEmoji }}>
+        <Text accessible={false} importantForAccessibility="no" style={{ fontSize: 40 }}>
           {EMOJI_EXPERIENCE_CATEGORY[plan.category]}
         </Text>
       )}

@@ -1,4 +1,4 @@
-export { DefaultTextStyle, Text, type TextProps } from './Text';
+export { Text, type TextProps } from './Text';
 export { glyphOf, Icon, iconNames, type IconName, type IconProps } from './Icon';
 export { AgencyAvatar, agencyColor, hashFnv1a, type AgencyAvatarData } from './AgencyAvatar';
 export { Skeleton } from './feedback/Skeleton';

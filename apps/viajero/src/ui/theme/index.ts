@@ -8,21 +8,18 @@ export {
   pageBackground,
   type Palette,
 } from './colors';
-export { AppInsets, AppRadii, AppTheme, MIN_TOUCH_TARGET, Radii, pillRadius, touchSlop } from './metrics';
+export { AppTheme, MIN_TOUCH_TARGET, Radii, pillRadius, touchSlop } from './metrics';
 export {
-  AppText,
+  BASE_TEXT_STYLE,
   monospaceFamily,
   manropeFamily,
   numericWeight,
   resolveTextStyle,
-  textTheme,
   tracking,
   TypeScale,
   type ManropeFamily,
   type TypeStyle,
   type BaseTextStyle,
-  type TypographyStyle,
-  type TypographyStyleName,
   type FontWeight,
 } from './typography';
 export { cssBlurFromFlutter, Shadows, lightShadows, darkShadows, type ShadowTokens } from './shadows';

@@ -1,27 +1,4 @@
-import { manropeFamily, resolveTextStyle, textTheme, tracking, TypeScale } from '@/ui/theme';
-
-/** Escala M3 2021 tal como la resuelve `Theme.of(context).textTheme` en la app Flutter (§3.4). */
-describe('textTheme', () => {
-  it('cada estilo con tamaño, peso, altura y letter-spacing literales', () => {
-    expect(textTheme).toEqual({
-      displayLarge: { fontSize: 57, fontWeight: '400', height: 1.12, letterSpacing: -0.25 },
-      displayMedium: { fontSize: 45, fontWeight: '400', height: 1.16, letterSpacing: 0 },
-      displaySmall: { fontSize: 36, fontWeight: '400', height: 1.22, letterSpacing: 0 },
-      headlineLarge: { fontSize: 32, fontWeight: '400', height: 1.25, letterSpacing: 0 },
-      headlineMedium: { fontSize: 28, fontWeight: '400', height: 1.29, letterSpacing: 0 },
-      headlineSmall: { fontSize: 24, fontWeight: '400', height: 1.33, letterSpacing: 0 },
-      titleLarge: { fontSize: 22, fontWeight: '400', height: 1.27, letterSpacing: 0 },
-      titleMedium: { fontSize: 16, fontWeight: '500', height: 1.5, letterSpacing: 0.15 },
-      titleSmall: { fontSize: 14, fontWeight: '500', height: 1.43, letterSpacing: 0.1 },
-      bodyLarge: { fontSize: 16, fontWeight: '400', height: 1.5, letterSpacing: 0.5 },
-      bodyMedium: { fontSize: 14, fontWeight: '400', height: 1.43, letterSpacing: 0.25 },
-      bodySmall: { fontSize: 12, fontWeight: '400', height: 1.33, letterSpacing: 0.4 },
-      labelLarge: { fontSize: 14, fontWeight: '500', height: 1.43, letterSpacing: 0.1 },
-      labelMedium: { fontSize: 12, fontWeight: '500', height: 1.33, letterSpacing: 0.5 },
-      labelSmall: { fontSize: 11, fontWeight: '500', height: 1.45, letterSpacing: 0.5 },
-    });
-  });
-});
+import { BASE_TEXT_STYLE, manropeFamily, resolveTextStyle, tracking, TypeScale } from '@/ui/theme';
 
 describe('Manrope por peso (todas las plataformas, D-d)', () => {
   it('cada peso usa su propio archivo de Manrope', () => {
@@ -69,7 +46,6 @@ describe('TypeScale', () => {
       tabLabel: { fontSize: 14, fontFamily: 'Manrope_800ExtraBold', letterSpacing: 0 },
       meta: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', letterSpacing: 0 },
       caption: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', letterSpacing: 0 },
-      dateBox: { fontSize: 11, fontFamily: 'Manrope_800ExtraBold', letterSpacing: 0 },
       dateBoxSmall: { fontSize: 10, fontFamily: 'Manrope_800ExtraBold', lineHeight: 12, letterSpacing: 0 },
     });
   });
@@ -82,12 +58,16 @@ describe('TypeScale', () => {
 });
 
 /**
- * Lo que hereda TODO texto (`DefaultTextStyle` = bodyMedium + color del textTheme): altura y
+ * Lo que hereda TODO texto (`BASE_TEXT_STYLE`, el bodyMedium de Flutter, + el color del tema): altura y
  * letter-spacing se heredan aunque el sitio cambie el tamaño. La familia es Manrope del peso pedido
  * en todas las plataformas.
  */
 describe('resolveTextStyle', () => {
-  const base = { ...textTheme.bodyMedium, color: '#10261D' };
+  const base = { ...BASE_TEXT_STYLE, color: '#10261D' };
+
+  it('la base: 14, 400, interlínea ×1.43 y letter-spacing 0.25 (el bodyMedium de Flutter)', () => {
+    expect(BASE_TEXT_STYLE).toEqual({ fontSize: 14, fontWeight: '400', height: 1.43, letterSpacing: 0.25 });
+  });
 
   it('texto sin estilo: Manrope 400, 14, lineHeight 14×1.43, letterSpacing 0.25, color por defecto', () => {
     const r = resolveTextStyle({ base });
@@ -105,14 +85,6 @@ describe('resolveTextStyle', () => {
     expect(r.fontFamily).toBe('Manrope_700Bold');
     // Un fontWeight encima de un archivo de un solo peso sintetiza negritas (Android y web).
     expect(r.fontWeight).toBeUndefined();
-  });
-
-  it('la variante trae su propia altura y letter-spacing', () => {
-    const r = resolveTextStyle({ base, variant: 'titleMedium' });
-    expect(r.fontSize).toBe(16);
-    expect(r.lineHeight).toBeCloseTo(24, 5);
-    expect(r.letterSpacing).toBe(0.15);
-    expect(r.fontFamily).toBe('Manrope_500Medium');
   });
 
   it('altura explícita (TextStyle.height) y altura natural (null)', () => {

@@ -3,14 +3,11 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { RATING_NAMES, RatingLabel, ratingLabelEntering, ratingName, RatingPicker } from '@/ui/components/rating/Rating';
-import { darkPalette, lightPalette, lightTheme, withAlpha, type ThemeMode } from '@/ui/theme';
+import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
 
 import { advanceTime, animatedTransform, getAnimatedStyle } from '../../support/reanimated';
 import { enableReduceMotion, settleReduceMotion } from '../../support/reduce-motion';
-import { icon, icons, renderWithTheme } from '../support/render-with-theme';
-
-const styleOf = (el: { props: { style?: unknown } }) =>
-  StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+import { icons, renderWithTheme } from '../support/render-with-theme';
 
 /** Las estrellas y su etiqueta con el estado de verdad (como la pantalla de la reseña). */
 function Rate({ initial }: { initial: number }) {

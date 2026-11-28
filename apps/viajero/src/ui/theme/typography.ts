@@ -7,86 +7,11 @@ import type { TextStyle } from 'react-native';
  * `fontWeight`, y en web un `fontWeight` sobre un archivo de un solo peso sintetiza negritas. Por
  * eso el peso SIEMPRE se resuelve a una familia y nunca se manda `fontWeight` con Manrope.
  *
- * `textTheme` y `AppText` son la escala M3 de las pantallas viejas (T20 la borra); `TypeScale` es la
- * del mockup.
+ * `TypeScale` es la escala del mockup; la M3 de las pantallas viejas (`textTheme`, `AppText`) se borró
+ * en T20. Lo que hereda todo `Text` sin estilo propio es [BASE_TEXT_STYLE].
  */
 
 export type FontWeight = NonNullable<TextStyle['fontWeight']>;
-
-/** Un estilo de la escala: `height` es el multiplicador de `TextStyle.height` de Flutter. */
-export interface TypographyStyle {
-  fontSize: number;
-  fontWeight: FontWeight;
-  height: number;
-  letterSpacing: number;
-}
-
-export type TypographyStyleName =
-  | 'displayLarge'
-  | 'displayMedium'
-  | 'displaySmall'
-  | 'headlineLarge'
-  | 'headlineMedium'
-  | 'headlineSmall'
-  | 'titleLarge'
-  | 'titleMedium'
-  | 'titleSmall'
-  | 'bodyLarge'
-  | 'bodyMedium'
-  | 'bodySmall'
-  | 'labelLarge'
-  | 'labelMedium'
-  | 'labelSmall';
-
-/** `ThemeData.light/dark().textTheme` (M3 2021) resuelto. `bodyMedium` es lo que hereda todo Text. */
-export const textTheme: Record<TypographyStyleName, TypographyStyle> = {
-  displayLarge: { fontSize: 57, fontWeight: '400', height: 1.12, letterSpacing: -0.25 },
-  displayMedium: { fontSize: 45, fontWeight: '400', height: 1.16, letterSpacing: 0 },
-  displaySmall: { fontSize: 36, fontWeight: '400', height: 1.22, letterSpacing: 0 },
-  headlineLarge: { fontSize: 32, fontWeight: '400', height: 1.25, letterSpacing: 0 },
-  headlineMedium: { fontSize: 28, fontWeight: '400', height: 1.29, letterSpacing: 0 },
-  headlineSmall: { fontSize: 24, fontWeight: '400', height: 1.33, letterSpacing: 0 },
-  titleLarge: { fontSize: 22, fontWeight: '400', height: 1.27, letterSpacing: 0 },
-  titleMedium: { fontSize: 16, fontWeight: '500', height: 1.5, letterSpacing: 0.15 },
-  titleSmall: { fontSize: 14, fontWeight: '500', height: 1.43, letterSpacing: 0.1 },
-  bodyLarge: { fontSize: 16, fontWeight: '400', height: 1.5, letterSpacing: 0.5 },
-  bodyMedium: { fontSize: 14, fontWeight: '400', height: 1.43, letterSpacing: 0.25 },
-  bodySmall: { fontSize: 12, fontWeight: '400', height: 1.33, letterSpacing: 0.4 },
-  labelLarge: { fontSize: 14, fontWeight: '500', height: 1.43, letterSpacing: 0.1 },
-  labelMedium: { fontSize: 12, fontWeight: '500', height: 1.33, letterSpacing: 0.5 },
-  labelSmall: { fontSize: 11, fontWeight: '500', height: 1.45, letterSpacing: 0.5 },
-};
-
-/** Escala de TAMAÑOS (`app_text.dart`): solo `fontSize`; el resto lo decide cada sitio. */
-export const AppText = {
-  micro: 10.5,
-  note: 11,
-  label: 11.5,
-  caption: 12,
-  largeCaption: 12.5,
-  detail: 13,
-  smallBody: 13.5,
-  body: 14,
-  largeBody: 14.5,
-  emphasis: 15,
-  largeEmphasis: 15.5,
-  subtitle: 16,
-  largeSubtitle: 17,
-  headingXs: 19,
-  headingS: 20,
-  headingM: 21,
-  headingL: 22,
-  headingXl: 24,
-  heading2xl: 25,
-  heading3xl: 26,
-  pageTitle: 28,
-  /** Cifras y códigos que son el dato de la pantalla. */
-  figure: 30,
-  /** Emoji de categoría cuando hace de foto. */
-  photoEmoji: 40,
-  /** Nombre de la marca en el panel de bienvenida. */
-  brand: 42,
-} as const;
 
 export function numericWeight(weight: FontWeight | undefined): number {
   if (weight === undefined || weight === 'normal' || weight === 'regular') return 400;
@@ -187,8 +112,6 @@ export const TypeScale = {
   meta: typeStyle(13, 600),
   /** 12/600 (las insignias del mockup lo suben a 700–800). */
   caption: typeStyle(12, 600),
-  /** 11/800: caja de fecha. */
-  dateBox: typeStyle(11, 800),
   /** 10/800/12: mes de la caja de fecha. */
   dateBoxSmall: typeStyle(10, 800, 12),
 } as const satisfies Record<string, TypeStyle>;
@@ -196,7 +119,7 @@ export const TypeScale = {
 /** Monospace del detalle técnico de `StatusMessage` (`fontFamily: 'monospace'`). */
 export const monospaceFamily = { ios: 'Menlo', others: 'monospace' } as const;
 
-/** Lo que un `DefaultTextStyle` deja heredar. `height: null` = altura natural de la fuente. */
+/** Lo que un `Text` deja heredar a los de adentro. `height: null` = altura natural de la fuente. */
 export interface BaseTextStyle {
   fontSize: number;
   fontWeight: FontWeight;
@@ -206,9 +129,19 @@ export interface BaseTextStyle {
   fontFamily?: string;
 }
 
+/**
+ * Lo que hereda todo `Text` sin estilo propio (el `bodyMedium` de Flutter): 14, interlínea ×1.43 y
+ * letter-spacing 0.25; el color es el `textColor` del tema.
+ */
+export const BASE_TEXT_STYLE: Omit<BaseTextStyle, 'color' | 'fontFamily'> = {
+  fontSize: 14,
+  fontWeight: '400',
+  height: 1.43,
+  letterSpacing: 0.25,
+};
+
 export interface TextStyleInput {
   base: BaseTextStyle;
-  variant?: TypographyStyleName;
   /** Estilo del sitio (aplanado). */
   style?: TextStyle;
   /** `TextStyle.height`: multiplicador; `null` = natural; sin definir = el heredado. */
@@ -217,20 +150,15 @@ export interface TextStyleInput {
 
 /**
  * Familia (y peso, solo si la familia no es Manrope) de un texto. Manda la familia propia del sitio;
- * si el sitio pide un peso (o una variante), el archivo de Manrope de ese peso; si no, la familia
- * heredada del padre (un `Text` anidado se ve como su padre).
+ * si el sitio pide un peso, el archivo de Manrope de ese peso; si no, la familia heredada del padre
+ * (un `Text` anidado se ve como su padre).
  */
-function familyFor(
-  style: TextStyle,
-  base: BaseTextStyle,
-  fontWeight: FontWeight,
-  hasVariant: boolean,
-): Pick<TextStyle, 'fontFamily' | 'fontWeight'> {
+function familyFor(style: TextStyle, base: BaseTextStyle, fontWeight: FontWeight): Pick<TextStyle, 'fontFamily' | 'fontWeight'> {
   const own = style.fontFamily;
   if (own) return isManrope(own) ? { fontFamily: own } : { fontFamily: own, fontWeight };
   const inherited = base.fontFamily;
   if (inherited && !isManrope(inherited)) return { fontFamily: inherited, fontWeight };
-  if (inherited && style.fontWeight === undefined && !hasVariant) return { fontFamily: inherited };
+  if (inherited && style.fontWeight === undefined) return { fontFamily: inherited };
   return { fontFamily: manropeFamily(fontWeight) };
 }
 
@@ -239,22 +167,16 @@ function familyFor(
  * fija (altura, letter-spacing, color…) se hereda. En RN `lineHeight` es absoluto, así que se
  * recalcula con el tamaño final.
  */
-export function resolveTextStyle({
-  base,
-  variant,
-  style = {},
-  height,
-}: TextStyleInput): TextStyle & { fontSize: number } {
-  const v = variant ? textTheme[variant] : undefined;
-  const fontSize = style.fontSize ?? v?.fontSize ?? base.fontSize;
-  const fontWeight = style.fontWeight ?? v?.fontWeight ?? base.fontWeight;
-  const letterSpacing = style.letterSpacing ?? v?.letterSpacing ?? base.letterSpacing;
-  const factor = height !== undefined ? height : (v?.height ?? base.height);
+export function resolveTextStyle({ base, style = {}, height }: TextStyleInput): TextStyle & { fontSize: number } {
+  const fontSize = style.fontSize ?? base.fontSize;
+  const fontWeight = style.fontWeight ?? base.fontWeight;
+  const letterSpacing = style.letterSpacing ?? base.letterSpacing;
+  const factor = height !== undefined ? height : base.height;
   const lineHeight = style.lineHeight ?? (factor === null ? undefined : fontSize * factor);
 
   // Sin `lineHeight`, `fontFamily` ni `fontWeight` del sitio: se ponen solo si corresponden.
   const { lineHeight: _lh, fontFamily: _ff, fontWeight: _fw, ...rest } = style;
-  const family = familyFor(style, base, fontWeight, v !== undefined);
+  const family = familyFor(style, base, fontWeight);
   return {
     ...rest,
     fontSize,

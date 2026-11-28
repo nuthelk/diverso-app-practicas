@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { EMOJI_EXPERIENCE_CATEGORY, type ExperienceCategory } from '@/core';
-import { AppText, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
 import { Text } from '../Text';
 
@@ -49,5 +49,6 @@ export function PlanPhoto({ uri, category, recyclingKey }: PlanPhotoProps) {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: AppText.photoEmoji },
+  // Emoji de la categoría cuando hace de foto.
+  emoji: { fontSize: 40 },
 });

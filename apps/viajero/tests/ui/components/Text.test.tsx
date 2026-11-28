@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { DefaultTextStyle, Text } from '@/ui/components';
+import { Text } from '@/ui/components';
 
 import { renderWithTheme } from '../support/render-with-theme';
 
@@ -36,19 +36,6 @@ describe('Text base', () => {
     expect(s.fontFamily).toBe('Manrope_700Bold');
   });
 
-  it('variante de la escala M3', async () => {
-    await renderWithTheme(
-      <Text testID="t" variant="labelSmall">
-        hola
-      </Text>,
-    );
-    const s = styleOf('t');
-    expect(s.fontSize).toBe(11);
-    expect(s.fontFamily).toBe('Manrope_500Medium');
-    expect(s.lineHeight).toBeCloseTo(15.95, 5);
-    expect(s.letterSpacing).toBe(0.5);
-  });
-
   it('un Text anidado hereda del padre, como un TextSpan', async () => {
     await renderWithTheme(
       <Text style={{ fontSize: 20, color: '#FF0000' }}>
@@ -58,18 +45,5 @@ describe('Text base', () => {
     const s = styleOf('child');
     expect(s.fontSize).toBe(20);
     expect(s.color).toBe('#FF0000');
-  });
-
-  it('DefaultTextStyle reemplaza la base (lo que hacen los botones de Flutter)', async () => {
-    await renderWithTheme(
-      <DefaultTextStyle style={{ fontSize: 15, fontWeight: '700', letterSpacing: -0.2, color: '#FFFFFF', height: null }}>
-        <Text testID="t">Pagar</Text>
-      </DefaultTextStyle>,
-    );
-    const s = styleOf('t');
-    expect(s.fontSize).toBe(15);
-    expect(s.letterSpacing).toBe(-0.2);
-    expect(s.color).toBe('#FFFFFF');
-    expect(s.lineHeight).toBeUndefined();
   });
 });

@@ -1,7 +1,4 @@
 import {
-  AppInsets,
-  AppRadii,
-  AppText,
   AppTheme,
   agencyPalette,
   Radii,
@@ -17,7 +14,6 @@ import {
   touchSlop,
   withAlpha,
   type Palette,
-  type Theme,
 } from '@/ui/theme';
 
 /**
@@ -26,11 +22,9 @@ import {
  * colores del tema (la Material derivada, D-k, se borró en T20). Si alguno cambia, la app deja de
  * verse igual.
  */
-describe('marca y breakpoint', () => {
-  it('semillas y breakpoint único', () => {
-    expect(AppTheme.seedTraveler).toBe('#0E6E4F');
-    expect(AppTheme.seedPanel).toBe('#2D4A73');
-    expect(AppTheme.bpCompact).toBe(640);
+describe('breakpoint', () => {
+  it('único: ancho > 640 → rejilla/columnas', () => {
+    expect(AppTheme).toEqual({ bpCompact: 640 });
   });
 });
 
@@ -208,8 +202,8 @@ describe('tema de cada modo', () => {
     ['claro', lightTheme],
     ['oscuro', darkTheme],
   ] as const)('lista blanca (%s): el tema no trae otra capa de colores y los que trae son de la paleta', (_name, theme) => {
-    // La capa Material derivada (`colorScheme`, `components`, `diverso`) se borró en T20 (D-k).
-    expect(Object.keys(theme).sort()).toEqual(['brightness', 'pageBackground', 'palette', 'shadows', 'textColor', 'textTheme']);
+    // La capa Material derivada (`colorScheme`, `components`, `diverso`, `textTheme`) se borró en T20 (D-k).
+    expect(Object.keys(theme).sort()).toEqual(['brightness', 'pageBackground', 'palette', 'shadows', 'textColor']);
     const colors = new Set<string>(Object.values(theme.palette));
     expect(colors.has(theme.pageBackground)).toBe(true);
     expect(colors.has(theme.textColor)).toBe(true);
@@ -244,68 +238,11 @@ describe('withAlpha', () => {
   });
 });
 
-describe('escala de tamaños, espaciados y radios', () => {
-  it('AppText', () => {
-    expect(AppText).toEqual({
-      micro: 10.5,
-      note: 11,
-      label: 11.5,
-      caption: 12,
-      largeCaption: 12.5,
-      detail: 13,
-      smallBody: 13.5,
-      body: 14,
-      largeBody: 14.5,
-      emphasis: 15,
-      largeEmphasis: 15.5,
-      subtitle: 16,
-      largeSubtitle: 17,
-      headingXs: 19,
-      headingS: 20,
-      headingM: 21,
-      headingL: 22,
-      headingXl: 24,
-      heading2xl: 25,
-      heading3xl: 26,
-      pageTitle: 28,
-      figure: 30,
-      photoEmoji: 40,
-      brand: 42,
-    });
-  });
-
-  it('AppInsets como padding de RN', () => {
-    expect(AppInsets.list).toEqual({
-      paddingLeft: 20,
-      paddingTop: 4,
-      paddingRight: 20,
-      paddingBottom: 24,
-    });
-    expect(AppInsets.roomyList).toEqual({
-      paddingLeft: 20,
-      paddingTop: 8,
-      paddingRight: 20,
-      paddingBottom: 24,
-    });
-    expect(AppInsets.betweenCards).toEqual({ paddingBottom: 14 });
-    expect(AppInsets.card).toEqual({ padding: 14 });
-    expect(AppInsets.wideCard).toEqual({ padding: 16 });
-    expect(AppInsets.largeCard).toEqual({ padding: 18 });
-    expect(AppInsets.content).toEqual({ padding: 20 });
-    expect(AppInsets.screen).toEqual({ padding: 24 });
-  });
-
-  it('AppRadii', () => {
-    expect(AppRadii).toEqual({ field: 14, control: 12, card: 20, sheet: 28, pill: 999 });
-  });
-});
-
 describe('radios Niebla (S2)', () => {
   it('cada radio del mockup con su uso', () => {
     expect(Radii).toEqual({
       card: 28,
       sheet: 28,
-      cta: 28,
       listCard: 26,
       bar: 24,
       compactCard: 24,

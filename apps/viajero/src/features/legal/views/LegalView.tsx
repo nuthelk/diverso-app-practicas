@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { LegalDocument, LEGAL_VERSION } from '@/core';
 import { AppRoutes, useSafeBack } from '@/router';
 import { ScreenHeader, Text } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { withAlpha, useTheme } from '@/ui/theme';
 
 /**
  * Lectura de un documento legal (`/legal/[doc]`: política de datos o términos). Accesible siempre,
@@ -27,38 +27,35 @@ export function LegalView({ docId }: { docId: string }) {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
-          <Text selectable style={{ fontSize: AppText.note, fontWeight: '700', letterSpacing: 1.2, color: p.muted }}>
+          <Text selectable style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: p.muted }}>
             {`VERSIÓN ${LEGAL_VERSION.toUpperCase()}`}
           </Text>
           <View style={{ height: 8 }} />
-          <Text selectable height={1.2} style={{ fontSize: AppText.heading2xl, fontWeight: '800', letterSpacing: -0.6 }}>
+          <Text selectable height={1.2} style={{ fontSize: 25, fontWeight: '800', letterSpacing: -0.6 }}>
             {doc.title}
           </Text>
           <View style={{ height: 8 }} />
-          <Text selectable height={1.5} style={{ fontSize: AppText.emphasis, color: p.muted }}>
+          <Text selectable height={1.5} style={{ fontSize: 15, color: p.muted }}>
             {doc.summary}
           </Text>
           <View style={{ height: 18 }} />
           <View
-            style={[
-              AppInsets.card,
-              { backgroundColor: withAlpha(p.mint, 0.55), borderRadius: AppRadii.field },
-            ]}
+            style={[styles.notice, { backgroundColor: withAlpha(p.mint, 0.55) }]}
           >
-            <Text selectable height={1.5} style={{ fontSize: AppText.largeCaption, color: p.onMint }}>
+            <Text selectable height={1.5} style={{ fontSize: 12.5, color: p.onMint }}>
               Borrador para el piloto académico: debe revisarlo un abogado y completarse con los datos del responsable antes del lanzamiento comercial.
             </Text>
           </View>
           {doc.sections.map((s) => (
             <Fragment key={s.title}>
               <View style={{ height: 26 }} />
-              <Text selectable accessibilityRole="header" style={{ fontSize: AppText.subtitle, fontWeight: '700' }}>
+              <Text selectable accessibilityRole="header" style={{ fontSize: 16, fontWeight: '700' }}>
                 {s.title}
               </Text>
               {s.paragraphs.map((paragraph) => (
                 <Fragment key={paragraph}>
                   <View style={{ height: 10 }} />
-                  <Text selectable height={1.65} style={{ fontSize: AppText.largeBody, color: p.ink }}>
+                  <Text selectable height={1.65} style={{ fontSize: 14.5, color: p.ink }}>
                     {paragraph}
                   </Text>
                 </Fragment>
@@ -75,4 +72,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingLeft: 22, paddingTop: 8, paddingRight: 22, paddingBottom: 48 },
+  notice: { padding: 14, borderRadius: 14 },
 });

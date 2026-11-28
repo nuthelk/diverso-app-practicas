@@ -1,6 +1,5 @@
 import { darkPalette, defaultTextColor, lightPalette, pageBackground, type Palette } from './colors';
 import { darkShadows, lightShadows, type ShadowTokens } from './shadows';
-import { textTheme } from './typography';
 
 export type Brightness = 'light' | 'dark';
 
@@ -15,7 +14,6 @@ export interface Theme {
   pageBackground: string;
   /** Color de todo texto sin color propio (`palette.ink`). */
   textColor: string;
-  textTheme: typeof textTheme;
 }
 
 function buildTheme(brightness: Brightness): Theme {
@@ -26,7 +24,6 @@ function buildTheme(brightness: Brightness): Theme {
     shadows: isLight ? lightShadows : darkShadows,
     pageBackground: isLight ? pageBackground.light : pageBackground.dark,
     textColor: isLight ? defaultTextColor.light : defaultTextColor.dark,
-    textTheme,
   };
 }
 
