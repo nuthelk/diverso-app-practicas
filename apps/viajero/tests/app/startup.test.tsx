@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { AppProviders } from '@/composition/AppRoot';
 import { AppRoutes } from '@/router';
 import { AppNavigation } from '@/router/AppNavigation';
-import { lightTheme, darkTheme, useThemeMode, type ThemeMode } from '@/ui/theme';
+import { darkPalette, lightPalette, useThemeMode, type ThemeMode } from '@/ui/theme';
 
 import { startApp, settle, visibleScreen } from '../support/app';
 import { FakeAuth } from '../support/fake-auth';
@@ -162,14 +162,14 @@ test('cambiar el tema no recrea el router ni reinicia la navegación', async () 
   await act(async () => router.push(AppRoutes.legal('privacidad') as Href));
   await settle();
   expect(screen.getByText('Documentos legales')).toBeOnTheScreen();
-  const background = () => StyleSheet.flatten(screen.getByTestId('top-bar').props.style).backgroundColor;
-  expect(background()).toBe(lightTheme.pageBackground);
+  const background = () => StyleSheet.flatten(screen.getByTestId('legal-view').props.style).backgroundColor;
+  expect(background()).toBe(lightPalette.background);
 
   await act(async () => setThemeMode('dark'));
   await settle();
 
   expect(r.getPathname()).toBe('/legal/privacidad');
   expect(screen.getByText('Documentos legales')).toBeOnTheScreen();
-  expect(background()).toBe(darkTheme.pageBackground);
+  expect(background()).toBe(darkPalette.background);
   expect(router.canGoBack()).toBe(true);
 });
