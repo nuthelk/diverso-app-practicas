@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Planes de Guatapé Destinos SAS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fpa{--e:cubic-bezier(.2,0,0,1)}
+.fpa-chip{height:38px;padding:0 14px;border-radius:19px;background:#FFFFFF;border:1px solid #D5E0D9;color:#10261D;font:inherit;font-size:14px;font-weight:700;cursor:pointer;flex:none;transition:background-color 220ms var(--e),color 220ms,border-color 220ms,transform 120ms}
+.fpa-chip:active{transform:scale(.96)}
+.fpa-chip.is-on{background:#10261D;color:#FFFFFF;border-color:#10261D}
+.fpa-list .fpa-card{animation:fpaIn 420ms var(--e) backwards}
+.fpa-list.alt .fpa-card{animation-name:fpaIn2}
+@keyframes fpaIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fpaIn2{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.fpa-card{transition:transform 160ms var(--e)}
+.fpa-card:active{transform:scale(.985)}
+.fpa-search input:focus{outline:none}
+.fpa-search:focus-within{border-color:#0E6E4F;box-shadow:0 0 0 3px rgba(14,110,79,.16)}
+@media (prefers-reduced-motion: reduce){.fpa *{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div class="fpa" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <div style="position: absolute; top: 48px; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: 0 16px">
+    <a href="FinalAgencia.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 22px; background: #E3EAE5; color: #10261D; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"></path></svg>
+    </a>
+    <span style="display: flex; flex-direction: column; min-width: 0">
+      <h1 style="margin: 0; font-size: 19px; line-height: 24px; font-weight: 800">Planes publicados</h1>
+      <span style="font-size: 13px; font-weight: 600; color: #4F5F57; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Guatapé Destinos SAS</span>
+    </span>
+  </div>
+
+  <div style="position: absolute; top: 108px; left: 16px; right: 16px; display: flex; gap: 10px">
+    <label class="fpa-search" style="flex: 1; height: 50px; box-sizing: border-box; border-radius: 25px; background: #FFFFFF; border: 1px solid #D5E0D9; display: flex; align-items: center; gap: 10px; padding: 0 16px; color: #4F5F57; transition: border-color 160ms, box-shadow 160ms">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input type="search" aria-label="Buscar en los planes de la agencia" placeholder="Buscar en sus planes…" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 500; color: #10261D">
+    </label>
+    <a href="FinalFiltros.dc.html" aria-label="Filtros" style="position: relative; width: 50px; height: 50px; border-radius: 25px; background: #E3EAE5; display: flex; align-items: center; justify-content: center; color: #10261D">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>
+    </a>
+  </div>
+
+  <div style="position: absolute; top: 172px; left: 0; right: 0; display: flex; gap: 8px; padding: 0 16px; overflow-x: auto; scrollbar-width: none">
+    <sc-for list="{{ chips }}" as="c" hint-placeholder-count="3">
+      <button class="{{ c.cls }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}">{{ c.label }}</button>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; top: 222px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between">
+    <span style="font-size: 13px; font-weight: 700; color: #4F5F57">{{ countLabel }}</span>
+    <button onClick="{{ cycleSort }}" style="height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: transparent; color: #0E6E4F; font: inherit; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; cursor: pointer">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"></path></svg>
+      {{ sortLabel }}
+    </button>
+  </div>
+
+  <div style="position: absolute; top: 264px; left: 0; right: 0; bottom: 0; overflow-y: auto; scrollbar-width: none">
+    <div class="{{ listCls }}" style="display: flex; flex-direction: column; gap: 14px; padding: 2px 16px 40px">
+      <sc-for list="{{ plans }}" as="p" hint-placeholder-count="3">
+        <a class="fpa-card" href="FinalPlan.dc.html" style="display: block; padding: 8px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 26px; color: inherit; text-decoration: none; animation-delay: {{ p.delay }}ms">
+          <span style="position: relative; display: block; height: 168px; border-radius: 20px; overflow: hidden">
+            <dc-import name="Escena" kind="{{ p.scene }}" tone="real" finish="foto" w="{{ 340 }}" h="{{ 168 }}" hint-size="340px,168px"></dc-import>
+            <span style="position: absolute; left: 10px; bottom: 10px; height: 28px; padding: 0 10px; border-radius: 14px; background: #FFFFFF; color: #0A4A37; font-size: 12px; font-weight: 800; display: flex; align-items: center">{{ p.next }}</span>
+          </span>
+          <span style="display: flex; flex-direction: column; gap: 6px; padding: 12px 8px 6px">
+            <span style="font-size: 16px; line-height: 21px; font-weight: 800">{{ p.title }}</span>
+            <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <span style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #4F5F57">
+                <span>{{ p.duration }}</span>
+                <span style="display: flex; align-items: center; gap: 3px; color: #10261D; font-weight: 800"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="#0E6E4F"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>{{ p.ratingLabel }}</span>
+              </span>
+              <span style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ p.priceLabel }}</span>
+            </span>
+          </span>
+        </a>
+      </sc-for>
+      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 24px; text-align: center">
+          <span style="width: 56px; height: 56px; border-radius: 28px; background: #E3EAE5; color: #4F5F57; display: flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          </span>
+          <span style="font-size: 17px; font-weight: 800">Sin resultados</span>
+          <span style="font-size: 14px; line-height: 21px; font-weight: 500; color: #4F5F57">Prueba con otro nombre o quita algunos filtros.</span>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', cat: 0, sort: 0, flip: false };
+  }
+  renderVals() {
+    const st = this.state;
+    const all = [
+      { scene: 'penol', title: 'Fin de semana en Guatapé — 2 días', cat: 'Relax', duration: '2 días / 1 noche', rating: 4.5, reviews: 6, price: 475000, next: 'dom, 29 nov: 22 cupos' },
+      { scene: 'parapente', title: 'Guatapé Premium con vuelo panorámico', cat: 'Aventura', duration: '1 día', rating: 5.0, reviews: 5, price: 389000, next: 'dom, 29 nov: 15 cupos' },
+      { scene: 'penol', title: 'El Peñol y malecón — medio día', cat: 'Relax', duration: 'Medio día', rating: 4.33, reviews: 3, price: 119000, next: 'dom, 29 nov: 19 cupos' },
+    ];
+    const cats = ['Todos', 'Relax', 'Aventura'];
+    const sorts = ['Mejor calificados', 'Menor precio', 'Mayor precio'];
+    const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const q = norm(st.q.trim());
+    let list = all.filter((p) => (st.cat === 0 || p.cat === cats[st.cat]) && (!q || norm(p.title).includes(q)));
+    if (st.sort === 0) list.sort((a, b) => b.rating - a.rating);
+    if (st.sort === 1) list.sort((a, b) => a.price - b.price);
+    if (st.sort === 2) list.sort((a, b) => b.price - a.price);
+    const fmt = (n) => '$ ' + n.toLocaleString('es-CO');
+    const plans = list.map((p, i) => Object.assign({}, p, {
+      ratingLabel: p.rating.toFixed(1) + ' (' + p.reviews + ')',
+      priceLabel: fmt(p.price),
+      delay: i * 60,
+    }));
+    const bump = (patch) => this.setState(Object.assign({ flip: !st.flip }, patch));
+    return {
+      q: st.q,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      chips: cats.map((label, i) => ({ label, cls: st.cat === i ? 'fpa-chip is-on' : 'fpa-chip', pressed: st.cat === i ? 'true' : 'false', pick: () => bump({ cat: i }) })),
+      sortLabel: sorts[st.sort],
+      cycleSort: () => bump({ sort: (st.sort + 1) % sorts.length }),
+      countLabel: plans.length === 1 ? '1 plan' : plans.length + ' planes',
+      plans,
+      empty: plans.length === 0,
+      listCls: st.flip ? 'fpa-list alt' : 'fpa-list',
+    };
+  }
+}
+</script>
+</body>
+</html>

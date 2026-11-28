@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Agencias</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fa{--e:cubic-bezier(.2,0,0,1);--spring:cubic-bezier(.3,1.25,.5,1)}
+.fa-thumb{position:absolute;top:4px;width:116.67px;height:40px;border-radius:20px;background:#FFFFFF;box-shadow:0 1px 2px rgba(16,38,29,.08),0 4px 10px rgba(16,38,29,.08);transition:left 420ms var(--spring)}
+.fa-thumb.s0{left:4px}.fa-thumb.s1{left:120.67px}.fa-thumb.s2{left:237.33px}
+.fa-seg{position:absolute;top:4px;width:116.67px;height:40px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#4F5F57;cursor:pointer;transition:color 200ms}
+.fa-seg.is-on{color:#10261D;font-weight:800}
+.fa-list .fa-card{animation:faIn 480ms var(--e) backwards}
+.fa-list.alt .fa-card{animation-name:faIn2}
+@keyframes faIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes faIn2{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fa-card{transition:transform 160ms var(--e)}
+.fa-card:active{transform:scale(.985)}
+@media (prefers-reduced-motion: reduce){.fa *{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div class="fa" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <h1 style="position: absolute; top: 54px; left: 16px; margin: 0; font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em">Agencias</h1>
+  <span style="position: absolute; top: 62px; right: 16px; font-size: 13px; font-weight: 700; color: #4F5F57">11 verificadas</span>
+
+  <div role="radiogroup" aria-label="Ordenar agencias" style="position: absolute; top: 106px; left: 16px; width: 358px; height: 48px; border-radius: 24px; background: #E3EAE5">
+    <span class="fa-thumb s{{ sort }}" aria-hidden="true"></span>
+    <sc-for list="{{ segs }}" as="s" hint-placeholder-count="3">
+      <button class="{{ s.cls }}" role="radio" aria-checked="{{ s.checked }}" onClick="{{ s.pick }}" style="left: {{ s.left }}px">{{ s.label }}</button>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; top: 168px; left: 0; right: 0; bottom: 0; overflow-y: auto; scrollbar-width: none">
+    <div class="{{ listCls }}" style="display: flex; flex-direction: column; gap: 14px; padding: 2px 16px 112px">
+      <sc-for list="{{ agencies }}" as="a" hint-placeholder-count="4">
+        <a class="fa-card" href="FinalAgencia.dc.html" style="display: block; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 26px; overflow: hidden; color: inherit; text-decoration: none; animation-delay: {{ a.delay }}ms">
+          <span style="position: relative; display: block; height: 112px">
+            <dc-import name="Escena" kind="{{ a.scene }}" tone="real" finish="foto" w="{{ 358 }}" h="{{ 112 }}" hint-size="358px,112px"></dc-import>
+            <span style="position: absolute; top: 10px; right: 10px; height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(16,38,29,0.72); color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
+              Verificada RNT
+            </span>
+          </span>
+          <span style="display: flex; align-items: flex-start; gap: 12px; padding: 0 16px 14px">
+            <span style="position: relative; z-index: 1; width: 52px; height: 52px; box-sizing: border-box; margin-top: -24px; border-radius: 26px; border: 3px solid #FFFFFF; background: #0E6E4F; color: #FFFFFF; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none">{{ a.initials }}</span>
+            <span style="display: flex; flex-direction: column; gap: 3px; padding-top: 10px; min-width: 0; flex: 1">
+              <span style="font-size: 16px; line-height: 21px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ a.name }}</span>
+              <span style="display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: #4F5F57">
+                <span style="display: flex; align-items: center; gap: 3px; color: #10261D; font-weight: 800"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="#0E6E4F"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>{{ a.rating }} ({{ a.reviews }})</span>
+                <span>{{ a.city }}</span>
+                <span>{{ a.plansLabel }}</span>
+              </span>
+            </span>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0; z-index: 2">
+    <dc-import name="FinalTabBar" active="agencias" hint-size="390px,92px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sort: 0, flip: false };
+  }
+  renderVals() {
+    const base = [
+      ['Café y Montaña Tours', 'Fredonia', 3, 4.7, 17, 'cafe', 'CM'],
+      ['Río y Selva Colombia', 'Medellín', 2, 4.7, 9, 'rio', 'RS'],
+      ['Oeste Antioqueño Expediciones', 'Santa Fe de Antioquia', 2, 4.7, 7, 'pueblo', 'OA'],
+      ['Guatapé Destinos SAS', 'Guatapé', 3, 4.6, 14, 'penol', 'GD'],
+      ['Medellín Sky Parapente', 'Bello', 2, 4.5, 11, 'parapente', 'MS'],
+      ['Comuna 13 Graffiti Tours', 'Medellín', 3, 4.4, 14, 'ciudad', 'CG'],
+      ['EcoAndes Viajes', 'Medellín', 5, 4.3, 20, 'cascada', 'EV'],
+      ['Sabaneta Gourmet Experiences', 'Sabaneta', 2, 4.2, 9, 'pueblo', 'SG'],
+      ['Arví Naturaleza Viva', 'Medellín', 2, 4.2, 9, 'cascada', 'AN'],
+      ['Rutas de Antioquia Cultural', 'Medellín', 3, 4.1, 12, 'pueblo', 'RA'],
+      ['Aventura Claro Expediciones', 'Puerto Triunfo', 2, 4.1, 7, 'rio', 'AC'],
+    ];
+    const list = base.slice();
+    const sort = this.state.sort;
+    if (sort === 0) list.sort((x, y) => y[3] - x[3] || y[4] - x[4]);
+    if (sort === 1) list.sort((x, y) => y[2] - x[2] || y[3] - x[3]);
+    if (sort === 2) list.sort((x, y) => x[0].localeCompare(y[0], 'es'));
+    const agencies = list.map((a, i) => ({
+      name: a[0], city: a[1], plansLabel: a[2] === 1 ? '1 plan' : a[2] + ' planes', rating: a[3].toFixed(1), reviews: a[4], scene: a[5], initials: a[6], delay: Math.min(i, 5) * 50,
+    }));
+    const labels = ['Puntaje', 'Más planes', 'Nombre'];
+    const segs = labels.map((label, i) => ({
+      label,
+      left: 4 + i * 116.67,
+      cls: sort === i ? 'fa-seg is-on' : 'fa-seg',
+      checked: sort === i ? 'true' : 'false',
+      pick: () => this.setState({ sort: i, flip: !this.state.flip }),
+    }));
+    return { agencies, segs, sort, listCls: this.state.flip ? 'fa-list alt' : 'fa-list' };
+  }
+}
+</script>
+</body>
+</html>

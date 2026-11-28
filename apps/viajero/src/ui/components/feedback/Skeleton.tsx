@@ -4,7 +4,7 @@ import { Animated, type DimensionValue } from 'react-native';
 import { Curves, Durations, useTheme } from '@/ui/theme';
 
 /**
- * Placeholder de carga con pulso: caja surfaceContainerHigh que va de opacidad .45 a 1 y vuelve
+ * Placeholder de carga con pulso: caja `tonal` de la paleta que va de opacidad .45 a 1 y vuelve
  * (1100 ms cada tramo, easeInOut, `repeat(reverse: true)`). Sin `width` ocupa el ancho disponible.
  */
 export function Skeleton({
@@ -16,7 +16,7 @@ export function Skeleton({
   height?: number;
   radius?: number;
 }) {
-  const base = useTheme().colorScheme.surfaceContainerHigh;
+  const base = useTheme().palette.tonal;
   const opacity = useRef(new Animated.Value(0.45)).current;
   useEffect(() => {
     const step = (target: number) =>

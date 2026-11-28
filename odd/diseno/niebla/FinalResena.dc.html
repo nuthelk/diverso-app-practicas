@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Tu reseña</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fr{--spring:cubic-bezier(.3,1.6,.5,1)}
+.fr-star{transition:transform 260ms var(--spring),color 160ms}
+.fr-star.is-on{transform:scale(1.08)}
+.fr-star:active{transform:scale(.88)}
+.fr-lab-a{animation:frLabA 220ms ease-out}
+.fr-lab-b{animation:frLabB 220ms ease-out}
+@keyframes frLabA{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes frLabB{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fr textarea:focus{outline:none;border-color:#0E6E4F;box-shadow:0 0 0 3px rgba(14,110,79,.16)}
+@media (prefers-reduced-motion: reduce){.fr *{animation-duration:1ms!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div class="fr" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <div style="position: absolute; top: 48px; left: 0; right: 0; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px">
+    <a href="FinalReservaDetalle.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 22px; background: #E3EAE5; color: #10261D; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 19px; font-weight: 800">Tu reseña</h1>
+  </div>
+
+  <div style="position: absolute; top: 116px; left: 16px; right: 16px; display: flex; gap: 12px; align-items: center; padding: 10px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px">
+    <span style="width: 64px; height: 64px; border-radius: 16px; overflow: hidden; flex: none">
+      <dc-import name="Escena" kind="pueblo" tone="real" finish="foto" w="{{ 64 }}" h="{{ 64 }}" hint-size="64px,64px"></dc-import>
+    </span>
+    <span style="display: flex; flex-direction: column; gap: 3px">
+      <span style="font-size: 16px; line-height: 20px; font-weight: 800">Santa Fe termal: pueblo + aguas termales</span>
+      <span style="font-size: 13px; font-weight: 600; color: #4F5F57">viernes 25 de septiembre de 2026</span>
+    </span>
+  </div>
+
+  <div style="position: absolute; top: 236px; left: 16px; right: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px">
+    <h2 style="margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.01em">¿Cómo estuvo tu experiencia?</h2>
+    <div role="radiogroup" aria-label="Calificación" style="display: flex; gap: 6px">
+      <sc-for list="{{ stars }}" as="s" hint-placeholder-count="5">
+        <button class="{{ s.cls }}" role="radio" aria-checked="{{ s.checked }}" aria-label="{{ s.label }}" onClick="{{ s.pick }}" style="width: 56px; height: 56px; border: 0; border-radius: 28px; background: transparent; color: {{ s.color }}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="42" height="42" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>
+        </button>
+      </sc-for>
+    </div>
+    <span class="{{ labelCls }}" style="font-size: 17px; font-weight: 800; color: #0E6E4F">{{ label }}</span>
+  </div>
+
+  <label style="position: absolute; top: 430px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 14px; font-weight: 700">Cuenta cómo te fue (opcional)</span>
+    <textarea rows="5" maxlength="500" placeholder="Lo que más te gustó, lo que mejorarías…" style="resize: none; box-sizing: border-box; height: 150px; padding: 14px 16px; border-radius: 20px; border: 1.5px solid #D5E0D9; background: #FFFFFF; font: inherit; font-size: 15px; line-height: 22px; color: #10261D"></textarea>
+    <span style="align-self: flex-end; font-size: 12px; font-weight: 600; color: #4F5F57">0/500</span>
+  </label>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 34px; display: flex; flex-direction: column; gap: 14px">
+    <button style="height: 56px; border: 0; border-radius: 28px; background: #0E6E4F; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>
+      Publicar reseña
+    </button>
+    <span style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: #4F5F57">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#0E6E4F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
+      Reseña verificada: solo quien viajó puede opinar
+    </span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { rating: 5, flip: false };
+  }
+  renderVals() {
+    const names = ['Muy mala', 'Mala', 'Regular', 'Buena', '¡Excelente!'];
+    const r = this.state.rating;
+    const stars = names.map((n, i) => ({
+      label: (i + 1) + ' de 5: ' + n,
+      checked: i + 1 === r ? 'true' : 'false',
+      color: i < r ? '#0E6E4F' : '#CBD5CF',
+      cls: i < r ? 'fr-star is-on' : 'fr-star',
+      pick: () => this.setState({ rating: i + 1, flip: !this.state.flip }),
+    }));
+    return { stars, label: names[r - 1], labelCls: this.state.flip ? 'fr-lab-b' : 'fr-lab-a' };
+  }
+}
+</script>
+</body>
+</html>

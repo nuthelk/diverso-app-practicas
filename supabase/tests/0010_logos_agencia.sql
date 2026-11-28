@@ -246,3 +246,7 @@ select pg_temp.ok(pg_temp.filas(format($q$update agencies set logo_url = 'https:
                   'sin auth.uid() (mantenimiento) el guardia no interviene');
 
 \echo 'OK  0010_logos_agencia'
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0010_logos_agencia'

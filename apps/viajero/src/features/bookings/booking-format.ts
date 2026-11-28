@@ -1,53 +1,169 @@
 import {
+  bogotaDay,
+  bogotaTimeText,
   BookingStatus,
   SHORT_DAY_NAMES,
   LABEL_REFUND_STATUS,
   RefundStatus,
   formatCOP,
+  noLineBreaks,
   SHORT_MONTH_NAMES,
+  todayInBogota,
   type Booking,
   type CancellationResult,
   type CancellationPreview,
 } from '@/core';
+import type { StatusTone } from '@/ui/components';
+import type { SegmentOption } from '@/ui/components/motion';
 
 /**
- * Textos de «Mis reservas» y del detalle (`reserva_formato.dart` y `textoPoliticaCancelacion` de
- * `cancel_dialog.dart`). Fechas en hora LOCAL del dispositivo, como el `toLocal()` de Flutter.
+ * Textos de «Mis reservas» y del detalle (`FinalReservas`, `FinalReservaDetalle`) y el de la política
+ * de la hoja de cancelar. Las salidas se leen en hora de BOGOTÁ, no en la del teléfono (las salidas son
+ * en Antioquia; `core/utils/bogota-time.ts`). La fecha del plan es una `date` de calendario: va tal cual.
  */
 
-const twoDigits = (n: number) => String(n).padStart(2, '0');
-
-/**
- * «lun 27 oct · 06:00». Sin la hora si la reserva no tiene `departureAt` (solo se conoce el día de
- * la fecha del plan); null si no hay ninguna salida conocida.
- */
-export function departureText(b: Booking): string | null {
-  const departure = b.departure;
-  if (departure === null) return null;
-  const day = `${SHORT_DAY_NAMES[departure.getDay()]} ${departure.getDate()} ${SHORT_MONTH_NAMES[departure.getMonth()]}`;
-  return b.departureAt === null ? day : `${day} · ${twoDigits(departure.getHours())}:${twoDigits(departure.getMinutes())}`;
+/** El día de la salida: el de Bogotá de la salida congelada o, si falta, la fecha del plan. */
+function departureDay(b: Booking): Date | null {
+  return b.departureAt !== null ? bogotaDay(b.departureAt) : (b.planDate?.date ?? null);
 }
 
 /**
- * Tiempo que falta para salir: «Hoy», «Mañana» o «en N días» (por día de CALENDARIO, no por
- * bloques de 24 h). Null si el viaje ya salió, no tiene salida o la reserva está cancelada.
+ * El día de la reserva que se muestra sin hora (la caja de la foto, el resumen de la reseña): manda la
+ * fecha del plan; si no está, el día de Bogotá de la salida congelada; sin ninguna, null.
+ */
+export function bookingDay(b: Booking): Date | null {
+  return b.planDate?.date ?? (b.departureAt !== null ? bogotaDay(b.departureAt) : null);
+}
+
+/**
+ * «mié 2 dic, 09:00» en hora de Bogotá. Sin la hora si la reserva no tiene `departureAt` (solo se
+ * conoce el día de la fecha del plan); null si no hay ninguna salida conocida.
+ */
+export function departureText(b: Booking): string | null {
+  const day = departureDay(b);
+  if (day === null) return null;
+  const text = `${SHORT_DAY_NAMES[day.getDay()]} ${day.getDate()} ${SHORT_MONTH_NAMES[day.getMonth()]}`;
+  return b.departureAt === null ? text : `${text}, ${bogotaTimeText(b.departureAt)}`;
+}
+
+/**
+ * Tiempo que falta para salir: «hoy», «mañana» o «en N días» (por día de CALENDARIO de Bogotá, no por
+ * bloques de 24 h), en minúscula porque sigue a la salida en la misma línea («mié 2 dic, 09:00 en 6
+ * días»). Null si el viaje ya salió, no tiene salida o la reserva está cancelada.
  */
 export function countdown(b: Booking, now: Date = new Date()): string | null {
   if (b.status === BookingStatus.cancelled || !b.isUpcoming(now)) return null;
-  const departure = b.departure!;
+  const departure = departureDay(b)!;
+  const today = todayInBogota(now);
   // Como Dart: diferencia entre las fechas Y/M/D en UTC (sin saltos de horario de verano).
   const days = Math.round(
     (Date.UTC(departure.getFullYear(), departure.getMonth(), departure.getDate()) -
-      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
+      Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) /
       (24 * 60 * 60 * 1000),
   );
-  if (days === 0) return 'Hoy';
-  if (days === 1) return 'Mañana';
+  if (days === 0) return 'hoy';
+  if (days === 1) return 'mañana';
   return `en ${days} días`;
 }
 
 export function travelersText(pax: number): string {
   return pax === 1 ? '1 persona' : `${pax} personas`;
+}
+
+/**
+ * La línea de reembolso de la tarjeta y del detalle: «Reembolso de prueba aprobado, 100 %,
+ * $ 330.000» (el más reciente; «%» y «$» pegados a su número) o «Sin reembolso» si se canceló una
+ * reserva pagada sin devolución. Null si no aplica (nunca se pagó o no está cancelada y sin reembolso).
+ */
+export function refundText(b: Booking): string | null {
+  const r = b.refund;
+  if (r !== null) {
+    if (r.status === RefundStatus.notApplicable) return LABEL_REFUND_STATUS[RefundStatus.notApplicable];
+    return noLineBreaks(`${LABEL_REFUND_STATUS[r.status]}, ${r.percentage} %, ${formatCOP(r.amount)}`);
+  }
+  if (b.status === BookingStatus.cancelled && b.payment !== null) return LABEL_REFUND_STATUS[RefundStatus.notApplicable];
+  return null;
+}
+
+/** Color de la línea de reembolso: la marca si se devuelve (aprobado o en curso), rojo si no. */
+export type RefundTone = 'positive' | 'negative';
+
+export function refundTone(b: Booking): RefundTone | null {
+  if (refundText(b) === null) return null;
+  const status = b.refund?.status ?? RefundStatus.notApplicable;
+  return status === RefundStatus.approved || status === RefundStatus.pending ? 'positive' : 'negative';
+}
+
+/** La píldora de estado de la reserva: su tono (`StatusPill`) y su texto. */
+export interface BookingStatusLabel {
+  tone: StatusTone;
+  label: string;
+}
+
+/**
+ * Estado que se muestra. Una confirmada que ya salió dice «Realizada» en el tono de «Completada»
+ * (solo la etiqueta: el estado no cambia). Se calcula con el reloj [now].
+ */
+export function bookingStatus(b: Booking, now: Date = new Date()): BookingStatusLabel {
+  switch (b.status) {
+    case BookingStatus.confirmed:
+      return b.departure !== null && !b.isUpcoming(now)
+        ? { tone: 'completed', label: 'Realizada' }
+        : { tone: 'confirmed', label: 'Confirmada' };
+    case BookingStatus.pendingPayment:
+      return { tone: 'pending', label: 'Pendiente' };
+    case BookingStatus.cancelled:
+      return { tone: 'cancelled', label: 'Cancelada' };
+    case BookingStatus.completed:
+      return { tone: 'completed', label: 'Completada' };
+  }
+}
+
+/**
+ * Nombre accesible de la tarjeta de «Mis reservas». El lector lee la parte de arriba de la tarjeta
+ * como UN botón y su nombre tapa los textos de adentro, así que resume la tarjeta: «Fin de semana en
+ * Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, confirmada, salida mié 2 dic, 09:00 en
+ * 5 días, 2 personas, total $ 660.000». La salida y la cuenta regresiva son las de la tarjeta (en hora
+ * de Bogotá); si la tarjeta muestra la línea de reembolso, también va. Las personas y el total están
+ * en el pie (fuera del botón), pero se repiten para que el botón diga de qué reserva se trata entera.
+ */
+export function bookingAccessibilityLabel(b: Booking, now: Date = new Date()): string {
+  const departure = departureText(b);
+  const remaining = countdown(b, now);
+  return [
+    b.plan?.title ?? 'Plan',
+    b.plan?.agency?.name ?? '',
+    `reserva ${b.code}`,
+    bookingStatus(b, now).label.toLowerCase(),
+    departure === null ? '' : `salida ${departure}${remaining === null ? '' : ` ${remaining}`}`,
+    refundText(b) ?? '',
+    travelersText(b.pax),
+    `total ${formatCOP(b.totalAmount)}`,
+  ]
+    .filter((part) => part !== '')
+    .join(', ');
+}
+
+/**
+ * La caja día/MES de la foto de la tarjeta («2» / «DIC»), con el mes corto en mayúscula como la caja
+ * de «Elige la fecha» («SEPT» en septiembre, para coincidir con «vie 25 sept»). El día es
+ * [bookingDay]: la fecha del plan o el de Bogotá de la salida congelada; sin ninguna, null.
+ */
+export function dateBox(b: Booking): { day: string; month: string } | null {
+  const date = bookingDay(b);
+  if (date === null) return null;
+  return { day: String(date.getDate()), month: SHORT_MONTH_NAMES[date.getMonth()].toUpperCase() };
+}
+
+/** Las dos pestañas de «Mis reservas». */
+export type BookingTab = 'upcoming' | 'history';
+
+/** «Próximas (2)» / «Historial (16)»: las opciones del segmentado con sus contadores. */
+export function bookingTabOptions(upcomingCount: number, historyCount: number): SegmentOption<BookingTab>[] {
+  return [
+    { value: 'upcoming', label: `Próximas (${upcomingCount})` },
+    { value: 'history', label: `Historial (${historyCount})` },
+  ];
 }
 
 /**
@@ -61,9 +177,14 @@ export function cancellationMessage(r: CancellationResult): string {
   return `Reserva cancelada y cupos liberados. ${refund}.`;
 }
 
+/** Si cancelar AHORA devuelve algo: la hoja lo dice en menta; si no, en rojo. */
+export function previewRefunds(v: CancellationPreview): boolean {
+  return v.applies && v.percentage > 0;
+}
+
 /** Lo que la política del plan da si se cancela AHORA (viene de `vista_previa_cancelacion`). */
 export function cancellationPolicyText(v: CancellationPreview): string {
-  if (!v.applies || v.percentage <= 0) return `Si cancelas ahora no recibirás reembolso. ${v.reason}`;
+  if (!previewRefunds(v)) return `Si cancelas ahora no recibirás reembolso. ${v.reason}`;
   const howMuch = `${v.percentage} % (${formatCOP(v.amount)})`;
   const policy = v.percentage >= 100 ? '' : ' según la política del plan';
   return `Si cancelas ahora te devolvemos el ${howMuch}${policy}. Es un reembolso de prueba: no se mueve dinero real.`;

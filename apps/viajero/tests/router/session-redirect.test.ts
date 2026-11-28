@@ -1,5 +1,6 @@
 import { ConsentState } from '@/features/legal/view-models/consent-view-model';
 import { encodeQueryComponent, safeDestination, isScreenVisible, sessionRedirect } from '@/router';
+import { isStickyScreen } from '@/router/session-redirect';
 
 /**
  * La decisión del redirect es una función pura: sesión + consentimiento + ubicación. Port 1:1 de
@@ -111,6 +112,61 @@ describe('al quedar aceptado en /consentimiento', () => {
   });
 });
 
+describe('pausa de la pantalla de acceso (holdAuthScreen, D-l)', () => {
+  const held = (location: string, consent: ConsentState = ConsentState.accepted, session = true) =>
+    sessionRedirect({ hasSession: session, consent, location, holdAuthScreen: true });
+
+  test('con la pausa, quien ya tiene sesión se queda en /login (sea cual sea el consentimiento)', () => {
+    for (const state of allStates) {
+      expect([state, held('/login', state)]).toEqual([state, null]);
+    }
+  });
+
+  test('sin la pausa, el mismo /login con sesión redirige como siempre', () => {
+    expect(redirect('/login')).toBe('/');
+    expect(sessionRedirect({ hasSession: true, consent: ConsentState.accepted, location: '/login', holdAuthScreen: false })).toBe(
+      '/',
+    );
+    expect(redirect('/login', { consent: ConsentState.checking })).toBe('/consentimiento?desde=%2Flogin');
+  });
+
+  test('la pausa solo frena en la pantalla de acceso: el resto sigue igual', () => {
+    expect(held('/')).toBeNull();
+    expect(held('/consentimiento')).toBe('/');
+    expect(held('/', ConsentState.checking)).toBe('/consentimiento?desde=%2F');
+    expect(held('/reservas', ConsentState.pending)).toBe('/consentimiento?desde=%2Freservas');
+  });
+
+  test('sin sesión la pausa no cambia nada', () => {
+    expect(held('/login', ConsentState.checking, false)).toBeNull();
+    expect(held('/', ConsentState.accepted, false)).toBe('/login');
+  });
+
+  test('isScreenVisible: con la pausa el login sigue montado aunque ya haya sesión', () => {
+    for (const state of allStates) {
+      expect(isScreenVisible({ hasSession: true, consent: state, routeName: 'login', holdAuthScreen: true })).toBe(true);
+      expect(isScreenVisible({ hasSession: true, consent: state, routeName: 'login' })).toBe(false);
+    }
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.checking, routeName: '(tabs)', holdAuthScreen: true })).toBe(
+      false,
+    );
+  });
+});
+
+describe('isStickyScreen (qué pantallas siguen montadas mientras el guard las saca)', () => {
+  test('las de acceso y el consentimiento, que no muestran datos protegidos (D-l, T21)', () => {
+    for (const path of ['/login', '/registro', '/consentimiento']) {
+      expect([path, isStickyScreen(path)]).toEqual([path, true]);
+    }
+  });
+
+  test('ninguna protegida: esas pasan al fondo vacío en cuanto el guard las saca', () => {
+    for (const path of ['/', '/agencias', '/reservas', '/perfil', '/plan/p1', '/registro/datos', '/comparar', '/pago/resultado']) {
+      expect([path, isStickyScreen(path)]).toEqual([path, false]);
+    }
+  });
+});
+
 describe('safeDestination', () => {
   test('conserva ubicaciones internas', () => {
     expect(safeDestination('/reservas/b-1')).toBe('/reservas/b-1');
@@ -162,5 +218,61 @@ describe('isScreenVisible (qué pantallas del stack se montan)', () => {
     expect(visible('legal/[doc]', { doc: 'x' }, { session: false })).toBe(true);
     expect(visible('consentimiento', {}, { session: false })).toBe(false);
     expect(visible('(tabs)', {}, { session: false })).toBe(false);
+  });
+});
+
+describe('registro: /registro y /registro/datos (T17, D-j)', () => {
+  test('sin sesión /registro se ve (como /login); /registro/datos no (hace falta la cuenta)', () => {
+    for (const state of allStates) {
+      expect(redirect('/registro', { session: false, consent: state })).toBeNull();
+    }
+    expect(redirect('/registro/datos', { session: false })).toBe('/login');
+    expect(redirect('/registro/datos?desde=%2Fcheckout%2Fp1%2Ff1', { session: false })).toBe('/login');
+  });
+
+  test('con sesión y al día, /registro lleva a «Completa tus datos» y esta se queda', () => {
+    expect(redirect('/registro')).toBe('/registro/datos');
+    expect(redirect('/registro/datos')).toBeNull();
+    expect(redirect('/registro/datos?desde=%2Fcheckout%2Fp1%2Ff1')).toBeNull();
+  });
+
+  test('con sesión y el consentimiento pendiente o sin verificar, /registro va al consentimiento y de ahí a los datos', () => {
+    for (const state of [ConsentState.pending, ConsentState.error]) {
+      expect(redirect('/registro', { consent: state })).toBe('/consentimiento?desde=%2Fregistro%2Fdatos');
+    }
+    for (const state of [ConsentState.checking, ConsentState.pending, ConsentState.error]) {
+      expect(redirect('/registro/datos', { consent: state })).toBe('/consentimiento?desde=%2Fregistro%2Fdatos');
+    }
+    expect(redirect('/consentimiento?desde=%2Fregistro%2Fdatos')).toBe('/registro/datos');
+  });
+
+  test('recién creada la cuenta, mientras se verifica el consentimiento /registro se queda a la vista (T21)', () => {
+    // Sin pasar por el progreso de /consentimiento: con la respuesta va directo a los datos o a la autorización.
+    expect(redirect('/registro', { consent: ConsentState.checking })).toBeNull();
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.checking, routeName: 'registro/index' })).toBe(true);
+    // Lo protegido sigue esperando, y el login (que ya no tiene nada que mostrar al soltar su pausa) va al progreso.
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.checking, routeName: 'registro/datos' })).toBe(false);
+    expect(redirect('/login', { consent: ConsentState.checking })).toBe('/consentimiento?desde=%2Flogin');
+  });
+
+  test('la pausa del guard también vale en /registro (es pantalla de acceso)', () => {
+    expect(sessionRedirect({ hasSession: true, consent: ConsentState.accepted, location: '/registro', holdAuthScreen: true })).toBeNull();
+    expect(isScreenVisible({ hasSession: true, consent: ConsentState.accepted, routeName: 'registro/index', holdAuthScreen: true })).toBe(true);
+  });
+
+  test('isScreenVisible: el registro sin sesión; los datos solo con sesión y al día', () => {
+    const visible = (routeName: string, session: boolean, consent: ConsentState = ConsentState.accepted) =>
+      isScreenVisible({ hasSession: session, consent, routeName });
+    expect(visible('registro/index', false)).toBe(true);
+    expect(visible('registro/index', true)).toBe(false);
+    expect(visible('registro/datos', true)).toBe(true);
+    expect(visible('registro/datos', false)).toBe(false);
+    expect(visible('registro/datos', true, ConsentState.pending)).toBe(false);
+  });
+
+  test('safeDestination descarta /registro (pantalla de acceso) pero no los datos', () => {
+    expect(safeDestination('/registro')).toBeNull();
+    expect(safeDestination('/registro?x=1')).toBeNull();
+    expect(safeDestination('/registro/datos')).toBe('/registro/datos');
   });
 });

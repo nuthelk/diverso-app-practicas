@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import { DiversoError } from '@/core';
 import { hideSnackbar } from '@/features/shared/snackbar';
@@ -49,6 +49,26 @@ test('«Mis reservas»: confirmar la cancelación avisa y recarga la lista', asy
   expect(bookings.listQueries).toBe(2);
 });
 
+test('la lista y el detalle abren la MISMA hoja de cancelar, con el reembolso de la política', async () => {
+  const bookings = new FakeBookingRepository([testBooking()]);
+  await openApp('/reservas', bookings);
+
+  await tap('Cancelar');
+  const fromList = screen.getByTestId('cancel-booking-sheet');
+  expect(within(fromList).getByRole('header', { name: '¿Cancelar reserva?' })).toBeOnTheScreen();
+  expect(within(fromList).getByText(/te devolvemos el 100 % \(\$ 190\.000\)/)).toBeOnTheScreen();
+  await tap('Mantener');
+  expect(screen.queryByTestId('cancel-booking-sheet')).toBeNull();
+
+  await tap('DIV-AAAA0001');
+  await tap('Cancelar');
+  const fromDetail = screen.getByTestId('cancel-booking-sheet');
+  expect(within(fromDetail).getByRole('header', { name: '¿Cancelar reserva?' })).toBeOnTheScreen();
+  expect(within(fromDetail).getByText(/te devolvemos el 100 % \(\$ 190\.000\)/)).toBeOnTheScreen();
+  expect(within(fromDetail).getByText('La reserva DIV-AAAA0001 se cancelará y los cupos volverán a estar disponibles.')).toBeOnTheScreen();
+  expect(bookings.cancelledIds).toEqual([]);
+});
+
 test('«Mis reservas»: «Mantener» no cancela ni avisa', async () => {
   const bookings = new FakeBookingRepository([testBooking()]);
   await openApp('/reservas', bookings);
@@ -59,6 +79,19 @@ test('«Mis reservas»: «Mantener» no cancela ni avisa', async () => {
   expect(bookings.cancelledIds).toEqual([]);
   expect(screen.queryByText(/Reserva cancelada/)).toBeNull();
   expect(screen.queryByText('¿Cancelar reserva?')).toBeNull();
+});
+
+test('«Mis reservas»: tocar el velo («Mantener la reserva») cierra la hoja sin cancelar ni salir', async () => {
+  const bookings = new FakeBookingRepository([testBooking()]);
+  const r = await openApp('/reservas', bookings);
+
+  await tap('Cancelar');
+  await fireEvent.press(screen.getByTestId('cancel-booking-sheet-scrim', { includeHiddenElements: true }));
+  await settle();
+
+  expect(r.getPathname()).toBe('/reservas');
+  expect(screen.queryByTestId('cancel-booking-sheet')).toBeNull();
+  expect(bookings.cancelledIds).toEqual([]);
 });
 
 test('«Mis reservas»: si no se puede consultar la política explica el motivo', async () => {

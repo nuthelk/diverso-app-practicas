@@ -1,34 +1,52 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/ui/components';
-import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { IconButton, Text } from '@/ui/components';
+import { Radii, tracking, useTheme, withAlpha } from '@/ui/theme';
 
-/** Tarjeta con el código de la reserva, seleccionable para copiarlo (`SelectableText`). */
-export function BookingCode({ code }: { code: string }) {
-  const cs = useTheme().colorScheme;
+import { font } from './checkout-type';
+
+const labelType = font(12, '700');
+const codeType = font(24, '800', undefined, tracking(0.04, 24));
+
+/**
+ * Código de la reserva (`FinalConfirmacion`): tarjeta `inverse` con «Código de reserva» y el código
+ * 24/800 (seleccionable) a la izquierda y «Copiar código» a la derecha, un botón redondo de 44 con el
+ * velo claro del mockup (`onInverse` al 12 %, que en oscuro también se ve).
+ */
+export function BookingCode({ code, onCopy }: { code: string; onCopy: () => void }) {
+  const p = useTheme().palette;
   return (
-    <View style={[styles.box, { backgroundColor: cs.primaryContainer }]}>
-      <Text
-        style={{
-          fontSize: AppText.micro,
-          fontWeight: '700',
-          letterSpacing: 1.6,
-          color: withAlpha(cs.onPrimaryContainer, 0.75),
-        }}
-      >
-        CÓDIGO DE RESERVA
-      </Text>
-      <View style={{ height: 6 }} />
-      <Text
-        selectable
-        style={{ fontSize: AppText.figure, fontWeight: '900', letterSpacing: 3, color: cs.onPrimaryContainer }}
-      >
-        {code}
-      </Text>
+    <View testID="booking-code" style={[styles.card, { backgroundColor: p.inverse }]}>
+      <View style={styles.texts}>
+        <Text height={null} style={[labelType, { color: p.onInverseMuted }]}>
+          Código de reserva
+        </Text>
+        <Text selectable height={null} style={[codeType, { color: p.onInverse }]}>
+          {code}
+        </Text>
+      </View>
+      <IconButton
+        variant="plain"
+        icon="copy"
+        iconSize={19}
+        iconColor={p.onInverse}
+        accessibilityLabel="Copiar código"
+        onPress={onCopy}
+        style={{ backgroundColor: withAlpha(p.onInverse, 0.12) }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { paddingVertical: 18, borderRadius: AppRadii.card, alignItems: 'center' },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: Radii.innerCard,
+  },
+  texts: { flex: 1, minWidth: 0, gap: 2 },
 });

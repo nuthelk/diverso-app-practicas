@@ -1,0 +1,322 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import {
+  Agency,
+  Booking,
+  BookingStatus,
+  ExperienceCategory,
+  ItineraryStep,
+  bogotaInstant,
+  Payment,
+  PaymentMethodOption,
+  PaymentStatus,
+  Plan,
+  PlanStatus,
+  Refund,
+  RefundStatus,
+  utcDate,
+  VerificationStatus,
+} from '@/core';
+import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
+import { BookingDetailView } from '@/features/bookings/views/BookingDetailView';
+import { hideSnackbar } from '@/features/shared/snackbar';
+import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
+
+import { FakeBookingRepository } from '../../../support/fake-booking-repository';
+import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
+import { advanceTime, getAnimatedStyle } from '../../../support/reanimated';
+import { renderScreen, restoreWindowSize, setWindowSize } from '../../../support/render-screen';
+import { testDependencies } from '../../../support/test-dependencies';
+import { icons } from '../../../ui/support/render-with-theme';
+import { settleScreen } from '../support';
+
+jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
+// `StatusBar` de expo-status-bar no pinta nada: el doble deja ver qué estilo pide.
+jest.mock('expo-status-bar', () => {
+  const { createElement } = require('react');
+  const { View: RNView } = require('react-native');
+  return { StatusBar: ({ style }: { style?: string }) => createElement(RNView, { testID: 'status-bar', barStyle: style }) };
+});
+
+/**
+ * Detalle de la reserva como `FinalReservaDetalle`: foto de 240 con el degradado y «Volver» de vidrio,
+ * la hoja que la monta 28 con estado + código, título, agencia, la tarjeta de datos (salida, punto de
+ * encuentro, personas y total, pago y reembolso), el itinerario, la política y la barra «Ver plan» /
+ * «Cancelar». El estado cambia de color en 300 ms al cancelar y, cancelada, la barra se va. Reloj
+ * fijo: jueves 26 de noviembre de 2026, 12:00 en Bogotá; la salida es el martes 8 de diciembre a las 07:00.
+ */
+
+const THURSDAY = utcDate(2026, 11, 26, 17);
+/** Martes 8 de diciembre a las 07:00 en Bogotá (la suite corre en Asia/Tokio: la salida se lee en Bogotá). */
+const DEPARTURE = bogotaInstant(2026, 12, 8, 7, 0);
+
+const plan = new Plan({
+  id: 'plan-1',
+  agencyId: 'ag',
+  title: 'Guatapé y Piedra del Peñol — día completo',
+  destination: 'Guatapé',
+  category: ExperienceCategory.nature,
+  priceCop: 165000,
+  status: PlanStatus.published,
+  meetingPoint: 'Parque El Poblado, entrada principal',
+  cancellationPolicy: 'Cancelación gratuita hasta 48 horas antes.',
+  photos: ['https://fotos.test/penol.jpg'],
+  itinerary: [
+    new ItineraryStep({ time: '07:00', activity: 'Salida desde El Poblado' }),
+    new ItineraryStep({ time: '09:00', activity: 'Llegada y subida a la Piedra del Peñol' }),
+  ],
+  agency: new Agency({ id: 'ag', name: 'EcoAndes Viajes', rntNumber: '12345', commercialRegistration: '999', verificationStatus: VerificationStatus.verified }),
+});
+
+const nequi = new Payment({
+  id: 'pay',
+  bookingId: 'res-1',
+  method: PaymentMethodOption.nequi,
+  status: PaymentStatus.approved,
+  amount: 330000,
+  reference: 'SIM-DIV-FUT01',
+  provider: 'wompi',
+  simulated: true,
+});
+
+function bookingWith({
+  status = BookingStatus.confirmed,
+  departureAt = DEPARTURE,
+  refunds = [],
+  hasReview = false,
+  payments = [nequi],
+}: { status?: BookingStatus; departureAt?: Date; refunds?: Refund[]; hasReview?: boolean; payments?: Payment[] } = {}) {
+  return new Booking({
+    id: 'res-1',
+    code: 'DIV-FUT01',
+    planDateId: 'pd',
+    travelerId: 'v',
+    pax: 2,
+    totalAmount: 330000,
+    status,
+    createdAt: new Date(2026, 10, 1),
+    departureAt,
+    plan,
+    payments,
+    refunds,
+    hasReview,
+  });
+}
+
+const approvedRefund = new Refund({ id: 'r', bookingId: 'res-1', amount: 330000, percentage: 100, status: RefundStatus.approved, reason: '', createdAt: new Date(2026, 10, 26) });
+
+async function renderDetail(booking = bookingWith(), { mode = 'light' }: { mode?: ThemeMode } = {}) {
+  await setWindowSize(390, 844);
+  const repo = new FakeBookingRepository([booking]);
+  await renderScreen(<BookingDetailView bookingId="res-1" />, { dependencies: testDependencies({ bookings: repo }), mode });
+  await settleScreen();
+  await advanceTime(16);
+  return repo;
+}
+
+const styleOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+const card = () => within(screen.getByTestId('booking-detail-data'));
+const bar = () => screen.queryByTestId('booking-detail-bar');
+async function scrollTo(y: number) {
+  await fireEvent.scroll(screen.getByTestId('booking-detail-scroll'), {
+    nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 390, height: 2000 }, layoutMeasurement: { width: 390, height: 844 } },
+  });
+  await advanceTime(16);
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: THURSDAY });
+  resetFakeRouter();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(async () => {
+  hideSnackbar();
+  forgetPreloadedBooking();
+  await restoreWindowSize();
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+test('foto de 240 con el degradado de arriba; «Volver» de vidrio de 48 fijo, fuera del scroll', async () => {
+  await renderDetail();
+
+  const hero = screen.getByTestId('booking-detail-hero');
+  expect(styleOf(hero).height).toBe(240);
+  expect(within(hero).getByTestId('booking-photo')).toBeOnTheScreen();
+  expect(styleOf(within(hero).getByTestId('booking-detail-hero-gradient', { includeHiddenElements: true })).backgroundImage).toBe(
+    'linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)',
+  );
+  const back = screen.getByRole('button', { name: 'Volver' });
+  expect(styleOf(back)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, left: 16 });
+  expect(within(screen.getByTestId('booking-detail-scroll')).queryByRole('button', { name: 'Volver' })).toBeNull();
+});
+
+test('«Volver» vuelve a Mis reservas (abierta en frío no hay historial)', async () => {
+  await renderDetail();
+  await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+  expect(fakeRouter.replace).toHaveBeenCalledWith('/reservas');
+});
+
+test('la hoja monta la foto 28 con radio 28: estado, código, título 23/800 y agencia', async () => {
+  await renderDetail();
+
+  expect(styleOf(screen.getByTestId('booking-detail-sheet'))).toMatchObject({
+    marginTop: -28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: lightPalette.background,
+    paddingTop: 22,
+    paddingHorizontal: 16,
+  });
+  expect((getAnimatedStyle(screen.getByTestId('booking-detail-status')) as { backgroundColor?: string }).backgroundColor).toBe(lightPalette.mint);
+  expect(screen.getByText('Confirmada')).toBeOnTheScreen();
+  expect(styleOf(screen.getByTestId('booking-detail-code'))).toMatchObject({ height: 28, borderRadius: 14, backgroundColor: lightPalette.inverse });
+  expect(styleOf(screen.getByText('DIV-FUT01'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_700Bold', color: lightPalette.onInverse });
+  const title = screen.getByRole('header', { name: plan.title });
+  expect(styleOf(title)).toMatchObject({ fontSize: 23, lineHeight: 28, fontFamily: 'Manrope_800ExtraBold', letterSpacing: -0.46 });
+  expect(styleOf(screen.getByText('EcoAndes Viajes'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
+});
+
+test('tarjeta de datos: salida + «en 12 días», punto de encuentro, «2 personas, $ 330.000» y el pago', async () => {
+  await renderDetail();
+
+  expect(styleOf(screen.getByTestId('booking-detail-data'))).toMatchObject({ borderRadius: 22, padding: 16, backgroundColor: lightPalette.surface });
+  expect(styleOf(card().getByText('mar 8 dic, 07:00'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
+  expect(styleOf(card().getByText('en 12 días'))).toMatchObject({ fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+  expect(styleOf(card().getByText('Parque El Poblado, entrada principal'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_600SemiBold', color: lightPalette.body });
+  expect(card().getByText('2 personas, $ 330.000')).toBeOnTheScreen();
+  expect(styleOf(card().getByText('Nequi, ref. SIM-DIV-FUT01 (prueba)'))).toMatchObject({
+    fontSize: 13,
+    fontFamily: 'Manrope_600SemiBold',
+    color: lightPalette.muted,
+    paddingLeft: 25,
+  });
+  for (const name of ['clock', 'map-pin', 'user']) expect(icons(name)[0]).toMatchObject({ size: 17, color: lightPalette.brand });
+});
+
+test('el itinerario y la política van en sus tarjetas', async () => {
+  await renderDetail();
+
+  const itinerary = within(screen.getByTestId('confirmed-itinerary'));
+  expect(itinerary.getByRole('header', { name: 'Itinerario' })).toBeOnTheScreen();
+  expect(itinerary.getByText('07:00')).toBeOnTheScreen();
+  expect(itinerary.getByText('Llegada y subida a la Piedra del Peñol')).toBeOnTheScreen();
+  expect(within(screen.getByTestId('cancellation-card')).getByText('Cancelación gratuita hasta 48 horas antes.')).toBeOnTheScreen();
+});
+
+test('barra: «Ver plan» contorneado y «Cancelar» con contorno rojo, de 52, mitad y mitad', async () => {
+  await renderDetail();
+
+  const actions = within(bar()!);
+  expect(styleOf(actions.getByRole('button', { name: 'Ver plan' }))).toMatchObject({ minHeight: 52, flex: 1, borderColor: lightPalette.outline });
+  expect(styleOf(actions.getByRole('button', { name: 'Cancelar' }))).toMatchObject({ minHeight: 52, flex: 1, borderColor: lightPalette.dangerBorder });
+});
+
+test('«Ver plan» abre la ficha sin origen (no hay tarjeta desde la que crecer)', async () => {
+  await renderDetail();
+  await fireEvent.press(screen.getByRole('button', { name: 'Ver plan' }));
+  expect(fakeRouter.push).toHaveBeenCalledWith('/plan/plan-1');
+});
+
+test('cancelada: sin barra y con la línea de reembolso en la marca', async () => {
+  await renderDetail(bookingWith({ status: BookingStatus.cancelled, refunds: [approvedRefund] }));
+
+  expect(bar()).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ver plan' })).toBeNull();
+  expect(screen.getByText('Cancelada')).toBeOnTheScreen();
+  expect(styleOf(card().getByText('Reembolso de prueba aprobado, 100 %, $ 330.000'))).toMatchObject({
+    fontSize: 13,
+    fontFamily: 'Manrope_700Bold',
+    color: lightPalette.brand,
+    paddingLeft: 25,
+  });
+});
+
+test('cancelar desde el detalle: la hoja, y luego el estado pasa a «Cancelada» fundiendo su color en 300 ms y la barra se va', async () => {
+  const repo = await renderDetail();
+  repo.list = [bookingWith({ status: BookingStatus.cancelled, refunds: [approvedRefund] })];
+  const background = () => (getAnimatedStyle(screen.getByTestId('booking-detail-status')) as { backgroundColor?: string }).backgroundColor;
+
+  await fireEvent.press(within(bar()!).getByRole('button', { name: 'Cancelar' }));
+  await settleScreen();
+  await advanceTime(600);
+  expect(screen.getByTestId('cancel-booking-sheet')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Sí, cancelar' }));
+  await settleScreen();
+  await advanceTime(16);
+
+  expect(repo.cancelledIds).toEqual(['res-1']);
+  expect(screen.getByText('Cancelada')).toBeOnTheScreen();
+  await advanceTime(150);
+  expect(background()).not.toBe(lightPalette.mint);
+  expect(background()).not.toBe(lightPalette.dangerContainer);
+  await advanceTime(200);
+  expect(background()).toBe(lightPalette.dangerContainer);
+  expect(bar()).toBeNull();
+  expect(screen.getByText('Reembolso de prueba aprobado, 100 %, $ 330.000')).toBeOnTheScreen();
+  await act(async () => {
+    jest.advanceTimersByTime(600);
+  });
+});
+
+test('ya viajó y sin reseña: «Ver plan» y «Reseñar» menta; ya reseñada: «Ya dejaste tu reseña»', async () => {
+  await renderDetail(bookingWith({ departureAt: bogotaInstant(2026, 11, 20, 7) }));
+  expect(screen.getByText('Realizada')).toBeOnTheScreen();
+  expect(styleOf(within(bar()!).getByRole('button', { name: 'Reseñar' }))).toMatchObject({ minHeight: 52, backgroundColor: lightPalette.mint });
+  expect(within(bar()!).queryByRole('button', { name: 'Cancelar' })).toBeNull();
+});
+
+test('ya reseñada: «Ver plan» y el texto «Ya dejaste tu reseña»', async () => {
+  await renderDetail(bookingWith({ departureAt: bogotaInstant(2026, 11, 20, 7), hasReview: true }));
+  expect(within(bar()!).getByRole('button', { name: 'Ver plan' })).toBeOnTheScreen();
+  expect(styleOf(within(bar()!).getByText('Ya dejaste tu reseña'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_700Bold', color: lightPalette.muted });
+});
+
+test('pendiente de pago: «Completar pago» y «Ya pagué, verificar» en el contenido; la barra sigue con «Cancelar»', async () => {
+  await renderDetail(bookingWith({ status: BookingStatus.pendingPayment, payments: [] }));
+
+  const pending = within(screen.getByTestId('booking-detail-payment'));
+  expect(styleOf(pending.getByRole('button', { name: 'Completar pago' })).backgroundColor).toBe(lightPalette.brand);
+  expect(pending.getByRole('button', { name: 'Ya pagué, verificar' })).toBeOnTheScreen();
+  expect(within(bar()!).getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
+});
+
+test('con la foto bajo la barra de estado los íconos son claros; al subir la hoja aparece la barra de arriba', async () => {
+  await renderDetail();
+  const statusBar = () => screen.queryByTestId('status-bar', { includeHiddenElements: true });
+  const topBar = () => screen.getByTestId('booking-top-bar', { includeHiddenElements: true });
+  const opacity = () => (getAnimatedStyle(topBar()) as { opacity?: number }).opacity;
+
+  expect(statusBar()?.props.barStyle).toBe('light');
+  expect(opacity()).toBe(0);
+  // Zona segura 24: botones a 29, barra de 82; la hoja (y = 212 − scroll) llega a la fila en 240 − 28 − 82 − 16 = 114.
+  await scrollTo(160);
+  expect(statusBar()).toBeNull();
+  expect(opacity()).toBe(1);
+  expect(within(topBar()).getByText(plan.title, { includeHiddenElements: true })).toBeTruthy();
+  await scrollTo(20);
+  expect(statusBar()?.props.barStyle).toBe('light');
+});
+
+test('en oscuro: la hoja, el código y la tarjeta con la paleta oscura', async () => {
+  await renderDetail(bookingWith(), { mode: 'dark' });
+
+  expect(styleOf(screen.getByTestId('booking-detail-sheet')).backgroundColor).toBe(darkPalette.background);
+  expect(styleOf(screen.getByTestId('booking-detail-code')).backgroundColor).toBe(darkPalette.inverse);
+  expect(styleOf(screen.getByText('DIV-FUT01')).color).toBe(darkPalette.onInverse);
+  expect(styleOf(screen.getByTestId('booking-detail-data')).backgroundColor).toBe(darkPalette.surface);
+});
+
+test('cargando: «Volver» y el marcador con la foto y la hoja', async () => {
+  await setWindowSize(390, 844);
+  const repo = new FakeBookingRepository([bookingWith()]);
+  repo.gate = { promise: new Promise(() => {}), resolve: () => {}, reject: () => {} };
+  await renderScreen(<BookingDetailView bookingId="res-1" />, { dependencies: testDependencies({ bookings: repo }) });
+  await settleScreen();
+
+  expect(screen.getByRole('button', { name: 'Volver' })).toBeOnTheScreen();
+  // Decorativo: oculto al lector (se busca con los ocultos).
+  expect(screen.getAllByTestId('skeleton', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+  expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
+});

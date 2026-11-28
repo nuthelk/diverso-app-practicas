@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Barra de pestañas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 92px; font-family: Manrope, system-ui, sans-serif; pointer-events: none">
+  <nav aria-label="Secciones" style="position: absolute; left: 16px; right: 16px; bottom: 16px; height: 64px; box-sizing: border-box; padding: 8px; border-radius: 32px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,38,29,0.06), 0 8px 24px rgba(16,38,29,0.12), 0 20px 40px rgba(16,38,29,0.10); display: flex; align-items: center; justify-content: space-between; pointer-events: auto">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+      <a href="{{ t.href }}" aria-current="{{ t.current }}" aria-label="{{ t.label }}" style="height: 48px; padding: 0 {{ t.pad }}px; border-radius: 24px; background: {{ t.pill }}; color: {{ t.fg }}; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 52px; box-sizing: border-box">
+        <sc-if value="{{ t.isExplorar }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></sc-if>
+        <sc-if value="{{ t.isAgencias }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v9h16v-9M3 10l2-5h14l2 5M3 10c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"></path></svg></sc-if>
+        <sc-if value="{{ t.isReservas }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6M9 12h6"></path></svg></sc-if>
+        <sc-if value="{{ t.isPerfil }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></sc-if>
+        <sc-if value="{{ t.on }}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; font-weight: 800">{{ t.label }}</span></sc-if>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["explorar","agencias","reservas","perfil"],"default":"explorar"},"$preview":{"width":390,"height":92}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'explorar';
+    const defs = [
+      { id: 'explorar', label: 'Explorar', href: 'FinalExplorar.dc.html' },
+      { id: 'agencias', label: 'Agencias', href: 'FinalAgencias.dc.html' },
+      { id: 'reservas', label: 'Reservas', href: 'FinalReservas.dc.html' },
+      { id: 'perfil', label: 'Perfil', href: 'FinalPerfil.dc.html' },
+    ];
+    const tabs = defs.map((d) => {
+      const on = d.id === active;
+      return {
+        label: d.label,
+        href: d.href,
+        on,
+        current: on ? 'page' : 'false',
+        fg: on ? '#0A4A37' : '#4F5F57',
+        pill: on ? '#CFEBDD' : 'transparent',
+        pad: on ? 18 : 14,
+        isExplorar: d.id === 'explorar',
+        isAgencias: d.id === 'agencias',
+        isReservas: d.id === 'reservas',
+        isPerfil: d.id === 'perfil',
+      };
+    });
+    return { tabs };
+  }
+}
+</script>
+</body>
+</html>

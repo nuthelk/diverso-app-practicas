@@ -1,4 +1,4 @@
-import { AppRoutes, encodeQueryComponent, idsToCompare } from '@/router';
+import { AppRoutes, encodeQueryComponent, idsToCompare, isPaymentLocation } from '@/router';
 
 /**
  * Las ubicaciones se arman en un solo sitio: estas son las URLs que ven los deep links y la
@@ -12,12 +12,30 @@ test('rutas sin parámetros', () => {
   expect(AppRoutes.bookings).toBe('/reservas');
   expect(AppRoutes.profile).toBe('/perfil');
   expect(AppRoutes.paymentResult).toBe('/pago/resultado');
+  expect(AppRoutes.signUp).toBe('/registro');
+  expect(AppRoutes.travelerDetails).toBe('/registro/datos');
+});
+
+test('«Completa tus datos» recordando a dónde volver (`desde`, la ubicación completa codificada)', () => {
+  expect(AppRoutes.travelerDetailsFrom('/checkout/p1/f1')).toBe('/registro/datos?desde=%2Fcheckout%2Fp1%2Ff1');
+  expect(AppRoutes.travelerDetailsFrom('/pago/resultado?id=tx-77')).toBe('/registro/datos?desde=%2Fpago%2Fresultado%3Fid%3Dtx-77');
+});
+
+test('isPaymentLocation: el checkout de una fecha y el resultado del pago (con su query)', () => {
+  expect(isPaymentLocation(AppRoutes.checkout('p1', 'f1'))).toBe(true);
+  expect(isPaymentLocation(AppRoutes.paymentForTransaction('tx-77'))).toBe(true);
+  expect(isPaymentLocation(AppRoutes.paymentForBooking('r1'))).toBe(true);
+  for (const other of ['/', '/perfil', '/checkout', '/plan/p1', '/pago', '/pago/resultadox', '/reserva/r1']) {
+    expect([other, isPaymentLocation(other)]).toEqual([other, false]);
+  }
 });
 
 test('rutas con ids', () => {
   expect(AppRoutes.legal('privacidad')).toBe('/legal/privacidad');
   expect(AppRoutes.agency('a1')).toBe('/agencia/a1');
+  expect(AppRoutes.agencyPlans('a1')).toBe('/agencia/a1/planes');
   expect(AppRoutes.plan('p1')).toBe('/plan/p1');
+  expect(AppRoutes.planSection('weekend')).toBe('/planes/fin-de-semana');
   expect(AppRoutes.checkout('p1', 'f1')).toBe('/checkout/p1/f1');
   expect(AppRoutes.booking('r1')).toBe('/reserva/r1');
   expect(AppRoutes.bookingDetail('r1')).toBe('/reservas/r1');
@@ -38,7 +56,9 @@ test('comparador: los ids van en la URL separados por comas', () => {
 test('los patrones de la tabla coinciden con las ubicaciones', () => {
   expect(AppRoutes.legalPattern).toBe('/legal/:doc');
   expect(AppRoutes.agencyPattern).toBe('/agencia/:id');
+  expect(AppRoutes.agencyPlansPattern).toBe('/agencia/:id/planes');
   expect(AppRoutes.planPattern).toBe('/plan/:id');
+  expect(AppRoutes.planSectionPattern).toBe('/planes/:seccion');
   expect(AppRoutes.checkoutPattern).toBe('/checkout/:planId/:fechaId');
   expect(AppRoutes.bookingPattern).toBe('/reserva/:bookingId');
   expect(AppRoutes.bookingDetailPattern).toBe('/reservas/:bookingId');

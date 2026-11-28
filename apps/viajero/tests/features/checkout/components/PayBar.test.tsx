@@ -48,13 +48,14 @@ test.each([
 ] as const)('en %s suma el alto del teclado (%s) y lo quita al ocultarse (%s)', async (os, showEvent, hideEvent) => {
   setOS(os);
   await renderBar();
-  expect(bottomPadding()).toBe(14);
+  // Sin teclado, el relleno de `BottomActionBar` (14 + 12 de aire: los 26 del mockup).
+  expect(bottomPadding()).toBe(26);
 
   await act(async () => listeners.get(showEvent)?.(keyboardEvent(300)));
   expect(bottomPadding()).toBe(14 + 300);
 
   await act(async () => listeners.get(hideEvent)?.(keyboardEvent(0)));
-  expect(bottomPadding()).toBe(14);
+  expect(bottomPadding()).toBe(26);
 });
 
 test('en web no hay teclado del sistema: no escucha nada', async () => {

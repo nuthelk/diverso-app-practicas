@@ -1,6 +1,14 @@
-import { DiversoError, VerifiedPaymentStatus, type VerifiedPayment, type PaymentGateway } from '@/core';
+import {
+  DiversoError,
+  VerifiedPaymentStatus,
+  type PaymentGateway,
+  type ProfileRepository,
+  type Public,
+  type VerifiedPayment,
+} from '@/core';
 
 import { PaymentOutcome, type OpenPayment } from '../payment-outcome';
+import { travelerDetailsMissing } from '../traveler-details-gate';
 import { useLiveState } from './use-live-state';
 
 interface PaymentResultState {
@@ -27,15 +35,27 @@ const waitMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve
  * [transactionId]: `id` que Wompi añadió a la redirección (flujo normal). [bookingId]: reserva a
  * verificar sin transacción conocida («Ya pagué, verificar»). A `pagos-verificar` se le manda
  * exactamente UNA de las dos claves.
+ *
+ * «Intentar de nuevo» ([retryPayment]) es la otra puerta a Wompi además de `pay` del checkout: al
+ * reintentar el pago de una reserva ya creada también se exigen los datos del viajero (T17, OK-8);
+ * si faltan, llama a [onMissingTravelerDetails] (la vista lleva a «Completa tus datos» con `desde` =
+ * este resultado).
  */
 export function usePaymentResultViewModel(
-  { gateway }: { gateway: PaymentGateway },
+  { gateway, profiles }: { gateway: PaymentGateway; profiles: Pick<Public<ProfileRepository>, 'current'> },
   {
     transactionId,
     bookingId,
     maxAttempts = 5,
     pauseMs = 3000,
-  }: { transactionId: string | null; bookingId: string | null; maxAttempts?: number; pauseMs?: number },
+    onMissingTravelerDetails,
+  }: {
+    transactionId: string | null;
+    bookingId: string | null;
+    maxAttempts?: number;
+    pauseMs?: number;
+    onMissingTravelerDetails: () => void;
+  },
 ) {
   const { state, latest, update, alive } = useLiveState<PaymentResultState>(() => ({
     loading: true,
@@ -71,15 +91,20 @@ export function usePaymentResultViewModel(
 
   /**
    * Vuelve a abrir el pago de [bookingId] (rechazado o cerrado) con [openPayment]. No crea otra
-   * reserva: es la misma, que sigue pendiente de pago.
+   * reserva: es la misma, que sigue pendiente de pago. Antes exige los datos del viajero (si el
+   * perfil no se pudo leer, sigue).
    */
   const retryPayment = async (bookingId: string, openPayment: OpenPayment): Promise<void> => {
     if (latest.current.retryingPayment) return;
     update({ retryingPayment: true, retryError: null });
     try {
-      const outcome = await openPayment(bookingId);
-      if (outcome === PaymentOutcome.closed) {
-        update({ retryError: 'Cerraste el pago antes de terminar. Si ya pagaste, toca «Verificar de nuevo».' }, false);
+      if (await travelerDetailsMissing(profiles, 'PaymentResultViewModel.retryPayment')) {
+        onMissingTravelerDetails();
+      } else {
+        const outcome = await openPayment(bookingId);
+        if (outcome === PaymentOutcome.closed) {
+          update({ retryError: 'Cerraste el pago antes de terminar. Si ya pagaste, toca «Verificar de nuevo».' }, false);
+        }
       }
     } catch (e) {
       if (e instanceof DiversoError) {

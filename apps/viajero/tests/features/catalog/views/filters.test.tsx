@@ -1,11 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 
-import { formatShortDate } from '@/core';
+import { formatShortDate, localDate, todayInBogota } from '@/core';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter } from '../../../support/fake-expo-router';
+import { advanceTime } from '../../../support/reanimated';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
@@ -24,13 +25,19 @@ async function renderCatalog() {
 }
 
 const sheet = () => within(screen.getByTestId('filters-sheet'));
-const chips = () => screen.queryAllByTestId('input-chip');
+/** Los filtros activos de Explorar, cada uno un chip que se quita. */
+const chips = () => screen.queryAllByTestId('active-filter-chip');
+
+/** Deja terminar la entrada o la salida de una hoja (520 ms; el calendario, 460). */
+const settle = () => advanceTime(600);
 
 async function openSheet() {
-  await fireEvent.press(screen.getByRole('button', { name: 'Filtros y orden' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }));
+  await settle();
 }
 async function apply() {
   await fireEvent.press(sheet().getByText('Aplicar filtros'));
+  await settle();
 }
 /** `tester.drag(Slider, Offset(-120, 0))`: baja el precio unas divisiones. */
 async function lowerPrice(steps = 2) {
@@ -42,8 +49,14 @@ async function pickDestination(name: string) {
   await fireEvent.press(sheet().getByTestId(`destination-${name}`));
 }
 
-beforeEach(resetFakeRouter);
-afterEach(restoreWindowSize);
+beforeEach(() => {
+  jest.useFakeTimers();
+  resetFakeRouter();
+});
+afterEach(async () => {
+  await restoreWindowSize();
+  jest.useRealTimers();
+});
 
 test('aplicar destino y precio hace una sola consulta con ambos filtros', async () => {
   const catalog = await renderCatalog();
@@ -162,13 +175,13 @@ describe('detalles de la hoja', () => {
 
   test('la insignia cuenta los filtros activos y cada chip se borra por separado', async () => {
     const catalog = await renderCatalog();
-    expect(screen.queryByTestId('filters-badge')).toBeNull();
+    expect(screen.queryByTestId('filters-badge', { includeHiddenElements: true })).toBeNull();
     await openSheet();
     await pickDestination('Jardín');
     await lowerPrice(3);
     await apply();
 
-    expect(screen.getByTestId('filters-badge')).toHaveTextContent('2');
+    expect(screen.getByTestId('filters-badge', { includeHiddenElements: true })).toHaveTextContent('2');
     expect(screen.getByText('Hasta $ 450.000')).toBeOnTheScreen();
 
     const priceChip = chips().find((c) => within(c).queryByText('Hasta $ 450.000') !== null)!;
@@ -176,14 +189,14 @@ describe('detalles de la hoja', () => {
 
     expect(catalog.searches.at(-1)!.maxPrice).toBeNull();
     expect(catalog.searches.at(-1)!.destination).toBe('Jardín');
-    expect(screen.getByTestId('filters-badge')).toHaveTextContent('1');
+    expect(screen.getByTestId('filters-badge', { includeHiddenElements: true })).toHaveTextContent('1');
   });
 
-  test('el buscador de destinos filtra sin distinguir mayúsculas', async () => {
+  test('el buscador de destinos filtra sin distinguir mayúsculas ni tildes', async () => {
     await renderCatalog();
     await openSheet();
 
-    await fireEvent.changeText(sheet().getByLabelText('Buscar destino…'), 'JARD');
+    await fireEvent.changeText(sheet().getByLabelText('Buscar destino'), 'JARDIN');
 
     expect(sheet().queryByTestId('destination-Guatapé')).toBeNull();
     expect(sheet().getByTestId('destination-Jardín')).toBeOnTheScreen();
@@ -194,11 +207,14 @@ describe('detalles de la hoja', () => {
     const catalog = await renderCatalog();
     await openSheet();
     await fireEvent.press(sheet().getByRole('button', { name: 'Cualquier fecha' }));
+    await settle();
 
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    // Mañana en Bogotá (la suite corre en Asia/Tokio): el calendario arranca ahí.
+    const today = todayInBogota();
+    const tomorrow = localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + 1);
     const calendar = within(screen.getByTestId('date-picker'));
     await fireEvent.press(calendar.getByText('Aceptar'));
+    await settle();
 
     expect(sheet().getByRole('button', { name: formatShortDate(tomorrow) })).toBeOnTheScreen();
     expect(sheet().getByRole('button', { name: 'Quitar fecha' })).toBeOnTheScreen();

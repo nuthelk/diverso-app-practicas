@@ -279,6 +279,22 @@ describe('una consulta que no responde', () => {
     await jest.advanceTimersByTimeAsync(ConsentViewModel.timeoutMs);
     expect(vm.state).toBe(ConsentState.accepted);
   });
+
+  test('dispose cancela el tiempo límite de cada consulta en curso: no deja ningún temporizador', async () => {
+    jest.useFakeTimers();
+    const auth = new HangingAuth();
+    const vm = createVm(auth);
+    await jest.advanceTimersByTimeAsync(0);
+    // Entra otro usuario mientras la consulta de viajero-1 sigue colgada: dos consultas en vuelo.
+    auth.changeSession('viajero-2');
+    await jest.advanceTimersByTimeAsync(0);
+    expect(auth.consentQueries).toBe(2);
+    expect(jest.getTimerCount()).toBe(2);
+
+    vm.dispose();
+
+    expect(jest.getTimerCount()).toBe(0);
+  });
 });
 
 test('tras dispose una respuesta tardía no notifica y deja de escuchar la sesión', async () => {

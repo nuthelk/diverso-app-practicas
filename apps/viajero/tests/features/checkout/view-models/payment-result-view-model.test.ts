@@ -5,6 +5,7 @@ import { PaymentOutcome } from '@/features/checkout/payment-outcome';
 import { usePaymentResultViewModel } from '@/features/checkout/view-models/usePaymentResultViewModel';
 
 import { createGate, flushMicrotasks } from '../../../support/gate';
+import { FakeProfileRepository, testProfile } from '../../../support/fake-profile-repository';
 import { testPayment, FakePaymentGateway } from '../support/fake-payment-gateway';
 
 /**
@@ -13,14 +14,23 @@ import { testPayment, FakePaymentGateway } from '../support/fake-payment-gateway
  * `pago_resultado_view_model_test.dart` (+ contrato de UNA sola clave y aviso de cada intento).
  */
 
+let profiles: FakeProfileRepository;
+/** Cuántas veces el VM pidió ir a «Completa tus datos». */
+let detours: number;
+beforeEach(() => {
+  // Por defecto la viajera ya tiene sus datos: los casos de siempre no cambian.
+  profiles = new FakeProfileRepository();
+  detours = 0;
+});
+
 async function setup(gateway: FakePaymentGateway, { tx = 'tx-1', bookingId = null }: { tx?: string | null; bookingId?: string | null } = {}) {
   const loadingStates: boolean[] = [];
   const attemptStates: number[] = [];
   const retryingStates: boolean[] = [];
   const r = await renderHook(() => {
     const vm = usePaymentResultViewModel(
-      { gateway },
-      { transactionId: tx, bookingId, maxAttempts: 3, pauseMs: 0 },
+      { gateway, profiles },
+      { transactionId: tx, bookingId, maxAttempts: 3, pauseMs: 0, onMissingTravelerDetails: () => detours++ },
     );
     if (loadingStates[loadingStates.length - 1] !== vm.loading) loadingStates.push(vm.loading);
     if (attemptStates[attemptStates.length - 1] !== vm.attempts) attemptStates.push(vm.attempts);
@@ -252,6 +262,39 @@ describe('retryPayment («Intentar de nuevo» tras un pago rechazado)', () => {
       gate.resolve(PaymentOutcome.completed);
       await first;
     });
+  });
+
+  test('sin datos del viajero (T17, OK-8) pide completarlos y NO abre el pago de la reserva', async () => {
+    profiles.profile = testProfile({ withDetails: false });
+    const { result } = await setup(new FakePaymentGateway());
+    await act(() => result.current.retryPayment('res-1', fakeOpenPayment(PaymentOutcome.completed)));
+    expect(detours).toBe(1);
+    expect(opened).toEqual([]);
+    expect(result.current.retryError).toBeNull();
+    expect(result.current.retryingPayment).toBe(false);
+  });
+
+  test('con el perfil ilegible no bloquea el reintento', async () => {
+    profiles.failure = new Error('sin red');
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { result } = await setup(new FakePaymentGateway());
+      await act(() => result.current.retryPayment('res-1', fakeOpenPayment(PaymentOutcome.completed)));
+      expect(detours).toBe(0);
+      expect(opened).toEqual(['res-1']);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('se pregunta en cada reintento: con los datos ya completos, abre el pago', async () => {
+    profiles.profile = testProfile({ withDetails: false });
+    const { result } = await setup(new FakePaymentGateway());
+    await act(() => result.current.retryPayment('res-1', fakeOpenPayment(PaymentOutcome.completed)));
+    profiles.profile = testProfile({ withDetails: true });
+    await act(() => result.current.retryPayment('res-1', fakeOpenPayment(PaymentOutcome.completed)));
+    expect(profiles.reads).toBe(2);
+    expect(opened).toEqual(['res-1']);
   });
 
   test('si la pantalla se cierra mientras el pago se abre, no avisa a nadie', async () => {

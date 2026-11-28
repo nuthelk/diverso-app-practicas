@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Comparar planes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <div style="position: absolute; top: 48px; left: 0; right: 0; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 2">
+    <a href="FinalExplorar.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 22px; background: #E3EAE5; color: #10261D; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 19px; font-weight: 800">Comparar planes</h1>
+  </div>
+
+  <div style="position: absolute; top: 108px; left: 0; right: 0; bottom: 0; overflow-y: auto; padding: 4px 16px 32px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h2 style="margin: 0; font-size: 21px; line-height: 27px; font-weight: 800; letter-spacing: -0.01em">Elige con toda la información</h2>
+      <span style="font-size: 14px; font-weight: 600; color: #4F5F57">Precio final por persona, sin cargos ocultos.</span>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 16px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px">
+      <span style="font-size: 15px; font-weight: 700">¿Cuántos viajan?</span>
+      <span style="display: flex; align-items: center; gap: 14px">
+        <button aria-label="Quitar una persona" style="width: 40px; height: 40px; border-radius: 20px; border: 1.5px solid #D5E0D9; background: #FFFFFF; color: #10261D; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer">−</button>
+        <span style="min-width: 18px; text-align: center; font-size: 18px; font-weight: 800">2</span>
+        <button aria-label="Agregar una persona" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: #0E6E4F; color: #FFFFFF; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer">+</button>
+      </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 8px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px">
+        <span style="display: block; height: 96px; border-radius: 16px; overflow: hidden">
+          <dc-import name="Escena" kind="parapente" tone="real" finish="foto" w="{{ 161 }}" h="{{ 96 }}" hint-size="161px,96px"></dc-import>
+        </span>
+        <span style="font-size: 14px; line-height: 18px; font-weight: 800; padding: 0 4px 4px">Parapente premium 20 minutos + video</span>
+      </div>
+      <div style="position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px; background: #FFFFFF; border: 2px solid #0E6E4F; border-radius: 22px">
+        <span style="position: absolute; top: -11px; left: 50%; transform: translateX(-50%); height: 24px; padding: 0 10px; border-radius: 12px; background: #0E6E4F; color: #FFFFFF; font-size: 11px; font-weight: 800; display: flex; align-items: center; white-space: nowrap; z-index: 1">Mejor precio</span>
+        <span style="display: block; height: 95px; border-radius: 15px; overflow: hidden">
+          <dc-import name="Escena" kind="penol" tone="real" finish="foto" w="{{ 159 }}" h="{{ 95 }}" hint-size="159px,95px"></dc-import>
+        </span>
+        <span style="font-size: 14px; line-height: 18px; font-weight: 800; padding: 0 4px 4px">Guatapé Premium con vuelo panorámico</span>
+      </div>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px; overflow: hidden">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10">
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-bottom: 1px solid #E8EEEA">
+          <span style="font-size: 12px; font-weight: 700; color: #4F5F57">{{ r.label }}</span>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <span style="font-size: 14px; line-height: 19px; font-weight: {{ r.weight }}; color: {{ r.c1 }}">{{ r.a }}</span>
+            <span style="font-size: 14px; line-height: 19px; font-weight: {{ r.weight }}; color: {{ r.c2 }}; padding: 2px 8px; margin: -2px -8px; border-radius: 10px; background: #EEF7F2">{{ r.b }}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="FinalPlan.dc.html" style="height: 48px; border-radius: 24px; border: 1.5px solid #B9C9BF; color: #10261D; font-size: 15px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center">Ver plan</a>
+      <a href="FinalPlan.dc.html" style="height: 48px; border-radius: 24px; background: #0E6E4F; color: #FFFFFF; font-size: 15px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center">Ver plan</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ink = '#10261D', muted = '#4F5F57', green = '#0E6E4F';
+    const row = (label, a, b, opts) => Object.assign({ label, a, b, weight: 700, c1: ink, c2: ink }, opts || {});
+    return {
+      rows: [
+        row('Precio final por persona', '$ 399.000', '$ 389.000', { weight: 800 }),
+        row('Total para 2 personas', '$ 798.000', '$ 778.000', { weight: 800, c2: green }),
+        row('Duración', '1 día', '1 día'),
+        row('Destino', 'San Félix', 'Guatapé'),
+        row('Calificación', '4.7 ★ (6)', '5.0 ★ (5)'),
+        row('Transporte', '✓ Incluido', '✓ Incluido', { c1: green, c2: green }),
+        row('Comida', '—', '✓ Incluido', { c1: muted, c2: green }),
+        row('Hospedaje', '—', '—', { c1: muted, c2: muted }),
+        row('Próximos cupos', '13 el 29/11', '15 el 29/11'),
+        row('Cancelación', 'Gratuita hasta 24 horas antes', 'Gratuita hasta 120 horas antes', { weight: 600 }),
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

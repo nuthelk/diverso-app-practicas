@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { DiversoColors } from '@/ui/theme';
+import { agencyPalette } from '@/ui/theme';
 
 import { Text } from './Text';
 
@@ -20,8 +20,7 @@ export function hashFnv1a(key: string): number {
 
 /** Color estable de una agencia (`colorDeAgencia` de agency_avatar.dart). */
 export function agencyColor(key: string): string {
-  const palette = DiversoColors.agencyPalette;
-  return palette[hashFnv1a(key) % palette.length];
+  return agencyPalette[hashFnv1a(key) % agencyPalette.length]!;
 }
 
 /** Lo que el avatar necesita de `AgencySummary` (core). */

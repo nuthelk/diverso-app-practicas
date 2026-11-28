@@ -1,8 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { BookingStatus, DiversoError, VerifiedPaymentStatus } from '@/core';
 import { PaymentResultView } from '@/features/checkout/views/PaymentResultView';
 import { AppRoutes } from '@/router';
+import { lightPalette } from '@/ui/theme';
 
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
@@ -81,7 +83,10 @@ describe('estados', () => {
     expect(await screen.findByText('El pago no se completó')).toBeOnTheScreen();
     expect(screen.getByText(/Tu reserva ya no está vigente; vuelve a reservar\.$/)).toBeOnTheScreen();
     expect(screen.queryByText('Intentar de nuevo')).toBeNull();
-    expect(screen.getByTestId('filled-button')).toHaveTextContent('Ver mis reservas');
+    // La acción principal es el botón relleno de la marca.
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Ver mis reservas' }).props.style)).toMatchObject({
+      backgroundColor: lightPalette.brand,
+    });
   });
 
   test('pago aprobado tarde (reserva vencida): definitivo, sin «Reintentar»', async () => {

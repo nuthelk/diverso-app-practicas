@@ -1,108 +1,124 @@
-import { Image } from 'expo-image';
-import { useRouter, type Href } from 'expo-router';
-import { Fragment, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { EMOJI_EXPERIENCE_CATEGORY, formatCOP, type ComparisonRow, type Plan } from '@/core';
-import { AppRoutes } from '@/router';
-import { FilledButton, Icon, Text } from '@/ui/components';
-import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { formatCOP, type ComparisonRow, type Plan } from '@/core';
+import { Button, Card, Icon, Text } from '@/ui/components';
+import { PlanPhoto } from '@/ui/components/plan';
+import { manropeFamily, pillRadius, TypeScale, useTheme, type FontWeight, type Palette, type TypeStyle } from '@/ui/theme';
 
-export const LABEL_WIDTH = 92;
-export const MIN_COLUMN_WIDTH = 132;
+/** Entre columnas (cabeceras, valores y botones), como el `gap: 10px` de las rejillas del mockup. */
+export const COLUMN_GAP = 10;
+/** Por debajo de este ancho las columnas no se leen: la comparación se desliza de lado. */
+export const MIN_COLUMN_WIDTH = 100;
+/** Ancho de cada columna cuando la comparación se desliza (cómoda, y deja ver que hay más). */
+export const SCROLL_COLUMN_WIDTH = 120;
 
-/** Ancho de cada columna de plan para un ancho disponible, y si la tabla debe deslizarse. */
-export function tableMetrics(availableWidth: number, planCount: number) {
-  const columnWidth = Math.max(MIN_COLUMN_WIDTH, (availableWidth - LABEL_WIDTH) / planCount);
-  const tableWidth = LABEL_WIDTH + columnWidth * planCount;
-  return { columnWidth, tableWidth, isScrollable: tableWidth > availableWidth + 0.5 };
+/** La insignia «Mejor precio» sobresale 11 por encima de su tarjeta: se le deja ese lugar arriba. */
+const BADGE_ROOM = 12;
+const BADGE_HEIGHT = 24;
+const PHOTO_HEIGHT = 96;
+const PHOTO_RADIUS = 16;
+/** El borde del mejor precio es de 2 (el de las demás, 1): la foto se achica 1 para no crecer la tarjeta. */
+const BEST_BORDER = 2;
+
+const INCLUDED = '✓ Incluido';
+const EMPTY = '—';
+
+const headerTitleType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), lineHeight: 18, letterSpacing: 0 };
+const badgeType: TypeStyle = { fontSize: 11, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+const labelType: TypeStyle = { fontSize: 12, fontFamily: manropeFamily('700'), letterSpacing: 0 };
+const valueType = (weight: FontWeight): TypeStyle => ({ fontSize: 14, fontFamily: manropeFamily(weight), lineHeight: 19, letterSpacing: 0 });
+
+/**
+ * Ancho de cada columna de plan para [availableWidth] (el de la pantalla menos sus márgenes) y si la
+ * comparación debe deslizarse: las columnas se reparten el ancho con 10 entre ellas; si así quedan
+ * de menos de [MIN_COLUMN_WIDTH] (3 planes en un celular de 320), pasan a [SCROLL_COLUMN_WIDTH] y se
+ * deslizan de lado en vez de aplastarse.
+ */
+export function comparisonMetrics(availableWidth: number, planCount: number) {
+  const fit = (availableWidth - COLUMN_GAP * (planCount - 1)) / planCount;
+  const isScrollable = fit < MIN_COLUMN_WIDTH;
+  const columnWidth = isScrollable ? SCROLL_COLUMN_WIDTH : fit;
+  return { columnWidth, contentWidth: columnWidth * planCount + COLUMN_GAP * (planCount - 1), isScrollable };
+}
+
+/** Peso de cada fila (el script del mockup): los precios 800, la cancelación 600 y las demás 700. */
+function weightOf(row: string): FontWeight {
+  if (row === 'price' || row === 'total') return '800';
+  if (row === 'cancellation') return '600';
+  return '700';
+}
+
+/** Color de un valor: el total del mejor precio y «✓ Incluido» en la marca, «—» apagado, el resto `ink`. */
+function colorOf(row: string, value: string, best: boolean, p: Palette): string {
+  if ((row === 'total' && best) || value === INCLUDED) return p.brand;
+  if (value === EMPTY) return p.muted;
+  return p.ink;
+}
+
+export interface ComparisonTableProps {
+  plans: readonly Plan[];
+  rows: readonly ComparisonRow[];
+  /** Lleva «Mejor precio» (con empate, todos los que empatan). */
+  isBestPrice: (plan: Plan) => boolean;
+  /** Ancho para la comparación (sale de la ventana, sin medir el layout, como `LayoutBuilder`). */
+  availableWidth: number;
+  onOpenPlan: (plan: Plan) => void;
 }
 
 /**
- * Tabla de comparación (`tabla_comparacion.dart`): columna de etiquetas de 92 y una columna por
- * plan de al menos 132. Si no caben, la tabla se desliza de lado (con aviso) en vez de aplastar
- * las columnas. La columna del más barato (empates: todas) va resaltada de punta a punta.
- * [availableWidth] sale de la ventana (sin medir el layout, como `LayoutBuilder`).
+ * La comparación de `FinalComparar` (T11): una tarjeta por plan con su foto y su título (la del mejor
+ * precio con borde de la marca y la insignia «Mejor precio»), una tarjeta con las filas (la etiqueta
+ * arriba y un valor por plan; la columna del mejor precio en `selectedTint` de punta a punta) y un
+ * «Ver plan» por plan (el del mejor precio, de la marca; los demás, contorneados). Si las columnas no
+ * caben, todo se desliza de lado junto, con aviso, en vez de aplastarlas (`comparisonMetrics`).
  */
-export function ComparisonTable({
-  plans,
-  rows,
-  availableWidth,
-}: {
-  plans: readonly Plan[];
-  rows: readonly ComparisonRow[];
-  availableWidth: number;
-}) {
-  const cs = useTheme().colorScheme;
-  const router = useRouter();
-  const lowestPrice = Math.min(...plans.map((p) => p.priceCop));
-  const isCheapest = (i: number) => plans[i]!.priceCop === lowestPrice;
-  const { columnWidth, tableWidth, isScrollable } = tableMetrics(availableWidth, plans.length);
-
-  // Celda de la columna [i]; la del más barato lleva un fondo tenue de punta a punta.
-  const cell = (i: number, child: ReactNode, { top = false, bottom = false } = {}) => (
-    <View
-      testID={`column-${i}`}
-      style={{
-        width: columnWidth,
-        paddingLeft: 8,
-        paddingRight: 8,
-        paddingTop: top ? 8 : 12,
-        paddingBottom: bottom ? 10 : 12,
-        backgroundColor: isCheapest(i) ? withAlpha(cs.primary, 0.07) : undefined,
-        borderTopLeftRadius: top ? 16 : 0,
-        borderTopRightRadius: top ? 16 : 0,
-        borderBottomLeftRadius: bottom ? 16 : 0,
-        borderBottomRightRadius: bottom ? 16 : 0,
-      }}
-    >
-      {child}
-    </View>
-  );
+export function ComparisonTable({ plans, rows, isBestPrice, availableWidth, onOpenPlan }: ComparisonTableProps) {
+  const p = useTheme().palette;
+  const { columnWidth, contentWidth, isScrollable } = comparisonMetrics(availableWidth, plans.length);
+  const best = plans.map(isBestPrice);
 
   const table = (
-    <View testID="comparison-table" style={{ width: tableWidth }}>
-      {/* Cabecera: foto, título y sello de mejor precio. */}
-      <View style={styles.row}>
-        <View style={{ width: LABEL_WIDTH }} />
-        {plans.map((p, i) => (
-          <Fragment key={p.id}>{cell(i, <PlanHeader plan={p} bestPrice={isCheapest(i)} />, { top: true })}</Fragment>
+    <View testID="comparison-table" style={[styles.table, { width: contentWidth }, isScrollable ? null : styles.badgeRoom]}>
+      <View style={styles.columns}>
+        {plans.map((plan, i) => (
+          <PlanHeader key={plan.id} testID={`column-${i}`} plan={plan} best={best[i]!} width={columnWidth} />
         ))}
       </View>
-      {rows.map((row) => {
-        const isPrice = row.icon === 'price' || row.icon === 'total';
-        return (
-          <View key={row.icon} style={[styles.row, { borderTopWidth: 1, borderTopColor: withAlpha(cs.outlineVariant, 0.5) }]}>
-            <View style={{ width: LABEL_WIDTH, paddingTop: 12, paddingRight: 8, paddingBottom: 12 }}>
-              <Text height={1.3} style={{ fontSize: AppText.caption, fontWeight: '600', color: cs.onSurfaceVariant }}>
-                {row.title}
-              </Text>
+      <Card variant="inner" style={styles.rows}>
+        {rows.map((row, r) => (
+          <View
+            key={row.icon}
+            testID={`comparison-row-${row.icon}`}
+            style={[styles.row, r < rows.length - 1 ? { borderBottomWidth: 1, borderBottomColor: p.divider } : null]}
+          >
+            <Text height={null} style={[labelType, { color: p.muted }]}>
+              {row.title}
+            </Text>
+            <View style={styles.values}>
+              {row.values.map((value, i) => (
+                <View
+                  key={plans[i]?.id ?? i}
+                  testID={`comparison-${row.icon}-${i}`}
+                  style={[styles.cell, best[i] ? { backgroundColor: p.selectedTint } : null]}
+                >
+                  <ComparedValue row={row.icon} value={value} color={colorOf(row.icon, value, best[i]!, p)} />
+                </View>
+              ))}
             </View>
-            {row.values.map((v, i) => (
-              <Fragment key={i}>
-                {cell(i, <ComparedValue value={v} isPrice={isPrice} highlighted={isPrice && isCheapest(i)} />)}
-              </Fragment>
-            ))}
           </View>
-        );
-      })}
-      {/* Un botón por plan, alineado con su columna. */}
-      <View style={styles.row}>
-        <View style={{ width: LABEL_WIDTH }} />
-        {plans.map((p, i) => (
-          <Fragment key={p.id}>
-            {cell(
-              i,
-              <FilledButton
-                variant="tonal"
-                text="Ver plan"
-                accessibilityLabel={`Ver plan ${p.title}`}
-                style={{ minHeight: 40, paddingHorizontal: 8 }}
-                onPress={() => router.push(AppRoutes.plan(p.id) as Href)}
-              />,
-              { bottom: true },
-            )}
-          </Fragment>
+        ))}
+      </Card>
+      <View style={styles.columns}>
+        {plans.map((plan, i) => (
+          <Button
+            key={plan.id}
+            variant={best[i] ? 'primary' : 'outline'}
+            size="medium"
+            label="Ver plan"
+            accessibilityLabel={`Ver plan ${plan.title}`}
+            onPress={() => onOpenPlan(plan)}
+            style={[styles.button, { width: columnWidth }]}
+          />
         ))}
       </View>
     </View>
@@ -110,89 +126,99 @@ export function ComparisonTable({
 
   if (!isScrollable) return table;
   return (
-    <View>
-      <View style={[styles.row, { alignItems: 'center' }]}>
-        <Icon name="swipe_left_rounded" size={16} color={cs.onSurfaceVariant} />
-        <Text style={{ marginLeft: 6, flex: 1, fontSize: AppText.caption, color: cs.onSurfaceVariant }}>
+    <View style={styles.scrollable}>
+      <View style={styles.hint}>
+        <Text height={null} style={[TypeScale.caption, styles.shrink, { color: p.muted }]}>
           Desliza la tabla para ver todos los planes
         </Text>
+        <Icon name="chevron-right" size={16} color={p.muted} />
       </View>
-      <View style={{ height: 10 }} />
-      <ScrollView testID="scrollable-table" horizontal showsHorizontalScrollIndicator>
+      {/* De borde a borde: las tarjetas se ven pasar bajo el margen de la pantalla al deslizar. */}
+      <ScrollView
+        testID="scrollable-table"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.bleed}
+        contentContainerStyle={styles.bleedContent}
+      >
         {table}
       </ScrollView>
     </View>
   );
 }
 
-/** Foto (o emoji), título de hasta 3 líneas y sello «Mejor precio». */
-function PlanHeader({ plan, bestPrice }: { plan: Plan; bestPrice: boolean }) {
-  const cs = useTheme().colorScheme;
-  const photo = plan.mainPhoto;
+/** Foto (o el emoji de la categoría) y título; el del mejor precio con borde de la marca y su insignia. */
+function PlanHeader({ plan, best, width, testID }: { plan: Plan; best: boolean; width: number; testID: string }) {
+  const p = useTheme().palette;
+  const shrink = best ? BEST_BORDER - 1 : 0;
   return (
-    <View>
-      <View style={[styles.photo, { backgroundColor: cs.primaryContainer }]}>
-        {photo === null ? (
-          <Text style={{ fontSize: AppText.heading3xl }}>{EMOJI_EXPERIENCE_CATEGORY[plan.category]}</Text>
-        ) : (
-          <Image source={{ uri: photo }} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
-        )}
+    <Card
+      testID={testID}
+      variant="inner"
+      style={[styles.header, { width }, best ? { borderWidth: BEST_BORDER, borderColor: p.brand } : null]}
+    >
+      <View style={[styles.photo, { height: PHOTO_HEIGHT - shrink, borderRadius: PHOTO_RADIUS - shrink }]}>
+        <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
       </View>
-      <View style={{ height: 8 }} />
-      <Text numberOfLines={3} ellipsizeMode="tail" height={1.25} style={{ fontWeight: '700', fontSize: AppText.smallBody }}>
+      <Text numberOfLines={4} style={[headerTitleType, styles.headerTitle, { color: p.ink }]}>
         {plan.title}
       </Text>
-      {bestPrice ? (
-        <View style={[styles.seal, { backgroundColor: cs.primaryContainer }]}>
-          <Text style={{ fontSize: AppText.micro, fontWeight: '700', color: cs.onPrimaryContainer }}>Mejor precio</Text>
+      {best ? (
+        <View pointerEvents="none" style={styles.badgeAnchor}>
+          <View style={[styles.badge, { backgroundColor: p.brand }]}>
+            <Text height={null} numberOfLines={1} style={[badgeType, { color: p.onBrand }]}>
+              Mejor precio
+            </Text>
+          </View>
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 /**
- * Valor de una celda: los precios se formatean en COP en UNA línea (si no cabe, se achica: el «$»
- * nunca queda separado del monto); «✓ Incluido» en primary, «—» en outline.
+ * Un valor: los precios en COP en UNA línea (si no cabe, se achica: el «$» nunca queda separado del
+ * monto); lo demás en hasta las líneas que necesite.
  */
-function ComparedValue({ value, isPrice, highlighted }: { value: string; isPrice: boolean; highlighted: boolean }) {
-  const cs = useTheme().colorScheme;
-  if (isPrice) {
+function ComparedValue({ row, value, color }: { row: string; value: string; color: string }) {
+  const style = [valueType(weightOf(row)), { color }];
+  if (row === 'price' || row === 'total') {
     const amount = Number(value);
     return (
-      <Text
-        testID="compared-price-value"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.5}
-        style={{
-          fontSize: highlighted ? AppText.subtitle : AppText.largeBody,
-          fontWeight: highlighted ? '800' : '600',
-          color: highlighted ? cs.primary : cs.onSurface,
-        }}
-      >
+      <Text testID="compared-price-value" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={style}>
         {value.trim() === '' || Number.isNaN(amount) ? value : formatCOP(amount)}
       </Text>
     );
   }
-  const included = value === '✓ Incluido';
-  const empty = value === '—';
-  return (
-    <Text
-      height={1.4}
-      style={{
-        fontSize: AppText.detail,
-        fontWeight: included ? '700' : '500',
-        color: included ? cs.primary : empty ? cs.outline : cs.onSurface,
-      }}
-    >
-      {value}
-    </Text>
-  );
+  return <Text style={style}>{value}</Text>;
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'stretch' },
-  photo: { aspectRatio: 1.5, borderRadius: AppRadii.control, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  seal: { marginTop: 6, alignSelf: 'flex-start', borderRadius: AppRadii.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  table: { gap: 14 },
+  // Lugar para la insignia sin correr las tarjetas: el bloque sube lo mismo que deja arriba.
+  badgeRoom: { marginTop: -BADGE_ROOM, paddingTop: BADGE_ROOM },
+  columns: { flexDirection: 'row', alignItems: 'stretch', gap: COLUMN_GAP },
+  header: { padding: 8, gap: 8 },
+  photo: { overflow: 'hidden' },
+  headerTitle: { paddingHorizontal: 4, paddingBottom: 4 },
+  badgeAnchor: { position: 'absolute', top: -11, left: 0, right: 0, alignItems: 'center', zIndex: 1 },
+  badge: {
+    height: BADGE_HEIGHT,
+    borderRadius: pillRadius(BADGE_HEIGHT),
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rows: { overflow: 'hidden' },
+  row: { gap: 6, paddingVertical: 12, paddingHorizontal: 14 },
+  values: { flexDirection: 'row', gap: COLUMN_GAP },
+  // Todas las celdas llevan el relleno y el margen negativo del resaltado (así las columnas miden lo
+  // mismo); solo la del mejor precio lleva el fondo.
+  cell: { flex: 1, paddingVertical: 2, paddingHorizontal: 8, marginVertical: -2, marginHorizontal: -8, borderRadius: 10 },
+  button: { minHeight: 48, paddingHorizontal: 8 },
+  scrollable: { gap: 10 },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shrink: { flexShrink: 1 },
+  bleed: { marginHorizontal: -16, marginTop: -BADGE_ROOM },
+  bleedContent: { paddingHorizontal: 16, paddingTop: BADGE_ROOM },
 });

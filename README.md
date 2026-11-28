@@ -131,6 +131,7 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 | `0015_quienes_van.sql` | Lectura para el panel de agencias, solo `authenticated` y solo para el dueño de la agencia: `quienes_van(uuid[])` (reservas `pendiente_pago`/`confirmada` de sus planes: código, nombre corto «Laura V.», personas, estado; sin teléfono, correo ni documento) y `resenas_recientes_agencia(int)` (últimas reseñas de sus planes, tope 20, con el mismo nombre corto) |
 | `0016_nombre_corto_seguro.sql` | El nombre corto que ve la agencia descarta toda palabra con @ o dígitos y separa por cualquier espacio Unicode: un correo o teléfono escrito como nombre nunca llega al panel («Viajero» si no queda nada) |
 | `0018_resenas_agencia.sql` | `resenas_agencia(p_limite, p_desde)`: todas las reseñas de los planes de la agencia, paginadas (límite 1–50, por defecto 20), con la misma privacidad y el mismo filtro por dueña que `resenas_recientes_agencia`, que no cambia (no hay `0017` en migraciones: ese número es de la prueba de editar datos de la agencia) |
+| `0019_datos_viajero.sql` | Datos del viajero en `profiles` (`fecha_nacimiento`, `tipo_documento` del tipo `document_type`, `numero_documento`, `foto_path`) con sus checks y el guardia `guard_profile_datos` (`FECHA_NACIMIENTO_INVALIDA` si es futura en hora de Bogotá, `FOTO_PATH_INVALIDO` si no es una imagen propia que existe); bucket PRIVADO `profile-photos` (5 MB, png/jpeg/webp) en el que cada quien lee y escribe solo `<uid>/<archivo>`; versión legal `v3-2026-11` |
 
 ### RPC y tareas programadas
 
@@ -190,8 +191,9 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 
 Pruebas SQL: ver [Pruebas](#pruebas) (siempre dentro de `begin … rollback`).
 
-Los documentos legales están en la versión **`v2-2026-10`**: describen los pagos con Wompi
-en modo prueba, y quien aceptó una versión anterior debe volver a aceptarla al entrar.
+Los documentos legales están en la versión **`v3-2026-11`**: describen los pagos con Wompi
+en modo prueba y la política de datos nombra la fecha de nacimiento, el documento y la foto de
+perfil (0019); quien aceptó una versión anterior debe volver a aceptarla al entrar.
 
 ## Configurar Wompi en modo prueba
 
@@ -340,8 +342,8 @@ desarrollo (`__DEV__`, es decir, con `npx expo start`); en una build de producci
 
 | Cuenta | Rol | Para ver |
 |---|---|---|
-| `viajero@demo.com` | Viajero | Catálogo, reservar, mis reservas (2 próximas + historial con reseñas) |
-| `santiago@demo.com` | Viajero | Segundo viajero con historial |
+| `viajero@demo.com` | Viajero | Catálogo, reservar, mis reservas (2 próximas + historial con reseñas); con fecha de nacimiento, cédula y celular (paga sin pasar por «Completa tus datos») |
+| `santiago@demo.com` | Viajero | Segundo viajero con historial, sin los datos del paso 2 (ve «Completa tus datos» en Perfil y antes de pagar) |
 | `graffiti@demo.com` | Agencia verificada | Panel completo: 3 planes, ventas reales del seed |
 | `patrimonio@demo.com` | Agencia pendiente | Banner de "en verificación", planes en borrador |
 | `ecoandes@demo.com` | Agencia verificada | 5 planes, más volumen |
@@ -378,6 +380,7 @@ Desde la raíz del repo, con `supabase start` corriendo. Conteos de la última c
 | SQL 0016 (nombre corto sin correos ni teléfonos) | ver «Pruebas SQL» | 15 |
 | SQL 0017 (la dueña edita los datos de su agencia) | ver «Pruebas SQL» | 15 |
 | SQL 0018 (todas las reseñas de la agencia, paginadas) | ver «Pruebas SQL» | 39 |
+| SQL 0019 (datos del viajero, fotos de perfil y versión legal) | ver «Pruebas SQL» | 87 |
 | Edge Functions, HTTP de punta a punta (mock de Wompi) | `python -I -B supabase/functions/_tests/test_pagos.py` | 43 |
 | Vectores de Wompi (firmas, checksum, guardia, URL de retorno) | `node --test supabase/functions/_tests/vectores_wompi.test.ts` | 14 |
 | Panel React (vitest) | `npm test --prefix apps/panel` | 1103 (78 archivos) |
@@ -396,10 +399,15 @@ Los archivos de `supabase/tests/` crean y modifican datos. **Nunca los ejecutes 
 
 Cambia el nombre del archivo para las demás (`0002_verificacion_cumplimiento`,
 `0004_dispersiones`, `0005_endurecimiento_pagos`, `0006_politica_notas`,
-`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`). Si una aserción
+`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`, `0019_datos_viajero`). Si una aserción
 falla, `psql` se detiene con `FALLA: …` y el código de salida es distinto de 0; si pasan todas,
 sale con 0 (los avisos «already a transaction in progress» de los archivos que traen su
 propio `begin` son normales).
+
+Todas juntas, con `supabase test db` (local; corre cada archivo con `pg_prove`). Cada archivo
+trae su propio `begin` sin `commit` y termina con una salida TAP mínima (`1..1` / `ok 1`) que
+solo se imprime si llegó al final sin error: así `pg_prove` marca `ok` o `FAIL` por archivo y no
+queda nada guardado. Un archivo nuevo copia ese pie (ver el final de cualquiera).
 
 ### Pruebas HTTP de pagos y humo con el mock de Wompi
 

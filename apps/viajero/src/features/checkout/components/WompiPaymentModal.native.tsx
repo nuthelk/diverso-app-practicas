@@ -3,8 +3,8 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebViewNavigation } from 'react-native-webview';
 
-import { DefaultTextStyle, IconButton, Text } from '@/ui/components';
-import { useTheme } from '@/ui/theme';
+import { IconButton, Text } from '@/ui/components';
+import { TypeScale, useTheme } from '@/ui/theme';
 
 import { decideNavigation, type WompiPaymentModalProps } from '../wompi-payment';
 
@@ -43,9 +43,7 @@ export function WompiPaymentPage({
   checkoutUrl: string;
   onFinish: (transactionId: string | null) => void;
 }) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
-  const appBar = theme.components.appBar;
+  const p = useTheme().palette;
   const topInset = useSafeAreaInsets().top;
   const [progress, setProgress] = useState(0);
   const WebView = webView();
@@ -76,32 +74,21 @@ export function WompiPaymentPage({
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.pageBackground }]}>
-      <View style={{ paddingTop: topInset, backgroundColor: appBar.backgroundColor }}>
-        <View style={[styles.bar, { height: appBar.toolbarHeight }]}>
-          <View style={styles.leading}>
-            <IconButton
-              icon="close_rounded"
-              tooltip="Cerrar"
-              onPress={() => finish(null)}
-              iconColor={appBar.foregroundColor}
-            />
-          </View>
-          <View style={[styles.title, { marginLeft: appBar.titleSpacing }]}>
-            <DefaultTextStyle style={{ ...appBar.title, height: null }}>
-              <Text accessibilityRole="header" numberOfLines={1}>
-                Pago de prueba con Wompi
-              </Text>
-            </DefaultTextStyle>
-          </View>
+    <View testID="payment-page" style={[styles.screen, { backgroundColor: p.background }]}>
+      <View style={{ paddingTop: topInset }}>
+        {/* La fila de `ScreenHeader` (52, «Cerrar» tonal de 44 y el título 19/800), con la ✕ en vez de volver. */}
+        <View style={styles.bar}>
+          <IconButton icon="x" accessibilityLabel="Cerrar" onPress={() => finish(null)} />
+          <Text accessibilityRole="header" numberOfLines={1} height={null} style={[TypeScale.sectionTitle, styles.title, { color: p.ink }]}>
+            Pago de prueba con Wompi
+          </Text>
         </View>
         {progress < 1 ? (
-          <View
-            testID="payment-progress"
-            accessibilityRole="progressbar"
-            style={[styles.track, { backgroundColor: cs.secondaryContainer }]}
-          >
-            <View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: cs.primary }]} />
+          <View testID="payment-progress" accessibilityRole="progressbar" style={[styles.track, { backgroundColor: p.tonal }]}>
+            <View
+              testID="payment-progress-fill"
+              style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: p.brand }]}
+            />
           </View>
         ) : null}
       </View>
@@ -125,9 +112,8 @@ export function WompiPaymentPage({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center' },
-  leading: { width: 56, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, marginRight: 20 },
-  track: { height: 2, width: '100%' },
-  fill: { height: 2 },
+  bar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  title: { flex: 1, minWidth: 0 },
+  track: { height: 3, width: '100%' },
+  fill: { height: 3 },
 });

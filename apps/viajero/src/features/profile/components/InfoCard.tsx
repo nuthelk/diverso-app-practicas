@@ -1,33 +1,35 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Icon, Text, type IconName } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, useTheme } from '@/ui/theme';
+import { Card, Icon, Text, type IconName } from '@/ui/components';
+import { manropeFamily, useTheme, type TypeStyle } from '@/ui/theme';
+
+/** 15/800 del título y 13/500/20 del texto (`FinalPerfil`). */
+const titleType: TypeStyle = { fontSize: 15, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+const bodyType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('500'), lineHeight: 20, letterSpacing: 0 };
 
 /**
- * Tarjeta informativa del perfil (`TarjetaInfo`): ícono en un círculo primaryContainer, título y
- * texto (compra protegida, tus datos).
+ * Tarjeta de «Confianza» de `FinalPerfil` (compra protegida, tus datos): tarjeta interna (radio 22)
+ * con el ícono de 20 en un círculo menta de 40, el título y el texto en `body`.
  */
 export function InfoCard({ icon, title, body }: { icon: IconName; title: string; body: string }) {
-  const cs = useTheme().colorScheme;
+  const p = useTheme().palette;
   return (
-    <View style={[styles.row, AppInsets.wideCard, { backgroundColor: cs.surfaceContainerLow, borderRadius: AppRadii.card }]}>
-      <View style={[styles.circle, { backgroundColor: cs.primaryContainer }]}>
-        <Icon name={icon} size={17} color={cs.onPrimaryContainer} />
+    <Card testID="trust-card" variant="inner" style={styles.card}>
+      <View testID="trust-card-icon" style={[styles.circle, { backgroundColor: p.mint }]}>
+        <Icon name={icon} size={20} color={p.onMint} />
       </View>
-      <View style={{ width: 13 }} />
-      <View style={styles.flex}>
-        <Text style={{ fontWeight: '700', fontSize: AppText.body }}>{title}</Text>
-        <View style={{ height: 4 }} />
-        <Text height={1.5} style={{ fontSize: AppText.detail, color: cs.onSurfaceVariant }}>
-          {body}
+      <View style={styles.text}>
+        <Text height={null} style={[titleType, { color: p.ink }]}>
+          {title}
         </Text>
+        <Text style={[bodyType, { color: p.body }]}>{body}</Text>
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start' },
-  circle: { padding: 9, borderRadius: 999 },
-  flex: { flex: 1 },
+  card: { flexDirection: 'row', gap: 12, padding: 16 },
+  circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, minWidth: 0, gap: 4 },
 });

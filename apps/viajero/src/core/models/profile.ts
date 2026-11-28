@@ -1,5 +1,6 @@
-import { enumFromDb, UserRole, valuesOf, VerificationStatus } from './enums';
+import { DocumentType, enumFromDb, UserRole, valuesOf, VerificationStatus } from './enums';
 import { asDoubleOr, type Row, asString, asStringOr, asStringOrNull } from './row';
+import { todayInBogota } from '../utils/bogota-time';
 import { tryParseDate } from '../utils/dates';
 
 export interface ProfileData {
@@ -7,20 +8,56 @@ export interface ProfileData {
   role: UserRole;
   name: string;
   phone?: string | null;
+  createdAt?: Date | null;
+  birthDate?: Date | null;
+  documentType?: DocumentType | null;
+  documentNumber?: string | null;
+  photoPath?: string | null;
 }
 
-/** Tabla `profiles`. */
+/** Texto no vacío (sin contar espacios). */
+const filled = (v: string | null): boolean => v !== null && v.trim() !== '';
+
+/** Fecha leída con `tryParseDate`; null si falta o no es una fecha. */
+const dateOrNull = (v: unknown): Date | null => (v == null ? null : tryParseDate(String(v)));
+
+/**
+ * Tabla `profiles`. Las columnas del viajero (`fecha_nacimiento`, `tipo_documento`,
+ * `numero_documento`, `foto_path`) llegan con la migración 0019 (D-f, T19): son opcionales al leer,
+ * así la fila de antes (`id, rol, nombre, telefono, created_at`) sigue sirviendo.
+ */
 export class Profile {
   readonly id: string;
   readonly role: UserRole;
   readonly name: string;
   readonly phone: string | null;
+  /** Alta de la cuenta («Viajero desde noviembre de 2026»). */
+  readonly createdAt: Date | null;
+  /** Medianoche local del día de nacimiento. */
+  readonly birthDate: Date | null;
+  readonly documentType: DocumentType | null;
+  readonly documentNumber: string | null;
+  /** Objeto del bucket privado `profile-photos` (`<id>/<timestamp>.jpg`); null sin foto. */
+  readonly photoPath: string | null;
 
   constructor(d: ProfileData) {
     this.id = d.id;
     this.role = d.role;
     this.name = d.name;
     this.phone = d.phone ?? null;
+    this.createdAt = d.createdAt ?? null;
+    this.birthDate = d.birthDate ?? null;
+    this.documentType = d.documentType ?? null;
+    this.documentNumber = d.documentNumber ?? null;
+    this.photoPath = d.photoPath ?? null;
+  }
+
+  /**
+   * Tiene lo que piden las agencias para el seguro y la lista de viajeros (los cuatro campos de
+   * «Completa tus datos»). Sin esto no se puede pagar (OK-8); la foto no cuenta.
+   */
+  get hasTravelerDetails(): boolean {
+    return this.birthDate !== null && this.documentType !== null && filled(this.documentNumber) && filled(this.phone);
   }
 
   static fromMap(map: Row): Profile {
@@ -29,6 +66,11 @@ export class Profile {
       role: enumFromDb(valuesOf(UserRole), map['rol'] as string | null) ?? UserRole.traveler,
       name: asStringOr(map['nombre'], ''),
       phone: asStringOrNull(map['telefono']),
+      createdAt: dateOrNull(map['created_at']),
+      birthDate: dateOrNull(map['fecha_nacimiento']),
+      documentType: enumFromDb(valuesOf(DocumentType), map['tipo_documento'] as string | null),
+      documentNumber: asStringOrNull(map['numero_documento']),
+      photoPath: asStringOrNull(map['foto_path']),
     });
   }
 }
@@ -86,16 +128,14 @@ export class Agency {
   }
 
   /**
-   * Verificada y con RNT vigente: solo así puede vender en la plataforma. Usa la fecha LOCAL del
-   * teléfono (como Dart; el servidor usa `current_date`).
+   * Verificada y con RNT vigente (hasta hoy inclusive): solo así puede vender en la plataforma. «Hoy»
+   * es la fecha de Bogotá, no la del teléfono (la insignia «Verificada RNT» no cambia con su zona).
    */
   get isVerified(): boolean {
     if (this.verificationStatus !== VerificationStatus.verified) return false;
     const v = this.rntValidUntil;
     if (v === null) return false;
-    const today = new Date();
-    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    return v.getTime() >= startOfToday.getTime();
+    return v.getTime() >= todayInBogota().getTime();
   }
 
   static fromMap(map: Row): Agency {

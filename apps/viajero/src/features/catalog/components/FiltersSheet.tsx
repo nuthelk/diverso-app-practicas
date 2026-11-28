@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { formatCOP, formatShortDate } from '@/core';
-import { FilledButton, Icon, IconButton, OutlinedButton, SectionLabel, Text, TextField } from '@/ui/components';
-import { AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { formatCOP, formatShortDate, localDate, normalizeSearch, todayInBogota } from '@/core';
+import { BottomActionBar, Button, Icon, IconButton, Text } from '@/ui/components';
+import { BottomSheet } from '@/ui/components/motion';
+import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { PriceSlider } from './PriceSlider';
 import { DatePicker } from './DatePicker';
+import { PriceSlider } from './PriceSlider';
+import { SearchBar } from './SearchBar';
 
 /** Límites del precio máximo por persona (COP). En [MAX_PRICE] el filtro queda sin límite. */
 export const MIN_PRICE = 50000;
 export const MAX_PRICE = 600000;
 export const PRICE_DIVISIONS = 11;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** [days] días después de [day] (fechas de calendario, medianoche local). */
+const daysAfter = (day: Date, days: number) => localDate(day.getFullYear(), day.getMonth() + 1, day.getDate() + days);
+const ALL_DESTINATIONS = 'Todos los destinos';
+const NO_LIMIT = 'Sin límite';
 
 /** Lo que la hoja lee del view model del catálogo y el comando que llama al aplicar. */
 export interface FiltersSheetModel {
@@ -25,199 +29,222 @@ export interface FiltersSheetModel {
   applyFilters: (f: { destination?: string | null; maxPrice?: number | null; date?: Date | null }) => Promise<void>;
 }
 
-/**
- * Hoja de filtros (`filtros_sheet.dart`): fecha, precio máximo y destino. Su estado es local
- * (parte de los filtros activos, para que cambiar solo el precio no borre el destino) y «Aplicar
- * filtros» cierra la hoja y los envía juntos con UNA consulta. «Limpiar» solo limpia la hoja.
- *
- * Android edge-to-edge (SDK 58): el Modal dibuja bajo las barras del sistema
- * (`statusBarTranslucent` + `navigationBarTranslucent`) y la hoja llega al borde inferior real; el
- * inset inferior es relleno del pie «Limpiar / Aplicar filtros», FIJO fuera del scroll. Con
- * teclado sube con `behavior="padding"` en ambas plataformas: la ventana no se achica sola.
- */
-export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: FiltersSheetModel; onClose: () => void }) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
-  const bottomInset = useSafeAreaInsets().bottom;
-  return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView testID="filters-keyboard" behavior="padding" style={styles.root}>
-        <Pressable accessibilityLabel="Cerrar" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.32)' }]} onPress={onClose} />
-        <View testID="filters-sheet" style={[styles.sheet, { backgroundColor: cs.surfaceContainerLow }]}>
-          {/* showDragHandle: 32 × 4, onSurfaceVariant al 40 %, 22 de aire arriba y abajo. */}
-          <View style={styles.handle}>
-            <View style={[styles.handleBar, { backgroundColor: withAlpha(cs.onSurfaceVariant, 0.4) }]} />
-          </View>
-          {visible ? <FiltersContent vm={vm} onClose={onClose} bottomInset={bottomInset} /> : null}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
+interface Draft {
+  date: Date | null;
+  price: number | null;
+  /** '' = todos los destinos. */
+  destination: string;
 }
 
-function FiltersContent({ vm, onClose, bottomInset }: { vm: FiltersSheetModel; onClose: () => void; bottomInset: number }) {
-  const cs = useTheme().colorScheme;
-  const [price, setPrice] = useState<number | null>(vm.maxPrice);
-  const [date, setDate] = useState<Date | null>(vm.date);
-  const [destination, setDestination] = useState<string>(vm.destination ?? '');
+const draftOf = (vm: FiltersSheetModel): Draft => ({ date: vm.date, price: vm.maxPrice, destination: vm.destination ?? '' });
+
+/** Título de cada sección y valor del precio (15/800 y 16/800 del mockup). */
+const sectionTitleType: TypeStyle = { fontSize: 15, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+const priceType: TypeStyle = { fontSize: 16, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+const optionType = (selected: boolean): TypeStyle => ({ fontSize: 15, fontFamily: manropeFamily(selected ? '800' : '600'), letterSpacing: 0 });
+
+/** Caja de la fecha y su «Quitar fecha»: 54 de alto, radio 18 (el de los campos). */
+const DATE_BOX = 54;
+
+/**
+ * Hoja «Filtros» (`FinalFiltros`) sobre `BottomSheet`: «Fecha del plan» (el calendario se abre en
+ * otra hoja), «Precio máximo por persona» con su deslizador (al máximo, sin límite) y «Destino» con
+ * buscador local (sin tildes ni mayúsculas) y lista con check. Su estado es un borrador que parte de
+ * los filtros activos cada vez que se abre (cambiar solo el precio no borra el destino; lo que no se
+ * aplicó se descarta). «Limpiar» solo vacía el borrador; «Aplicar filtros» cierra la hoja y los
+ * manda juntos con UNA consulta. El pie es una `BottomActionBar` fija fuera del scroll (trae el
+ * inset inferior) y la lista de destinos NO es un scroll anidado: el gesto mueve toda la hoja.
+ */
+export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: FiltersSheetModel; onClose: () => void }) {
+  const p = useTheme().palette;
+  const [draft, setDraft] = useState<Draft>(() => draftOf(vm));
   const [query, setQuery] = useState('');
   const [pickingDate, setPickingDate] = useState(false);
+  // Cada vez que se abre parte de los filtros activos (estado derivado, en el mismo render).
+  const [shownVisible, setShownVisible] = useState(visible);
+  if (visible !== shownVisible) {
+    setShownVisible(visible);
+    if (visible) {
+      setDraft(draftOf(vm));
+      setQuery('');
+      setPickingDate(false);
+    }
+  }
+  const change = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));
 
-  const normalizedQuery = query.trim().toLowerCase();
-  const options = ['Todos los destinos', ...vm.destinations.filter((d) => d.toLowerCase().includes(normalizedQuery))];
+  const normalizedQuery = normalizeSearch(query);
+  const options = vm.destinations.filter((d) => normalizeSearch(d).includes(normalizedQuery));
 
   const clear = () => {
-    setDate(null);
-    setPrice(null);
-    setDestination('');
+    setDraft({ date: null, price: null, destination: '' });
     setQuery('');
   };
   const apply = () => {
     onClose();
-    void vm.applyFilters({ destination: destination === '' ? null : destination, maxPrice: price, date });
+    void vm.applyFilters({ destination: draft.destination === '' ? null : draft.destination, maxPrice: draft.price, date: draft.date });
   };
 
-  const now = new Date();
+  // «Hoy» es el de Bogotá (las salidas son allá), no el del teléfono.
+  const today = todayInBogota();
+  const dateLabel = draft.date === null ? 'Cualquier fecha' : formatShortDate(draft.date);
   return (
-    <>
-      <ScrollView testID="filters-scroll" keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
-        <Text style={{ fontSize: AppText.headingL, fontWeight: '800', letterSpacing: -0.5 }}>Filtros</Text>
-        <View style={{ height: 22 }} />
-        <SectionLabel text="Fecha del plan" />
-        <View style={styles.row}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={date === null ? 'Cualquier fecha' : formatShortDate(date)}
-            onPress={() => setPickingDate(true)}
-            style={[styles.dateOption, { backgroundColor: cs.surfaceContainerHigh }]}
-          >
-            <Icon name="calendar_month_rounded" size={19} color={cs.primary} />
-            <Text style={{ marginLeft: 10, fontWeight: '600', fontSize: AppText.body }}>
-              {date === null ? 'Cualquier fecha' : formatShortDate(date)}
-            </Text>
-          </Pressable>
-          {date !== null ? (
-            <>
-              <View style={{ width: 8 }} />
-              <IconButton variant="outlined" icon="close_rounded" iconSize={18} tooltip="Quitar fecha" onPress={() => setDate(null)} />
-            </>
-          ) : null}
-        </View>
-        <View style={{ height: 20 }} />
-        <SectionLabel text="Precio máximo por persona" />
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <PriceSlider
-              accessibilityLabel="Precio máximo por persona"
-              value={Math.min(Math.max(price ?? MAX_PRICE, MIN_PRICE), MAX_PRICE)}
-              min={MIN_PRICE}
-              max={MAX_PRICE}
-              divisions={PRICE_DIVISIONS}
-              label={formatCOP}
-              onChange={(v) => setPrice(v >= MAX_PRICE ? null : v)}
-            />
-          </View>
-          <Text
-            testID="price-value"
-            style={{ width: 110, textAlign: 'right', fontWeight: '700', fontSize: AppText.smallBody }}
-          >
-            {price === null || price === 0 ? 'Sin límite' : formatCOP(price)}
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Filtros"
+      dismissLabel="Cerrar filtros"
+      testID="filters-sheet"
+      headerAction={<IconButton icon="x" accessibilityLabel="Cerrar" onPress={onClose} style={{ backgroundColor: p.background }} />}
+      footer={
+        <BottomActionBar elevated testID="filters-footer" style={styles.footer}>
+          <Button variant="outline" size="medium" label="Limpiar" onPress={clear} style={styles.clear} />
+          <Button size="medium" icon="check" label="Aplicar filtros" onPress={apply} style={styles.apply} />
+        </BottomActionBar>
+      }
+    >
+      <View style={styles.sections}>
+        <View style={styles.section}>
+          <Text height={null} accessibilityRole="header" style={[sectionTitleType, { color: p.ink }]}>
+            Fecha del plan
           </Text>
-        </View>
-        <View style={{ height: 20 }} />
-        {/* Buscador + lista propia (el menú desplegable dentro de la hoja no recibía los gestos). La
-            lista NO es un scroll anidado: con uno propio, el gesto sobre los destinos solo movía esa
-            lista y no la hoja. */}
-        <SectionLabel text="Destino" />
-        <TextField
-          value={query}
-          onChangeText={setQuery}
-          hint="Buscar destino…"
-          icon="search_rounded"
-          returnKeyType="search"
-          testID="destination-search"
-        />
-        <View style={{ height: 8 }} />
-        {options.map((d, i) => {
-          const isAll = i === 0;
-          const isSelected = destination === (isAll ? '' : d);
-          return (
+          <View style={styles.row}>
             <Pressable
-              key={d}
-              testID={isAll ? 'destination-all' : `destination-${d}`}
               accessibilityRole="button"
-              accessibilityLabel={d}
-              accessibilityState={{ selected: isSelected }}
-              onPress={() => setDestination(isAll ? '' : d)}
-              style={({ pressed }) => [styles.destination, pressed ? { backgroundColor: withAlpha(cs.onSurface, 0.1) } : null]}
+              accessibilityLabel={dateLabel}
+              onPress={() => setPickingDate(true)}
+              style={({ pressed }) => [
+                styles.dateBox,
+                { backgroundColor: p.background, borderColor: draft.date === null ? 'transparent' : p.brand, opacity: pressed ? 0.8 : 1 },
+              ]}
             >
-              <Icon
-                name={isAll ? 'travel_explore_outlined' : isSelected ? 'check_circle_rounded' : 'location_on_outlined'}
-                size={19}
-                color={isSelected ? cs.primary : cs.onSurfaceVariant}
-              />
-              <Text
-                numberOfLines={1}
-                style={{
-                  marginLeft: 16,
-                  flex: 1,
-                  fontSize: AppText.body,
-                  fontWeight: isSelected ? '700' : '500',
-                  color: isSelected ? cs.primary : cs.onSurface,
-                }}
-              >
-                {d}
+              <Icon name="calendar" size={20} color={p.brand} />
+              <Text height={null} numberOfLines={1} style={[TypeScale.label, { color: p.ink }]}>
+                {dateLabel}
               </Text>
             </Pressable>
-          );
-        })}
-      </ScrollView>
-      {/* Pie fijo: siempre visible por larga que sea la lista; el inset inferior es su relleno. */}
-      <View testID="filters-footer" style={[styles.footer, { paddingBottom: 16 + bottomInset, borderTopColor: withAlpha(cs.outlineVariant, 0.5) }]}>
-        <OutlinedButton text="Limpiar" onPress={clear} style={styles.flex} />
-        <View style={{ width: 12 }} />
-        <FilledButton icon="check_rounded" text="Aplicar filtros" onPress={apply} style={{ flex: 2 }} />
+            {draft.date !== null ? (
+              <IconButton
+                icon="x"
+                iconSize={18}
+                accessibilityLabel="Quitar fecha"
+                size={DATE_BOX}
+                iconColor={p.muted}
+                onPress={() => change({ date: null })}
+                style={[styles.clearDate, { backgroundColor: p.background }]}
+              />
+            ) : null}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <View style={styles.priceHeader}>
+            <Text height={null} accessibilityRole="header" style={[sectionTitleType, styles.shrink, { color: p.ink }]}>
+              Precio máximo por persona
+            </Text>
+            <Text testID="price-value" height={null} style={[priceType, { color: p.brand }]}>
+              {draft.price === null || draft.price === 0 ? NO_LIMIT : formatCOP(draft.price)}
+            </Text>
+          </View>
+          <PriceSlider
+            accessibilityLabel="Precio máximo por persona"
+            value={Math.min(Math.max(draft.price ?? MAX_PRICE, MIN_PRICE), MAX_PRICE)}
+            min={MIN_PRICE}
+            max={MAX_PRICE}
+            divisions={PRICE_DIVISIONS}
+            label={(v) => (v >= MAX_PRICE ? NO_LIMIT : formatCOP(v))}
+            onChange={(v) => change({ price: v >= MAX_PRICE ? null : v })}
+          />
+          <View style={styles.priceEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Text height={null} style={[TypeScale.caption, { color: p.muted }]}>
+              {formatCOP(MIN_PRICE)}
+            </Text>
+            <Text height={null} style={[TypeScale.caption, { color: p.muted }]}>
+              {NO_LIMIT}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text height={null} accessibilityRole="header" style={[sectionTitleType, { color: p.ink }]}>
+            Destino
+          </Text>
+          <SearchBar
+            tone="filled"
+            height={48}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Buscar destino…"
+            accessibilityLabel="Buscar destino"
+            returnKeyType="search"
+            testID="destination-search"
+          />
+          <View>
+            {[ALL_DESTINATIONS, ...options].map((d, i) => {
+              const isAll = i === 0;
+              const isSelected = draft.destination === (isAll ? '' : d);
+              return (
+                <Pressable
+                  key={d}
+                  testID={isAll ? 'destination-all' : `destination-${d}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={d}
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => change({ destination: isAll ? '' : d })}
+                  style={({ pressed }) => [styles.option, { borderBottomColor: p.divider, opacity: pressed ? 0.7 : 1 }]}
+                >
+                  <Text height={null} numberOfLines={1} style={[optionType(isSelected), styles.shrink, { color: p.ink }]}>
+                    {d}
+                  </Text>
+                  {isSelected ? <Icon name="check" size={20} color={p.brand} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </View>
-      {pickingDate ? (
-        <DatePicker
-          visible
-          initialDate={date ?? new Date(now.getTime() + DAY_MS)}
-          firstDate={now}
-          lastDate={new Date(now.getTime() + 365 * DAY_MS)}
-          onClose={() => setPickingDate(false)}
-          onPick={(f) => {
-            setDate(f);
-            setPickingDate(false);
-          }}
-        />
-      ) : null}
-    </>
+      <DatePicker
+        visible={pickingDate}
+        initialDate={draft.date ?? daysAfter(today, 1)}
+        firstDate={today}
+        lastDate={daysAfter(today, 365)}
+        onClose={() => setPickingDate(false)}
+        onPick={(date) => {
+          change({ date });
+          setPickingDate(false);
+        }}
+      />
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    borderTopLeftRadius: AppRadii.sheet,
-    borderTopRightRadius: AppRadii.sheet,
-    maxHeight: '92%',
-    overflow: 'hidden',
-  },
-  handle: { paddingVertical: 22, alignItems: 'center' },
-  handleBar: { width: 32, height: 4, borderRadius: 2 },
-  // Se encoge (no crece) para que, con mucho contenido o el teclado abierto, el pie no salga de la hoja.
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { paddingLeft: 24, paddingRight: 24, paddingBottom: 16 },
-  footer: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingTop: 12, borderTopWidth: 1 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  flex: { flex: 1 },
-  dateOption: {
+  footer: { flexDirection: 'row', gap: 10 },
+  clear: { flex: 1 },
+  apply: { flex: 1.4 },
+  sections: { gap: 24, paddingBottom: 8 },
+  section: { gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dateBox: {
     flex: 1,
+    height: DATE_BOX,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: AppRadii.field,
+    gap: 10,
+    paddingHorizontal: 16,
+    borderRadius: Radii.field,
+    borderWidth: 1.5,
   },
-  destination: { flexDirection: 'row', alignItems: 'center', minHeight: 40, paddingHorizontal: 16, borderRadius: 12 },
+  clearDate: { borderRadius: Radii.field },
+  priceHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  priceEnds: { flexDirection: 'row', justifyContent: 'space-between' },
+  shrink: { flexShrink: 1 },
+  option: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+  },
 });

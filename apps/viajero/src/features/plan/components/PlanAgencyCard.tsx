@@ -1,59 +1,53 @@
 import { useRouter, type Href } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { AgencySummary, formatDateInText, type Agency } from '@/core';
+import { AgencySummary, type Agency } from '@/core';
 import { AppRoutes } from '@/router';
-import { AgencyAvatar, Icon, Text, VerifiedBadge } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, withAlpha, useTheme } from '@/ui/theme';
+import { AgencyAvatar, Icon, Text } from '@/ui/components';
+import { PressableScale } from '@/ui/components/motion';
+import { manropeFamily, Radii, useTheme, type TypeStyle } from '@/ui/theme';
+
+const nameType: TypeStyle = { fontSize: 15, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+const sealType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('700'), letterSpacing: 0 };
 
 /**
- * Agencia del plan (`tarjeta_agencia.dart`, confianza): mismo avatar que la lista de agencias,
- * nombre, RNT y su vigencia, sello DEBAJO del texto (en celulares angostos a su lado le robaba el
- * ancho al nombre). Abre la página de la agencia.
+ * Agencia del plan (`FinalPlan`): tarjeta blanca de radio 20 con el mismo avatar de la lista de
+ * agencias (logo o iniciales), el nombre y, si está verificada y con el RNT vigente, «Verificada RNT
+ * {n}» en la marca con el escudo; si no, solo «RNT {n}». Abre la página de la agencia.
  */
 export function PlanAgencyCard({ agency }: { agency: Agency }) {
-  const theme = useTheme();
-  const cs = theme.colorScheme;
+  const p = useTheme().palette;
   const router = useRouter();
   const summary = new AgencySummary({ id: agency.id, name: agency.name, city: agency.city, logoUrl: agency.logoUrl });
+  const seal = agency.isVerified ? `Verificada RNT ${agency.rntNumber}` : `RNT ${agency.rntNumber}`;
   return (
-    <Pressable
+    <PressableScale
       testID="plan-agency-card"
       accessibilityRole="button"
-      accessibilityLabel={agency.name}
+      accessibilityLabel={`${agency.name}, ${seal}`}
       onPress={() => router.push(AppRoutes.agency(agency.id) as Href)}
-      style={({ pressed }) => [
-        styles.box,
-        AppInsets.card,
-        { backgroundColor: cs.surfaceContainerLow },
-        pressed ? { backgroundColor: withAlpha(cs.onSurface, 0.1) } : null,
-      ]}
+      style={[styles.card, { backgroundColor: p.surface, borderColor: p.border }]}
     >
       <AgencyAvatar agency={summary} size={44} />
-      <View style={{ width: 12 }} />
-      <View testID="plan-agency-card-texts" style={styles.flex}>
-        <Text style={{ fontWeight: '700', fontSize: AppText.emphasis }}>{agency.name}</Text>
-        <View style={{ height: 2 }} />
-        <Text style={{ fontSize: AppText.largeCaption, color: cs.onSurfaceVariant }}>{`Agencia local · RNT ${agency.rntNumber}`}</Text>
-        {agency.rntValidUntil !== null ? (
-          <Text style={{ fontSize: AppText.caption, color: cs.onSurfaceVariant }}>
-            {`RNT vigente hasta el ${formatDateInText(agency.rntValidUntil)}`}
+      <View testID="plan-agency-card-texts" style={styles.texts}>
+        <Text height={null} style={[nameType, { color: p.ink }]}>
+          {agency.name}
+        </Text>
+        <View testID="agency-seal" style={styles.seal}>
+          {agency.isVerified ? <Icon name="shield-check" size={14} color={p.brand} /> : null}
+          <Text height={null} style={[sealType, styles.shrinkable, { color: agency.isVerified ? p.brand : p.muted }]}>
+            {seal}
           </Text>
-        ) : null}
-        {agency.isVerified ? (
-          <View testID="agency-seal" style={styles.seal}>
-            <VerifiedBadge />
-          </View>
-        ) : null}
+        </View>
       </View>
-      <Icon name="chevron_right_rounded" color={cs.onSurfaceVariant} />
-    </Pressable>
+      <Icon name="chevron-right" size={20} color={p.muted} />
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', borderRadius: AppRadii.card, overflow: 'hidden' },
-  flex: { flex: 1 },
-  // FittedBox(scaleDown): con letra grande se achica en vez de desbordar.
-  seal: { marginTop: 6, alignSelf: 'flex-start', maxWidth: '100%' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: Radii.photo, borderWidth: 1 },
+  texts: { flex: 1, minWidth: 0, gap: 2 },
+  seal: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  shrinkable: { flexShrink: 1 },
 });

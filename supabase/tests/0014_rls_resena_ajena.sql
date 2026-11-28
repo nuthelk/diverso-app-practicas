@@ -83,3 +83,7 @@ select pg_temp.ok(public.consentimientos_pendientes() is not null,
 reset role;
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0014_rls_resena_ajena'

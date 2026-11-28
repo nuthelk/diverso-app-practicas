@@ -5,6 +5,7 @@ import type {
   BookingRepository,
   CatalogRepository,
   PaymentGateway,
+  ProfileRepository,
   Public,
   ReviewRepository,
 } from '@/core';
@@ -20,6 +21,8 @@ export interface Dependencies {
   catalog: Public<CatalogRepository>;
   reviews: Public<ReviewRepository>;
   gateway: PaymentGateway;
+  /** Perfil del viajero con sesión: sus datos (T17) y su foto (T18). */
+  profiles: Public<ProfileRepository>;
 }
 
 const DependenciesContext = createContext<Dependencies | null>(null);

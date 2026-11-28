@@ -1,7 +1,7 @@
-import { buildComparisonRows } from '@/core/comparison/comparison-row';
+import { bestPriceIds, buildComparisonRows, MAX_GROUP_SIZE, travelersLimit } from '@/core/comparison/comparison-row';
 import { ExperienceCategory, PlanStatus } from '@/core/models/enums';
 import { Plan, PlanDate } from '@/core/models/plan';
-import { localDate, dateToIso } from '@/core/utils/dates';
+import { localDate, dateToIso, utcDate } from '@/core/utils/dates';
 import { todayInBogota } from '@/core/utils/bogota-time';
 
 const plan = ({
@@ -75,5 +75,80 @@ describe('buildComparisonRows (extra del port)', () => {
     expect(row('spots')).toEqual([`7 el ${inThreeDays.getDate()}/${inThreeDays.getMonth() + 1}`, 'Sin fechas']);
     expect(row('cancellation')).toEqual(['Gratis hasta 48 h antes', '—']);
     expect(dateToIso(inThreeDays)).toMatch(/^\d{4}-\d\d-\d\d$/);
+  });
+});
+
+describe('fila «Total para N personas» (T11)', () => {
+  test('multiplica el precio final de cada plan por las personas que viajan', () => {
+    const plans = [plan({ price: 399000 }), plan({ price: 389000 })];
+
+    const total = (pax: number) => buildComparisonRows(plans, { pax }).find((f) => f.icon === 'total')!;
+
+    expect(total(2).title).toBe('Total para 2 personas');
+    expect(total(2).values).toEqual(['798000', '778000']);
+    expect(total(5).title).toBe('Total para 5 personas');
+    expect(total(5).values).toEqual(['1995000', '1945000']);
+    expect(total(1).title).toBe('Total para 1 persona');
+    expect(total(1).values).toEqual(['399000', '389000']);
+  });
+
+  test('va justo debajo del precio por persona, que no cambia con las personas', () => {
+    const rows = buildComparisonRows([plan({ price: 120000 })], { pax: 4 });
+    expect(rows.map((f) => f.icon).slice(0, 2)).toEqual(['price', 'total']);
+    expect(rows[0]!.values).toEqual(['120000']);
+  });
+});
+
+describe('bestPriceIds: «Mejor precio» (T11)', () => {
+  test('el plan de menor precio final por persona', () => {
+    const plans = [plan({ id: 'a', price: 399000 }), plan({ id: 'b', price: 389000 }), plan({ id: 'c', price: 410000 })];
+    expect(bestPriceIds(plans)).toEqual(['b']);
+  });
+
+  test('con empate en el menor precio son todos los que empatan (los dos), en el orden de la comparación', () => {
+    const plans = [plan({ id: 'a', price: 150000 }), plan({ id: 'b', price: 120000 }), plan({ id: 'c', price: 120000 })];
+    expect(bestPriceIds(plans)).toEqual(['b', 'c']);
+  });
+
+  test('sin planes no hay mejor precio', () => {
+    expect(bestPriceIds([])).toEqual([]);
+  });
+});
+
+describe('travelersLimit: tope de «¿Cuántos viajan?» (T11)', () => {
+  /** Jueves 26 de noviembre de 2026, 12:00 en Bogotá. */
+  const NOW = utcDate(2026, 11, 26, 17);
+  let seq = 0;
+  const departure = (day: number, spots: number) =>
+    new PlanDate({ id: `d${++seq}`, planId: 'p', date: localDate(2026, 11, day), totalSpots: 30, availableSpots: spots });
+  const withDates = (...dates: PlanDate[]) => plan({ departureMinutes: 7 * 60, dates });
+
+  test('es el mínimo de cupos entre los planes comparados', () => {
+    expect(travelersLimit([withDates(departure(28, 5)), withDates(departure(29, 3))], NOW)).toBe(3);
+  });
+
+  test('de cada plan cuenta su salida reservable con más cupos (se puede elegir otra fecha)', () => {
+    const plans = [withDates(departure(28, 2), departure(29, 9)), withDates(departure(29, 12))];
+    expect(travelersLimit(plans, NOW)).toBe(9);
+  });
+
+  test('no cuentan las salidas agotadas ni las que ya partieron (hora de Bogotá)', () => {
+    // El 26 a las 07:00 ya salió (son las 12:00); el 27 está agotado.
+    const plans = [withDates(departure(26, 25), departure(27, 0), departure(30, 4)), withDates(departure(29, 12))];
+    expect(travelersLimit(plans, NOW)).toBe(4);
+  });
+
+  test('un plan sin salidas reservables no limita a los demás', () => {
+    expect(travelersLimit([withDates(departure(27, 0)), withDates(departure(29, 6))], NOW)).toBe(6);
+  });
+
+  test(`nunca pasa de ${MAX_GROUP_SIZE} (el tope del checkout) y, sin cupos que mirar, es ${MAX_GROUP_SIZE}`, () => {
+    expect(travelersLimit([withDates(departure(29, 40)), withDates(departure(29, 35))], NOW)).toBe(MAX_GROUP_SIZE);
+    expect(travelersLimit([plan(), plan()], NOW)).toBe(MAX_GROUP_SIZE);
+    expect(travelersLimit([], NOW)).toBe(MAX_GROUP_SIZE);
+  });
+
+  test('con un plan de un solo cupo el tope es 1 (el piso del contador)', () => {
+    expect(travelersLimit([withDates(departure(29, 1)), withDates(departure(29, 8))], NOW)).toBe(1);
   });
 });

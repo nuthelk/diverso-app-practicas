@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { ExperienceCategory, Plan, PlanStatus } from '@/core';
-import { useComparatorViewModel } from '@/features/catalog/view-models/useComparatorViewModel';
+import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
+import { useComparatorViewModel, useComparisonViewModel } from '@/features/catalog/view-models/useComparatorViewModel';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
 import { createGate } from '../../../support/gate';
@@ -102,4 +102,68 @@ test('una respuesta que llega después de desmontar no lanza', async () => {
   gate.resolve();
 
   await expect(pending).resolves.toBeUndefined();
+});
+
+describe('useComparisonViewModel: la comparación ya cargada (T11)', () => {
+  /** Jueves 26 de noviembre de 2026, 12:00 en Bogotá. */
+  const clock = () => utcDate(2026, 11, 26, 17);
+  let seq = 0;
+  const priced = (id: string, priceCop: number, spots?: number) =>
+    new Plan({
+      id,
+      agencyId: 'ag-1',
+      title: `Plan ${id}`,
+      destination: 'Guatapé',
+      category: ExperienceCategory.adventure,
+      priceCop,
+      status: PlanStatus.published,
+      departureMinutes: 7 * 60,
+      dates:
+        spots === undefined
+          ? []
+          : [new PlanDate({ id: `d${++seq}`, planId: id, date: localDate(2026, 11, 29), totalSpots: 30, availableSpots: spots })],
+    });
+
+  const setupComparison = (plans: readonly Plan[]) => renderHook(() => useComparisonViewModel({ plans, clock }));
+
+  test('«¿Cuántos viajan?» arranca en 2 y va de 1 al mínimo de cupos de los planes comparados', async () => {
+    const { result } = await setupComparison([priced('a', 100000, 5), priced('b', 120000, 3)]);
+    expect(result.current.travelers).toBe(2);
+    expect(result.current.maxTravelers).toBe(3);
+
+    await act(() => result.current.setTravelers(3));
+    expect(result.current.travelers).toBe(3);
+    await act(() => result.current.setTravelers(4));
+    expect(result.current.travelers).toBe(3);
+    await act(() => result.current.setTravelers(0));
+    expect(result.current.travelers).toBe(1);
+  });
+
+  test('si el mínimo de cupos es 1, viaja una persona (no arranca en 2)', async () => {
+    const { result } = await setupComparison([priced('a', 100000, 1), priced('b', 120000, 8)]);
+    expect(result.current.maxTravelers).toBe(1);
+    expect(result.current.travelers).toBe(1);
+  });
+
+  test('las filas salen para las personas elegidas: «Total para N personas»', async () => {
+    const { result } = await setupComparison([priced('a', 100000, 10), priced('b', 120000, 10)]);
+    const total = () => result.current.rows.find((r) => r.icon === 'total')!;
+    expect(total().title).toBe('Total para 2 personas');
+    expect(total().values).toEqual(['200000', '240000']);
+
+    await act(() => result.current.setTravelers(5));
+
+    expect(total().title).toBe('Total para 5 personas');
+    expect(total().values).toEqual(['500000', '600000']);
+  });
+
+  test('«Mejor precio»: el de menor precio y, con empate, los dos', async () => {
+    const single = await setupComparison([priced('a', 150000), priced('b', 120000), priced('c', 130000)]);
+    expect(single.result.current.bestPriceIds).toEqual(['b']);
+    expect(single.result.current.isBestPrice(priced('b', 0))).toBe(true);
+
+    const tie = await setupComparison([priced('a', 120000), priced('b', 120000), priced('c', 130000)]);
+    expect(tie.result.current.bestPriceIds).toEqual(['a', 'b']);
+    expect(tie.result.current.isBestPrice(priced('c', 0))).toBe(false);
+  });
 });

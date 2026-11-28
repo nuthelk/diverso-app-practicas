@@ -586,16 +586,23 @@ begin
 end $$;
 
 -- 9. Versión de los documentos legales ----------------------------------------------------------------
-select pg_temp.ok(public.version_documentos_legales() = 'v2-2026-10',
-                  'versión legal vigente: v2-2026-10 (los textos ahora describen Wompi en modo de prueba)');
+-- 0005 la subió a v2-2026-10 (los textos describen Wompi en modo de prueba); 0019, a v3-2026-11 (su prueba fija
+-- el valor exacto). Aquí se comprueba lo de 0005: la v1 ya no se acepta y la vigente sí.
+select pg_temp.ok(public.version_documentos_legales() not in ('v1-2026-10'),
+                  'la versión legal vigente ya no es la v1-2026-10');
 select pg_temp.como('viajero@demo.com');
 set role authenticated;
 select pg_temp.falla_con($q$select public.registrar_consentimiento('terminos_viajero', 'v1-2026-10')$q$,
                          'VERSION_DESACTUALIZADA', 'aceptar la versión anterior ya no se admite');
-select public.registrar_consentimiento('terminos_viajero', 'v2-2026-10');
-select public.registrar_consentimiento('tratamiento_datos', 'v2-2026-10');
+select public.registrar_consentimiento('terminos_viajero', public.version_documentos_legales());
+select public.registrar_consentimiento('tratamiento_datos', public.version_documentos_legales());
 reset role;
-select pg_temp.ok((select count(*) from consents where user_id = pg_temp.uid('viajero@demo.com') and version = 'v2-2026-10') = 2,
-                  'la aceptación de la versión nueva queda registrada');
+select pg_temp.ok((select count(*) from consents where user_id = pg_temp.uid('viajero@demo.com')
+                      and version = public.version_documentos_legales()) = 2,
+                  'la aceptación de la versión vigente queda registrada');
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0005_endurecimiento_pagos'

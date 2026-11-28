@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escena de plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="esc-root" role="img" aria-label="{{ label }}" style="position: relative; width: {{ w }}px; height: {{ h }}px; overflow: hidden; background: {{ c.sky }}">
+  <sc-if value="{{ isPenol }}" hint-placeholder-val="{{ true }}">
+    <svg class="esc-scene" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block; filter: {{ filt }}">
+      <rect x="0" y="0" width="400" height="300" fill="{{ c.sky }}"></rect>
+      <circle cx="304" cy="70" r="26" fill="{{ c.sun }}"></circle>
+      <ellipse cx="96" cy="58" rx="40" ry="10" fill="{{ c.cloud }}" opacity="0.7"></ellipse>
+      <path d="M0 170 L40 150 L90 165 L140 135 L200 160 L260 140 L320 158 L400 138 V300 H0Z" fill="{{ c.far }}"></path>
+      <path d="M150 178 C150 122 166 70 201 66 C237 62 252 116 252 178 Z" fill="{{ c.rock }}"></path>
+      <path d="M206 72 L199 92 L208 110 L198 130 L207 150 L200 172" fill="none" stroke="{{ c.rockLine }}" stroke-width="3" stroke-linejoin="round"></path>
+      <path d="M0 190 C60 170 110 185 150 178 L252 178 C290 172 340 186 400 176 V300 H0Z" fill="{{ c.mid }}"></path>
+      <path d="M0 215 C80 205 150 222 230 212 C300 204 350 218 400 210 V300 H0Z" fill="{{ c.water }}"></path>
+      <ellipse cx="92" cy="234" rx="36" ry="8" fill="{{ c.near }}"></ellipse>
+      <ellipse cx="300" cy="248" rx="46" ry="9" fill="{{ c.near }}"></ellipse>
+      <path d="M60 254h40M236 228h52M150 284h64" stroke="{{ c.sun }}" stroke-width="2" stroke-linecap="round" opacity="0.6"></path>
+      <path d="M0 274 C70 260 140 280 210 270 C280 262 340 276 400 266 V300 H0Z" fill="{{ c.near }}"></path>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ isParapente }}" hint-placeholder-val="{{ false }}">
+    <svg class="esc-scene" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block; filter: {{ filt }}">
+      <rect x="0" y="0" width="400" height="300" fill="{{ c.sky }}"></rect>
+      <circle cx="86" cy="62" r="22" fill="{{ c.sun }}"></circle>
+      <ellipse cx="292" cy="70" rx="44" ry="11" fill="{{ c.cloud }}" opacity="0.75"></ellipse>
+      <ellipse cx="312" cy="60" rx="22" ry="11" fill="{{ c.cloud }}" opacity="0.75"></ellipse>
+      <path d="M0 160 L60 120 L110 150 L170 100 L230 145 L290 110 L350 140 L400 120 V300 H0Z" fill="{{ c.far }}"></path>
+      <path d="M0 205 L70 165 L130 195 L200 150 L270 190 L330 165 L400 190 V300 H0Z" fill="{{ c.mid }}"></path>
+      <path d="M0 252 C80 226 150 246 220 233 C300 219 350 241 400 231 V300 H0Z" fill="{{ c.near }}"></path>
+      <path d="M190 74 Q232 48 274 74 Q232 62 190 74Z" fill="{{ c.accent }}"></path>
+      <path d="M192 74 L230 116 M272 74 L234 116 M212 66 L231 116 M252 66 L233 116" stroke="{{ c.line }}" stroke-width="1"></path>
+      <circle cx="232" cy="121" r="4.5" fill="{{ c.line }}"></circle>
+      <path d="M229 125 L235 125 L233 136 L231 136Z" fill="{{ c.line }}"></path>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ isCafe }}" hint-placeholder-val="{{ false }}">
+    <svg class="esc-scene" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block; filter: {{ filt }}">
+      <rect x="0" y="0" width="400" height="300" fill="{{ c.sky }}"></rect>
+      <circle cx="320" cy="64" r="24" fill="{{ c.sun }}"></circle>
+      <path d="M0 150 C80 120 160 140 220 125 C290 110 340 130 400 118 V300 H0Z" fill="{{ c.far }}"></path>
+      <path d="M0 190 C90 160 200 180 260 165 C320 150 360 165 400 160 V300 H0Z" fill="{{ c.mid }}"></path>
+      <path d="M10 214 C110 188 220 208 390 184" fill="none" stroke="{{ c.near }}" stroke-width="8" stroke-linecap="round" stroke-dasharray="1 13"></path>
+      <path d="M0 238 C110 212 220 232 400 208" fill="none" stroke="{{ c.near }}" stroke-width="8" stroke-linecap="round" stroke-dasharray="1 13"></path>
+      <path d="M0 262 C110 236 220 256 400 232" fill="none" stroke="{{ c.near }}" stroke-width="8" stroke-linecap="round" stroke-dasharray="1 13"></path>
+      <rect x="286" y="150" width="44" height="26" fill="{{ c.house }}"></rect>
+      <path d="M280 152 L308 134 L336 152Z" fill="{{ c.roof }}"></path>
+      <rect x="302" y="162" width="10" height="14" fill="{{ c.line }}"></rect>
+      <path d="M0 280 C100 266 200 286 400 270 V300 H0Z" fill="{{ c.near }}"></path>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ isRio }}" hint-placeholder-val="{{ false }}">
+    <svg class="esc-scene" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block; filter: {{ filt }}">
+      <rect x="0" y="0" width="400" height="300" fill="{{ c.sky }}"></rect>
+      <circle cx="206" cy="48" r="18" fill="{{ c.sun }}"></circle>
+      <path d="M0 120 L80 92 L160 116 L240 86 L320 110 L400 94 V300 H0Z" fill="{{ c.far }}"></path>
+      <path d="M0 58 C60 70 118 110 138 170 C150 212 130 260 150 300 H0Z" fill="{{ c.mid }}"></path>
+      <path d="M400 48 C340 70 292 120 272 176 C260 216 282 260 252 300 H400Z" fill="{{ c.mid }}"></path>
+      <path d="M140 300 C168 252 188 222 202 186 C212 222 232 252 262 300Z" fill="{{ c.water }}"></path>
+      <path d="M186 250 C196 246 206 248 214 252 M176 276 C192 270 214 272 230 280" stroke="{{ c.sun }}" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"></path>
+      <ellipse cx="208" cy="262" rx="10" ry="4" fill="{{ c.rock }}"></ellipse>
+      <path d="M0 196 C40 188 70 210 100 240 C112 262 120 282 122 300 H0Z" fill="{{ c.near }}"></path>
+      <path d="M400 186 C360 198 330 226 312 260 C302 280 300 292 300 300 H400Z" fill="{{ c.near }}"></path>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ isCascada }}" hint-placeholder-val="{{ false }}">
+    <svg class="esc-scene" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block; filter: {{ filt }}">
+      <rect x="0" y="0" width="400" height="300" fill="{{ c.sky }}"></rect>
+      <path d="M0 110 L70 84 L150 104 L230 78 L310 100 L400 86 V300 H0Z" fill="{{ c.far }}"></path>
+      <path d="M50 300 L74 96 C140 72 262 72 326 96 L350 300Z" fill="{{ c.mid }}"></path>
+      <path d="M186 88 C192 142 180 200 190 246 L222 246 C228 200 214 142 216 88Z" fill="{{ c.cloud }}" opacity="0.92"></path>
+      <path d="M196 100 C198 150 192 200 198 240 M208 100 C210 150 204 200 210 240" stroke="{{ c.water }}" stroke-width="2" fill="none" opacity="0.45"></path>
+      <ellipse cx="206" cy="264" rx="96" ry="22" fill="{{ c.water }}"></ellipse>
+      <ellipse cx="206" cy="250" rx="54" ry="10" fill="{{ c.cloud }}" opacity="0.45"></ellipse>
+      <path d="M0 220 C40 206 80 226 110 252 C122 270 126 288 128 300 H0Z" fill="{{ c.near }}"></path>
+      <path d="M400 214 C360 206 318 230 296 258 C286 276 284 290 284 300 H400Z" fill="{{ c.near }}"></path>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ isPueblo }}" hint-placeholder-val="{{ false }}">
+    <svg class="esc-scene" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block; filter: {{ filt }}">
+      <rect x="0" y="0" width="400" height="300" fill="{{ c.sky }}"></rect>
+      <circle cx="320" cy="58" r="20" fill="{{ c.sun }}"></circle>
+      <path d="M0 150 C90 120 170 140 240 126 C310 112 360 128 400 120 V300 H0Z" fill="{{ c.far }}"></path>
+      <path d="M0 180 C100 160 200 176 400 162 V300 H0Z" fill="{{ c.mid }}"></path>
+      <rect x="166" y="118" width="68" height="116" fill="{{ c.house }}"></rect>
+      <rect x="184" y="66" width="32" height="56" fill="{{ c.house }}"></rect>
+      <path d="M180 68 L200 44 L220 68Z" fill="{{ c.roof }}"></path>
+      <path d="M200 30 V44 M194 36 H206" stroke="{{ c.line }}" stroke-width="2"></path>
+      <path d="M190 234 V196 C190 186 210 186 210 196 V234Z" fill="{{ c.line }}"></path>
+      <circle cx="200" cy="148" r="8" fill="{{ c.line }}" opacity="0.8"></circle>
+      <rect x="18" y="172" width="72" height="62" fill="{{ c.house }}"></rect>
+      <path d="M12 174 L54 150 L96 174Z" fill="{{ c.roof }}"></path>
+      <rect x="96" y="180" width="62" height="54" fill="{{ c.house }}"></rect>
+      <path d="M90 182 L127 162 L164 182Z" fill="{{ c.roof }}"></path>
+      <rect x="244" y="176" width="66" height="58" fill="{{ c.house }}"></rect>
+      <path d="M238 178 L277 156 L316 178Z" fill="{{ c.roof }}"></path>
+      <rect x="316" y="170" width="72" height="64" fill="{{ c.house }}"></rect>
+      <path d="M310 172 L352 148 L394 172Z" fill="{{ c.roof }}"></path>
+      <path d="M36 196h12v16H36zM62 196h12v16H62zM112 200h10v14h-10zM134 200h10v14h-10zM260 198h10v14h-10zM284 198h10v14h-10zM334 194h12v16h-12zM360 194h12v16h-12z" fill="{{ c.accent }}"></path>
+      <path d="M0 234 H400 V300 H0Z" fill="{{ c.near }}"></path>
+      <path d="M0 252 H400" stroke="{{ c.mid }}" stroke-width="2" opacity="0.6"></path>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ isCiudad }}" hint-placeholder-val="{{ false }}">
+    <svg class="esc-scene" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="position: absolute; inset: 0; display: block; filter: {{ filt }}">
+      <rect x="0" y="0" width="400" height="300" fill="{{ c.sky }}"></rect>
+      <circle cx="80" cy="52" r="18" fill="{{ c.sun }}"></circle>
+      <path d="M0 150 C120 104 260 84 400 112 V300 H0Z" fill="{{ c.mid }}"></path>
+      <path d="M0 60 L400 132" stroke="{{ c.line }}" stroke-width="1.5"></path>
+      <path d="M262 107 V118" stroke="{{ c.line }}" stroke-width="1.5"></path>
+      <rect x="250" y="118" width="24" height="17" rx="3" fill="{{ c.accent }}"></rect>
+      <path d="M30 168h26v22H30zM62 160h22v30H62zM90 154h28v30H90zM124 146h24v34h-24zM154 140h30v34h-30zM190 134h24v36h-24zM220 132h28v34h-28zM254 138h24v30h-24zM284 140h30v30h-30zM320 146h24v28h-24zM350 150h30v26h-30z" fill="{{ c.roof }}"></path>
+      <path d="M14 196h30v26H14zM50 192h26v30H50zM82 188h32v30H82zM120 182h26v34h-26zM152 178h30v34h-30zM188 174h28v36h-28zM222 172h26v36h-26zM254 174h32v32h-32zM292 178h26v30h-26zM324 182h30v28h-30zM360 186h30v26h-30z" fill="{{ c.house }}"></path>
+      <path d="M0 228h36v30H0zM42 224h30v34H42zM78 220h34v36H78zM118 216h28v38h-28zM152 212h34v40h-34zM192 210h28v40h-28zM226 208h34v40h-34zM266 212h28v36h-28zM300 216h34v34h-34zM340 220h30v32h-30zM376 224h24v30h-24z" fill="{{ c.roof }}"></path>
+      <path d="M34 238h6v8h-6zM96 232h6v8h-6zM164 222h6v8h-6zM238 220h6v8h-6zM312 228h6v8h-6zM194 186h6v8h-6zM128 194h6v8h-6zM264 186h6v8h-6z" fill="{{ c.accent }}"></path>
+      <path d="M0 262 C120 254 260 268 400 258 V300 H0Z" fill="{{ c.near }}"></path>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ isFoto }}" hint-placeholder-val="{{ false }}">
+    <span aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(90% 70% at 75% 12%, rgba(255,240,210,0.40), rgba(255,240,210,0) 60%), linear-gradient(180deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.16) 52%, rgba(255,255,255,0) 64%), linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.24) 100%), radial-gradient(140% 100% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.22) 100%)"></span>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["penol","parapente","cafe","rio","cascada","pueblo","ciudad"],"default":"penol"},"tone":{"editor":"enum","options":["niebla","zocalo","postal","real","noche"],"default":"niebla"},"finish":{"editor":"enum","options":["plano","foto"],"default":"plano"},"w":{"editor":"int","default":400,"min":40,"max":1200},"h":{"editor":"int","default":300,"min":40,"max":1200},"$preview":{"width":400,"height":300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tones = {
+      niebla: { sky: '#DCE8E1', sun: '#F7FAF6', cloud: '#FFFFFF', far: '#B7CDC1', mid: '#86AE9A', near: '#3C735C', rock: '#5D6A64', rockLine: '#48534E', water: '#A9CBBE', accent: '#0E6E4F', line: '#2B3A33', house: '#F7FAF6', roof: '#0E6E4F' },
+      zocalo: { sky: '#FFE7A3', sun: '#F2B705', cloud: '#FFFFFF', far: '#0B7373', mid: '#0E6E4F', near: '#0A4A37', rock: '#4B4A63', rockLine: '#2F2E44', water: '#2446C9', accent: '#C2185B', line: '#1B1A2E', house: '#FFFFFF', roof: '#C2185B' },
+      postal: { sky: '#BFD8E6', sun: '#FFF4D6', cloud: '#FFFFFF', far: '#92B3C4', mid: '#5C8C7C', near: '#22473A', rock: '#55585E', rockLine: '#3E4146', water: '#5D97AE', accent: '#F4B942', line: '#22302B', house: '#FFFDF7', roof: '#A44A2F' },
+      real: { sky: '#A9C7DA', sun: '#FFF1D0', cloud: '#FFFFFF', far: '#86A4B4', mid: '#4F7D64', near: '#1F3D2D', rock: '#6E6A63', rockLine: '#4D4A45', water: '#3F7894', accent: '#E9B949', line: '#1B2A22', house: '#F2EEE6', roof: '#9C4A30' },
+      noche: { sky: '#1E3A4C', sun: '#F4E3B1', cloud: '#3A5A6C', far: '#2C5266', mid: '#24493C', near: '#132A21', rock: '#2E3338', rockLine: '#1D2024', water: '#2F5F73', accent: '#F4B942', line: '#0E1A15', house: '#F4E3B1', roof: '#7A3A28' },
+    };
+    const labels = { penol: 'Ilustración: la Piedra del Peñol sobre el embalse', parapente: 'Ilustración: parapente sobre las montañas de San Félix', cafe: 'Ilustración: cafetales y finca en Fredonia', rio: 'Ilustración: río entre las paredes de un cañón', cascada: 'Ilustración: cascada sobre una poza', pueblo: 'Ilustración: iglesia y casas de un pueblo colonial', ciudad: 'Ilustración: casas en la ladera de la Comuna 13 y el metrocable' };
+    const kind = this.props.kind ?? 'penol';
+    const tone = this.props.tone ?? 'niebla';
+    const foto = (this.props.finish ?? 'plano') === 'foto';
+    return {
+      isFoto: foto,
+      filt: foto ? 'blur(0.5px) saturate(1.08) contrast(1.04)' : 'none',
+      c: tones[tone] || tones.niebla,
+      w: this.props.w ?? 400,
+      h: this.props.h ?? 300,
+      label: labels[kind] || labels.penol,
+      isPenol: kind === 'penol',
+      isParapente: kind === 'parapente',
+      isCafe: kind === 'cafe',
+      isRio: kind === 'rio',
+      isCascada: kind === 'cascada',
+      isPueblo: kind === 'pueblo',
+      isCiudad: kind === 'ciudad',
+    };
+  }
+}
+</script>
+</body>
+</html>

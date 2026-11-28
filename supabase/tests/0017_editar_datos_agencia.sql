@@ -107,3 +107,7 @@ reset role;
 
 rollback;
 \echo 'OK  0017_editar_datos_agencia'
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0017_editar_datos_agencia'

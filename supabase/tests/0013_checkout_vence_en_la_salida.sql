@@ -132,3 +132,7 @@ select pg_temp.ok((select prosecdef from pg_proc where oid = 'public.crear_inten
                   'crear_intento_pago sigue siendo security definer');
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0013_checkout_vence_en_la_salida'

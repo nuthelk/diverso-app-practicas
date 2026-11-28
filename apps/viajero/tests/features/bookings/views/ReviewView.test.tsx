@@ -1,14 +1,17 @@
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { fireEvent, screen, within } from 'expo-router/testing-library';
 import { act } from '@testing-library/react-native';
 import { Keyboard, Platform, StyleSheet, type KeyboardEvent } from 'react-native';
 
-import { BookingStatus, DiversoError, ExperienceCategory, Plan, PlanStatus } from '@/core';
+import { bogotaDay, BookingStatus, DiversoError, ExperienceCategory, formatLongDate, Plan, PlanStatus } from '@/core';
 import { hideSnackbar } from '@/features/shared/snackbar';
 import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
+import { lightPalette, lightTheme } from '@/ui/theme';
 
 import { startApp, settle } from '../../../support/app';
 import { testDependencies } from '../../../support/test-dependencies';
+import { createGate } from '../../../support/gate';
 import { FakeReviewPublisher, FakeBookingRepository, testBooking } from '../../../support/fake-booking-repository';
+import { icons } from '../../../ui/support/render-with-theme';
 
 /**
  * Reseña (`/resena/:bookingId`): elegir estrellas, publicar y los avisos cuando el servidor la
@@ -23,6 +26,8 @@ afterEach(() => {
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** La salida de la reserva que ya viajó (la fecha larga del resumen sale de aquí). */
+const DEPARTED = new Date(Date.now() - 4 * DAY_MS);
 const planP1 = new Plan({
   id: 'p1',
   agencyId: 'ag',
@@ -37,11 +42,10 @@ async function openReview({
   url = '/resena/res-1',
   publishFailure = null,
   hasDeparted = true,
+  departure = hasDeparted ? DEPARTED : new Date(Date.now() + 4 * DAY_MS),
   status = BookingStatus.confirmed,
-}: { url?: string; publishFailure?: unknown; hasDeparted?: boolean; status?: BookingStatus } = {}) {
-  const bookings = new FakeBookingRepository([
-    testBooking({ departure: new Date(Date.now() + (hasDeparted ? -4 : 4) * DAY_MS), plan: planP1, status }),
-  ]);
+}: { url?: string; publishFailure?: unknown; hasDeparted?: boolean; departure?: Date; status?: BookingStatus } = {}) {
+  const bookings = new FakeBookingRepository([testBooking({ departure, plan: planP1, status })]);
   const reviews = new FakeReviewPublisher();
   reviews.failure = publishFailure;
   const r = await startApp(url, testDependencies({ bookings, reviews }));
@@ -55,34 +59,38 @@ async function tap(text: string) {
 
 const publishButton = () => screen.getByRole('button', { name: 'Publicar reseña' });
 
+const NAMES = ['Muy mala', 'Mala', 'Regular', 'Buena', '¡Excelente!'] as const;
+const starLabel = (n: number) => `${n} de 5: ${NAMES[n - 1]}`;
+const styleOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+
 describe('formulario', () => {
-  test('muestra el formulario con 5 estrellas', async () => {
+  test('muestra el formulario con 5 estrellas en un `radiogroup`, «¡Excelente!» elegida', async () => {
     await openReview();
 
-    expect(screen.getByText('Tu reseña')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Tu reseña' })).toBeOnTheScreen();
     expect(screen.getByText('¡Excelente!')).toBeOnTheScreen();
     expect(screen.getByText('¿Cómo estuvo tu experiencia?')).toBeOnTheScreen();
     expect(screen.getByText('Reseña verificada: solo quien viajó puede opinar')).toBeOnTheScreen();
     expect(publishButton()).toBeOnTheScreen();
-    for (let i = 1; i <= 5; i++) expect(screen.getByLabelText(`${i} de 5 estrellas`)).toBeOnTheScreen();
+    expect(screen.getByTestId('rating-picker').props).toMatchObject({ accessibilityRole: 'radiogroup', accessibilityLabel: 'Calificación' });
+    for (let i = 1; i <= 5; i++) expect(screen.getByRole('radio', { name: starLabel(i) })).toBeOnTheScreen();
+    expect(screen.getByLabelText(starLabel(5))).toBeChecked();
+    expect(screen.getByLabelText(starLabel(4))).not.toBeChecked();
   });
 
-  test('elegir estrellas cambia la etiqueta y la calificación que se publica', async () => {
+  test('elegir estrellas cambia la etiqueta, la estrella marcada y la calificación que se publica', async () => {
     const { reviews } = await openReview({ publishFailure: new DiversoError('ESTADO_INVALIDO') });
 
-    await fireEvent.press(screen.getByLabelText('3 de 5 estrellas'));
+    await fireEvent.press(screen.getByLabelText(starLabel(3)));
     await settle();
     expect(screen.getByText('Regular')).toBeOnTheScreen();
+    expect(screen.getByLabelText(starLabel(3))).toBeChecked();
+    expect(screen.getByLabelText(starLabel(5))).not.toBeChecked();
 
-    for (const [n, label] of [
-      [1, 'Muy mala'],
-      [2, 'Mala'],
-      [4, 'Buena'],
-      [5, '¡Excelente!'],
-    ] as const) {
-      await fireEvent.press(screen.getByLabelText(`${n} de 5 estrellas`));
+    for (const n of [1, 2, 4, 5]) {
+      await fireEvent.press(screen.getByLabelText(starLabel(n)));
       await settle();
-      expect(screen.getByText(label)).toBeOnTheScreen();
+      expect(screen.getByText(NAMES[n - 1])).toBeOnTheScreen();
     }
 
     await fireEvent.changeText(screen.getByLabelText('Cuenta cómo te fue (opcional)'), 'Buen paseo');
@@ -105,7 +113,7 @@ describe('formulario', () => {
   test('publicada: agradece y se envía con la calificación elegida', async () => {
     const { reviews } = await openReview();
 
-    await fireEvent.press(screen.getByLabelText('4 de 5 estrellas'));
+    await fireEvent.press(screen.getByLabelText(starLabel(4)));
     await settle();
     await fireEvent.changeText(screen.getByLabelText('Cuenta cómo te fue (opcional)'), 'Muy bueno');
     await tap('Publicar reseña');
@@ -114,11 +122,83 @@ describe('formulario', () => {
     expect(screen.getByText('¡Gracias! Tu reseña ayudará a otros viajeros.')).toBeOnTheScreen();
   });
 
-  test('el comentario admite hasta 500 caracteres con contador', async () => {
+  test('el comentario admite hasta 500 caracteres con contador que sigue lo escrito', async () => {
     await openReview();
 
-    expect(screen.getByLabelText('Cuenta cómo te fue (opcional)')).toHaveProp('maxLength', 500);
+    const field = screen.getByLabelText('Cuenta cómo te fue (opcional)');
+    expect(field).toHaveProp('maxLength', 500);
+    expect(field).toHaveProp('multiline', true);
     expect(screen.getByText('0/500')).toBeOnTheScreen();
+
+    await fireEvent.changeText(field, 'Buen paseo');
+    expect(screen.getByText('10/500')).toBeOnTheScreen();
+    expect(screen.queryByText('0/500')).toBeNull();
+  });
+
+  test('mientras publica: estrellas, comentario y botón quedan bloqueados (el botón muestra el progreso)', async () => {
+    const { reviews } = await openReview();
+    reviews.gate = createGate();
+
+    await fireEvent.press(publishButton());
+    await settle();
+
+    expect(publishButton()).toBeBusy();
+    expect(screen.getByTestId('button-spinner')).toBeOnTheScreen();
+    expect(screen.getByLabelText(starLabel(2)).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByLabelText('Cuenta cómo te fue (opcional)')).toHaveProp('editable', false);
+
+    await act(async () => reviews.gate!.resolve());
+    await settle();
+  });
+});
+
+describe('diseño (`FinalResena`)', () => {
+  test('resumen del plan: tarjeta interna con la foto de 64, el título 16/800 y la fecha larga', async () => {
+    await openReview();
+    const card = within(screen.getByTestId('review-plan'));
+
+    expect(styleOf(screen.getByTestId('review-plan'))).toMatchObject({ borderRadius: 22, padding: 10, backgroundColor: lightPalette.surface });
+    expect(styleOf(screen.getByTestId('review-plan-photo'))).toMatchObject({ width: 64, height: 64, borderRadius: 16, overflow: 'hidden' });
+    expect(styleOf(card.getByText('Plan p1'))).toMatchObject({ fontSize: 16, lineHeight: 20, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
+    expect(styleOf(card.getByText(formatLongDate(bogotaDay(DEPARTED))))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
+  });
+
+  test('la fecha del resumen es el día de la salida en Bogotá, no en la zona del teléfono', async () => {
+    // 3 de noviembre 03:30 UTC = lunes 2 a las 22:30 en Bogotá (en Tokio, donde corre la suite, ya es el martes 3).
+    await openReview({ departure: new Date('2026-11-03T03:30:00Z') });
+
+    expect(within(screen.getByTestId('review-plan')).getByText('lunes 2 de noviembre de 2026')).toBeOnTheScreen();
+  });
+
+  test('la pregunta 21/800, la etiqueta en la marca, el campo de 150 con borde y «Publicar reseña» con el avión', async () => {
+    await openReview();
+
+    expect(styleOf(screen.getByText('¿Cómo estuvo tu experiencia?'))).toMatchObject({ fontSize: 21, fontFamily: 'Manrope_800ExtraBold' });
+    expect(styleOf(screen.getByText('¡Excelente!'))).toMatchObject({ fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+    expect(styleOf(screen.getByText('Cuenta cómo te fue (opcional)'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_700Bold' });
+    expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)'))).toMatchObject({
+      height: 150,
+      borderRadius: 20,
+      borderWidth: 1.5,
+      borderColor: lightPalette.borderStrong,
+      backgroundColor: lightPalette.surface,
+      fontSize: 15,
+      lineHeight: 22,
+    });
+    expect(screen.getByLabelText('Cuenta cómo te fue (opcional)')).toHaveProp('placeholder', 'Lo que más te gustó, lo que mejorarías…');
+    expect(styleOf(publishButton())).toMatchObject({ minHeight: 56, backgroundColor: lightPalette.brand });
+    expect(icons('send')).toHaveLength(1);
+    expect(icons('shield-check')[0]!.color).toBe(lightPalette.brand);
+  });
+
+  test('el campo enfocado lleva el borde de la marca y el halo', async () => {
+    await openReview();
+    const field = screen.getByLabelText('Cuenta cómo te fue (opcional)');
+
+    await fireEvent(field, 'focus');
+    expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)'))).toMatchObject({ borderColor: lightPalette.brand, boxShadow: lightTheme.shadows.focusRing.boxShadow });
+    await fireEvent(field, 'blur');
+    expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)')).borderColor).toBe(lightPalette.borderStrong);
   });
 });
 
