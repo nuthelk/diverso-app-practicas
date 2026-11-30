@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
 import { AppRoutes, useSafeBack } from '@/router';
-import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
+import { Button, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
+import { CheckoutFrame, DateUnavailable } from '../components/CheckoutFrame';
 import { goTo } from '../go-to';
 import { useCheckoutPlanViewModel } from '../view-models/useCheckoutPlanViewModel';
 import { CheckoutWithPlanView } from './CheckoutWithPlanView';
@@ -60,18 +61,9 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   if (planDate === null) {
     return (
       <CheckoutFrame onBack={goBack}>
-        <StatusMessage
-          icon="calendar"
-          title="Fecha no disponible"
+        <DateUnavailable
           message="Esa fecha ya no está disponible. Elige otra salida de este plan."
-          action={
-            <Button
-              variant="tonal"
-              size="medium"
-              label="Ver fechas del plan"
-              onPress={() => goTo(router, AppRoutes.plan(plan.id))}
-            />
-          }
+          onSeeDates={() => goTo(router, AppRoutes.plan(plan.id))}
         />
       </CheckoutFrame>
     );
@@ -79,18 +71,6 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
   return <CheckoutWithPlanView plan={plan} planDate={planDate} onBack={goBack} />;
 }
 
-/** «Volver» + «Confirmar y pagar» de los estados de carga y de error. */
-function CheckoutFrame({ children, onBack }: { children: ReactNode; onBack: () => void }) {
-  const p = useTheme().palette;
-  return (
-    <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: p.background }]}>
-      <ScreenHeader title="Confirmar y pagar" onBack={onBack} />
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

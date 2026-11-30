@@ -164,6 +164,42 @@ test('un error del servidor se muestra con su mensaje en español', async () => 
   expect(result.current.processing).toBe(false);
 });
 
+describe('la agencia canceló la salida mientras el viajero estaba en el checkout (T5)', () => {
+  test('create_booking → FECHA_CANCELADA: el mensaje claro, la marca para volver a las fechas y ya no se paga', async () => {
+    bookings.createFailure = new DiversoError('FECHA_CANCELADA');
+    const { result } = await setup();
+    expect(result.current.dateCancelled).toBe(false);
+
+    await act(() => result.current.pay(planDate, fakeOpenPayment(true)));
+
+    expect(result.current.error).toBe('La agencia canceló esta salida. Elige otra fecha.');
+    expect(result.current.dateCancelled).toBe(true);
+    expect(result.current.canPay).toBe(false);
+    expect(result.current.bookingId).toBeNull();
+    expect(result.current.processing).toBe(false);
+    expect(opened).toEqual([]);
+  });
+
+  test('con la salida cancelada, otro toque de pagar no vuelve a reservar', async () => {
+    bookings.createFailure = new DiversoError('FECHA_CANCELADA');
+    const { result } = await setup();
+    await act(() => result.current.pay(planDate, fakeOpenPayment(true)));
+    const lookups = bookings.pendingLookups;
+
+    await act(() => result.current.pay(planDate, fakeOpenPayment(true)));
+
+    expect(bookings.pendingLookups).toBe(lookups);
+    expect(result.current.error).toBe('La agencia canceló esta salida. Elige otra fecha.');
+  });
+
+  test('otro error del servidor no marca la salida como cancelada', async () => {
+    bookings.createFailure = new DiversoError('FECHA_YA_SALIO');
+    const { result } = await setup();
+    await act(() => result.current.pay(planDate, fakeOpenPayment(true)));
+    expect(result.current.dateCancelled).toBe(false);
+  });
+});
+
 test('un error del servidor al abrir el pago se muestra y no pierde la reserva', async () => {
   const { result } = await setup();
   await act(() =>

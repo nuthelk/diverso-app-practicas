@@ -80,6 +80,29 @@ describe('carga del plan', () => {
   });
 });
 
+describe('la agencia canceló la salida mientras se pagaba (T5)', () => {
+  test('FECHA_CANCELADA al reservar: «Fecha no disponible» con el motivo y «Ver fechas del plan» vuelve a la ficha recargada', async () => {
+    const bookings = new FakeBookings();
+    bookings.createFailure = new DiversoError('FECHA_CANCELADA');
+    await openCheckout({ bookings });
+    await screen.findByText('¿Cuántos viajan?');
+
+    await pressPay();
+
+    expect(await screen.findByText('Fecha no disponible')).toBeOnTheScreen();
+    expect(screen.getByText('La agencia canceló esta salida. Elige otra fecha.')).toBeOnTheScreen();
+    // Ya no hay nada que pagar: ni la barra ni el formulario.
+    expect(screen.queryByTestId('pay-bar')).toBeNull();
+    expect(screen.queryByText('¿Cuántos viajan?')).toBeNull();
+    // «Volver» sigue arriba.
+    expect(screen.getByText('Confirmar y pagar')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Ver fechas del plan'));
+    expect(fakeRouter.replace).toHaveBeenCalledWith(AppRoutes.plan('plan-1'));
+    expect(bookings.createdBookings).toEqual([]);
+  });
+});
+
 describe('formulario', () => {
   test('resumen, personas con sus límites y total en la barra', async () => {
     const catalog = new FakeCatalog({ details: { 'plan-1': testPlan({ dates: [testPlanDate('fecha-1', { spots: 2 })] }) } });

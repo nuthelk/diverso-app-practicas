@@ -134,6 +134,25 @@ describe('«Para este fin de semana»', () => {
     expect(weekend.entries[0]!.departure).toBe(sunday);
   });
 
+  test('una salida que la agencia canceló no cuenta, aunque recuperó sus cupos (T5)', () => {
+    const cancelled = (day: Date) => new PlanDate({ ...departure(day), cancelledAt: THURSDAY, cancellationReason: 'Lluvias' });
+    const sunday = departure(SUNDAY_29, 3);
+    const sections = buildCatalogSections(
+      [
+        plan('cancelled-saturday', { dates: [cancelled(SATURDAY_28), sunday] }),
+        plan('only-cancelled', { dates: [cancelled(SATURDAY_28)] }),
+      ],
+      THURSDAY,
+    );
+
+    const weekend = planSection(sections, 'weekend');
+    expect(ids(weekend)).toEqual(['cancelled-saturday']);
+    expect(weekend.entries[0]!.departure).toBe(sunday);
+    expect(weekend.subtitle).toBe('Salen el domingo 29 de noviembre');
+    // Sin ninguna otra salida no se puede reservar: no entra en ninguna sección.
+    expect(sections.some((s) => s.key !== 'categories' && s.entries.some((e) => e.plan.id === 'only-cancelled'))).toBe(false);
+  });
+
   test('si todas salen el mismo día: «Salen el domingo 29 de noviembre»', () => {
     const sections = buildCatalogSections(
       [plan('a', { dates: [departure(SUNDAY_29)] }), plan('b', { dates: [departure(SUNDAY_29)] })],

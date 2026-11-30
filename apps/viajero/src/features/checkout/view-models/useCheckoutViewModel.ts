@@ -57,7 +57,15 @@ interface CheckoutState {
    * ofrece completarla o cancelarla en vez de crear otra.
    */
   pending: Booking | null;
+  /**
+   * La agencia canceló la salida mientras el viajero estaba aquí (`create_booking` → FECHA_CANCELADA,
+   * T5): ya no hay nada que pagar y la vista lleva a elegir otra fecha. No vuelve atrás.
+   */
+  dateCancelled: boolean;
 }
+
+/** Código de `create_booking` (0021) para una salida que la agencia canceló. */
+const DATE_CANCELLED = 'FECHA_CANCELADA';
 
 /**
  * ViewModel del checkout (`CheckoutViewModel`): crea la reserva atómica (cupos retenidos 30 min)
@@ -91,6 +99,7 @@ export function useCheckoutViewModel(
     pax: 1,
     bookingId: null,
     pending: null,
+    dateCancelled: false,
   }));
 
   /** El número de viajeros ya no cambia una vez hay reserva (creada o pendiente). */
@@ -128,7 +137,7 @@ export function useCheckoutViewModel(
       await action();
     } catch (e) {
       if (e instanceof DiversoError) {
-        update({ error: e.userMessage }, false);
+        update({ error: e.userMessage, ...(e.code === DATE_CANCELLED ? { dateCancelled: true } : null) }, false);
       } else {
         console.warn('CheckoutViewModel.run:', e);
         update({ error: 'No pudimos iniciar el pago. Intenta de nuevo.' }, false);
@@ -178,7 +187,7 @@ export function useCheckoutViewModel(
    * errores quedan en [error].
    */
   const pay = async (target: PaymentTarget, openPayment: OpenPayment): Promise<void> => {
-    if (latest.current.processing || latest.current.redirected) return;
+    if (latest.current.processing || latest.current.redirected || latest.current.dateCancelled) return;
     const pending = latest.current.pending;
     if (target === PENDING_BOOKING && pending === null) return;
     await run(async () => {
@@ -212,15 +221,16 @@ export function useCheckoutViewModel(
     pax: state.pax,
     bookingId: state.bookingId,
     pending: state.pending,
+    dateCancelled: state.dateCancelled,
     canRemoveTraveler: !locked && state.pax > 1,
     /** Se puede sumar otra persona mientras haya [availableSpots] en la fecha y no se pase del máximo. */
     canAddTraveler: (availableSpots: number) => !locked && state.pax < availableSpots && state.pax < MAX_TRAVELERS,
     /**
-     * «Pagar con Wompi» se bloquea mientras algo está en curso, hay una pendiente por resolver o
-     * (web) la misma pestaña ya navega a Wompi: un segundo toque antes de que la página se
-     * descargue abriría otro intento de pago de la misma reserva.
+     * «Pagar con Wompi» se bloquea mientras algo está en curso, hay una pendiente por resolver,
+     * (web) la misma pestaña ya navega a Wompi (un segundo toque antes de que la página se
+     * descargue abriría otro intento de pago de la misma reserva) o la agencia canceló la salida.
      */
-    canPay: !state.processing && !state.redirected && state.pending === null,
+    canPay: !state.processing && !state.redirected && state.pending === null && !state.dateCancelled,
     total: (plan: Plan) => plan.priceCop * state.pax,
     setPax,
     loadPending,

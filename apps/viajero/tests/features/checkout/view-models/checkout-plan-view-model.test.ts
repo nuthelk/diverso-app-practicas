@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { DiversoError } from '@/core';
+import { DiversoError, PlanDate } from '@/core';
 import { useCheckoutPlanViewModel } from '@/features/checkout/view-models/useCheckoutPlanViewModel';
 
 import { createGate, flushMicrotasks } from '../../../support/gate';
@@ -56,6 +56,23 @@ test('una fecha que ya salió no está disponible', async () => {
   await act(() => result.current.load());
   expect(result.current.plan).not.toBeNull();
   expect(result.current.planDate).toBeNull();
+});
+
+test('una salida que la agencia canceló no está disponible, aunque llegue con cupos (T5)', async () => {
+  const cancelled = new PlanDate({ ...testPlanDate('fecha-1'), cancelledAt: new Date(), cancellationReason: 'Cierre de la vía por derrumbe' });
+  const plan = testPlan({ dates: [cancelled, testPlanDate('fecha-2', { days: 25 })] });
+  const { result } = await setup(new FakeCatalog({ details: { 'plan-1': plan } }));
+  await act(() => result.current.load());
+  expect(result.current.plan).not.toBeNull();
+  expect(result.current.planDate).toBeNull();
+  expect(result.current.error).toBeNull();
+});
+
+test('una salida agotada que no se canceló sigue llegando al checkout (el servidor decide)', async () => {
+  const plan = testPlan({ dates: [testPlanDate('fecha-1', { spots: 0 })] });
+  const { result } = await setup(new FakeCatalog({ details: { 'plan-1': plan } }));
+  await act(() => result.current.load());
+  expect(result.current.planDate?.id).toBe('fecha-1');
 });
 
 test('si la carga falla: mensaje para el usuario y sin plan', async () => {
