@@ -24,8 +24,9 @@ import { Text } from './Text';
  * - `text`: «Ya tengo cuenta — entrar», «Seguir explorando», el orden de una lista.
  * - `mutedText`: de texto pero apagado (`muted`), para la salida secundaria («Cerrar sesión» del
  *   consentimiento).
+ * - `dangerText`: de texto en rojo, la entrada discreta a algo destructivo («Eliminar cuenta» del Perfil).
  */
-export type ButtonVariant = 'primary' | 'outline' | 'tonal' | 'dangerOutline' | 'danger' | 'text' | 'mutedText';
+export type ButtonVariant = 'primary' | 'outline' | 'tonal' | 'dangerOutline' | 'danger' | 'text' | 'mutedText' | 'dangerText';
 
 /** `large` 56 (CTA y barras), `medium` 54 (pares de botones de hojas y barras), `small` 40 (en tarjetas). */
 export type ButtonSize = 'large' | 'medium' | 'small';
@@ -78,8 +79,12 @@ function colorsOf(variant: ButtonVariant, p: Palette, pressed: boolean): Colors 
       return { background: 'transparent', content: p.brand };
     case 'mutedText':
       return { background: 'transparent', content: p.muted };
+    case 'dangerText':
+      return { background: 'transparent', content: p.danger };
   }
 }
+
+const isTextVariant = (variant: ButtonVariant) => variant === 'text' || variant === 'mutedText' || variant === 'dangerText';
 
 /** Borde de los contorneados (1,5 px en todos los mockups). */
 const OUTLINE_WIDTH = 1.5;
@@ -123,7 +128,7 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const [pressed, setPressed] = useState(false);
-  const spec = variant === 'text' || variant === 'mutedText' ? textSizes[size] : sizes[size];
+  const spec = isTextVariant(variant) ? textSizes[size] : sizes[size];
   const colors = colorsOf(variant, theme.palette, pressed);
   const blocked = disabled || loading;
   const slop = touchSlop(spec.height);

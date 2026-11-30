@@ -26,9 +26,11 @@ import {
   type TypeStyle,
 } from '@/ui/theme';
 
+import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
 import { EditProfileSheet } from '../components/EditProfileSheet';
 import { InfoCard } from '../components/InfoCard';
 import { ProfileAvatar } from '../components/ProfileAvatar';
+import { useDeleteAccountViewModel } from '../view-models/useDeleteAccountViewModel';
 import { useProfileViewModel, type ProfileViewModel } from '../view-models/useProfileViewModel';
 
 /** Del borde de arriba al título: los 54 del mockup menos sus 47 de barra de estado (como «Mis reservas»). */
@@ -62,6 +64,7 @@ const PROTECTED_PURCHASE =
 const DETAILS_NOTICE = 'Las agencias los necesitan para el seguro y la lista de viajeros. Sin ellos no puedes pagar.';
 const HELP_TITLE = 'Escríbenos por WhatsApp';
 const HELP_BODY = 'Te responde una persona del equipo Diverso';
+const DELETE_ACCOUNT_HINT = 'Abre los pasos para eliminarla. Antes de confirmar, te mostramos qué se borra.';
 /** Área táctil mínima de la fila de ayuda. */
 const MIN_TOUCH = 44;
 
@@ -72,9 +75,12 @@ const APPEARANCE_OPTIONS = THEME_MODES.map((mode) => ({ value: mode, label: them
  * su botón de cámara, el nombre, «Viajero desde…» y «Editar perfil»; el aviso «Completa tus datos»
  * si al perfil de viajero le faltan (lleva a `/registro/datos?desde=/perfil`); «Información básica»;
  * «Apariencia» (Sistema / Claro / Oscuro sobre el modo global del tema, sin persistir); «Confianza»;
- * «Ayuda» (T4: WhatsApp de Diverso, solo si hay número); «Documentos legales» y «Cerrar sesión».
+ * «Ayuda» (T4: WhatsApp de Diverso, solo si hay número); «Documentos legales», «Cerrar sesión» y, debajo,
+ * «Eliminar cuenta» (T8: de texto en rojo, discreto; nunca el botón principal).
  * «Editar perfil» abre `EditProfileSheet`; al guardar avisa «Perfil actualizado.» (3,2 s, sobre la
- * barra flotante). El estado vive en `useProfileViewModel`.
+ * barra flotante). «Eliminar cuenta» abre `DeleteAccountSheet`; su ayuda por WhatsApp cierra la hoja
+ * antes de abrir el chat (si no abre, el aviso queda a la vista en Perfil). El estado vive en
+ * `useProfileViewModel` y `useDeleteAccountViewModel`.
  *
  * Se vuelve a cargar cada vez que la pestaña toma el foco: así, al volver de «Completa tus datos» (o
  * de completarlos en el checkout), el aviso desaparece. Mientras carga se ve lo anterior.
@@ -83,8 +89,9 @@ export function ProfileView() {
   const p = useTheme().palette;
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { auth, profiles } = useDependencies();
+  const { auth, profiles, bookings } = useDependencies();
   const vm = useProfileViewModel({ auth, profiles });
+  const deletion = useDeleteAccountViewModel({ auth, bookings });
   const { load } = vm;
   const tabBarClearance = useTabBarClearance();
   const { mode, setMode } = useThemeMode();
@@ -102,6 +109,14 @@ export function ProfileView() {
   const handleSave = async () => {
     if ((await vm.save()) === 'saved') showSnackbar('Perfil actualizado.', SnackbarDurations.short);
   };
+  /** Ayuda desde la hoja de eliminar: se cierra primero (el aviso de «no pudimos abrir WhatsApp» quedaría debajo). */
+  const deletionHelp =
+    supportWhatsApp === null
+      ? null
+      : (message: string) => {
+          deletion.close();
+          void openSupportChat(supportWhatsApp, message);
+        };
 
   return (
     <View testID="screen-ProfileView" style={[styles.flex, { backgroundColor: p.background }]}>
@@ -166,16 +181,27 @@ export function ProfileView() {
               <LegalRow title="Términos y condiciones" onPress={() => router.push(AppRoutes.legal('terminos-viajeros') as Href)} />
             </Card>
           </Section>
-          <Button
-            testID="sign-out-button"
-            variant="dangerOutline"
-            size="medium"
-            icon="log-out"
-            label="Cerrar sesión"
-            loading={vm.signingOut}
-            onPress={() => void handleSignOut()}
-            style={styles.signOut}
-          />
+          <View testID="session-actions" style={styles.sessionActions}>
+            <Button
+              testID="sign-out-button"
+              variant="dangerOutline"
+              size="medium"
+              icon="log-out"
+              label="Cerrar sesión"
+              loading={vm.signingOut}
+              onPress={() => void handleSignOut()}
+              style={styles.signOut}
+            />
+            <Button
+              testID="delete-account-button"
+              variant="dangerText"
+              icon="trash"
+              label="Eliminar cuenta"
+              accessibilityHint={DELETE_ACCOUNT_HINT}
+              onPress={() => void deletion.openSheet()}
+              style={styles.deleteAccount}
+            />
+          </View>
         </View>
       </ScrollView>
       {/* La barra de estado es transparente (borde a borde): lo que pasa por debajo se tapa con el fondo. */}
@@ -196,6 +222,14 @@ export function ProfileView() {
         onRemovePhoto={vm.removePhoto}
         onCancel={vm.cancelEdit}
         onSave={() => void handleSave()}
+      />
+      <DeleteAccountSheet
+        state={deletion.sheet}
+        onClose={deletion.close}
+        onRetry={() => void deletion.retry()}
+        onChangeConfirmation={deletion.setConfirmation}
+        onConfirm={() => void deletion.confirm()}
+        onHelp={deletionHelp}
       />
     </View>
   );
@@ -432,5 +466,7 @@ const styles = StyleSheet.create({
   helpRow: { minHeight: MIN_TOUCH },
   legalRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   legalText: { flex: 1, minWidth: 0, gap: 2 },
+  sessionActions: { gap: 6 },
   signOut: { minHeight: SIGN_OUT_HEIGHT, borderRadius: SIGN_OUT_HEIGHT / 2 },
+  deleteAccount: { alignSelf: 'center' },
 });

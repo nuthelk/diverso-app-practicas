@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { timingConfig, Timings, TypeScale, useReduceMotion, useTheme } from '@/u
 import { AppearanceButton } from '../components/AppearanceButton';
 import { LoginForm, type LoginErrors, type LoginFields } from '../components/LoginForm';
 import { LoginPhotoFan } from '../components/LoginPhotoFan';
+import { forgetLoginNotice, loginNotice } from '../login-notice';
 import { useAuthScreenHold, useSession } from '../view-models/SessionProvider';
 import { DEMO_EMAIL, DEMO_PASSWORD, LoginPhase, useLoginViewModel } from '../view-models/useLoginViewModel';
 
@@ -62,6 +63,16 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
    * después del submit): corregir un campo quita su aviso. Antes del primer envío no se avisa nada.
    */
   const [autoValidate, setAutoValidate] = useState(false);
+  /**
+   * Aviso que dejó otra pantalla al cerrar la sesión (T8: «Eliminamos tu cuenta y tus datos
+   * personales.»). Se lee al montar y se olvida en el efecto; se queda en la tarjeta mientras la
+   * pantalla viva (un aviso que se va solo no siempre lo alcanza a leer el lector) y se anuncia.
+   */
+  const [notice] = useState(loginNotice);
+  useEffect(() => {
+    forgetLoginNotice();
+    if (notice !== null) AccessibilityInfo.announceForAccessibility(notice);
+  }, [notice]);
 
   /** Cambia los campos y, si ya hubo un envío fallido, revalida con los valores nuevos. */
   const updateFields = (changes: Partial<LoginFields>) => {
@@ -106,6 +117,7 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
                   vm={vm}
                   fields={fields}
                   errors={errors}
+                  notice={notice}
                   onFieldChange={(field, value) => updateFields({ [field]: value })}
                   onSubmit={submit}
                   onCreateAccount={() => router.push(AppRoutes.signUp as Href)}

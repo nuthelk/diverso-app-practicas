@@ -182,6 +182,16 @@ describe.each([
     expect(icons('log-out').map((i) => [i.size, i.color])).toEqual([[18, p.danger]]);
   });
 
+  test('«Eliminar cuenta» (T8): de texto en rojo con la papelera, centrado y pegado a «Cerrar sesión»', async () => {
+    await renderProfile({ mode });
+    const entry = screen.getByRole('button', { name: 'Eliminar cuenta' });
+    expect(flat(entry)).toMatchObject({ backgroundColor: 'transparent', minHeight: 46, alignSelf: 'center' });
+    expect(flat(entry).borderWidth ?? 0).toBe(0);
+    expect(flat(within(entry).getByText('Eliminar cuenta', hidden))).toMatchObject({ fontSize: 15, color: p.danger });
+    expect(icons('trash').map((i) => [i.size, i.color])).toEqual([[18, p.danger]]);
+    expect(flat(screen.getByTestId('session-actions'))).toMatchObject({ gap: 6 });
+  });
+
   test('aviso «Completa tus datos»: tarjeta `warning` de radio 22 con su texto en `onWarning`', async () => {
     await renderProfile({ mode, withDetails: false });
     const notice = screen.getByTestId('traveler-details-notice');

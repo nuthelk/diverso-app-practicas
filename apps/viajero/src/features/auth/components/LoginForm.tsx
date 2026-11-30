@@ -29,12 +29,14 @@ const errorType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), l
  * Tarjeta del acceso (`FinalLogin`): blanca y flotante, radio 28 y relleno 18, con Correo,
  * Contraseña (mostrar/ocultar), «Entrar» con el progreso, la fila «Crear cuenta nueva» + «Cuenta
  * demo» y los enlaces legales. Los campos y sus avisos son de la pantalla; lo demás sale del view
- * model. «Crear cuenta nueva» lleva a `/registro` (T17).
+ * model. «Crear cuenta nueva» lleva a `/registro` (T17). Arriba, el [notice] que dejó otra pantalla
+ * (T8: «Eliminamos tu cuenta…»), en una caja `tonal` como el aviso de error.
  */
 export function LoginForm({
   vm,
   fields,
   errors,
+  notice = null,
   onFieldChange,
   onSubmit,
   onCreateAccount,
@@ -43,6 +45,8 @@ export function LoginForm({
   vm: LoginViewModel;
   fields: LoginFields;
   errors: LoginErrors;
+  /** Aviso de llegada (`features/auth/login-notice`); null sin aviso. */
+  notice?: string | null;
   onFieldChange: (field: keyof LoginFields, value: string) => void;
   onSubmit: () => void;
   onCreateAccount: () => void;
@@ -55,6 +59,20 @@ export function LoginForm({
 
   return (
     <Card floating testID="login-card" style={styles.card}>
+      {notice !== null ? (
+        <View
+          testID="login-notice"
+          accessible
+          accessibilityRole="alert"
+          accessibilityLabel={notice}
+          style={[styles.notice, { backgroundColor: p.tonal }]}
+        >
+          <Icon name="check" size={20} color={p.onMint} />
+          <Text height={null} style={[errorType, styles.errorText, { color: p.onMint }]}>
+            {notice}
+          </Text>
+        </View>
+      ) : null}
       <Field
         label="Correo"
         icon="mail"
@@ -149,5 +167,6 @@ const styles = StyleSheet.create({
   },
   legal: { paddingTop: 2 },
   error: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
   errorText: { flex: 1 },
 });

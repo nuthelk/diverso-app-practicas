@@ -1,12 +1,15 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { Image } from 'expo-image';
 import { Linking, StyleSheet } from 'react-native';
 
-import { LEGAL_VERSION, Profile, StateError, UserRole } from '@/core';
+import { AccountDeletionBlockers, DiversoError, LEGAL_VERSION, Profile, StateError, UserRole } from '@/core';
+import { forgetLoginNotice, loginNotice } from '@/features/auth/login-notice';
 import { hideSnackbar } from '@/features/shared/snackbar';
 import { ProfileView } from '@/features/profile/views/ProfileView';
 import { darkPalette, lightPalette, SnackbarDurations } from '@/ui/theme';
 
 import { FakeAuth } from '../../../support/fake-auth';
+import { FakeBookingRepository } from '../../../support/fake-booking-repository';
 import { fakeFileSystem, resetFakeFileSystem } from '../../../support/fake-file-system';
 import { deniedPermission, launchImageLibraryAsync, pickedResult, requestCameraPermissionsAsync, resetFakeImagePicker } from '../../../support/fake-image-picker';
 import { FakeProfileRepository, photoCacheKey, signedPhotoUrl, testProfile } from '../../../support/fake-profile-repository';
@@ -32,6 +35,7 @@ jest.mock('expo-file-system', () => require('../../../support/fake-file-system')
 
 let auth: FakeAuth;
 let profiles: FakeProfileRepository;
+let bookings: FakeBookingRepository;
 
 async function renderProfile({
   mode = 'system',
@@ -39,7 +43,7 @@ async function renderProfile({
 }: { mode?: 'system' | 'light' | 'dark'; supportWhatsApp?: string | null } = {}) {
   await setWindowSize(800, 1600);
   // El tema arranca en «Sistema», como la app (no se persiste).
-  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles, supportWhatsApp }), mode });
+  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles, bookings, supportWhatsApp }), mode });
   await settleScreen();
 }
 
@@ -58,9 +62,11 @@ beforeEach(() => {
   auth = new FakeAuth();
   auth.profile = testProfile({ name: 'Ana', phone: '3104567890', createdAt: new Date('2026-12-01T03:30:00Z') });
   profiles = new FakeProfileRepository();
+  bookings = new FakeBookingRepository();
 });
 afterEach(async () => {
   hideSnackbar();
+  forgetLoginNotice();
   jest.restoreAllMocks();
   await restoreWindowSize();
 });
@@ -145,6 +151,19 @@ describe('lo que se muestra', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: `Términos y condiciones, versión ${LEGAL_VERSION}` }));
     expect(fakeRouter.push).toHaveBeenLastCalledWith('/legal/terminos-viajeros');
+  });
+
+  test('`foto_path` apunta a una foto que ya no está (eliminación a medias, L8): la inicial, sin aviso de error', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    profiles.profile = testProfile({ photoPath: 'viajero-1/avatar' });
+    profiles.photoUrlFailure = new Error('Object not found');
+    await renderProfile();
+
+    expect(profiles.signedPaths).toEqual(['viajero-1/avatar']);
+    expect(screen.queryByTestId('profile-avatar-photo')).toBeNull();
+    expect(within(screen.getByTestId('profile-avatar', hidden)).getByText('A', hidden)).toBeTruthy();
+    expect(screen.queryByText('No pudimos cargar tu perfil.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Editar perfil' })).toBeEnabled();
   });
 
   test('en pantallas anchas el contenido va en una columna centrada de 720 como máximo', async () => {
@@ -465,5 +484,119 @@ describe('«Editar perfil»', () => {
     expect(profiles.photoRemovals).toBe(1);
     expect(screen.queryByTestId('profile-avatar-photo')).toBeNull();
     expect(screen.getByText('A', hidden)).toBeTruthy();
+  });
+});
+
+describe('«Eliminar cuenta» (T8)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** Número de prueba; el de verdad es `SUPPORT_WHATSAPP` (OK-2). */
+  const NUMBER = '573001234567';
+  const sheet = () => screen.queryByTestId('delete-account-sheet');
+  const deleteButton = () => screen.getByRole('button', { name: 'Eliminar mi cuenta' });
+  const blockedBy = (activeBookings: string[]) =>
+    new AccountDeletionBlockers({ deletable: false, role: UserRole.traveler, activeBookings, refundsInProgress: [] });
+
+  async function openDeletion() {
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar cuenta' }));
+    await settleScreen();
+    await advanceTime(600);
+  }
+
+  async function typeAndConfirm() {
+    await fireEvent.changeText(screen.getByLabelText('Escribe ELIMINAR para confirmar'), 'eliminar');
+    await fireEvent.press(deleteButton());
+    await settleScreen();
+    await advanceTime(16);
+  }
+
+  test('un botón de texto discreto, después de «Cerrar sesión», con su pista; la hoja no está abierta', async () => {
+    await renderProfile();
+    const labels = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string);
+    expect(labels.slice(-2)).toEqual(['Cerrar sesión', 'Eliminar cuenta']);
+    expect(screen.getByRole('button', { name: 'Eliminar cuenta' }).props.accessibilityHint).toBe(
+      'Abre los pasos para eliminarla. Antes de confirmar, te mostramos qué se borra.',
+    );
+    expect(sheet()).toBeNull();
+    expect(auth.blockersQueries).toBe(0);
+  });
+
+  test('abre la hoja: revisa la cuenta y las reservas y dice qué se borra; «Cancelar» la cierra sin eliminar', async () => {
+    await renderProfile();
+    await openDeletion();
+
+    expect(sheet()).not.toBeNull();
+    expect(auth.blockersQueries).toBe(1);
+    expect(bookings.listQueries).toBe(1);
+    expect(screen.getByText('Tu foto de perfil')).toBeOnTheScreen();
+    expect(deleteButton()).toBeDisabled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await advanceTime(600);
+    expect(sheet()).toBeNull();
+    expect(auth.deleteCalls).toBe(0);
+  });
+
+  test('escribir ELIMINAR y confirmar: elimina, vacía la caché de imágenes, deja el aviso del login y cierra la sesión', async () => {
+    const disk = jest.spyOn(Image, 'clearDiskCache').mockResolvedValue(true);
+    const memory = jest.spyOn(Image, 'clearMemoryCache').mockResolvedValue(true);
+    await renderProfile();
+    await openDeletion();
+
+    await typeAndConfirm();
+
+    expect(auth.deleteCalls).toBe(1);
+    expect(disk).toHaveBeenCalledTimes(1);
+    expect(memory).toHaveBeenCalledTimes(1);
+    expect(loginNotice()).toBe('Eliminamos tu cuenta y tus datos personales.');
+    expect(auth.signOutCalls).toBe(1);
+    expect(await auth.currentUserId()).toBeNull();
+  });
+
+  test('bloqueada por una reserva activa: el código, sin el campo ni «Eliminar mi cuenta»', async () => {
+    auth.blockers = blockedBy(['DIV-FUT01']);
+    await renderProfile();
+    await openDeletion();
+
+    expect(screen.getByText(/^Tu reserva DIV-FUT01 sigue activa/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Eliminar mi cuenta' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Entendido' }));
+    await advanceTime(600);
+    expect(sheet()).toBeNull();
+  });
+
+  test('con WhatsApp: la ayuda cierra la hoja y abre WhatsApp con el mensaje de eliminar la cuenta', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    auth.blockers = blockedBy(['DIV-FUT01']);
+    await renderProfile({ supportWhatsApp: NUMBER });
+    await openDeletion();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Escríbenos por WhatsApp' }));
+    await settleScreen();
+    await advanceTime(600);
+
+    expect(sheet()).toBeNull();
+    expect(openURL).toHaveBeenCalledWith(
+      'https://wa.me/573001234567?text=Hola%2C%20Diverso.%20Necesito%20ayuda%20para%20eliminar%20mi%20cuenta.',
+    );
+  });
+
+  test('si el servidor falla (500): el aviso dentro de la hoja, el botón sigue y la sesión también', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    auth.deleteFailure = new DiversoError('ERROR_INTERNO', 'x', null, 500);
+    await renderProfile();
+    await openDeletion();
+
+    await typeAndConfirm();
+
+    expect(within(screen.getByRole('alert')).getByText(
+      'No pudimos eliminar tu cuenta. El servidor tuvo un problema. Intenta de nuevo en un momento.',
+    )).toBeOnTheScreen();
+    expect(deleteButton()).toBeEnabled();
+    expect(sheet()).not.toBeNull();
+    expect(auth.signOutCalls).toBe(0);
+    expect(await auth.currentUserId()).toBe('viajero-1');
+    expect(loginNotice()).toBeNull();
   });
 });
