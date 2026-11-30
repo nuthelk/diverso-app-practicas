@@ -1824,3 +1824,16 @@ Estimación:
     - La carrera de L8 que termina en 409 deja la cuenta sin fotos: la hoja queda bloqueada con el código y Perfil
       muestra la inicial (arriba). Si se prefiere, `cuenta-eliminar` puede poner `foto_path` en null antes de borrar
       las fotos (L8); la app no lo necesita.
+
+- L11 (verificación de T8 en el dispositivo, 30 nov; orquestador). `npx tsc --noEmit` limpio y `npx jest` 2 corridas sin
+  el aviso del worker (185 suites + 1, 2736 pasan). En el emulador (dev build, Metro 8084, funciones en modo `mock`,
+  Supabase LOCAL): (1) con `viajero@demo.com`, Perfil muestra «Eliminar cuenta» bajo «Cerrar sesión» y la garantía
+  nueva en «Compra protegida»; la hoja abre bloqueada: «Aún no puedes eliminar tu cuenta» · «Tu reserva DIV-FUT02 sigue
+  activa…» y solo «Entendido» (DIV-FUT01 no bloquea: su salida ya está cancelada). (2) Cuenta desechable
+  `t8.borrado@diverso.test` creada desde `/registro` (contraseña aleatoria no guardada), con foto de perfil subida
+  (`<uid>/avatar` en el bucket) y 2 consentimientos: la hoja lista «Se borra para siempre» / «Se conserva, sin tus
+  datos» / «No se puede deshacer.», con «Eliminar mi cuenta» deshabilitado hasta escribir «eliminar». Al confirmar,
+  vuelve al login con «Eliminamos tu cuenta y tus datos personales.» y en la base: 0 en `auth.users`, `profiles`,
+  `consents` y objetos `<uid>/…` de `profile-photos`. Gotcha: en el emulador la tecla atrás con el campo enfocado cierra
+  la hoja (el emulador usa teclado físico); en un teléfono baja el teclado. Pendiente de probar a mano: el aviso del
+  reembolso rechazado (lo cubren las pruebas), modo avión y TalkBack sobre la hoja.
