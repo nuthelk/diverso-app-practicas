@@ -1643,3 +1643,25 @@ Estimación:
       la última clase (la guardia, con llaves «de producción»): las funciones de pagos responden 503 hasta que alguien
       vuelva a levantar su `functions serve --env-file supabase/functions/.env`. Ya pasaba antes de esta tarea (el
       contenedor estaba así cuando empezó).
+
+- L9 (prueba de punta a punta de la garantía, 30 nov; orquestador). Stack local (0001–0022), panel con Vite en 5173,
+  Metro en 8084 y funciones servidas en modo `mock` con los valores ficticios del arnés (archivo temporal fuera del
+  repo). Datos del seed: `DIV-FUT01` (viajero@demo.com, 2 personas, $ 330.000 pagados por la pasarela simulada) en la
+  salida del 11 de diciembre de «Guatapé y Piedra del Peñol» (EcoAndes Viajes). El seed deja `cupo_disponible =
+  cupo_total` aunque haya reservas: como `canCancelDeparture` mira los cupos vendidos, la fecha no ofrecía «Cancelar
+  salida»; se ajustó a mano en la base local (16 → 14) para reflejar la reserva. Recorrido: panel como
+  ecoandes@demo.com → Planes → «Fechas y cupos» → «Cancelar salida del 11 de diciembre de 2026»: el foco abre en
+  «Volver», la vista previa lista «Valentina R. · 2 personas · Pagó $ 330.000» y «Se cancela 1 reserva (2 personas) y
+  se devuelve el 100 % de lo pagado: $ 330.000»; con «Lluvia» el contador marca 6/300 y el botón sigue deshabilitado,
+  con el motivo completo 47/300 y se habilita. Al confirmar: toast «Salida cancelada. 1 reembolso de prueba aprobado.»
+  y la fila queda «Cancelada · Cancelada el 30 de noviembre de 2026 · Motivo: … · Reembolsos de prueba: 1 aprobado»,
+  sin acciones. En la base: reserva `cancelada` con `cancelacion_origen = 'salida_cancelada'`, reembolso del 100 %
+  ($ 330.000) `aprobado` y pago `reembolsado`; la fecha cancelada con los cupos devueltos (16). En el emulador (dev
+  build): «Mis reservas» muestra la tarjeta con «Salida cancelada», el aviso «La agencia canceló esta salida», el motivo
+  y «Te devolvemos el 100 %: $ 330.000 (reembolso de prueba aprobado)», sin «Cancelar»; el detalle muestra el mismo aviso
+  arriba; en la ficha del plan, «Elige la fecha» salta del 8 al 14 de diciembre aunque la fecha cancelada tenga 16 cupos
+  libres en la base. Gotchas: (1) `supabase functions serve` desde Git Bash con el shim `supabase` falla con
+  `--env-file` (Node lo toma como suyo: «.env: not found»); usar `supabase.cmd`. (2) El dev build guarda el último
+  servidor de desarrollo (8083): con Metro en otro puerto, `adb reverse tcp:8083 tcp:8084`. (3) Después de una corrida de
+  `test_pagos.py`, el contenedor de funciones puede quedar con las claves de producción falsas de la prueba de la
+  guardia: volver a servirlas en modo `mock` antes de probar a mano.
