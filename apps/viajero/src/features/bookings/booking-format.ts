@@ -36,13 +36,22 @@ export function bookingDay(b: Booking): Date | null {
 }
 
 /**
+ * «mié 2 dic»: el día de la salida en Bogotá, sin la hora (el mensaje de ayuda por WhatsApp); null si
+ * no hay ninguna salida conocida.
+ */
+export function departureDayText(b: Booking): string | null {
+  const day = departureDay(b);
+  if (day === null) return null;
+  return `${SHORT_DAY_NAMES[day.getDay()]} ${day.getDate()} ${SHORT_MONTH_NAMES[day.getMonth()]}`;
+}
+
+/**
  * «mié 2 dic, 09:00» en hora de Bogotá. Sin la hora si la reserva no tiene `departureAt` (solo se
  * conoce el día de la fecha del plan); null si no hay ninguna salida conocida.
  */
 export function departureText(b: Booking): string | null {
-  const day = departureDay(b);
-  if (day === null) return null;
-  const text = `${SHORT_DAY_NAMES[day.getDay()]} ${day.getDate()} ${SHORT_MONTH_NAMES[day.getMonth()]}`;
+  const text = departureDayText(b);
+  if (text === null) return null;
   return b.departureAt === null ? text : `${text}, ${bogotaTimeText(b.departureAt)}`;
 }
 

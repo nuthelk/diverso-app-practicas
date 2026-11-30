@@ -22,6 +22,7 @@ describe('cliente Supabase para React Native', () => {
       supabaseKey: 'clave',
       paymentResultPath: '/pago/resultado',
       mobilePaymentReturnUrl: 'https://diverso.app/pago/resultado',
+      supportWhatsApp: null,
     });
     expect(client.functions).toBeDefined();
     expect(typeof client.from).toBe('function');

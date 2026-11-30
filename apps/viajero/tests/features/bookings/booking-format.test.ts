@@ -29,6 +29,7 @@ import {
   refundTone,
   travelersText,
   cancellationPolicyText,
+  departureDayText,
   departureText,
 } from '@/features/bookings/booking-format';
 
@@ -104,6 +105,18 @@ describe('departureText (en hora de Bogotá)', () => {
 
   test('sin salida conocida: null', () => {
     expect(departureText(booking({}))).toBeNull();
+  });
+});
+
+describe('departureDayText (el día de la salida sin la hora, para el mensaje de ayuda)', () => {
+  test('el día de Bogotá de la salida congelada, aunque en UTC ya sea el siguiente', () => {
+    expect(departureDayText(booking({ departureAt: bogotaInstant(2026, 12, 2, 9, 0) }))).toBe('mié 2 dic');
+    expect(departureDayText(booking({ departureAt: new Date('2026-12-03T03:30:00Z') }))).toBe('mié 2 dic');
+  });
+
+  test('solo con la fecha del plan, esa fecha; sin salida conocida, null', () => {
+    expect(departureDayText(booking({ planDate: localDate(2026, 9, 5) }))).toBe('sáb 5 sept');
+    expect(departureDayText(booking({}))).toBeNull();
   });
 });
 
