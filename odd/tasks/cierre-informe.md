@@ -1,0 +1,830 @@
+# Cierre del informe: garantía de reembolso, ayuda, eliminación de cuenta y textos legales
+
+Lo que falta construir para que el producto cumpla lo que el informe final de prácticas presenta como parte de él.
+Rama `feat/cierre-informe` (worktree `.worktrees/migracion-expo`, sale de `origin/main` en ba051e9). Una tarea = uno o
+varios commits revisables (conventional commits en inglés, sin líneas de atribución de IA). TDD estricto: cada tarea
+escribe primero las pruebas que lista. Dos desarrolladores (dev A: base de datos, Edge Functions; dev B: app del viajero
+y panel) y el orquestador (revisión, migraciones a la nube, verificación en el dispositivo). Nada de este plan está
+implementado: el orquestador lo revisa antes de empezar.
+
+Fuentes: el informe (`Informe_Final_…_C2.pdf`, brechas en engram `viajero/informe-final-gaps` y decisiones en
+`odd/cierre-informe/decisiones`), el código de `origin/main` (ba051e9) y la rama `refactor/panel-ingles` (be25743).
+Cada afirmación de «Hallazgos» se verificó en el código.
+
+## Objetivo y fecha límite
+
+- Objetivo: cerrar las brechas entre el informe y el producto que sí caben en dos semanas: la promesa central «si el
+  plan no sale, te devolvemos tu dinero», la atención al viajero, la eliminación de cuenta (Ley 1581 y tiendas), los
+  textos legales sin marcadores y, si alcanza, un recordatorio de salida. El informe se corrige donde describe otro
+  stack.
+- Fecha límite: **domingo 13 de diciembre de 2026**. Hoy es lunes 30 de noviembre. Hay 9 días hábiles (30 nov – 11 dic;
+  el martes 8 de diciembre es festivo en Colombia) = **18 días-persona** con dos desarrolladores; 13 días calendario
+  si se trabajan los fines de semana. Congelamiento de código: **viernes 11 de diciembre, 18:00**. El 12 y el 13 quedan
+  para el APK release, el ensayo y la entrega.
+
+## Alcance
+
+- S1 (P1) **Garantía de reembolso**: la agencia dueña cancela una salida (`plan_dates`) desde el panel, con motivo; todas
+  las reservas vivas de esa fecha se cancelan, cada pago aprobado se reembolsa al 100 % (Wompi sandbox), la fecha deja
+  de venderse y la app muestra «La agencia canceló esta salida» con el reembolso. Las liquidaciones descuentan el
+  anticipo ya entregado (OK-4).
+- S2 (P1) **Ayuda por WhatsApp**: botón que abre `wa.me` al WhatsApp Business de Diverso (lo atiende una persona), con el
+  código de la reserva escrito si se abre desde una reserva. Sin chat dentro de la app ni formulario (decisión del
+  usuario).
+- S3 (P2) **Eliminación de cuenta** desde Perfil: borra el usuario de Auth, el perfil, los consentimientos y la foto
+  (`profile-photos/<uid>/…`, por la API de Storage); conserva reservas y pagos anónimos.
+- S4 (P2) **Textos legales**: sin «[correo … por definir]», con los datos del responsable; la nota de borrador solo en
+  desarrollo. Sin subir la versión legal (D-j, OK-7).
+- S5 (P3, sujeto a OK-6) **Recordatorio local de salida** con `expo-notifications` (sin Firebase ni servidor).
+- S6 (usuario, sin código) **Informe**: corregir el stack (Flutter → Expo/React Native; Svelte → React 19 + Vite +
+  Tailwind) y sumar lo nuevo.
+
+## Fuera de alcance hasta el 13 de diciembre
+
+| Qué | Por qué |
+|---|---|
+| Wompi en producción | El informe lo deja para después de validar la figura de «recaudo por cuenta de terceros» con asesoría legal y con la pasarela; las funciones tienen una guardia de solo modo prueba (503 `SOLO_MODO_PRUEBA`) a propósito. |
+| Notificaciones push remotas | En Android necesitan Firebase/FCM (`google-services.json` + llave FCM V1 en EAS). El informe las deja para el piloto extendido. Lo local (S5) no las necesita. |
+| Recordatorios por WhatsApp Business API | Alta en Meta, plantillas aprobadas, precio por mensaje y tope diario en cuentas nuevas; el informe los deja para el piloto extendido. |
+| Programa de referidos, origen del registro y tablero de métricas | Fase 2 del informe; necesitan modelo de datos y analítica que no existen. |
+| Publicación en tiendas (EAS, firma, iOS) | No hay `eas.json`, el release usa la llave de depuración e iOS nunca se compiló; es un proyecto en sí mismo. |
+| CI y monitoreo de errores | No hay `.github` ni Sentry; no cambian lo que el informe promete del producto. |
+| Recomendador con IA, suscripción sorpresa, gamificación e inventario compartido | Fases 2–3 del informe. |
+| Pantalla de admin para cancelar salidas | Cuesta 1–1,5 días que no hay (OK-3 b); el servidor ya lo permite al admin. |
+| Reintento automático de reembolsos pendientes (cron) | Hoy un reembolso «pendiente» se reanuda solo al volver a llamar a la función o por el webhook; un cron que llame a Wompi necesita `pg_net` + secretos en la base. Aquí se cubre con el botón «Reintentar reembolsos» (T3). |
+| Correo a los viajeros de una salida cancelada | Requiere SMTP o un proveedor (Resend) y plantillas (OK-9 b). |
+| Eliminación de cuentas de agencia y página web para pedir la eliminación | Las agencias usan el panel web y escriben al correo de datos; la página web la pide Google Play al publicar (fuera de alcance). |
+| Reactivar una salida cancelada | `unique (plan_id, fecha)`: la agencia crea otra fecha (R12). |
+| Renombrar a inglés `supabase/functions/_shared` | Código existente en español (`rpc`, `seleccionar`, `procesarReembolso`); tocarlo arrastra las 4 funciones y `test_pagos.py`. El código nuevo va en inglés (D-k). |
+| Revisión de los textos por un abogado | Depende de un tercero; queda como riesgo (R8). |
+
+## Hallazgos de la investigación
+
+- H1 La RPC de reserva es **`create_booking`** (0001, redefinida en 0002, 0005 y 0012); no existen `crear_reserva` ni
+  `reservar`. 0012 exige que la salida (`fecha + plans.hora_salida`, Bogotá) no haya pasado (`FECHA_YA_SALIO`) y 0013
+  hace vencer el checkout a más tardar en la salida. El bloqueo de una fecha cancelada va en `create_booking`.
+- H2 Una salida no tiene estado: `plan_dates` = `id, plan_id, fecha, cupo_total, cupo_disponible, created_at`, con
+  `unique (plan_id, fecha)`. Lo único que puede hacer hoy la agencia es borrar la fecha, y `plan_dates_proteger_fecha`
+  (0005) lo impide con reservas vivas (`FECHA_CON_RESERVAS`). Con solo reservas canceladas tampoco se puede: la FK
+  `bookings.plan_date_id` no tiene `on delete`. Una salida vendida que no va a salir no tiene camino.
+- H3 La política `plan_dates_write_agency` (0001) es `for all`: la agencia escribe cualquier columna de sus fechas por
+  PostgREST. Una columna «cancelada» sin guardia dejaría a la agencia marcarla sin reembolsos, o desmarcarla.
+- H4 Reembolsos: tabla `refunds` (0003; `origen` ∈ `cancelacion`, `pago_tardio`, `monto_no_coincide` desde 0005;
+  referencia única `RF-<codigo>`; estados `pendiente`/`aprobado`/`rechazado`). `cancelar_reserva` (solo `service_role`)
+  crea la fila y `reservas-cancelar` pide el reembolso a Wompi con `procesarReembolso` (`_shared/pagos.ts`). Es
+  idempotente: si Wompi no responde, queda `pendiente` y se reanuda al volver a llamar o con el webhook `refund.updated`.
+  **No hay ningún proceso que reintente por sí solo** un reembolso pendiente sin `wompi_refund_id`.
+- H5 **El motor de liquidaciones ya cubre la devolución del anticipo** de un reembolso del 100 %. `candidatos_semana`
+  (0005) agrega un ítem `ajuste` = −anticipo a toda reserva cancelada con un reembolso `origen = 'cancelacion'`,
+  `porcentaje = 100` y estado distinto de `rechazado`. La retención es 0, porque pagado − reembolsado = 0. El ajuste viaja
+  en la siguiente semanal de la agencia, que solo se crea si esa semana hay `servicio` o `retencion`. Un neto negativo
+  queda `pendiente` y se absorbe después como `saldo_anterior`. Si la salida cancelada reembolsa con
+  `origen = 'cancelacion'` y 100 %, no hay que tocar las liquidaciones.
+- H6 Anticipo: 30 % del neto, 48 h antes de `salida_at`, para agencias con ≥ 10 servicios prestados y
+  `anticipo_bloqueado = false` (`candidatos_anticipo`, `procesar_anticipos` por hora). «Ejecutar» una liquidación (admin)
+  solo la marca `pagada_prueba`: no se mueve dinero real.
+- H7 La carrera checkout abierto ↔ cancelación ya está cubierta. Si Wompi aprueba el pago de una reserva `pendiente_pago`
+  después de que la fecha se canceló, `aplicar_resultado_pago` la marca `aprobado_tarde` y crea un reembolso
+  `pago_tardio` del 100 %, que el webhook y `pagos-verificar` procesan.
+- H8 **Hoy no se puede borrar a ningún viajero con historial.** `bookings.viajero_id` y `reviews.viajero_id` referencian
+  `profiles(id)` sin `on delete` (0001). Al borrar el usuario, `auth.users` cae en cascada sobre `profiles` y la FK de
+  `bookings` lo rechaza, aunque la única reserva esté cancelada. Tampoco se puede desde el dashboard. `consents` cae en
+  cascada; `agencies.owner_user_id`, `verificado_por`, `actor_id` y `ejecutada_por` quedan en null. Pagos, intentos y
+  reembolsos cuelgan de `bookings` (cascade) y `liquidacion_items` la restringe. Borrar reservas no es opción: son
+  registros contables.
+- H9 `cancelar_reserva` (0008) y `crear_intento_pago` (0013) comparan `b.viajero_id <> p_viajero_id`. Con
+  `viajero_id` nulo la comparación da null y **no lanza `NO_ES_DUENO`**. Si las reservas se anonimizan con null, hay que
+  pasar a `is distinct from`, como ya hace `vista_previa_cancelacion`.
+- H10 Lo que se guarda de Wompi ya viene sin datos del pagador (`normalizarTransaccion`, `_shared/wompi.ts`).
+  `pagos-iniciar` manda correo y nombre al checkout, pero no se guardan. Una reserva anónima no conserva datos personales.
+- H11 Fotos: `profile-photos/<uid>/avatar` (0020), y quizá fotos viejas `<uid>/<archivo>.<ext>` (0019) cuyo borrado
+  falló. Hay que listar la carpeta `<uid>/`, no borrar solo `avatar`. Un `delete` SQL no sirve
+  (`storage.protect_delete()`).
+- H12 **El panel ya está en inglés en `refactor/panel-ingles`, pero esa rama no está en `main`.** T1–T6 están hechas:
+  383 archivos (`DatesModal.tsx`, `usePlanDates.ts`, `plans.api.ts`, `features/overview/…`). `main` tiene 208 commits más.
+  `git merge-tree` da 3 conflictos: `features/legal/model/legal.ts` y dos pruebas, porque la rama tiene la versión legal
+  v2 y `main` la v3. El `CLAUDE.md` con la regla «código en inglés» también vive solo en esa rama. Tocar el panel desde
+  `main` sin integrarla antes choca en todo `features/plans` y `overview`.
+- H13 El panel no llama Edge Functions (todo es PostgREST y RPC). Su doble `tests/fake-supabase.ts` no tiene `functions`.
+  Las funciones responden CORS `*`.
+- H14 Legal: hay 3 párrafos con marcadores en la app (`legal-document.ts`) y la constante `CONTACTO` del panel (`CONTACT`
+  tras el renombre). La nota «Borrador para el piloto académico» se ve **siempre** en la app (`LegalView.tsx`) y solo en
+  desarrollo en el panel (`import.meta.env.DEV`). La política tampoco tiene domicilio, dirección ni teléfono del
+  responsable, que el art. 13 del Decreto 1377 de 2013 pide.
+- H15 `expo-notifications` no está instalado. Para SDK 58 corresponde `~58.1.10`
+  (`node_modules/expo/bundledNativeModules.json`). `app.json` no tiene su plugin.
+- H16 Ayuda: la app no usa `Linking.openURL` (`expo-linking ~58.0.17` ya está). El único rastro de soporte es «Contacta
+  a soporte con tu referencia» (`MONTO_NO_COINCIDE`, `core/errors/user-message.ts`). «Compra protegida» (Perfil) y
+  `TripDetail` (checkout) hablan de la política, no de la garantía.
+- H17 Edge Functions: `_shared` está en español. `contexto()` (`runtime.ts`) aplica la guardia de solo modo prueba de
+  Wompi antes que todo, y `test_todas_las_funciones_responden_503_solo_modo_prueba` lista las funciones a mano.
+
+## Decisiones de diseño (investigadas)
+
+- D-a **Modelo de la salida cancelada** (`0021_salida_cancelada.sql`):
+  - `plan_dates`: `cancelada_at timestamptz`, `cancelada_por uuid references profiles(id) on delete set null`,
+    `motivo_cancelacion text`. Check `plan_dates_cancelacion_completa`: `(cancelada_at is null) = (motivo_cancelacion
+    is null)` y `char_length(btrim(motivo_cancelacion)) between 10 and 300`.
+  - `bookings`: `cancelacion_origen text check (cancelacion_origen in ('viajero', 'vencimiento', 'salida_cancelada'))`
+    y `motivo_cancelacion text`. En esta entrega solo `cancelar_salida` escribe (`'salida_cancelada'`). Null = anterior a
+    0021, o cancelada por el viajero o vencida (la app no las distingue hoy). El check ya admite los otros dos valores
+    para que una migración futura los llene sin tocar la restricción.
+  - Por qué también en la reserva: el viajero deja de ver la fecha y el plan si la agencia despublica el plan o se le
+    vence el RNT (`plan_dates_select_visible`, 0002). Es el patrón de 0005: lo que el viajero necesita de su reserva se
+    congela en ella.
+  - Guardia `plan_dates_proteger_cancelacion` (before insert or update), **security invoker a propósito**. En una
+    escritura directa por PostgREST ve `current_user = 'authenticated'`; dentro de las funciones `security definer` ve
+    al dueño. Con `authenticated`:
+    - no se pueden poner, cambiar ni quitar las columnas de cancelación (`NO_AUTORIZADO`);
+    - una fecha ya cancelada no se modifica más (`FECHA_CANCELADA`).
+- D-b **Reembolso**: 100 % de lo cobrado (`payments.monto` del pago `aprobado`), con `origen = 'cancelacion'`,
+  `porcentaje = 100`, `motivo = 'La agencia canceló la salida: reembolso del 100 %'` y referencia `RF-<codigo>`. El estado
+  es `pendiente` (Wompi) o `aprobado` (pago simulado heredado, que pasa a `reembolsado`), como en `cancelar_reserva`.
+  - Por qué no un origen nuevo: el motor de liquidaciones (H5) ya trata un reembolso del 100 % de origen `cancelacion`
+    como «sin retención y se revierte el anticipo». Un origen nuevo obliga a redefinir `candidatos_semana` en dos lugares
+    y no cambia nada del dinero.
+  - Quién canceló se lee de `bookings.cancelacion_origen`.
+- D-c **Funciones SQL (0021)**, con `revoke`/`grant` explícitos como 0003 y 0005: en la nube no hay exposición automática.
+  - `cancelar_salida(p_plan_date_id uuid, p_actor_id uuid, p_motivo text) returns json`: `security definer`, **solo
+    `service_role`** (la llama `salidas-cancelar` tras validar el JWT, igual que `cancelar_reserva`). Detalle en T1.
+  - `vista_previa_cancelar_salida(p_plan_date_id uuid) returns json`: `stable security definer`, para `authenticated`
+    (dueña o admin, con `is_agency_owner`/`is_admin`), solo lectura: lo que el diálogo del panel muestra antes de
+    confirmar. Usa `nombre_corto_viajero` (0015): nunca teléfono, correo, documento ni id de usuario.
+  - `create_booking`: cuerpo de 0012 + `and pd.cancelada_at is null` en el `update` condicional y `FECHA_CANCELADA` en
+    el diagnóstico, antes de `FECHA_PASADA`.
+  - Orden de bloqueo de `cancelar_salida`: **reservas (por id) → fecha**, el mismo que `cancelar_reserva` y
+    `expire_stale_bookings` (sin deadlocks entre ellas).
+    - Después de bloquear la fecha se vuelven a leer las reservas vivas: una creada entre medio entra.
+    - Desde ahí `create_booking` espera la fila de la fecha y, al seguir, la ve cancelada.
+- D-d **Edge Function `salidas-cancelar`**, no una RPC desde el panel: los reembolsos necesitan la llave privada de
+  Wompi y la `service_role`, que solo viven en el servidor (mismo diseño que `reservas-cancelar`).
+  - POST `{ plan_date_id, motivo }` con el JWT de la agencia o del admin.
+  - Procesa los reembolsos de a 3 en paralelo con un presupuesto de ~60 s. Lo que no alcanza queda `pendiente`.
+  - Volver a llamar reanuda (idempotente; el motivo se ignora si ya estaba cancelada).
+  - Pasa por la guardia de solo modo prueba (llama a Wompi).
+- D-e **Panel**: la acción va donde la agencia gestiona sus fechas, el diálogo «Fechas y cupos» (`DatesModal`, desde
+  `PlansPage`), al lado de «Eliminar fecha».
+  - Se ofrece «Cancelar salida» en fechas futuras con personas reservadas. Sin reservas se sigue usando «Eliminar fecha».
+  - Antes de confirmar, `CancelDepartureDialog` muestra los viajeros afectados (nombre corto, personas, estado, monto), el
+    total que se devuelve y el anticipo que se descontará.
+  - El motivo es obligatorio y se avisa que lo verán los viajeros.
+- D-f **App**:
+  - La reserva cancelada por la agencia dice «Salida cancelada» y lleva un aviso: «La agencia canceló esta salida» +
+    «Motivo: …» + «Te devolvemos el 100 %: $ X (reembolso de prueba {estado})». Si no alcanzó a pagar: «No alcanzaste a
+    pagar: no se hizo ningún cobro.».
+  - Se queda en «Próximas» hasta la fecha de la salida (sin «Cancelar»), para que el viajero la vea al abrir la app;
+    después pasa a «Historial».
+  - Las fechas canceladas salen del catálogo y de «Elige la fecha», en la consulta (`.is('plan_dates.cancelada_at',
+    null)`) y en el modelo.
+  - Se muestra el motivo: transparencia, y la agencia sabe al escribirlo que el viajero lo verá.
+- D-g **Eliminación de cuenta** (`0022_cuenta_eliminable.sql` + Edge Function `cuenta-eliminar`):
+  - `bookings.viajero_id` y `reviews.viajero_id` pasan a aceptar null con FK `on delete set null`. Así, borrar el usuario
+    de Auth anonimiza reservas y reseñas en la misma transacción de GoTrue (cascada `auth.users` → `profiles` → `set
+    null`), sin un paso intermedio que pueda quedar a medias.
+  - `cancelar_reserva` y `crear_intento_pago` pasan a `is distinct from` (H9).
+  - `bloqueos_eliminacion_cuenta(p_user_id)` (`service_role`) dice si se puede.
+  - La guardia `profiles_proteger_eliminacion` (before delete) impide borrar un perfil con reservas activas, también
+    desde el dashboard.
+  - La función, en este orden:
+    1. revisa los bloqueos;
+    2. borra **todo** `profile-photos/<uid>/` por la API de Storage con la `service_role`;
+    3. borra el usuario con la API admin de Auth (borrado definitivo).
+  - Si falla Storage, no se borra el usuario (reintentable). Si falla el borrado del usuario, la foto ya no está y
+    reintentar termina el trabajo.
+  - No usa la guardia de Wompi: eliminar la cuenta no puede depender de las llaves de pago.
+- D-h **WhatsApp**:
+  - URL `https://wa.me/<dígitos sin +>?text=<encodeURIComponent(mensaje)>`, abierta con `Linking.openURL` y sin
+    `canOpenURL`. `wa.me` es https: abre WhatsApp si está instalado y si no el navegador, y no necesita `<queries>` en
+    Android 11+. En web abre una pestaña con WhatsApp Web.
+  - El número va como constante en `core/config/diverso-config.ts` (`supportWhatsApp`). Es público e igual en todos los
+    entornos; una variable `EXPO_PUBLIC_*` sería otra cosa que puede faltar en el build release. Vacío = no hay botón.
+  - Mensajes mínimos: código, plan y fecha. Nunca nombre, correo ni documento.
+- D-i **Recordatorio local** (si OK-6):
+  - `expo-notifications ~58.1.10`, `scheduleNotificationAsync` con disparador de fecha e identificador fijo
+    `departure-<bookingId>`.
+  - Regla: 18:00 (Bogotá) del día anterior a la salida, solo para reservas `confirmada`. Si esa hora ya pasó (reserva de
+    último momento), no hay recordatorio. Así nunca suena de madrugada, como sonaría «24 h antes» de una salida de las
+    5:00.
+  - Se resincroniza con las reservas al abrir la app y al volver a primer plano (máx. cada 10 min), al confirmar, al
+    cancelar, al cerrar sesión (borra todos) y al eliminar la cuenta.
+  - Tocarlo abre el detalle de la reserva, que muestra el estado real.
+  - En web es un no-op (`.web.ts`).
+- D-j **Textos legales sin subir la versión**:
+  - Rellenar el canal de atención y la identificación del responsable no cambia ninguna finalidad, dato tratado ni
+    derecho. Son datos que el documento ya debía tener: no hay «cambio de fondo» y `v3-2026-11` se queda en los tres
+    lugares (`LEGAL_VERSION` de la app, la del panel y `version_documentos_legales()`). Nadie vuelve a aceptar.
+  - Lo que sí sería de fondo se junta para una v4 con el abogado, antes del dinero real:
+    - la garantía escrita en los términos del viajero;
+    - la devolución del anticipo en los términos de agencias;
+    - la eliminación desde la app;
+    - WhatsApp (Meta) como canal.
+- D-k **Nombres**:
+  - Objetos SQL nuevos en español `snake_case` (contrato con Supabase, como `fecha_nacimiento` de 0019).
+  - Edge Functions nuevas en español `kebab-case` (`salidas-cancelar`, `cuenta-eliminar`, como `reservas-cancelar`):
+    son URLs del contrato.
+  - Todo el código TypeScript nuevo en inglés (también dentro de las funciones), con el mapeo fila ↔ modelo en cada
+    `api/`.
+  - Los helpers de `_shared` conservan sus nombres actuales (fuera de alcance).
+
+## Tasks
+
+- T0 [ ] Integrar `refactor/panel-ingles` en `main` (resolver `legal.ts` con el texto v3) y traer `main` a esta rama — OK-1 — orquestador o dev A — 0,5 d — commit: —
+- T1 [ ] Migración 0021: salida cancelada, `cancelar_salida`, `vista_previa_cancelar_salida`, `create_booking` con `FECHA_CANCELADA`, guardia + pruebas SQL — D-a, D-b, D-c — dev A — 2 d — commit: —
+- T2 [ ] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: —
+- T3 [ ] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: —
+- T4 [ ] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: —
+- T5 [ ] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: —
+- T6 [ ] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: —
+- T7 [ ] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: —
+- T8 [ ] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: —
+- T9 [ ] Textos legales: responsable y canal de atención en la app y el panel, borrador solo en desarrollo, sin subir la versión — D-j, OK-7 — dev B — 0,5 d — commit: —
+- T10 [ ] (P3) Recordatorio local de salida con `expo-notifications` + rebuild del dev build — D-i, OK-6 — dev A (+ dev B) — 3 d — commit: —
+- T11 [ ] 0021–0022 en el Supabase local y, con OK, en la nube; despliegue de `salidas-cancelar` y `cuenta-eliminar` — OK-8 — orquestador — 0,5 d — commit: —
+- T12 [ ] Verificación de punta a punta en el dispositivo y el panel, APK release y guion de la demo — todos — 1 d (2 días-persona) — commit: —
+- T13 [ ] Corregir el informe (Word/PDF): stack real y funciones nuevas — usuario — sin código — commit: —
+
+Dependencias:
+- T1 → T2 → T3 (de punta a punta). T3 puede empezar antes con el doble de `functions.invoke` y el contrato de T1.
+- T1 → T5. Usa el contrato de columnas; puede empezar con dobles.
+- T4 → T5 (el aviso usa el botón de WhatsApp).
+- T6 → T7 → T8. T8 puede empezar con el doble de la función.
+- T0 → T3 y T9 (panel).
+- T1, T2, T6, T7 → T11 → T12.
+
+## Detalle de tareas
+
+Comunes a todas:
+- Código nuevo en inglés; textos, comentarios y descripciones de pruebas en español.
+- Pruebas primero.
+- La app cierra con `npm run typecheck` limpio y `npm test` verde (`apps/viajero`); las pruebas van en `tests/`,
+  espejando `src/`.
+- El panel cierra con `npm run check` y `npm test` (`apps/panel`, vitest, `tests/unit/` espejando `src/`).
+- SQL: `supabase test db`, o el comando de psql con `begin`/`rollback` del README, sobre la base local ya migrada,
+  **sin `db reset`**.
+- Edge Functions: `python -I -B supabase/functions/_tests/test_pagos.py` (stack local + Wompi falso) y
+  `node --test supabase/functions/_tests/vectores_wompi.test.ts`.
+- Cada tarea actualiza el `README.md` (tablas de migraciones, funciones y conteo de pruebas) y la documentación de su
+  parte, en español.
+- Nada de esto toca `.env` ni la nube salvo T11.
+
+### T0 Integrar el panel en inglés
+
+- Alcance: merge de `refactor/panel-ingles` en `main`, en el checkout principal. Los 3 conflictos
+  (`apps/panel/src/features/legal/model/legal.ts`, `tests/unit/features/legal/model/legal.test.ts`,
+  `tests/unit/features/legal/pages/LegalPage.test.tsx`) se resuelven con el **texto v3** de `main` y los **nombres en
+  inglés** de la rama (`LEGAL_VERSION = 'v3-2026-11'`, `CONTACT`, `PRIVACY_POLICY`…). Después, `main` en
+  `feat/cierre-informe`.
+- Archivos: los 3 de arriba; `CLAUDE.md` entra con la rama.
+- Pruebas: la suite del panel completa en verde, incluida la que compara el texto legal de la app con el del panel.
+- Hecho: `main` tiene el panel en inglés y la versión legal v3 en los tres lugares; esta rama parte de ahí.
+
+### T1 Migración 0021: salida cancelada
+
+- Alcance:
+  1. Columnas, check y guardia de D-a.
+  2. `cancelar_salida(p_plan_date_id, p_actor_id, p_motivo)`:
+     - Autoriza si `p_actor_id` es admin (`profiles.rol = 'admin'`) o dueño de la agencia del plan
+       (`agencies.owner_user_id`), aunque la agencia no esté habilitada. Si no, `NO_AUTORIZADO`. No usa `is_admin()` ni
+       `auth.uid()`: la llama `service_role`. Si la fecha no existe, `FECHA_NO_EXISTE`.
+     - Bloquea en el orden de D-c.
+     - Si la fecha ya estaba cancelada, es idempotente: `ya_cancelada = true` y devuelve los reembolsos `pendiente` de sus
+       reservas `salida_cancelada` para que la función los reanude. El motivo nuevo se ignora.
+     - Valida:
+       - motivo recortado de 10 a 300 caracteres (`MOTIVO_INVALIDO`);
+       - que la salida no partió: `(fecha + plans.hora_salida) at time zone 'America/Bogota' > now()` y ninguna reserva
+         viva con `salida_at <= now()`. Si no, `FECHA_YA_SALIO` (código de 0012).
+     - Marca la fecha (`cancelada_at`, `cancelada_por`, `motivo_cancelacion`).
+     - Por cada reserva `pendiente_pago` o `confirmada`:
+       - con pago `aprobado`, crea la fila de `refunds` de D-b;
+       - `estado = 'cancelada'`, `cancelled_at = now()`, `cancelacion_origen = 'salida_cancelada'`, `motivo_cancelacion`;
+       - sus intentos `pendiente` pasan a `expirado`.
+     - Cupos: `cupo_disponible = least(cupo_total, cupo_disponible + Σ pax)`.
+     - Devuelve `{ plan_date_id, ya_cancelada, reservas, personas, total_reembolso, reembolsos: [{ refund_id,
+       booking_codigo, monto, estado }] }`.
+  3. `vista_previa_cancelar_salida(p_plan_date_id)` devuelve `{ fecha, hora_salida, ya_partio, cancelada, motivo,
+     viajeros: [{ codigo, nombre_corto, pax, estado, monto_pagado, reembolso_estado }], personas, total_reembolso,
+     anticipo_entregado }`. `anticipo_entregado` es Σ `liquidacion_items.monto_neto` de tipo `anticipo` de esas reservas
+     en liquidaciones no anuladas. En una fecha cancelada, `reembolso_estado` alimenta «Reintentar reembolsos» del panel.
+  4. `create_booking` redefinida (D-c).
+- Archivos: `supabase/migrations/0021_salida_cancelada.sql`, `supabase/tests/0021_salida_cancelada.sql`, `README.md`.
+- Pruebas primero, al estilo de `supabase/tests/0008_cancelar_antes_de_salir.sql` (transacción con rollback,
+  `pg_temp.como`, `ok`, `falla_con`, `mk_fecha`, `mk_reserva`):
+  - La dueña cancela una fecha con 2 confirmadas (una `wompi`, una `simulado`) y 1 pendiente:
+    - estados, `cancelacion_origen` y motivo en reservas y fecha;
+    - reembolso del 100 % = monto del pago: `pendiente` para Wompi; `aprobado` + pago `reembolsado` para el simulado;
+    - la pendiente sin reembolso y con sus intentos `expirado`;
+    - cupos liberados con tope.
+  - Segunda llamada: `ya_cancelada`, ninguna fila nueva en `refunds` y los pendientes devueltos.
+  - Autorización:
+    - otra agencia y un viajero → `NO_AUTORIZADO`, sin efectos;
+    - el admin puede;
+    - una agencia con RNT vencido puede;
+    - `authenticated` no puede ejecutar `cancelar_salida`.
+  - Validaciones: salida ya partida → `FECHA_YA_SALIO`; motivo de 9 o 301 caracteres → `MOTIVO_INVALIDO`.
+  - `create_booking` sobre la fecha cancelada → `FECHA_CANCELADA`.
+  - Guardia, como `authenticated` dueña:
+    - no puede poner `cancelada_at` por `update`;
+    - no puede insertar una fecha ya cancelada;
+    - no puede quitar la cancelación;
+    - no puede cambiar `cupo_total` de una fecha cancelada.
+  - Vista previa:
+    - números, nombre corto y ninguna columna de contacto;
+    - `NO_AUTORIZADO` para otra agencia;
+    - `ya_partio` true tras la salida.
+  - Liquidaciones: con un ítem `anticipo` (insertado como en `0004_dispersiones.sql`), después de cancelar,
+    `candidatos_semana` da un `ajuste` = −anticipo y ninguna `retencion`. Sin anticipo, ningún ítem.
+- Hecho: las pruebas SQL 0002–0021 en verde en local, sin cambiar las viejas.
+
+### T2 Edge Function `salidas-cancelar`
+
+- Alcance: `usuarioDesdeJwt` → `rpc('cancelar_salida', { p_plan_date_id, p_actor_id: user.id, p_motivo })` →
+  `procesarReembolso` para cada `pendiente` (de a 3, presupuesto ~60 s) → 200 `{ ya_cancelada, reservas, personas,
+  total_reembolso, reembolsos: { aprobados, pendientes, rechazados } }`.
+  - Validación del cuerpo: `plan_date_id` UUID y `motivo` string (si no, 400 `SOLICITUD_INVALIDA`).
+  - Códigos nuevos en `ERRORES_SQL` (`_shared/db.ts`) y en `MENSAJES` (`_shared/http.ts`): `NO_AUTORIZADO` 403,
+    `FECHA_NO_EXISTE` 404, `FECHA_YA_SALIO` 409, `MOTIVO_INVALIDO` 400.
+- Archivos: `supabase/functions/salidas-cancelar/index.ts` (código nuevo en inglés), `_shared/db.ts`, `_shared/http.ts`,
+  `supabase/functions/_tests/test_pagos.py` (misma infraestructura: Wompi falso + `functions serve`), `README.md`.
+- Pruebas primero:
+  - La dueña cancela una salida con 2 confirmadas pagadas en el Wompi falso y 1 pendiente: 200, reembolsos `aprobado`,
+    pagos `reembolsado`, reservas canceladas, fecha cancelada.
+  - Reintento: 200 `ya_cancelada` y ningún reembolso duplicado.
+  - Wompi caído: los reembolsos quedan `pendiente` y la respuesta es 200 con `pendientes = 2`. Con Wompi de vuelta, otra
+    llamada los deja `aprobado`.
+  - Permisos y errores:
+    - otra agencia y un viajero → 403 sin efectos;
+    - el admin → 200;
+    - salida partida → 409;
+    - motivo corto → 400;
+    - sin JWT → 401.
+  - Tras cancelar, un pago aprobado tarde de la pendiente → reembolso `pago_tardio` del 100 % (H7).
+  - `salidas-cancelar` en la lista de `test_todas_las_funciones_responden_503_solo_modo_prueba`.
+- Hecho: `test_pagos.py` en verde (los 43 actuales + los nuevos); `vectores_wompi.test.ts` sigue en verde.
+
+### T3 Panel: cancelar una salida
+
+- Alcance (nombres del panel después de T0):
+  - `features/plans/model/plan.ts`: `PlanDate` suma `cancelada_at` y `motivo_cancelacion`, más
+    `isCancelled(date)` y `canCancelDeparture(plan, date, now)` (no partió, no cancelada,
+    `cupo_total − cupo_disponible > 0`).
+  - `features/plans/model/departure-cancellation.ts`, puro:
+    - `validateReason` (10–300, recortado);
+    - `cancellationSummary(preview)`: «Se cancelan 3 reservas (7 personas) y se devuelve el 100 % de lo pagado:
+      $ 1.380.000.»;
+    - `advanceNotice(preview)`: «Ya recibiste un anticipo de $ 290.000 por esta salida: se descontará de tu próxima
+      liquidación.»;
+    - `resultToast(result)`: «Salida cancelada. 3 reembolsos de prueba aprobados.» / «… 1 quedó pendiente: reintenta
+      desde Fechas y cupos.».
+  - `features/plans/api/plans.api.ts`:
+    - `departureCancellationPreview(planDateId)` (`rpc`);
+    - `cancelDeparture(planDateId, reason)` con `supabase.functions.invoke('salidas-cancelar')`; el cuerpo `{ error }`
+      de un no-2xx se traduce con `errorMessage`.
+  - `features/plans/hooks/useDepartureCancellation.ts` + `components/CancelDepartureDialog.tsx`, sobre `shared/ui/Dialog`:
+    - fecha y hora, lista de viajeros, resumen y aviso de anticipo;
+    - «Motivo (lo verán los viajeros)» con contador;
+    - «Volver» / «Cancelar salida» (urgente, deshabilitado hasta tener un motivo válido), con spinner y el error en
+      `ErrorAlert`;
+    - al terminar, toast y recarga de la lista.
+  - `DatesModal.tsx`, por fila:
+    - «Cancelar salida» si `canCancelDeparture`, con `aria-label` «Cancelar la salida del {fecha}»;
+    - una fecha cancelada muestra la píldora «Cancelada» y el motivo, y no tiene «Eliminar»;
+    - con reembolsos `pendiente`, «Reintentar reembolsos» (misma función).
+  - Resumen: `features/overview/model/departures.ts` marca `cancelled` y no la cuenta en ocupación ni en «por resolver»;
+    `PeriodDepartures.tsx` muestra «Cancelada».
+  - `shared/api/errors.ts`: `FECHA_CANCELADA`, `FECHA_YA_SALIO`, `MOTIVO_INVALIDO` y la FK `bookings_plan_date_id_fkey`
+    («Esta fecha tiene reservas en su historial: no se puede eliminar.»).
+  - `tests/fake-supabase.ts`: `functions.invoke` grabado y con una respuesta configurable.
+- Pruebas primero (vitest):
+  - modelo: validación, resumen, anticipo y toast;
+  - API: `rpc` e `invoke` con el doble;
+  - diálogo: muestra resumen y anticipo, el botón sigue deshabilitado con un motivo corto, llama una sola vez, muestra
+    el error, avisa con el toast;
+  - `DatesModal`: acciones de una fecha futura con reservas, una sin reservas, una partida y una cancelada;
+  - `departures`: la cancelada queda fuera de la ocupación;
+  - `errors`: los códigos nuevos.
+- Hecho: contra el Supabase local (T11), la agencia demo cancela una salida con una reserva pagada en sandbox, la ve
+  «Cancelada» y el viajero recibe su reembolso de prueba.
+
+### T4 App: ayuda por WhatsApp
+
+- Alcance:
+  - `core/config/diverso-config.ts`: `DiversoConfig.supportWhatsApp`, número E.164 sin «+» (OK-2) o `''`.
+  - `features/support/support-link.ts`, puro:
+    - `whatsAppUrl(number, message)`, que da null si no hay número;
+    - `generalHelpMessage()`: «Hola, Diverso. Necesito ayuda con la app.»;
+    - `bookingHelpMessage(booking)`: «Hola, Diverso. Necesito ayuda con mi reserva DIV-AB12CD34 (Fin de semana en
+      Guatapé, dom 29 nov).»;
+    - `displayPhone`: «+57 300 123 4567».
+  - `features/support/open-support-chat.ts`: `Linking.openURL`. Si falla, snackbar «No pudimos abrir WhatsApp.
+    Escríbenos al +57 …» con «Copiar» (`features/shared/clipboard.ts`).
+  - Perfil (`ProfileView.tsx`): sección «Ayuda» antes de «Documentos legales», con la fila «Escríbenos por WhatsApp» y la
+    línea «Te responde una persona del equipo Diverso».
+  - Detalle de la reserva (`BookingDetail.tsx`): botón de texto «¿Necesitas ayuda con esta reserva?» al final de la
+    tarjeta de datos.
+  - Accesibilidad:
+    - rol `button`;
+    - `accessibilityLabel` «Escribir a Diverso por WhatsApp»;
+    - `accessibilityHint` «Abre WhatsApp con tu código de reserva» (desde una reserva);
+    - área táctil ≥ 44.
+  - `user-message.ts`: `MONTO_NO_COINCIDE` pasa de «Contacta a soporte…» a «Escríbenos por WhatsApp (Perfil › Ayuda) con
+    tu referencia.».
+- Pruebas primero:
+  - `support-link.test.ts`: tildes, espacios y paréntesis codificados; sin «+»; sin número → null; el mensaje no lleva
+    nombre ni correo;
+  - Perfil: la fila aparece con número y no aparece sin número; tocarla llama `Linking.openURL` con la URL;
+  - detalle: el código va en el mensaje;
+  - `openURL` que rechaza → snackbar con el número;
+  - `user-message`.
+- Hecho: en el emulador abre WhatsApp, o el navegador si no está instalado, con el texto escrito; en web abre `wa.me`.
+
+### T5 App: la agencia canceló la salida
+
+- Alcance:
+  - Modelos (`core/models/booking.ts`, `plan.ts`):
+    - `CancellationSource` (`as const`: `traveler: 'viajero'`, `expired: 'vencimiento'`,
+      `departureCancelled: 'salida_cancelada'`);
+    - `Booking.cancellationSource`, `cancellationReason` y el getter `cancelledByAgency`;
+    - `PlanDate.cancelledAt` e `isCancelled`;
+    - `Plan.availableDatesAt` excluye las canceladas.
+  - `core/data/services/catalog-api.ts`: `.is('plan_dates.cancelada_at', null)` en la búsqueda y en la ficha, como doble
+    defensa con el modelo.
+  - `features/bookings/booking-format.ts`:
+    - `bookingStatus` da «Salida cancelada» (tono `cancelled`);
+    - `agencyCancellationText(b)`;
+    - `refundText` con la garantía: «Te devolvemos el 100 %: $ 660.000 (reembolso de prueba pendiente)»;
+    - sin pago: «No alcanzaste a pagar: no se hizo ningún cobro.»;
+    - `bookingAccessibilityLabel` lo incluye.
+  - `useBookingsViewModel.ts`: una reserva `cancelledByAgency` cuya salida no llegó se queda en «Próximas»; las acciones
+    no ofrecen «Cancelar».
+  - `BookingCard.tsx` y `BookingDetail.tsx`: el aviso de D-f, con tono `dangerContainer`, arriba de la tarjeta de datos,
+    con el botón de T4; sin barra de acciones.
+  - `core/errors/user-message.ts`: `FECHA_CANCELADA` → «La agencia canceló esta salida. Elige otra fecha.».
+  - La garantía, visible:
+    - «Compra protegida» del Perfil suma «Si la agencia cancela la salida, te devolvemos el 100 % de lo que pagaste.»;
+    - `features/checkout/components/TripDetail.tsx`: «Compra protegida: reembolso según la política de cancelación, y del
+      100 % si la agencia cancela la salida.».
+- Pruebas primero:
+  - `booking.test` y `plan.test`: `fromMap` con y sin las columnas nuevas; `availableDatesAt` sin canceladas;
+  - `catalog-api` con `fake-supabase`: el filtro `is`;
+  - `booking-format`: estado, aviso, motivo, reembolso pendiente/aprobado/rechazado, sin pago, etiqueta accesible;
+  - VM: queda en «Próximas» hasta la salida y después pasa a «Historial»;
+  - tarjeta y detalle: aviso, motivo, botón de ayuda, sin «Cancelar»;
+  - `user-message`.
+- Hecho: con T1 aplicada en local, una reserva pagada cuya salida cancela la agencia se ve así en «Mis reservas» y en el
+  detalle, y la fecha desaparece de «Elige la fecha».
+
+### T6 Migración 0022: cuentas eliminables
+
+- Alcance:
+  - `bookings.viajero_id` y `reviews.viajero_id`: `drop not null` y FK recreada `on delete set null`
+    (`bookings_viajero_id_fkey`, `reviews_viajero_id_fkey`).
+  - `cancelar_reserva` (cuerpo de 0008) y `crear_intento_pago` (cuerpo de 0013) redefinidas cambiando solo `<>` por
+    `is distinct from`.
+  - `bloqueos_eliminacion_cuenta(p_user_id uuid) returns json`, solo `service_role`. Devuelve `{ eliminable, rol,
+    reservas_activas: [codigo], reembolsos_en_curso: [codigo] }`. No se puede eliminar si hay:
+    - rol distinto de `viajero`;
+    - una reserva `confirmada` con `salida_at > now()`;
+    - una `pendiente_pago` con `created_at + 30 min > now()`;
+    - algún reembolso `pendiente` de sus reservas (OK-5).
+  - `profiles_proteger_eliminacion` (before delete on `profiles`): con reservas activas lanza
+    `CUENTA_CON_RESERVAS_ACTIVAS`.
+- Archivos: `supabase/migrations/0022_cuenta_eliminable.sql`, `supabase/tests/0022_cuenta_eliminable.sql`, `README.md`.
+- Pruebas primero:
+  - Borrar de `auth.users` a un viajero con una reserva cancelada pagada, una completada con reseña y consentimientos:
+    - funciona;
+    - reservas, pagos, reembolsos e ítems de liquidación siguen ahí, con `viajero_id` null y los mismos montos;
+    - la reseña queda anónima y el promedio del plan no cambia;
+    - `consents` sin filas.
+  - Con una confirmada futura → `CUENTA_CON_RESERVAS_ACTIVAS` y nada borrado.
+  - `bloqueos_eliminacion_cuenta` para cada caso, y para una agencia.
+  - `cancelar_reserva` y `crear_intento_pago` sobre una reserva anónima → `NO_ES_DUENO`.
+  - `quienes_van` muestra «Viajero» para una reserva anónima.
+  - La prueba de 0008 sigue verde.
+- Hecho: las pruebas SQL 0002–0022 en verde en local.
+
+### T7 Edge Function `cuenta-eliminar`
+
+- Alcance: POST `{}` con el JWT del viajero.
+  1. `rpc('bloqueos_eliminacion_cuenta')`: 403 `CUENTA_NO_ELIMINABLE` (agencia/admin) o 409 `CUENTA_CON_PENDIENTES` con
+     `{ reservas_activas, reembolsos_en_curso }`.
+  2. Storage: listar `profile-photos` con el prefijo `<uid>/` y borrar todo con la `service_role`.
+  3. `DELETE /auth/v1/admin/users/<uid>`.
+  4. 200 `{ eliminada: true }`.
+  - Helpers nuevos en inglés: `_shared/admin.ts` (`listUserPhotos`, `removePhotos`, `deleteAuthUser`).
+  - `supabaseContext()` en `runtime.ts` lee solo `SUPABASE_*`, sin la guardia de Wompi (D-g).
+  - Códigos en `_shared/http.ts`.
+- Archivos: `supabase/functions/cuenta-eliminar/index.ts`, `_shared/admin.ts`, `_shared/runtime.ts`, `_shared/http.ts`,
+  `supabase/functions/_tests/test_pagos.py`, `README.md`.
+- Pruebas primero (stack local):
+  - Viajero desechable con avatar, una foto vieja `<uid>/x.jpg`, una reserva cancelada, una reseña y consentimientos →
+    200:
+    - sin usuario en Auth (GET admin → 404);
+    - sin fila en `profiles` y sin objetos `<uid>/…`;
+    - reserva con `viajero_id` null;
+    - reseña anónima;
+    - sin `consents`.
+  - Con una reserva confirmada futura → 409, y **nada** borrado (ni la foto).
+  - Agencia → 403; sin JWT → 401; segunda llamada con el mismo JWT → 401.
+  - Con las llaves de Wompi de mentira (`WOMPI_ENV` inválido) sigue funcionando (no pasa por la guardia).
+- Hecho: `test_pagos.py` en verde.
+
+### T8 App: eliminar la cuenta
+
+- Alcance:
+  - `AuthRepository` recibe `edgeFunctions` por constructor (`composition/real-dependencies.ts`). Suma
+    `deleteAccount()`: `callEdgeFunction(…, 'cuenta-eliminar', {})` y luego `signOut({ scope: 'local' })`.
+  - `useDeleteAccountViewModel`:
+    - fases `idle → confirming → deleting → done | blocked | error`;
+    - los bloqueos se calculan con `bookings.myBookings()` para el texto (el servidor decide);
+    - en `done` cancela los recordatorios (si T10).
+  - `DeleteAccountSheet` (sobre `BottomSheet`):
+    - título «¿Eliminar tu cuenta?»;
+    - qué se borra: cuenta, nombre, teléfono, fecha de nacimiento, documento, foto y autorizaciones;
+    - qué se conserva: «Tus reservas y pagos, sin tu nombre ni tus datos de contacto, porque la ley nos obliga a guardar
+      los registros contables. Tus reseñas siguen publicadas como “Viajero”.» (según OK-5);
+    - «No se puede deshacer.»;
+    - escribir «ELIMINAR» habilita «Eliminar mi cuenta»;
+    - si hay bloqueos: «Antes de eliminar tu cuenta, cancela o espera tu reserva DIV-… (Mis reservas).».
+  - Perfil: botón de texto «Eliminar cuenta» (tono peligro) bajo «Cerrar sesión».
+  - Al terminar, el login muestra «Eliminamos tu cuenta y tus datos personales.» (aviso entre pantallas, patrón de
+    `features/bookings/between-screens.ts`).
+  - `user-message.ts`: `CUENTA_CON_PENDIENTES`, `CUENTA_NO_ELIMINABLE`.
+- Pruebas primero:
+  - VM: bloqueos desde las reservas; no llama sin «ELIMINAR»; éxito cierra sesión; 409 → `blocked` con los códigos del
+    servidor; error de red → `error` sin cerrar sesión. Usa `tests/support/fake-edge-functions.ts`.
+  - Hoja: textos, botón deshabilitado, rol `dialog`.
+  - Perfil: el botón existe.
+  - `auth-repository.test`: llama la función y luego `signOut`.
+- Hecho: en el dispositivo, una cuenta desechable con foto se elimina y vuelve al login; en el Supabase local no queda
+  rastro de su foto ni de su usuario.
+
+### T9 Textos legales
+
+- Alcance:
+  - El correo de OK-7 reemplaza «[correo de atención de datos personales por definir]» en los 3 párrafos de
+    `apps/viajero/src/core/legal/legal-document.ts` y en `CONTACT` de `apps/panel/src/features/legal/model/legal.ts`.
+  - «1. Responsable» con nombre o razón social, domicilio, dirección, correo y teléfono (art. 13 del Decreto 1377 de
+    2013).
+  - En `apps/viajero/src/features/legal/views/LegalView.tsx`, la nota «Borrador para el piloto académico» solo con
+    `__DEV__` (como el panel con `import.meta.env.DEV`).
+  - **Sin subir** `LEGAL_VERSION` (D-j).
+  - Si OK-7 elige la v4, esta tarea crece: + 0,5 d, una migración que redefine `version_documentos_legales()` y R11.
+- Pruebas primero:
+  - `legal-document.test`: no queda «por definir» ni «[»; el responsable tiene correo y teléfono;
+  - `legal.test.tsx` de la vista: en producción (`__DEV__ = false`) no aparece la nota;
+  - panel `legal.test.ts`: los textos de la app y del panel coinciden y la versión es la misma.
+- Hecho: ninguno de los dos clientes muestra marcadores; nadie vuelve a aceptar documentos.
+
+### T10 Recordatorio local de salida (P3)
+
+- Solo si OK-6 = sí y en el punto de control del jueves 3 de diciembre T1, T2, T4 y T5 van a tiempo.
+- Alcance:
+  - `npx expo install expo-notifications` (`~58.1.10`), con su plugin en `app.json` (`color: "#0E6E4F"` e ícono
+    monocromo nuevo `assets/notification-icon.png`, 96×96, blanco sobre transparente).
+  - `core/notifications/notification-scheduler.ts`: interfaz `NotificationScheduler` (`permission`, `requestPermission`,
+    `scheduled(prefix)`, `schedule`, `cancel`). Implementaciones `ExpoNotificationScheduler` (canal Android `departures`
+    «Recordatorios de salida») y `.web.ts` no-op.
+  - Se inyecta en `Dependencies` como `notifications`.
+  - `features/reminders/departure-reminders.ts`, puro:
+    - `plannedReminders(bookings, now)` con la regla de D-i y `bogotaInstant`/`bogotaTimeText`;
+    - título «Mañana sales: {título}»;
+    - cuerpo «Salida {mié 2 dic, 06:00} (hora de Colombia) en {punto de encuentro}. Toca para ver tu reserva {código}.»;
+    - `data: { bookingId }`;
+    - `diffReminders(planned, scheduled)` → `{ toCancel, toSchedule }`.
+  - `useDepartureReminderSync`, montado una vez con sesión: al arrancar y con `AppState` `active` (máx. cada 10 min). Al
+    cerrar sesión y al eliminar la cuenta borra todos los `departure-*`.
+  - Opt-in en la confirmación (`BookingConfirmationView`): tarjeta «¿Te recordamos el día anterior?» → `requestPermission`
+    (Android 13+ `POST_NOTIFICATIONS`, iOS alerta). Solo aparece si el permiso está `undetermined`; si se niega, no se
+    vuelve a pedir.
+  - Al tocar la notificación (`addNotificationResponseReceivedListener` + `getLastNotificationResponseAsync` en frío) se
+    abre `AppRoutes.reservaDetalle(bookingId)`.
+  - Rebuild del dev build de Android (y el APK release en T12).
+- Pruebas primero:
+  - `departure-reminders.test.ts` con reloj fijo y `TZ` de otra zona:
+    - 18:00 de Bogotá del día anterior;
+    - una reserva hecha ese día a las 19:00 no tiene recordatorio;
+    - pendientes, canceladas y salidas canceladas excluidas;
+    - `diff` que cancela las sobrantes y no reprograma las iguales.
+  - Hook con el planificador y las reservas falsas: sin permiso no hace nada; cerrar sesión borra todos.
+  - Tarjeta de opt-in.
+  - Adaptador con `jest.mock('expo-notifications')`.
+- Hecho:
+  - en el dispositivo, una reserva para pasado mañana deja programado su recordatorio (listado de depuración solo en
+    `__DEV__`);
+  - cancelarla lo quita;
+  - una salida para mañana confirmada antes de las 18:00 avisa a las 18:00.
+
+### T11 Base y funciones en local y en la nube
+
+- Local:
+  - `supabase migration up` (sin reset) con 0021 y 0022;
+  - todas las pruebas SQL, `test_pagos.py` y `vectores_wompi.test.ts`.
+- Nube, con OK-8:
+  - `supabase db push --dry-run` y luego `push` (solo 0021 y 0022);
+  - `supabase functions deploy salidas-cancelar cuenta-eliminar` (los secretos de Wompi sandbox ya existen);
+  - comprobación con consultas de solo lectura: columnas, funciones y permisos.
+- Hecho: el panel y la app locales apuntando a la nube cancelan una salida y eliminan una cuenta desechable.
+
+### T12 Verificación y demo
+
+- Recorrido en el dispositivo (APK release nuevo: el release lleva el JS adentro, así que hay que volver a generarlo
+  aunque no cambie nada nativo) y en el panel:
+  1. un viajero desechable reserva y paga en sandbox;
+  2. la agencia demo cancela esa salida con un motivo;
+  3. la app muestra «Salida cancelada», el motivo y el reembolso del 100 % aprobado, y la fecha ya no se ofrece;
+  4. ayuda por WhatsApp con el código;
+  5. eliminar la cuenta: primero bloqueada por otra reserva futura, luego eliminada;
+  6. documentos legales sin marcadores;
+  7. recordatorio, si entró T10.
+- También: claro/oscuro, lector de pantalla en los avisos y las hojas nuevas, y web (WhatsApp abre una pestaña; no hay
+  recordatorios).
+- **Nunca se elimina `viajero@demo.com`**: la demo usa una cuenta desechable.
+- Se anota todo en el Log.
+
+### T13 Informe (usuario)
+
+Lista para el Word/PDF:
+- App del viajero: «Flutter» → «Expo SDK 58 + React Native 0.88 + TypeScript + Expo Router, MVVM con repositorios».
+- Panel: «Svelte + Tailwind» → «React 19 + Vite 7 + Tailwind 4».
+- Diagramas de arquitectura y capturas con el diseño «Niebla».
+- La garantía de reembolso ya implementada (cancelación de salida por la agencia, 100 % en sandbox, descuento del
+  anticipo).
+- Ayuda por WhatsApp, eliminación de cuenta y recordatorio local (si entra).
+- Sigue igual: pagos en modo de prueba. Lo de «Fuera de alcance» queda para el piloto extendido.
+
+## Decisiones que necesitan OK del usuario
+
+- OK-1 **Integrar `refactor/panel-ingles` en `main` hoy (T0)**, antes de tocar el panel.
+  (a) Integrar y trabajar el panel en inglés.
+  (b) Hacer T3 sobre el panel en español de `main` y dejar el renombre para después: choques en `features/plans` y
+  `overview`, código inglés dentro de archivos en español, y la regla de `CLAUDE.md` que ni siquiera está en `main`.
+  → Recomendación: **(a)**. Son 3 conflictos (texto legal v2 ↔ v3) y medio día.
+- OK-2 **Número de WhatsApp Business** de Diverso (con indicativo, p. ej. 57 300 …), quién lo atiende y en qué horario.
+  Va como constante en `diverso-config.ts` (D-h).
+  - Si no llega a tiempo, T4 se entrega igual (probada con un número de prueba) y el botón no aparece hasta tenerlo.
+  - Alternativa: variable `EXPO_PUBLIC_SUPPORT_WHATSAPP`, otra cosa que puede faltar en el build release.
+  → Recomendación: constante.
+- OK-3 **Quién cancela una salida y con qué reglas.**
+  (a) La agencia dueña, desde el panel. El admin puede por el servidor (la misma función lo autoriza), pero sin pantalla
+  propia: en un caso real se le pide a la agencia, o el orquestador llama la función.
+  (b) Además, una pantalla de admin «Salidas de la agencia» (+1 a 1,5 d; no cabe sin recortar otra cosa).
+  (c) Solo el admin: la agencia lo pide por WhatsApp.
+  Reglas propuestas:
+  - motivo obligatorio de 10 a 300 caracteres, que ven los viajeros;
+  - solo antes de la hora de salida;
+  - se cancelan todas las reservas vivas: las confirmadas con reembolso del 100 % y las pendientes sin cobro (un pago que
+    llegue tarde se devuelve completo, H7);
+  - la fecha no se reactiva;
+  - sin reservas se sigue usando «Eliminar fecha».
+  → Recomendación: **(a)** con esas reglas.
+- OK-4 **Anticipo ya entregado cuando la agencia cancela** (devolución del anticipo).
+  (A) Compensación automática con lo que ya existe (H5):
+  - la siguiente liquidación semanal trae un `ajuste` = −anticipo;
+  - si esa semana no alcanza, el saldo negativo queda `pendiente` y se absorbe en la siguiente (`saldo_anterior`);
+  - sin penalidad;
+  - Diverso adelanta el 100 % al viajero;
+  - el admin puede bloquear anticipos a mano (`anticipo_bloqueado`).
+  (B) A + bloqueo automático de anticipos a la agencia que cancela una salida que ya tenía anticipo, hasta que el admin
+  lo levante.
+  (C) La agencia no puede cancelar una salida con anticipo entregado; solo el admin (necesita OK-3 b).
+  (D) A + una penalidad (p. ej. la comisión sobre lo cancelado): cambia los términos de agencias y obliga a subir la
+  versión legal.
+  → Recomendación: **(A)**. Cero código nuevo en liquidaciones. Hoy no se mueve dinero real, pero antes de operar con
+  dinero real la regla tiene que estar en los términos de agencias (v4, R8), y queda el riesgo de una agencia que no
+  vuelve a vender (R5).
+- OK-5 **Eliminar la cuenta con reservas próximas, y qué se conserva.**
+  (A) Bloquear mientras haya:
+  - una confirmada que no ha salido;
+  - una pendiente de pago vigente;
+  - un reembolso en curso.
+  El viajero cancela con su política o espera el viaje.
+  (B) Cancelar solas las reservas futuras con su política: puede perder dinero sin darse cuenta.
+  (C) Permitir y dejar la reserva anónima: la agencia y Diverso pierden el contacto y el viajero su código.
+  Qué se conserva:
+  - reservas, pagos, reembolsos y liquidaciones, anónimos (`viajero_id` null), por deber contable. El plazo lo confirma
+    el abogado; p. ej. 10 años, art. 28 de la Ley 962 de 2005;
+  - consentimientos: se borran (hoy caen en cascada; R7);
+  - reseñas: (i) siguen publicadas como «Viajero», o (ii) se borran y el promedio del plan se recalcula.
+  → Recomendación: **(A)** y reseñas **(i)**: no cambian calificaciones ya mostradas; la hoja lo dice antes de confirmar.
+- OK-6 **Recordatorio local de salida (T10).**
+  (A) Incluirlo como P3 y decidir el jueves 3 en el punto de control. Costo:
+  - 3 días-persona;
+  - una dependencia nativa (`expo-notifications ~58.1.10`);
+  - reconstruir el dev build y el APK;
+  - pedir permiso en Android 13+.
+  Regla: 18:00 (Bogotá) del día anterior. Limitación honesta: si la agencia cancela y el viajero no abre la app antes de
+  esa hora, el recordatorio suena igual (al tocarlo, la app muestra «Salida cancelada»).
+  (B) Dejarlo para el piloto extendido, con el push remoto.
+  → Recomendación: **(A)** condicionado. Si cualquier P1 se atrasa, se cae primero.
+- OK-7 **Datos legales.** Hace falta:
+  - correo de atención de datos personales;
+  - responsable: nombre o razón social, y NIT o cédula si se publica;
+  - domicilio y dirección;
+  - teléfono (puede ser el WhatsApp de OK-2).
+  Versión:
+  (A) No subir `v3-2026-11`: son datos de identificación que faltaban, sin cambio de fondo (D-j). La nota de borrador
+  queda solo en desarrollo; garantía, anticipo, eliminación y WhatsApp se juntan para una v4 con el abogado.
+  (B) Subir a v4 ahora con todo eso. Viajeros y agencias vuelven a aceptar; hay que tocar 3 lugares, hacer una migración
+  y desplegar app, panel y nube juntos (R11 del rediseño).
+  → Recomendación: **(A)**.
+- OK-8 **Nube:** aplicar 0021 y 0022 al proyecto de la nube y desplegar `salidas-cancelar` y `cuenta-eliminar` (T11),
+  solo con las pruebas locales en verde y con `--dry-run` antes.
+  → Recomendación: **sí, el jueves 10 de diciembre**. Son cambios aditivos: la app y el panel de `main` siguen
+  funcionando.
+- OK-9 **Cómo se entera el viajero de que su salida se canceló.**
+  (A) Por el estado en la app (Mis reservas y detalle), y además el equipo Diverso le escribe por WhatsApp (el admin ve
+  nombre y teléfono). ¿Quién lo hace?
+  (B) Correo automático: fuera de alcance por tiempo.
+  (C) Solo el estado en la app.
+  → Recomendación: **(A)**.
+
+## Calendario
+
+| Día | Dev A | Dev B | Orquestador / usuario |
+|---|---|---|---|
+| Lun 30 nov | T0 (mañana) · T1: pruebas SQL primero | T4: `support-link` y pruebas | Revisa el plan · el usuario responde OK-1…OK-9 |
+| Mar 1 dic | T1 | T4 cierra · T5: modelos y formato | — |
+| Mié 2 dic | T1 cierra (SQL en verde en local) · T2 | T5: tarjeta, detalle, catálogo | Revisa T1 |
+| Jue 3 dic | T2 | T5 cierra · T3 (con el doble de `functions.invoke`) | **Punto de control**: ¿entra T10? |
+| Vie 4 dic | T2 cierra · T6 | T3 | Revisa T2 y T5 |
+| Sáb 5 – Dom 6 | colchón | colchón | — |
+| Lun 7 dic | T6 cierra · T7 | T3 cierra (de punta a punta en local) · T8 | Revisa T3 |
+| Mar 8 dic | festivo | festivo | — |
+| Mié 9 dic | T7 cierra · T10 (si entra) | T8 cierra · T9 (si llegó OK-7) | T11 en local |
+| Jue 10 dic | T10 | T10 (opt-in y vista) o colchón | T11 en la nube (OK-8) · rebuild del dev build si T10 |
+| Vie 11 dic | T12 | T12 | T12 · **congelamiento 18:00** |
+| Sáb 12 dic | — | — | APK release, guion de la demo, ensayo · el usuario cierra T13 |
+| Dom 13 dic | entrega | | |
+
+Estimación:
+
+| | Dev A | Dev B | Orquestador | Total |
+|---|---|---|---|---|
+| Imprescindible (T0–T9, T11–T12) | 6 (T0, T1, T2, T6, T7) + 1 (T12) | 7 (T3, T4, T5, T8, T9) + 1 (T12) | 0,5 (T11) | **15,5 días-persona** |
+| Con el recordatorio (T10) | + 2 | + 1 | | **18,5 días-persona** |
+
+- La capacidad es de 18 días-persona en días hábiles (2 × 9). Sin T10 quedan ~2,5 de colchón, más los fines de semana.
+  **Con T10 no cabe en días hábiles**: el plan queda en cero colchón y depende de que nada se atrase o de trabajar un
+  fin de semana. Por eso T10 es P3 y se decide el jueves 3.
+- Si algo se atrasa, se recorta en este orden:
+  1. T10;
+  2. la marca «Cancelada» del Resumen del panel (T3);
+  3. el aviso de eliminación en el login (T8).
+- Nunca se recortan T1–T5: son la promesa del informe.
+
+## Riesgos
+
+- R1 **Integración del panel (H12)**: sin T0, T3 choca con 383 archivos renombrados. Si la resolución de `legal.ts` mezcla
+  v2 y v3, las agencias quedan trabadas en `VERSION_DESACTUALIZADA`. La prueba del panel que compara textos con la app lo
+  detecta.
+- R2 **Concurrencia**: si una agencia cancela mientras un viajero cancela o reserva la misma fecha, puede haber esperas o
+  un deadlock. Mitigación: el orden de bloqueo de D-c, el mismo de las funciones actuales. Si Postgres aborta una, la
+  función responde 500 y reintentar es seguro (idempotente).
+- R3 **Reembolsos en sandbox**:
+  - según el medio de pago, Wompi puede responder asíncrono (`pendiente`) o rechazar;
+  - un reembolso `rechazado` no revierte el anticipo ni deja retención (H5): el dinero queda «en el aire» y hay que
+    resolverlo a mano;
+  - no hay pantalla de reembolsos para el admin ni reintento automático.
+  Mitigación: «Reintentar reembolsos» en el panel; el viajero ve el estado y tiene WhatsApp.
+- R4 **Tiempo de la Edge Function**: con 40 reservas y Wompi lento, una sola llamada puede no alcanzar. Mitigación:
+  paralelismo de 3, presupuesto de 60 s, el resto queda pendiente y se reanuda.
+- R5 **Riesgo de crédito**: con OK-4 (A), si la agencia no vuelve a vender, el saldo negativo nunca se absorbe y Diverso
+  pierde el anticipo. Hoy no hay dinero real. Antes de operar con dinero real hace falta la regla en los términos de
+  agencias y quizá la opción B.
+- R6 **Aviso al viajero**: no hay push remoto ni correo; el viajero se entera al abrir la app o por el WhatsApp de
+  Diverso (OK-9). Con T10, un recordatorio puede sonar para una salida ya cancelada si el viajero no abrió la app.
+- R7 **Eliminación**:
+  - hay una carrera mínima entre la revisión de bloqueos y el borrado; la guardia en `profiles` la cierra para reservas
+    activas;
+  - los consentimientos se borran en cascada: la prueba de la autorización de los datos que se conservan anónimos se
+    pierde (a revisar con el abogado);
+  - el plazo de conservación contable está por confirmar;
+  - el orden de despliegue: si la app con T8 llega a la nube antes que 0022, GoTrue falla con «Database error deleting
+    user». T11 va antes del APK.
+- R8 **Legal**:
+  - la revisión del abogado está fuera de alcance;
+  - WhatsApp (Meta) como canal es un tercero que la política no nombra;
+  - garantía, devolución del anticipo y eliminación desde la app van en la v4 antes del dinero real;
+  - T9 depende de que el usuario entregue los datos de OK-7. Si no llegan, los marcadores siguen y solo cambia la nota de
+    borrador.
+- R9 **`expo-notifications`**:
+  - módulo nativo: dev build y APK nuevos;
+  - en Android 12+ el disparador de fecha puede ser inexacto sin el permiso de alarmas exactas: unos minutos de
+    diferencia son aceptables, hay que verlo en el dispositivo;
+  - permiso en Android 13+;
+  - sin ícono monocromo, Android muestra un cuadrado;
+  - no funciona en web (no-op).
+- R10 **Clientes viejos contra la base nueva**: los cambios son aditivos. La app de `main` muestra una salida cancelada
+  como «Cancelada» con su línea de reembolso (aceptable), y el panel de `main` no ve el estado nuevo.
+- R11 **Nombres mixtos**: `_shared` de las Edge Functions sigue en español (deuda conocida, D-k); el código nuevo va en
+  inglés.
+- R12 **Misma fecha**: por `unique (plan_id, fecha)`, una agencia que canceló el sábado no puede volver a ofrecer ese
+  sábado en el mismo plan. Es raro; si pasa, se crea en otro plan o se resuelve después.
+- R13 **Calendario**: 15,5 de 18 días-persona sin T10. El festivo del 8 de diciembre parte la segunda semana, y las
+  revisiones del orquestador y las respuestas a los OK están en el camino crítico (OK-1, OK-3 y OK-4 bloquean el lunes).
+- R14 **Datos de la demo**: nunca eliminar `viajero@demo.com` ni cancelar salidas del seed que otros recorridos usan. La
+  demo usa una cuenta y una salida desechables.
+- R15 **Métricas**: `supabase/metricas/primera_reserva_30_dias.sql` cruza `bookings.viajero_id` con `profiles`. Las
+  reservas anónimas salen de esa métrica (correcto, pero cambia los números históricos).
+
+## Log
