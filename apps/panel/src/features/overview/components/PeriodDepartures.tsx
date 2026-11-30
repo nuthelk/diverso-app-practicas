@@ -1,6 +1,7 @@
 import { Fragment, useRef, useState } from 'react';
 import Chips from '@/shared/ui/Chips';
 import Icon from '@/shared/ui/Icon';
+import StatusPill from '@/shared/ui/StatusPill';
 import { ICONS } from '@/shared/ui/icons';
 import { cop, plural } from '@/shared/lib/format';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
@@ -154,7 +155,7 @@ export default function PeriodDepartures({
                       <td role="cell" data-th="Fecha y hora" data-primary="">
                         <span className="whitespace-nowrap">
                           <b>{shortDay(s.date)}</b> {s.today && <span className="pill pill-today">Hoy</span>}{' '}
-                          {s.departed && <span className="pill pill-neutral">Salió</span>}{' '}
+                          {s.cancelled ? <StatusPill status="cancelada" /> : s.departed && <span className="pill pill-neutral">Salió</span>}{' '}
                           <span className="figure ml-1.5 text-detail font-normal text-ink-2">{s.time}</span>
                         </span>
                       </td>
@@ -183,7 +184,7 @@ export default function PeriodDepartures({
                           <span className="figure min-w-14 text-detail">
                             {s.booked}/{s.total} <span className="sr-only">cupos ocupados</span>
                           </span>{' '}
-                          {s.total > 0 && s.free === 0 && <span className="pill pill-ok">Lleno</span>}
+                          {!s.cancelled && s.total > 0 && s.free === 0 && <span className="pill pill-ok">Lleno</span>}
                         </span>
                       </td>
                       <td role="cell" className="num" data-th="Viajeros">

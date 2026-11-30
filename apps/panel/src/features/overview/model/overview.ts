@@ -3,12 +3,12 @@
 import { verificationNotice, type NoticeTone } from '@/features/agencies/model/verification';
 import { weekMonday, canExecute, type Settlement } from '@/features/settlements/model/settlements';
 import { daysUntilExpiry, rntValidity, type Agency } from '@/features/agencies/model/agency';
-import { bogotaDate, hasDeparted, type Plan } from '@/features/plans/model/plan';
+import { bogotaDate, hasDeparted, isCancelled, type Plan } from '@/features/plans/model/plan';
 import { salesTotals, paidSales, type SaleRow } from '@/features/sales/model/sales';
 import { cop, plural } from '@/shared/lib/format';
 import { shortDay, addDays } from './dates';
 import type { Period } from './period';
-import type { Departure } from './departures';
+import { activeDepartures, type Departure } from './departures';
 
 /**
  * Dónde se renueva el RNT: el Registro Nacional de Turismo es externo al panel (la verificación la registra el equipo
@@ -80,7 +80,10 @@ export function overviewNotices(data: {
     });
   }
 
-  const hasDepartures = plans.some((p) => p.estado === 'publicado' && p.plan_dates.some((d) => !hasDeparted(p, d, today)));
+  // Una salida cancelada no es una salida próxima: no se vende.
+  const hasDepartures = plans.some(
+    (p) => p.estado === 'publicado' && p.plan_dates.some((d) => !isCancelled(d) && !hasDeparted(p, d, today)),
+  );
   if (!noRnt && !hasDepartures) {
     notices.push({
       key: 'departures',
@@ -138,10 +141,11 @@ export interface PeriodFigures {
 }
 
 /**
- * Las cifras de un período: salidas, viajeros y ocupación salen de las `departures` (las del período); la plata, de las
- * ventas de los viajes del período (la vista trae la fecha del viaje, no la de la compra).
+ * Las cifras de un período: salidas, viajeros y ocupación salen de las `departures` (las del período, sin las
+ * canceladas); la plata, de las ventas de los viajes del período (la vista trae la fecha del viaje, no la de la compra).
  */
-export function periodFigures(departures: Departure[], sales: SaleRow[], period: Pick<Period, 'from' | 'to'>): PeriodFigures {
+export function periodFigures(all: Departure[], sales: SaleRow[], period: Pick<Period, 'from' | 'to'>): PeriodFigures {
+  const departures = activeDepartures(all);
   const inPeriod = sales.filter((v) => v.fecha >= period.from && v.fecha <= period.to);
   const paid = salesTotals(paidSales(inPeriod));
   const unpaid = inPeriod.filter((v) => v.booking_estado === 'pendiente_pago');

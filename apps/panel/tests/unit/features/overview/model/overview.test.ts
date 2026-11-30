@@ -161,6 +161,20 @@ describe('avisosResumen', () => {
     });
   });
 
+  it('una salida futura cancelada no cuenta como salida próxima', () => {
+    const onlyCancelled = [
+      plan('Guatapé', [
+        planDate({
+          fecha: '2026-11-01',
+          cancelada_at: '2026-10-20T15:00:00+00:00',
+          motivo_cancelacion: 'El río está crecido y no es seguro.',
+        }),
+      ]),
+    ];
+    const a = overviewNotices({ agency: agency(), plans: onlyCancelled, hasAccount: true, today: TODAY });
+    expect(a[0]).toMatchObject({ key: 'departures', action: { text: 'Agregar fechas', path: '/planes' } });
+  });
+
   it('sin cuenta para pagos: pendiente y lleva a registrarla; si no se pudo saber (null) no avisa', () => {
     const a = overviewNotices({ agency: agency(), plans, hasAccount: false, today: TODAY });
     expect(a[0]).toMatchObject({
@@ -208,6 +222,7 @@ const departure = (partial: Partial<Departure>): Departure => ({
   today: false,
   pending: 0,
   sold: 0,
+  cancelled: false,
   ...partial,
 });
 
@@ -246,6 +261,18 @@ describe('cifrasDelPeriodo', () => {
       toReceive: 264000,
       pending: 4,
       toCollect: 440000,
+    });
+  });
+
+  it('una salida cancelada no cuenta en las salidas, los viajeros ni la ocupación', () => {
+    const withCancelled = [...departures, departure({ id: 'x', booked: 0, total: 24, cancelled: true })];
+    expect(periodFigures(withCancelled, [], period)).toMatchObject({
+      departures: 3,
+      departed: 1,
+      upcoming: 2,
+      travelers: 12,
+      spots: 60,
+      occupancy: 20,
     });
   });
 

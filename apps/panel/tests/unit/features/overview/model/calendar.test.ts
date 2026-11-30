@@ -36,6 +36,16 @@ describe('actividad por día', () => {
     expect(activity.has('2026-11-06')).toBe(false);
   });
 
+  it('una salida cancelada no es actividad del día', () => {
+    const withCancelled = activityByDay([
+      { date: '2026-11-05', booked: 5, cancelled: false },
+      { date: '2026-11-05', booked: 0, cancelled: true },
+      { date: '2026-11-06', booked: 0, cancelled: true },
+    ]);
+    expect(withCancelled.get('2026-11-05')).toEqual({ departures: 1, travelers: 5 });
+    expect(withCancelled.has('2026-11-06')).toBe(false);
+  });
+
   it('actividadDeRango suma los días del rango, extremos incluidos', () => {
     expect(rangeActivity(activity, '2026-11-05', '2026-11-12')).toEqual({ departures: 4, travelers: 48 });
     expect(rangeActivity(activity, '2026-11-05', '2026-11-05')).toEqual({ departures: 2, travelers: 12 });
