@@ -9,6 +9,9 @@ import { goTo } from '@/features/checkout/go-to';
 import { useOpenPayment } from '@/features/checkout/useOpenPayment';
 import { openPlan } from '@/features/plan/open-plan';
 import { SnackbarHost } from '@/features/shared/snackbar';
+import { openSupportChat } from '@/features/support/open-support-chat';
+import { bookingHelpMessage } from '@/features/support/support-link';
+import { useSupportWhatsApp } from '@/features/support/use-support-whatsapp';
 import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
 import { Radii, useTheme } from '@/ui/theme';
@@ -28,6 +31,7 @@ export interface BookingDetailViewProps {
  * adelantó la reserva se pinta de inmediato; sin ella (recarga en web, enlace directo) se carga por id.
  * «Cancelar» abre la MISMA hoja que la lista (`useBookingActions`); «Ver plan» abre la ficha con
  * `openPlan`, sin origen (no hay tarjeta desde la que crecer: entra con la animación por defecto).
+ * «¿Necesitas ayuda con esta reserva?» abre WhatsApp con el código escrito (T4), solo si hay número.
  *
  * «Resultado al volver» (el `pop(cambio)` de Flutter): en cuanto hay un cambio (cancelación,
  * aunque el servidor la rechace; pago; reseña) se deja `true` para la lista con
@@ -43,6 +47,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
   const { openPayment, paymentModal } = useOpenPayment(gateway);
   const { cancelWithConfirmation, completePayment, cancelSheet } = useBookingActions(vm, openPayment);
   const onReturn = useOnReturn();
+  const supportWhatsApp = useSupportWhatsApp();
   const { load, changed, paymentAttempted, reviewPublished } = vm;
   const mounted = useRef(true);
   const ownRoute = AppRoutes.bookingDetail(bookingId);
@@ -89,6 +94,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
           onVerify={() => goTo(router, AppRoutes.paymentForBooking(b.id))}
           onReview={() => openReview(b)}
           onSeePlan={(planId) => openPlan(router, planId)}
+          onHelp={supportWhatsApp !== null ? () => void openSupportChat(supportWhatsApp, bookingHelpMessage(b)) : undefined}
         />
         {cancelSheet}
         {paymentModal}

@@ -19,6 +19,14 @@ cp .env.example .env
 
 Completá `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_KEY` (con Supabase local: `http://127.0.0.1:54331` (puerto de `supabase/config.toml`) y la key anon/publishable que imprime `supabase status`). `.env` no se versiona.
 
+### Ayuda por WhatsApp
+
+El WhatsApp Business de Diverso va en `SUPPORT_WHATSAPP`
+(`src/core/config/diverso-config.ts`), con el indicativo: `'573001234567'` (también vale
+`'+57 300 123 4567'`). Mientras sea `null`, Perfil y el detalle de la reserva no muestran ningún botón
+de ayuda. No va en `.env`: es público e igual en todos los entornos. Un número mal escrito (sin el 57,
+con un dígito de más) hace fallar `tests/core/config/diverso-config.test.ts`.
+
 ## Correr
 
 ```bash

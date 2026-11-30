@@ -6,6 +6,7 @@ import {
   BookingRepository,
   CatalogApiSupabase,
   CatalogRepository,
+  diversoConfig,
   EdgeFunctionsApiSupabase,
   ProfileApiSupabase,
   ProfileRepository,
@@ -37,6 +38,7 @@ export function createRealDependencies(client: SupabaseClient = createSupabaseCl
       reviews: new ReviewRepository({ client }),
       gateway: new WompiPaymentGateway({ edgeFunctions }),
       profiles: new ProfileRepository({ api: new ProfileApiSupabase({ client }) }),
+      supportWhatsApp: diversoConfig.supportWhatsApp,
     },
   };
 }

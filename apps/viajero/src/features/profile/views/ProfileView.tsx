@@ -7,6 +7,9 @@ import { LEGAL_VERSION } from '@/core';
 import { useDependencies } from '@/composition';
 import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
+import { openSupportChat } from '@/features/support/open-support-chat';
+import { generalHelpMessage } from '@/features/support/support-link';
+import { useSupportWhatsApp } from '@/features/support/use-support-whatsapp';
 import { AppRoutes } from '@/router';
 import { Button, Card, Icon, Text, type IconName } from '@/ui/components';
 import { PressableScale, SegmentedControl } from '@/ui/components/motion';
@@ -49,6 +52,10 @@ const noticeBodyType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('500
 
 const NO_PHONE = 'Sin agregar';
 const DETAILS_NOTICE = 'Las agencias los necesitan para el seguro y la lista de viajeros. Sin ellos no puedes pagar.';
+const HELP_TITLE = 'Escríbenos por WhatsApp';
+const HELP_BODY = 'Te responde una persona del equipo Diverso';
+/** Área táctil mínima de la fila de ayuda. */
+const MIN_TOUCH = 44;
 
 const APPEARANCE_OPTIONS = THEME_MODES.map((mode) => ({ value: mode, label: themeModeLabel(mode) }));
 
@@ -57,8 +64,9 @@ const APPEARANCE_OPTIONS = THEME_MODES.map((mode) => ({ value: mode, label: them
  * su botón de cámara, el nombre, «Viajero desde…» y «Editar perfil»; el aviso «Completa tus datos»
  * si al perfil de viajero le faltan (lleva a `/registro/datos?desde=/perfil`); «Información básica»;
  * «Apariencia» (Sistema / Claro / Oscuro sobre el modo global del tema, sin persistir); «Confianza»;
- * «Documentos legales» y «Cerrar sesión». «Editar perfil» abre `EditProfileSheet`; al guardar avisa
- * «Perfil actualizado.» (3,2 s, sobre la barra flotante). El estado vive en `useProfileViewModel`.
+ * «Ayuda» (T4: WhatsApp de Diverso, solo si hay número); «Documentos legales» y «Cerrar sesión».
+ * «Editar perfil» abre `EditProfileSheet`; al guardar avisa «Perfil actualizado.» (3,2 s, sobre la
+ * barra flotante). El estado vive en `useProfileViewModel`.
  *
  * Se vuelve a cargar cada vez que la pestaña toma el foco: así, al volver de «Completa tus datos» (o
  * de completarlos en el checkout), el aviso desaparece. Mientras carga se ve lo anterior.
@@ -72,6 +80,7 @@ export function ProfileView() {
   const { load } = vm;
   const tabBarClearance = useTabBarClearance();
   const { mode, setMode } = useThemeMode();
+  const supportWhatsApp = useSupportWhatsApp();
 
   useFocusEffect(
     useCallback(() => {
@@ -134,6 +143,11 @@ export function ProfileView() {
               body="Tratamos tus datos conforme a la Ley 1581 de 2012 (Habeas Data), únicamente para gestionar tu cuenta y tus reservas. Puedes consultar, actualizar o pedir la supresión de tus datos en cualquier momento."
             />
           </Section>
+          {supportWhatsApp !== null ? (
+            <Section title="Ayuda">
+              <HelpRow onPress={() => void openSupportChat(supportWhatsApp, generalHelpMessage())} />
+            </Section>
+          ) : null}
           <Section title="Documentos legales">
             <Card testID="legal-documents" variant="inner" style={styles.listCard}>
               <LegalRow
@@ -317,6 +331,39 @@ function BasicInfo({ rows }: { rows: InfoRow[] }) {
   );
 }
 
+/**
+ * «Escríbenos por WhatsApp» (T4, D-h): una fila como las de «Documentos legales», con el globo en el
+ * círculo de «Información básica» y, al final, el ícono de que se abre fuera de la app (WhatsApp o el
+ * navegador).
+ */
+function HelpRow({ onPress }: { onPress: () => void }) {
+  const p = useTheme().palette;
+  return (
+    <Card testID="support-help" variant="inner" style={styles.listCard}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Escríbenos por WhatsApp, te responde una persona del equipo Diverso"
+        accessibilityHint="Abre WhatsApp"
+        onPress={onPress}
+        style={({ pressed }) => [styles.infoRow, styles.helpRow, { backgroundColor: pressed ? p.background : 'transparent' }]}
+      >
+        <View testID="support-help-icon" style={[styles.infoIcon, { backgroundColor: p.background }]}>
+          <Icon name="message-circle" size={18} color={p.brand} />
+        </View>
+        <View style={styles.legalText}>
+          <Text height={null} style={[TypeScale.label, { color: p.ink }]}>
+            {HELP_TITLE}
+          </Text>
+          <Text height={null} style={[TypeScale.caption, { color: p.muted }]}>
+            {HELP_BODY}
+          </Text>
+        </View>
+        <Icon name="external-link" size={18} color={p.muted} />
+      </Pressable>
+    </Card>
+  );
+}
+
 /** Un documento legal: título 15/700, «Versión …» 12/600 y la flecha. */
 function LegalRow({ title, onPress, divider = false }: { title: string; onPress: () => void; divider?: boolean }) {
   const p = useTheme().palette;
@@ -374,6 +421,7 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16 },
   infoIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   infoText: { flex: 1, minWidth: 0, gap: 1 },
+  helpRow: { minHeight: MIN_TOUCH },
   legalRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   legalText: { flex: 1, minWidth: 0, gap: 2 },
   signOut: { minHeight: SIGN_OUT_HEIGHT, borderRadius: SIGN_OUT_HEIGHT / 2 },

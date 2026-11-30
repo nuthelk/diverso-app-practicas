@@ -21,7 +21,8 @@ export function stub<T extends object>(name: string, partial: Partial<T> = {}): 
 /**
  * Dependencias completas para montar la app o una pantalla: FakeAuth con sesión al día, el perfil
  * de una viajera CON sus datos (puede pagar) y dobles vacíos del resto (cada uno se puede
- * reemplazar).
+ * reemplazar). Sin WhatsApp de ayuda: la prueba que lo necesita pasa uno de prueba, así ninguna
+ * depende del número real (`SUPPORT_WHATSAPP`).
  */
 export function testDependencies(overrides: Partial<Dependencies> = {}): Dependencies {
   return {
@@ -31,5 +32,6 @@ export function testDependencies(overrides: Partial<Dependencies> = {}): Depende
     reviews: overrides.reviews ?? stub('ReviewRepository'),
     gateway: overrides.gateway ?? stub('PaymentGateway'),
     profiles: overrides.profiles ?? new FakeProfileRepository(),
+    supportWhatsApp: overrides.supportWhatsApp ?? null,
   };
 }

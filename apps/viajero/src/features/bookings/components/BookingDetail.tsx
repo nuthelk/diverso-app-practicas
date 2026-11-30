@@ -64,14 +64,17 @@ export interface BookingDetailProps {
   onVerify: () => void;
   onReview: () => void;
   onSeePlan: (planId: string) => void;
+  /** Abre la ayuda por WhatsApp con el código escrito (T4); sin él (no hay número) no hay botón. */
+  onHelp?: () => void;
 }
 
 /**
  * Detalle de una reserva (`FinalReservaDetalle`): la foto de 240 con el degradado y «Volver» de vidrio
  * fijo arriba; la hoja que la monta 28 (radio 28) con el estado (su color se funde en 300 ms al
  * cambiar, p. ej. al cancelar), el código, el título, la agencia, la tarjeta de datos (salida con su
- * cuenta regresiva, punto de encuentro, personas y total, pago y reembolso), completar o verificar el
- * pago si sigue pendiente, el itinerario y la política. Debajo del scroll (no encima, para no tapar el
+ * cuenta regresiva, punto de encuentro, personas y total, pago y reembolso, y al final «¿Necesitas
+ * ayuda con esta reserva?» si hay WhatsApp de ayuda), completar o verificar el pago si sigue
+ * pendiente, el itinerario y la política. Debajo del scroll (no encima, para no tapar el
  * final), la barra «Ver plan» + «Cancelar» (o «Reseñar» / «Ya dejaste tu reseña» si ya viajó);
  * cancelada no hay barra.
  *
@@ -79,7 +82,18 @@ export interface BookingDetailProps {
  * barra con el fondo y el título (`PlanTopBar`) y los íconos de la barra de estado pasan de claros a
  * los del tema.
  */
-export function BookingDetail({ booking, canCancel, canReview, onBack, onCancel, onPay, onVerify, onReview, onSeePlan }: BookingDetailProps) {
+export function BookingDetail({
+  booking,
+  canCancel,
+  canReview,
+  onBack,
+  onCancel,
+  onPay,
+  onVerify,
+  onReview,
+  onSeePlan,
+  onHelp,
+}: BookingDetailProps) {
   const theme = useTheme();
   const p = theme.palette;
   const insets = useSafeAreaInsets();
@@ -144,7 +158,7 @@ export function BookingDetail({ booking, canCancel, canReview, onBack, onCancel,
               </View>
             ) : null}
           </View>
-          <BookingData booking={booking} />
+          <BookingData booking={booking} onHelp={onHelp} />
           {isPending ? (
             <View testID="booking-detail-payment" style={styles.payment}>
               <Button size="medium" label="Completar pago" onPress={onPay} />
@@ -257,9 +271,9 @@ function DetailStatusPill({ status }: { status: BookingStatusLabel }) {
 /**
  * La tarjeta de datos (`FinalReservaDetalle`): la salida en 800 con «en 12 días» de la marca, el
  * punto de encuentro, «2 personas, $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso.
- * Las filas que no aplican no se dibujan.
+ * Las filas que no aplican no se dibujan. Al final, la ayuda por WhatsApp (T4) si hay [onHelp].
  */
-function BookingData({ booking }: { booking: Booking }) {
+function BookingData({ booking, onHelp }: { booking: Booking; onHelp?: () => void }) {
   const p = useTheme().palette;
   const departure = departureText(booking);
   const remaining = countdown(booking);
@@ -291,6 +305,17 @@ function BookingData({ booking }: { booking: Booking }) {
       ) : null}
       {refund !== null && tone !== null ? (
         <Text style={[refundType, styles.indented, { color: refundColor(tone, p) }]}>{refund}</Text>
+      ) : null}
+      {onHelp ? (
+        <Button
+          variant="text"
+          icon="message-circle"
+          label="¿Necesitas ayuda con esta reserva?"
+          accessibilityLabel="¿Necesitas ayuda con esta reserva? Escríbenos por WhatsApp"
+          accessibilityHint="Abre WhatsApp con tu código de reserva"
+          onPress={onHelp}
+          style={styles.help}
+        />
       ) : null}
     </Card>
   );
@@ -329,6 +354,8 @@ const styles = StyleSheet.create({
   departure: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
   shrink: { flex: 1, minWidth: 0 },
   indented: { paddingLeft: ROW_TEXT_INDENT },
+  // El botón de texto trae 12 de relleno a cada lado: así su ícono queda alineado con los de las filas.
+  help: { alignSelf: 'flex-start', marginLeft: -12 },
   payment: { alignItems: 'stretch', gap: 4 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   barButton: { flex: 1, minHeight: 52 },

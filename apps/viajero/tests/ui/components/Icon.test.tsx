@@ -62,6 +62,9 @@ const nieblaIcons: [IconName, 'FE' | 'MCI'][] = [
   ['sort', 'MCI'],
   ['flask', 'MCI'],
   ['star', 'MCI'],
+  // Ayuda por WhatsApp (T4): el globo de conversación y «se abre fuera de la app».
+  ['message-circle', 'FE'],
+  ['external-link', 'FE'],
 ];
 
 describe('Icon', () => {

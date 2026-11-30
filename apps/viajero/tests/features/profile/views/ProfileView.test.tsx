@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import { LEGAL_VERSION, Profile, StateError, UserRole } from '@/core';
 import { hideSnackbar } from '@/features/shared/snackbar';
@@ -11,6 +11,7 @@ import { fakeFileSystem, resetFakeFileSystem } from '../../../support/fake-file-
 import { deniedPermission, launchImageLibraryAsync, pickedResult, requestCameraPermissionsAsync, resetFakeImagePicker } from '../../../support/fake-image-picker';
 import { FakeProfileRepository, photoCacheKey, signedPhotoUrl, testProfile } from '../../../support/fake-profile-repository';
 import { createGate } from '../../../support/gate';
+import { rawText } from '../../../support/raw-text';
 import { advanceTime, animatedTransform } from '../../../support/reanimated';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
@@ -32,10 +33,13 @@ jest.mock('expo-file-system', () => require('../../../support/fake-file-system')
 let auth: FakeAuth;
 let profiles: FakeProfileRepository;
 
-async function renderProfile({ mode = 'system' }: { mode?: 'system' | 'light' | 'dark' } = {}) {
+async function renderProfile({
+  mode = 'system',
+  supportWhatsApp = null,
+}: { mode?: 'system' | 'light' | 'dark'; supportWhatsApp?: string | null } = {}) {
   await setWindowSize(800, 1600);
   // El tema arranca en «Sistema», como la app (no se persiste).
-  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles }), mode });
+  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles, supportWhatsApp }), mode });
   await settleScreen();
 }
 
@@ -188,6 +192,58 @@ describe('apariencia', () => {
     await settleScreen();
     expect(segment('Claro')).toBeChecked();
     expect(flat(title()).color).toBe(lightPalette.ink);
+  });
+});
+
+describe('ayuda por WhatsApp (T4)', () => {
+  /** Número de prueba; el de verdad es `SUPPORT_WHATSAPP` (OK-2). */
+  const NUMBER = '573001234567';
+  const HELP_ROW = 'Escríbenos por WhatsApp, te responde una persona del equipo Diverso';
+  const headers = () => screen.getAllByRole('header').map((h) => rawText(h as never));
+
+  test('con número: la sección «Ayuda» va antes de «Documentos legales», con su fila', async () => {
+    await renderProfile({ supportWhatsApp: NUMBER });
+
+    expect(headers().slice(-3)).toEqual(['Confianza', 'Ayuda', 'Documentos legales']);
+    const row = screen.getByRole('button', { name: HELP_ROW });
+    expect(row.props.accessibilityHint).toBe('Abre WhatsApp');
+    expect(within(row).getByText('Escríbenos por WhatsApp', hidden)).toBeTruthy();
+    expect(within(row).getByText('Te responde una persona del equipo Diverso', hidden)).toBeTruthy();
+  });
+
+  test.each([
+    ['sin número (OK-2 pendiente)', null],
+    ['con un número sin indicativo', '3001234567'],
+  ])('%s no hay sección ni botón: nada que no lleve a ningún lado', async (_name, supportWhatsApp) => {
+    await renderProfile({ supportWhatsApp });
+
+    expect(screen.queryByRole('header', { name: 'Ayuda' })).toBeNull();
+    expect(screen.queryByText('Escríbenos por WhatsApp')).toBeNull();
+    expect(headers().slice(-2)).toEqual(['Confianza', 'Documentos legales']);
+  });
+
+  test('tocarla abre wa.me con el mensaje general escrito', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderProfile({ supportWhatsApp: NUMBER });
+
+    await fireEvent.press(screen.getByRole('button', { name: HELP_ROW }));
+    await settleScreen();
+
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith('https://wa.me/573001234567?text=Hola%2C%20Diverso.%20Necesito%20ayuda%20con%20la%20app.');
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  test('si WhatsApp no abre, avisa con el número sobre la barra flotante (sin romperse)', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No Activity found to handle Intent'));
+    await renderProfile({ supportWhatsApp: NUMBER });
+
+    await fireEvent.press(screen.getByRole('button', { name: HELP_ROW }));
+    await settleScreen();
+
+    expect(screen.getByText('No pudimos abrir WhatsApp. Escríbenos al +57 300 123 4567.')).toBeOnTheScreen();
+    expect(flat(screen.getByTestId('snackbar-layer')).bottom).toBe(112);
+    expect(screen.getByTestId('screen-ProfileView')).toBeOnTheScreen();
   });
 });
 

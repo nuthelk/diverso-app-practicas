@@ -6,6 +6,7 @@ import {
   AuthRepository,
   BookingRepository,
   CatalogRepository,
+  diversoConfig,
   ProfileApiSupabase,
   ProfileRepository,
   ReviewRepository,
@@ -23,13 +24,13 @@ jest.mock('@react-native-async-storage/async-storage', () =>
  * `useDependencies()`; en producción salen de Supabase y en pruebas son dobles.
  */
 describe('DependenciesProvider / useDependencies', () => {
-  test('entrega los seis repositorios que se le pasan', async () => {
+  test('entrega los seis repositorios y el WhatsApp de ayuda que se le pasan', async () => {
     const dependencies = testDependencies();
     const { result } = await renderHook(() => useDependencies(), {
       wrapper: ({ children }) => <DependenciesProvider dependencies={dependencies}>{children}</DependenciesProvider>,
     });
     expect(result.current).toBe(dependencies);
-    expect(Object.keys(result.current).sort()).toEqual(['auth', 'bookings', 'catalog', 'gateway', 'profiles', 'reviews']);
+    expect(Object.keys(result.current).sort()).toEqual(['auth', 'bookings', 'catalog', 'gateway', 'profiles', 'reviews', 'supportWhatsApp']);
   });
 
   test('sin provider falla con un mensaje claro (el ProviderNotFoundException de Flutter)', async () => {
@@ -56,6 +57,8 @@ describe('createRealDependencies', () => {
     // Desde T19 sobre Supabase de verdad (0019), no sobre el adaptador provisional de solo lectura.
     expect((dependencies.profiles as unknown as { api: unknown }).api).toBeInstanceOf(ProfileApiSupabase);
     expect(typeof client.from).toBe('function');
+    // El WhatsApp de ayuda sale de la configuración (OK-2: null hasta tener el número).
+    expect(dependencies.supportWhatsApp).toBe(diversoConfig.supportWhatsApp);
     return client.auth.stopAutoRefresh();
   });
 });

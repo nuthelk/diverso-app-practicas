@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import {
   Agency,
@@ -106,10 +106,13 @@ function bookingWith({
 
 const approvedRefund = new Refund({ id: 'r', bookingId: 'res-1', amount: 330000, percentage: 100, status: RefundStatus.approved, reason: '', createdAt: new Date(2026, 10, 26) });
 
-async function renderDetail(booking = bookingWith(), { mode = 'light' }: { mode?: ThemeMode } = {}) {
+async function renderDetail(
+  booking = bookingWith(),
+  { mode = 'light', supportWhatsApp = null }: { mode?: ThemeMode; supportWhatsApp?: string | null } = {},
+) {
   await setWindowSize(390, 844);
   const repo = new FakeBookingRepository([booking]);
-  await renderScreen(<BookingDetailView bookingId="res-1" />, { dependencies: testDependencies({ bookings: repo }), mode });
+  await renderScreen(<BookingDetailView bookingId="res-1" />, { dependencies: testDependencies({ bookings: repo, supportWhatsApp }), mode });
   await settleScreen();
   await advanceTime(16);
   return repo;
@@ -319,4 +322,69 @@ test('cargando: «Volver» y el marcador con la foto y la hoja', async () => {
   // Decorativo: oculto al lector (se busca con los ocultos).
   expect(screen.getAllByTestId('skeleton', { includeHiddenElements: true }).length).toBeGreaterThan(0);
   expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
+});
+
+describe('ayuda por WhatsApp (T4)', () => {
+  /** Número de prueba; el de verdad es `SUPPORT_WHATSAPP` (OK-2). */
+  const NUMBER = '573001234567';
+  const HELP = '¿Necesitas ayuda con esta reserva? Escríbenos por WhatsApp';
+  const MESSAGE = 'Hola, Diverso. Necesito ayuda con mi reserva DIV-FUT01 (Guatapé y Piedra del Peñol — día completo, mar 8 dic).';
+  const textOf = (url: string) => decodeURIComponent(url.slice(url.indexOf('?text=') + '?text='.length));
+
+  test('con número: botón de texto al final de la tarjeta de datos, con lo que hace para el lector', async () => {
+    await renderDetail(bookingWith(), { supportWhatsApp: NUMBER });
+
+    const help = card().getByRole('button', { name: HELP });
+    expect(help.props.accessibilityHint).toBe('Abre WhatsApp con tu código de reserva');
+    expect(within(help).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true })).toBeTruthy();
+    expect(styleOf(help)).toMatchObject({ minHeight: 46, backgroundColor: 'transparent', alignSelf: 'flex-start' });
+    expect(styleOf(within(help).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true }))).toMatchObject({
+      fontSize: 15,
+      fontFamily: 'Manrope_700Bold',
+      color: lightPalette.brand,
+    });
+    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, lightPalette.brand]]);
+  });
+
+  test('sin número (OK-2 pendiente) no hay botón', async () => {
+    await renderDetail(bookingWith(), { supportWhatsApp: null });
+    expect(screen.queryByRole('button', { name: HELP })).toBeNull();
+    expect(screen.queryByText('¿Necesitas ayuda con esta reserva?')).toBeNull();
+  });
+
+  test('tocarlo abre wa.me con el código, el plan y el día de la reserva escritos', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderDetail(bookingWith(), { supportWhatsApp: NUMBER });
+
+    await fireEvent.press(screen.getByRole('button', { name: HELP }));
+    await settleScreen();
+
+    expect(openURL).toHaveBeenCalledTimes(1);
+    const url = openURL.mock.calls[0]![0];
+    expect(url.startsWith('https://wa.me/573001234567?text=')).toBe(true);
+    expect(textOf(url)).toBe(MESSAGE);
+  });
+
+  test('también en una reserva cancelada (sin barra de abajo)', async () => {
+    await renderDetail(bookingWith({ status: BookingStatus.cancelled, refunds: [approvedRefund] }), { supportWhatsApp: NUMBER });
+    expect(bar()).toBeNull();
+    expect(card().getByRole('button', { name: HELP })).toBeOnTheScreen();
+  });
+
+  test('si WhatsApp no abre, el aviso da el número', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No Activity found to handle Intent'));
+    await renderDetail(bookingWith(), { supportWhatsApp: NUMBER });
+
+    await fireEvent.press(screen.getByRole('button', { name: HELP }));
+    await settleScreen();
+
+    expect(screen.getByText('No pudimos abrir WhatsApp. Escríbenos al +57 300 123 4567.')).toBeOnTheScreen();
+  });
+
+  test('en oscuro, el texto y el ícono en la marca oscura', async () => {
+    await renderDetail(bookingWith(), { mode: 'dark', supportWhatsApp: NUMBER });
+    const help = card().getByRole('button', { name: HELP });
+    expect(styleOf(within(help).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true })).color).toBe(darkPalette.brand);
+    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, darkPalette.brand]]);
+  });
 });
