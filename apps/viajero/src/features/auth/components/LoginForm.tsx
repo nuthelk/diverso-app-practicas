@@ -7,6 +7,7 @@ import { manropeFamily, pillRadius, Radii, TypeScale, useTheme, type TypeStyle }
 
 import { LoginPhase, type LoginViewModel } from '../view-models/useLoginViewModel';
 import { LegalLinks } from './LegalLinks';
+import { LoginNotice } from './LoginNotice';
 
 export interface LoginFields {
   email: string;
@@ -30,7 +31,7 @@ const errorType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), l
  * Contraseña (mostrar/ocultar), «Entrar» con el progreso, la fila «Crear cuenta nueva» + «Cuenta
  * demo» y los enlaces legales. Los campos y sus avisos son de la pantalla; lo demás sale del view
  * model. «Crear cuenta nueva» lleva a `/registro` (T17). Arriba, el [notice] que dejó otra pantalla
- * (T8: «Eliminamos tu cuenta…»), en una caja `tonal` como el aviso de error.
+ * (T8: «Eliminamos tu cuenta…»): [LoginNotice], que se va solo a los pocos segundos.
  */
 export function LoginForm({
   vm,
@@ -59,20 +60,7 @@ export function LoginForm({
 
   return (
     <Card floating testID="login-card" style={styles.card}>
-      {notice !== null ? (
-        <View
-          testID="login-notice"
-          accessible
-          accessibilityRole="alert"
-          accessibilityLabel={notice}
-          style={[styles.notice, { backgroundColor: p.tonal }]}
-        >
-          <Icon name="check" size={20} color={p.onMint} />
-          <Text height={null} style={[errorType, styles.errorText, { color: p.onMint }]}>
-            {notice}
-          </Text>
-        </View>
-      ) : null}
+      {notice !== null ? <LoginNotice text={notice} /> : null}
       <Field
         label="Correo"
         icon="mail"
@@ -167,6 +155,5 @@ const styles = StyleSheet.create({
   },
   legal: { paddingTop: 2 },
   error: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
   errorText: { flex: 1 },
 });

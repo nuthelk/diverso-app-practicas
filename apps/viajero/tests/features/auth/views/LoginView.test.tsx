@@ -1,13 +1,15 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo, BackHandler, DeviceEventEmitter, Platform, StyleSheet } from 'react-native';
 
+import { LOGIN_NOTICE_VISIBLE_MS } from '@/features/auth/components/LoginNotice';
 import { forgetLoginNotice, leaveLoginNotice, loginNotice } from '@/features/auth/login-notice';
 import { LoginView } from '@/features/auth/views/LoginView';
-import { darkPalette, lightPalette } from '@/ui/theme';
+import { darkPalette, lightPalette, Timings } from '@/ui/theme';
 
 import { FakeAuth } from '../../../support/fake-auth';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
+import { advanceTime } from '../../../support/reanimated';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
@@ -130,6 +132,25 @@ describe('aviso al llegar (T8: «Eliminar cuenta» lo deja antes de cerrar la se
     expect(loginNotice()).toBeNull();
     // Entrar sigue igual.
     expect(screen.getByText('Entrar')).toBeOnTheScreen();
+  });
+
+  test('es temporal: a los pocos segundos se va solo y la tarjeta sigue con «Entrar» (el detalle, en LoginNotice.test)', async () => {
+    jest.useFakeTimers();
+    try {
+      leaveLoginNotice(NOTICE);
+      await renderLogin({ demoAccount: false });
+      expect(screen.getByTestId('login-notice')).toBeOnTheScreen();
+
+      // El temporizador se dispara en el primer avance; la animación arranca al cerrar ese `act`.
+      await advanceTime(LOGIN_NOTICE_VISIBLE_MS);
+      await advanceTime(Timings.noticeCollapse.duration + 50);
+      expect(screen.queryByTestId('login-notice')).toBeNull();
+      expect(screen.getByText('Entrar')).toBeOnTheScreen();
+    } finally {
+      // Como en `login-design.test.tsx`: el tamaño de ventana (un `act`) se restaura con el reloj falso puesto.
+      await restoreWindowSize();
+      jest.useRealTimers();
+    }
   });
 
   test('sin aviso no hay caja ni anuncio', async () => {

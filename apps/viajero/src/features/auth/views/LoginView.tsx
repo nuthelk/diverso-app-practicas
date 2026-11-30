@@ -65,8 +65,8 @@ export function LoginView({ showDemoAccount = __DEV__ }: { showDemoAccount?: boo
   const [autoValidate, setAutoValidate] = useState(false);
   /**
    * Aviso que dejó otra pantalla al cerrar la sesión (T8: «Eliminamos tu cuenta y tus datos
-   * personales.»). Se lee al montar y se olvida en el efecto; se queda en la tarjeta mientras la
-   * pantalla viva (un aviso que se va solo no siempre lo alcanza a leer el lector) y se anuncia.
+   * personales.»). Se lee al montar y se olvida en el efecto. Se anuncia, porque en la tarjeta es
+   * temporal ([LoginNotice] se va solo) y el lector de pantalla no siempre alcanzaría a leerlo.
    */
   const [notice] = useState(loginNotice);
   useEffect(() => {
