@@ -23,6 +23,8 @@ export function userMessageFor(e: DiversoError): string {
       return 'Esa fecha ya pasó. Elige una salida próxima.';
     case 'FECHA_YA_SALIO':
       return 'Esta salida ya partió. Elige otra fecha.';
+    case 'FECHA_CANCELADA':
+      return 'La agencia canceló esta salida. Elige otra fecha.';
     case 'PLAN_NO_PUBLICADO':
       return 'Este plan ya no está disponible.';
     case 'RESERVA_PENDIENTE_EXISTENTE':

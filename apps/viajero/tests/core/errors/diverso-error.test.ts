@@ -32,6 +32,12 @@ describe('DiversoError.fromPostgrest', () => {
     expect(new DiversoError('RESERVA_YA_SALIO').userMessage).toContain('ya salió');
   });
 
+  test('FECHA_CANCELADA (create_booking sobre una salida que la agencia canceló, 0021) se reconoce y se explica', () => {
+    const e = DiversoError.fromPostgrest(postgrestError('FECHA_CANCELADA', { code: 'P0001' }));
+    expect(e.code).toBe('FECHA_CANCELADA');
+    expect(e.userMessage).toBe('La agencia canceló esta salida. Elige otra fecha.');
+  });
+
   test('PRESERVE: los códigos de antes se siguen reconociendo', () => {
     const e = DiversoError.fromPostgrest(postgrestError('SIN_CUPO', { code: 'P0001' }));
     expect(e.code).toBe('SIN_CUPO');
@@ -112,6 +118,7 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     ],
     ['FECHA_PASADA', 'Esa fecha ya pasó. Elige una salida próxima.'],
     ['FECHA_YA_SALIO', 'Esta salida ya partió. Elige otra fecha.'],
+    ['FECHA_CANCELADA', 'La agencia canceló esta salida. Elige otra fecha.'],
     ['PLAN_NO_PUBLICADO', 'Este plan ya no está disponible.'],
     [
       'RESERVA_PENDIENTE_EXISTENTE',

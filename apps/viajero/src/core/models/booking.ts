@@ -6,7 +6,7 @@ import {
   PaymentStatus,
   valuesOf,
 } from './enums';
-import { asBoolOr, asDoubleOr, asInt, isRow, type Row, listOf, asString, asStringOr } from './row';
+import { asBoolOr, asDoubleOr, asInt, isRow, type Row, listOf, asString, asStringOr, asTrimmedOrNull } from './row';
 import { Plan, PlanDate } from './plan';
 import { LABEL_REFUND_STATUS, RefundStatus, Refund } from './refund';
 import { parseDate } from '../utils/dates';
@@ -67,6 +67,19 @@ export class Payment {
   }
 }
 
+/**
+ * Quién canceló una reserva (`bookings.cancelacion_origen`, 0021): la clave es del código y el valor,
+ * el del check de la base (contrato). En esta entrega solo `cancelar_salida` lo escribe
+ * (`salida_cancelada`); null = reserva anterior a 0021, o cancelada por el viajero o vencida, que la
+ * app todavía no distingue (D-a).
+ */
+export const CancellationSource = {
+  traveler: 'viajero',
+  expired: 'vencimiento',
+  departureCancelled: 'salida_cancelada',
+} as const;
+export type CancellationSource = (typeof CancellationSource)[keyof typeof CancellationSource];
+
 export interface BookingData {
   id: string;
   code: string;
@@ -82,6 +95,8 @@ export interface BookingData {
   payments?: readonly Payment[];
   refunds?: readonly Refund[];
   hasReview?: boolean;
+  cancellationSource?: CancellationSource | null;
+  cancellationReason?: string | null;
 }
 
 /** Tabla `bookings` (+ `plan_date` → `plan` → `agencies`, `payments`, `refunds`). */
@@ -105,6 +120,13 @@ export class Booking {
   readonly refunds: readonly Refund[];
   /** No viene de la BD: lo marca el repositorio. */
   readonly hasReview: boolean;
+  /** Quién la canceló; null si no se sabe (ver [CancellationSource]). */
+  readonly cancellationSource: CancellationSource | null;
+  /**
+   * Motivo de la cancelación congelado en la reserva (`bookings.motivo_cancelacion`): el viajero lo
+   * sigue viendo aunque la agencia despublique el plan y deje de ver la fecha (D-a).
+   */
+  readonly cancellationReason: string | null;
 
   constructor(d: BookingData) {
     this.id = d.id;
@@ -121,6 +143,16 @@ export class Booking {
     this.payments = d.payments ?? [];
     this.refunds = d.refunds ?? [];
     this.hasReview = d.hasReview ?? false;
+    this.cancellationSource = d.cancellationSource ?? null;
+    this.cancellationReason = d.cancellationReason ?? null;
+  }
+
+  /**
+   * La agencia canceló la salida (`cancelar_salida`, T5): la reserva quedó cancelada y, si se pagó, con
+   * un reembolso del 100 %. Se distingue de la que canceló el viajero o la que venció.
+   */
+  get cancelledByAgency(): boolean {
+    return this.status === BookingStatus.cancelled && this.cancellationSource === CancellationSource.departureCancelled;
   }
 
   get payment(): Payment | null {
@@ -209,6 +241,8 @@ export class Booking {
       plan: isRow(planMap) ? Plan.fromMap(planMap) : null,
       payments: listOf(map['payments'], Payment.fromMap),
       refunds: listOf(map['refunds'], Refund.fromMap),
+      cancellationSource: enumFromDb(valuesOf(CancellationSource), map['cancelacion_origen'] as string | null),
+      cancellationReason: asTrimmedOrNull(map['motivo_cancelacion']),
     });
   }
 }

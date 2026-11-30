@@ -76,6 +76,23 @@ describe('buildComparisonRows (extra del port)', () => {
     expect(row('cancellation')).toEqual(['Gratis hasta 48 h antes', '—']);
     expect(dateToIso(inThreeDays)).toMatch(/^\d{4}-\d\d-\d\d$/);
   });
+
+  test('«Próximos cupos» salta la salida que la agencia canceló (T5)', () => {
+    const today = todayInBogota();
+    const inTwoDays = localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + 2);
+    const inFiveDays = localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + 5);
+    const withCancelled = plan({
+      dates: [
+        new PlanDate({ id: 'c', planId: 'p', date: inTwoDays, totalSpots: 10, availableSpots: 10, cancelledAt: new Date(), cancellationReason: 'Lluvias' }),
+        new PlanDate({ id: 'd', planId: 'p', date: inFiveDays, totalSpots: 10, availableSpots: 4 }),
+      ],
+    });
+    const onlyCancelled = plan({
+      dates: [new PlanDate({ id: 'c', planId: 'p', date: inTwoDays, totalSpots: 10, availableSpots: 10, cancelledAt: new Date(), cancellationReason: 'Lluvias' })],
+    });
+    const spots = buildComparisonRows([withCancelled, onlyCancelled]).find((f) => f.icon === 'spots')!.values;
+    expect(spots).toEqual([`4 el ${inFiveDays.getDate()}/${inFiveDays.getMonth() + 1}`, 'Sin fechas']);
+  });
 });
 
 describe('fila «Total para N personas» (T11)', () => {
@@ -136,6 +153,11 @@ describe('travelersLimit: tope de «¿Cuántos viajan?» (T11)', () => {
     // El 26 a las 07:00 ya salió (son las 12:00); el 27 está agotado.
     const plans = [withDates(departure(26, 25), departure(27, 0), departure(30, 4)), withDates(departure(29, 12))];
     expect(travelersLimit(plans, NOW)).toBe(4);
+  });
+
+  test('no cuentan las salidas que la agencia canceló, aunque recuperaron sus cupos (T5)', () => {
+    const cancelled = new PlanDate({ ...departure(28, 30), cancelledAt: utcDate(2026, 11, 25, 15), cancellationReason: 'Lluvias' });
+    expect(travelersLimit([withDates(cancelled, departure(29, 5)), withDates(departure(29, 12))], NOW)).toBe(5);
   });
 
   test('un plan sin salidas reservables no limita a los demás', () => {

@@ -11,6 +11,7 @@ import {
   asString,
   asStringOr,
   asStrings,
+  asTrimmedOrNull,
 } from './row';
 import { Agency } from './profile';
 import { isSameDay, parseDate } from '../utils/dates';
@@ -48,6 +49,10 @@ export interface PlanDateData {
   date: Date;
   totalSpots: number;
   availableSpots: number;
+  /** Cuándo la agencia canceló la salida (`plan_dates.cancelada_at`, 0021); null si no se canceló. */
+  cancelledAt?: Date | null;
+  /** Motivo que escribió la agencia al cancelarla (`plan_dates.motivo_cancelacion`). */
+  cancellationReason?: string | null;
 }
 
 /** Tabla `plan_dates`. */
@@ -58,6 +63,8 @@ export class PlanDate {
   readonly date: Date;
   readonly totalSpots: number;
   readonly availableSpots: number;
+  readonly cancelledAt: Date | null;
+  readonly cancellationReason: string | null;
 
   constructor(d: PlanDateData) {
     this.id = d.id;
@@ -65,19 +72,37 @@ export class PlanDate {
     this.date = d.date;
     this.totalSpots = d.totalSpots;
     this.availableSpots = d.availableSpots;
+    this.cancelledAt = d.cancelledAt ?? null;
+    this.cancellationReason = d.cancellationReason ?? null;
   }
 
+  /**
+   * Los cupos libres. Ojo: una salida cancelada recupera sus cupos (`cancelar_salida`), así que tener
+   * cupos no dice que se pueda reservar; eso lo dice `Plan.availableDatesAt`.
+   */
   get hasSpots(): boolean {
     return this.availableSpots > 0;
   }
 
+  /**
+   * La agencia canceló esta salida: ya no se vende (T5, D-f). La RLS la sigue mostrando porque el
+   * viajero con una reserva en ella tiene que verla; por eso el catálogo la descarta en la consulta y
+   * aquí.
+   */
+  get isCancelled(): boolean {
+    return this.cancelledAt !== null;
+  }
+
   static fromMap(map: Row): PlanDate {
+    const cancelledAt = map['cancelada_at'];
     return new PlanDate({
       id: asString(map['id']),
       planId: asString(map['plan_id']),
       date: parseDate(asString(map['fecha'])),
       totalSpots: asInt(map['cupo_total']),
       availableSpots: asInt(map['cupo_disponible']),
+      cancelledAt: cancelledAt == null ? null : parseDate(asString(cancelledAt)),
+      cancellationReason: asTrimmedOrNull(map['motivo_cancelacion']),
     });
   }
 }
@@ -191,15 +216,27 @@ export class Plan {
     return !(this.departureOf(date).getTime() > now.getTime());
   }
 
-  /** Próximas fechas con cupos cuya salida aún no ocurre, de la más cercana a la más lejana (reloj real). */
+  /**
+   * Próximas fechas con cupos cuya salida aún no ocurre y que la agencia no canceló, de la más cercana
+   * a la más lejana (reloj real).
+   */
   get availableDates(): PlanDate[] {
     return this.availableDatesAt(new Date());
   }
 
-  /** Como [availableDates] con el reloj en [now]. */
+  /** Como [availableDates] con el reloj en [now]: las de [upcomingDatesAt] que aún tienen cupos. */
   availableDatesAt(now: Date): PlanDate[] {
+    return this.upcomingDatesAt(now).filter((d) => d.hasSpots);
+  }
+
+  /**
+   * Las salidas que todavía se ofrecen con el reloj en [now], con o sin cupos: ni partidas (hora de
+   * Bogotá) ni canceladas por la agencia, de la más cercana a la más lejana. Es lo que lista «Elige la
+   * fecha» (las agotadas se ven sin poder elegirse) y lo que el checkout acepta.
+   */
+  upcomingDatesAt(now: Date): PlanDate[] {
     return this.dates
-      .filter((d) => d.hasSpots && !this.hasDeparted(d, now))
+      .filter((d) => !d.isCancelled && !this.hasDeparted(d, now))
       .sort((a, b) => a.date.getTime() - b.date.getTime());
   }
 

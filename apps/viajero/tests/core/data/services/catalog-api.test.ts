@@ -34,6 +34,29 @@ test('sin día elegido: la consulta de siempre, con plan_dates opcional', async 
   expect(q['limit']).toEqual(['60']);
 });
 
+/**
+ * T5 (D-f): la RLS deja ver las fechas canceladas (el viajero con una reserva en ellas las necesita) y
+ * la cancelación devuelve los cupos. Sin este filtro una salida cancelada se vería disponible.
+ */
+describe('las salidas canceladas no salen del servidor (T5)', () => {
+  test('búsqueda sin día: solo las fechas sin cancelar', async () => {
+    const q = await query();
+    expect(q['plan_dates.cancelada_at']).toEqual(['is.null']);
+  });
+
+  test('búsqueda con día: la unión interna descarta el plan si su única salida ese día se canceló', async () => {
+    const q = await query({ date: '2026-11-05' });
+    expect(q['select']).toEqual(['*,agencies(*),plan_dates!inner(*)']);
+    expect(q['plan_dates.cancelada_at']).toEqual(['is.null']);
+  });
+
+  test('ficha del plan (también la del checkout): solo las fechas sin cancelar', async () => {
+    const { client, requests } = createFakeSupabase(() => ({ body: { id: 'p-9' } }));
+    await new CatalogApiSupabase({ client }).plan('p-9', { from: '2026-11-02' });
+    expect(requests[0]!.params['plan_dates.cancelada_at']).toEqual(['is.null']);
+  });
+});
+
 describe('CatalogApiSupabase (extra del port)', () => {
   test('todos los filtros y el orden embebido de las fechas', async () => {
     const { client, requests } = createFakeSupabase();

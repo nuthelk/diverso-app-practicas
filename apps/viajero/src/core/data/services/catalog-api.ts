@@ -30,11 +30,14 @@ export interface PlanQueryParams {
 
 /** Acceso crudo al catálogo público en Supabase: devuelve filas y LANZA los errores de PostgREST. */
 export interface CatalogApi {
-  /** Planes publicados con su agencia y las fechas desde `from`, aplicando los filtros que no sean null. */
+  /**
+   * Planes publicados con su agencia y las fechas sin cancelar desde `from`, aplicando los filtros que
+   * no sean null.
+   */
   publishedPlans(p: PlanQueryParams): Promise<Row[]>;
   /** `agencias_publicas`: solo columnas públicas y agregados; con `agencyId`, solo esa agencia. */
   publicAgencies(options?: { agencyId?: string | null }): Promise<Row[]>;
-  /** Un plan con su agencia y las fechas desde `from`; falla (PGRST116) si no existe. */
+  /** Un plan con su agencia y las fechas sin cancelar desde `from`; falla (PGRST116) si no existe. */
   plan(planId: string, options: { from: string }): Promise<Row>;
   /** `destino` de cada plan publicado (con repeticiones). */
   publishedDestinations(): Promise<Row[]>;
@@ -61,7 +64,10 @@ export class CatalogApiSupabase implements CatalogApi {
       .select(p.date == null ? PLAN_SELECT : PLAN_SELECT_WITH_DAY)
       .eq('estado', PlanStatus.published)
       // Sin `!inner` filtra las fechas embebidas, no los planes.
-      .gte('plan_dates.fecha', p.from);
+      .gte('plan_dates.fecha', p.from)
+      // Las salidas canceladas por la agencia (0021) siguen visibles por RLS y recuperan sus cupos:
+      // nunca se ofrecen (T5). El modelo las descarta también (`Plan.availableDatesAt`).
+      .is('plan_dates.cancelada_at', null);
 
     // Un solo ilike sobre la columna generada `plans.busqueda` (0011: minúsculas y sin tildes).
     if (p.search != null) query = query.ilike('busqueda', `%${p.search}%`);
@@ -94,6 +100,7 @@ export class CatalogApiSupabase implements CatalogApi {
       .select(PLAN_SELECT)
       .eq('id', planId)
       .gte('plan_dates.fecha', from)
+      .is('plan_dates.cancelada_at', null)
       .order('fecha', { ascending: true, referencedTable: 'plan_dates' })
       .single()
       .throwOnError();
