@@ -51,6 +51,14 @@ const noticeTitleType: TypeStyle = { fontSize: 15, fontFamily: manropeFamily('80
 const noticeBodyType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('500'), lineHeight: 20, letterSpacing: 0 };
 
 const NO_PHONE = 'Sin agregar';
+/**
+ * «Compra protegida»: la verificación de las agencias y la garantía de la salida cancelada (T5), con
+ * «100 %» sin partir la línea.
+ */
+const PROTECTED_PURCHASE =
+  'Solo mostramos agencias con RNT vigente y matrícula mercantil verificadas por el equipo Diverso. ' +
+  'Si una agencia cambia sus datos o se le vence el RNT, sus planes se ocultan hasta revalidarla. ' +
+  'Si la agencia cancela la salida, te devolvemos el 100 % de lo que pagaste.';
 const DETAILS_NOTICE = 'Las agencias los necesitan para el seguro y la lista de viajeros. Sin ellos no puedes pagar.';
 const HELP_TITLE = 'Escríbenos por WhatsApp';
 const HELP_BODY = 'Te responde una persona del equipo Diverso';
@@ -135,7 +143,7 @@ export function ProfileView() {
             <InfoCard
               icon="shield-check"
               title="Compra protegida"
-              body="Solo mostramos agencias con RNT vigente y matrícula mercantil verificadas por el equipo Diverso. Si una agencia cambia sus datos o se le vence el RNT, sus planes se ocultan hasta revalidarla."
+              body={PROTECTED_PURCHASE}
             />
             <InfoCard
               icon="lock"

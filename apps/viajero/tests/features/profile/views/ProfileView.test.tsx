@@ -125,6 +125,18 @@ describe('lo que se muestra', () => {
     expect(screen.getAllByText(`Versión ${LEGAL_VERSION}`)).toHaveLength(2);
   });
 
+  test('«Compra protegida» promete el 100 % si la agencia cancela la salida (T5), además de la verificación', async () => {
+    await renderProfile();
+
+    expect(
+      screen.getByText(
+        'Solo mostramos agencias con RNT vigente y matrícula mercantil verificadas por el equipo Diverso. ' +
+          'Si una agencia cambia sus datos o se le vence el RNT, sus planes se ocultan hasta revalidarla. ' +
+          'Si la agencia cancela la salida, te devolvemos el 100 % de lo que pagaste.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
   test('los documentos legales se abren encima del perfil', async () => {
     await renderProfile();
 
