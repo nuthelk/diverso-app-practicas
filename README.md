@@ -135,6 +135,7 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 | `0019_datos_viajero.sql` | Datos del viajero en `profiles` (`fecha_nacimiento`, `tipo_documento` del tipo `document_type`, `numero_documento`, `foto_path`) con sus checks y el guardia `guard_profile_datos` (`FECHA_NACIMIENTO_INVALIDA` si es futura en hora de Bogotá, `FOTO_PATH_INVALIDO` si no es una imagen propia que existe); bucket PRIVADO `profile-photos` (5 MB, png/jpeg/webp) en el que cada quien lee y escribe solo `<uid>/<archivo>`; versión legal `v3-2026-11` |
 | `0020_foto_perfil_unica.sql` | Una sola foto por viajero: en `profile-photos` solo se sube (y se pisa) `<uid>/avatar`, sin extensión (`es_avatar_de_mi_perfil`), que es la cuota por usuario; las fotos de 0019 (`<uid>/<archivo>.<ext>`) se siguen leyendo y borrando, pero no se crean ni se pisan; un `foto_path` nuevo solo puede ser `<id>/avatar` si existe (`FOTO_PATH_INVALIDO`). Limpiar fotos va por la API de Storage: `storage.protect_delete()` bloquea el `delete` directo en SQL |
 | `0021_salida_cancelada.sql` | La agencia cancela una salida: `plan_dates.cancelada_at`/`cancelada_por`/`motivo_cancelacion` (motivo de 10 a 300 caracteres) y `bookings.cancelacion_origen`/`motivo_cancelacion`, con la guardia `plan_dates_proteger_cancelacion` (por la API nadie pone, cambia ni quita la cancelación, y una fecha cancelada no se edita: `NO_AUTORIZADO`, `FECHA_CANCELADA`); `cancelar_salida` (solo `service_role`, la llama `salidas-cancelar`): la dueña o el admin cancela todas las reservas vivas, con un reembolso del 100 % de origen `cancelacion` por cada pago aprobado (el motor de liquidaciones ya descuenta el anticipo), devuelve los cupos y es idempotente; `vista_previa_cancelar_salida` (dueña o admin) para el diálogo del panel; `create_booking` rechaza una fecha cancelada (`FECHA_CANCELADA`) |
+| `0022_cuenta_eliminable.sql` | La cuenta del viajero se puede eliminar (OK-5 A, reseñas i): `bookings.viajero_id` y `reviews.viajero_id` aceptan null con FK `on delete set null`, así que borrar el usuario de Auth anonimiza reservas y reseñas en la misma transacción (pagos, intentos, reembolsos y liquidaciones quedan iguales; `consents` cae en cascada; la reseña sigue publicada y la agencia la ve firmada «Viajero»); `cancelar_reserva`, `crear_intento_pago` y `vista_previa_cancelacion` dan `NO_ES_DUENO` a una reserva sin viajero o a un viajero nulo; `bloqueos_eliminacion_cuenta` (service_role o la propia sesión) dice si se puede; la guardia `profiles_proteger_eliminacion` impide borrar un perfil con una confirmada que no ha salido, una pendiente de pago vigente o un reembolso pendiente, también en cascada desde `auth.users` o desde el dashboard (`CUENTA_CON_RESERVAS_ACTIVAS`, `CUENTA_CON_REEMBOLSOS_EN_CURSO`) |
 
 ### RPC y tareas programadas
 
@@ -164,6 +165,11 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 - `vista_previa_cancelar_salida(p_plan_date_id uuid)`: lo que el panel muestra antes de cancelar una salida (y, ya
   cancelada, el estado de cada reembolso): viajeros con nombre corto, personas, monto pagado, total a devolver y
   anticipo ya entregado. Solo la dueña o el admin (`authenticated`).
+- `bloqueos_eliminacion_cuenta(p_user_id uuid default null)`: `{ eliminable, rol, reservas_activas, reembolsos_en_curso }`
+  (códigos de reserva). La app la llama sin argumentos con su sesión; `cuenta-eliminar` con `service_role` y el id del
+  JWT. No es eliminable un rol distinto de `viajero`, una confirmada que no ha salido, una pendiente de pago vigente
+  (30 min) ni un reembolso `pendiente`. La guardia `profiles_proteger_eliminacion` aplica las mismas reglas (menos el
+  rol) dentro de cualquier borrado del perfil.
 - Solo `service_role` (las llama el servidor, no la app): `crear_intento_pago` (si el viaje de la
   reserva ya salió responde `RESERVA_YA_SALIO`, HTTP 409 en `pagos-iniciar`; el checkout vence a
   más tardar en la salida),
@@ -390,6 +396,7 @@ Desde la raíz del repo, con `supabase start` corriendo. Conteos de la última c
 | SQL 0018 (todas las reseñas de la agencia, paginadas) | ver «Pruebas SQL» | 39 |
 | SQL 0019 (datos del viajero, fotos de perfil y versión legal) | ver «Pruebas SQL» | 87 |
 | SQL 0021 (la agencia cancela una salida) | ver «Pruebas SQL» | 90 |
+| SQL 0022 (cuentas eliminables: historial anónimo, bloqueos y guardia) | ver «Pruebas SQL» | 74 |
 | Edge Functions, HTTP de punta a punta (mock de Wompi; incluye `salidas-cancelar`) | `python -I -B supabase/functions/_tests/test_pagos.py` | 51 |
 | Vectores de Wompi (firmas, checksum, guardia, URL de retorno) | `node --test supabase/functions/_tests/vectores_wompi.test.ts` | 14 |
 | Reembolsos de una salida cancelada (de a 3, presupuesto de tiempo, uno que falla) | `node --test supabase/functions/_tests/refund_batch.test.ts` | 4 |
@@ -409,7 +416,7 @@ Los archivos de `supabase/tests/` crean y modifican datos. **Nunca los ejecutes 
 
 Cambia el nombre del archivo para las demás (`0002_verificacion_cumplimiento`,
 `0004_dispersiones`, `0005_endurecimiento_pagos`, `0006_politica_notas`,
-`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`, `0019_datos_viajero`, `0021_salida_cancelada`). Si una aserción
+`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`, `0019_datos_viajero`, `0021_salida_cancelada`, `0022_cuenta_eliminable`). Si una aserción
 falla, `psql` se detiene con `FALLA: …` y el código de salida es distinto de 0; si pasan todas,
 sale con 0 (los avisos «already a transaction in progress» de los archivos que traen su
 propio `begin` son normales).

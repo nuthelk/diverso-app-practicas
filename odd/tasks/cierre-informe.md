@@ -234,7 +234,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T3 [x] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: 474b924, 3ff470c, 81775dc; ver L6
 - T4 [x] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: 27bfa5a, f816571, fd2fef2; ver L3 (el botón no aparece hasta que OK-2 llene `SUPPORT_WHATSAPP`)
 - T5 [x] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: 95e90a0, 33e6587, c8037b3, b592d54; ver L5
-- T6 [ ] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: —
+- T6 [x] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: f167a38; ver L7
 - T7 [ ] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: —
 - T8 [ ] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: —
 - T9 [ ] Textos legales: responsable y canal de atención en la app y el panel, borrador solo en desarrollo, sin subir la versión — D-j, OK-7 — dev B — 0,5 d — commit: —
@@ -1362,3 +1362,135 @@ Estimación:
     11. En la app, la reserva dice «La agencia canceló esta salida» con el motivo y el reembolso (T5).
   - Pendiente: OK-9 A (quién del equipo Diverso escribe por WhatsApp a los viajeros) y un canal concreto para «escríbele
     al equipo Diverso» en el panel, que hoy no tiene.
+- L7 (T6, 30 nov; dev A). `supabase/migrations/0022_cuenta_eliminable.sql` + `supabase/tests/0022_cuenta_eliminable.sql`
+  (pruebas primero: fallaron en la primera aserción, `viajero_id` todavía `not null`, y luego pasaron), commit f167a38.
+  Se siguió D-g, OK-5 (A) y reseñas (i).
+  - Construido:
+    - `bookings.viajero_id` y `reviews.viajero_id`: `drop not null` y las FK recreadas con el mismo nombre
+      (`bookings_viajero_id_fkey`, `reviews_viajero_id_fkey`) `on delete set null`, más el índice `reviews_viajero_idx`
+      para esa acción. Borrar el usuario de Auth anonimiza reservas y reseñas en la transacción de GoTrue; pagos,
+      intentos, reembolsos e ítems de liquidación no cambian (cuelgan de la reserva). `consents` ya caía en cascada
+      (`consents_user_id_fkey`, verificado); `agencies.owner_user_id`, `verificado_por`, `actor_id`, `ejecutada_por` y
+      `plan_dates.cancelada_por` siguen en `set null`. Ninguna otra columna de usuario queda sin FK.
+    - Nombre del autor: no hubo que redefinir nada. `quienes_van`, `resenas_recientes_agencia` (0015), `resenas_agencia`
+      (0018) y `vista_previa_cancelar_salida` (0021) ya hacen `left join profiles` + `nombre_corto_viajero(pr.nombre)`,
+      que con null da «Viajero». El disparador del promedio (`reviews_refresh_rating`) es `after insert or delete`: el
+      `set null` (un update) no lo dispara y la reseña sigue contando. En la app, `ReviewItem` ya firma «Viajero» si
+      `profiles(nombre)` llega null (como con las reseñas ajenas por RLS).
+    - Dueño. Inventario de las comparaciones con `viajero_id` en la base viva (`pg_proc`, políticas) y en las funciones:
+      - `cancelar_reserva` (cuerpo de 0008) y `crear_intento_pago` (cuerpo de 0013): `p_viajero_id is null or
+        b.viajero_id is distinct from p_viajero_id` → `NO_ES_DUENO`.
+      - `vista_previa_cancelacion` (cuerpo de 0008) ya usaba `is distinct from auth.uid()`, pero sin sesión
+        (`service_role` tiene EXECUTE) y con una reserva anónima, null no es distinto de null y pasaba: ahora
+        `auth.uid() is null or …`.
+      - Seguras, sin cambios: las políticas `viajero_id = auth.uid()` (`bookings`, `payments`, `refunds`, `reviews`),
+        `create_booking` (usa `auth.uid()` con `=`), `fill_review_from_booking` (el insert de `reviews` exige por RLS
+        `b.viajero_id = auth.uid()`), `pagos-verificar` (TS `b.viajero_id !== usuario.id`: null da 403), `pagos-iniciar`
+        y `reservas-cancelar` (pasan siempre el id del JWT). Las funciones de 0001 con `<> auth.uid()` ya no existen.
+        Ninguna Edge Function cambió.
+      - Métricas: solo `supabase/metricas/primera_reserva_30_dias.sql` cruza `viajero_id` con `profiles` (R15; no se
+        tocó).
+    - `bloqueos_cuenta_interno(p_user_id)`: la única definición de las reglas (sin EXECUTE para la API); la usan la
+      función pública y la guardia.
+    - `bloqueos_eliminacion_cuenta(p_user_id uuid default null)`: `stable security definer`, EXECUTE para
+      `authenticated` y `service_role`, no `anon`.
+    - Guardia `profiles_proteger_eliminacion` (disparador `profiles_eliminacion_protegida`, before delete en `profiles`,
+      security definer). Primero bloquea la fila del perfil (`for update`): una reserva que se crea en paralelo tiene la
+      fila tomada con `for key share` (la FK), así que la guardia espera y la ve. Sin ese bloqueo, el `set null` podía
+      anonimizar una reserva activa recién creada (R7).
+  - API para T7 (`cuenta-eliminar`):
+    - `rpc('bloqueos_eliminacion_cuenta', { p_user_id: <id del JWT> })` con la `service_role` → `{ eliminable: boolean,
+      rol: 'viajero' | 'agencia' | 'admin', reservas_activas: string[], reembolsos_en_curso: string[] }`.
+      - Las listas son códigos `DIV-…`, vacías si no hay; `reservas_activas` ordenada por salida.
+      - `eliminable` = `rol = 'viajero'` y las dos listas vacías.
+      - `reservas_activas`: `confirmada` con `salida_at > now()`, y `pendiente_pago` con `created_at + 30 min > now()`
+        (a los 30 minutos justos ya venció, como `RESERVA_VENCIDA`).
+      - `reembolsos_en_curso`: reservas con algún reembolso `pendiente`, de cualquier origen. Uno `rechazado` no bloquea.
+      - Errores (texto exacto de la excepción; PostgREST responde 400 con `message`): `NO_AUTENTICADO` (sin sesión y
+        `p_user_id` null), `CUENTA_NO_EXISTE` (sin fila en `profiles`), `NO_AUTORIZADO` (solo con el JWT de un
+        usuario y otro id).
+    - Respuestas sugeridas: `rol` distinto de `viajero` → 403 `CUENTA_NO_ELIMINABLE`; alguna lista con códigos → 409
+      `CUENTA_CON_PENDIENTES` con `{ reservas_activas, reembolsos_en_curso }`; `CUENTA_NO_EXISTE` → 404 (no debería
+      pasar: el perfil cae con el usuario).
+    - Orden:
+      1. `usuarioDesdeJwt` (401 sin sesión).
+      2. `bloqueos_eliminacion_cuenta`: 403 o 409 sin tocar nada.
+      3. Storage: listar `profile-photos` con el prefijo `<uid>/` (paginando) y borrar todo con la `service_role`. Si
+         falla, 5xx y no se sigue (reintentable). Borrar el usuario NO borra las fotos: `storage.objects` no tiene FK a
+         `auth.users` (probado), y un `delete` SQL no sirve (`storage.protect_delete()`).
+      4. `DELETE /auth/v1/admin/users/<uid>`, sin `should_soft_delete` (o en `false`): el borrado definitivo.
+         - En la misma transacción de GoTrue: `auth.users` → `profiles` (pasa por la guardia) → `consents` en cascada, y
+           `bookings`, `reviews` y las demás FK a null.
+         - **No** usar el borrado suave (deja `auth.users` y el perfil) ni borrar `profiles` por PostgREST antes
+           (quedaría un usuario de Auth sin perfil).
+         - Si entre el paso 2 y este apareció un bloqueo (carrera), la guardia lanza y GoTrue revierte todo. Contra el
+           GoTrue local: HTTP 500 `{"code":"P0001","message":"CUENTA_CON_RESERVAS_ACTIVAS","hint":"…","detail":"<códigos>"}`
+           (o `CUENTA_CON_REEMBOLSOS_EN_CURSO`). Otra versión de GoTrue puede responder solo «Database error deleting
+           user»: no depender del cuerpo. Ante un 500, volver a llamar `bloqueos_eliminacion_cuenta` y responder 409
+           `CUENTA_CON_PENDIENTES` si ya no es eliminable, o 500 si sí (reintentable; las fotos ya no están, como dice
+           D-g).
+      5. 200 `{ eliminada: true }`.
+    - Después, la agencia sigue viendo las reservas anónimas de sus planes (`is_plan_agency_booking_owner`) y las
+      liquidaciones no cambian.
+  - API para T8 (app):
+    - `supabase.rpc('bloqueos_eliminacion_cuenta')` sin argumentos y con la sesión del viajero → el mismo JSON, de
+      `auth.uid()`. Sirve para la hoja antes de confirmar, con la misma regla del servidor (incluidos los reembolsos
+      pendientes) en vez de recalcularla con `myBookings()`. Errores: `NO_AUTENTICADO` sin sesión; `anon` no tiene
+      EXECUTE.
+    - Con el JWT viejo de una cuenta ya eliminada no se ve nada: sus reservas ya no son suyas (RLS) y la función da
+      `CUENTA_NO_EXISTE`.
+    - Las reseñas de una cuenta eliminada llegan con `viajero_id` null y `profiles` null. `Review.travelerId`
+      (`asString`, un cast) queda null en tiempo de ejecución aunque el tipo diga `string`; `ReviewItem` ya firma
+      «Viajero». Revisar que nada compare `travelerId` de reseñas ajenas.
+  - Guardia, para el dashboard y T11: borrar de `profiles` o de `auth.users` con una reserva activa da
+    `CUENTA_CON_RESERVAS_ACTIVAS`, y con un reembolso pendiente `CUENTA_CON_REEMBOLSOS_EN_CURSO`; `detail` lleva los
+    códigos y `hint` cuándo se podrá. No mira el rol: el admin puede seguir borrando a mano a una dueña de agencia (la
+    agencia queda con `owner_user_id` null, como antes; H8).
+  - Agencias y admin: fuera de alcance (tabla «Fuera de alcance»). `eliminable = false` con `rol` `agencia` o `admin`,
+    aunque no tengan reservas, y T7 responde 403.
+  - Pruebas:
+    - `supabase/tests/0022_cuenta_eliminable.sql`, 74 aserciones:
+      - estructura y permisos;
+      - una viajera con una cancelada reembolsada, una completada con reseña e ítem de liquidación, una pendiente
+        vencida, una confirmada que ya salió y un reembolso rechazado es eliminable. Al borrarla de `auth.users`: sin
+        usuario, perfil ni consentimientos; las 5 reservas con `viajero_id` null y la misma huella (pagos, intentos,
+        reembolsos, liquidación, reseña); promedio y conteo del plan iguales; las fotos siguen en Storage;
+      - «Viajero» en `resenas_agencia`, `resenas_recientes_agencia`, `quienes_van` y `vista_previa_cancelar_salida`;
+      - la agencia ve las reservas anónimas; otro viajero, no; nadie edita ni borra la reseña anónima por la API;
+      - `NO_ES_DUENO` en `cancelar_reserva`, `crear_intento_pago` y `vista_previa_cancelacion` sobre reservas anónimas
+        (una vencida y dos vigentes anonimizadas a la fuerza), con el id de quien se fue, con otro y con null, sin
+        efectos;
+      - cada bloqueo (confirmada futura, pendiente vigente, reembolso pendiente) bloquea en cascada, directo y con
+        `service_role` sin borrar nada; los bordes (sale justo ahora, 30 minutos justos) ya no bloquean; con el
+        reembolso aprobado se elimina;
+      - agencia y admin no eliminables; el borrado manual de una dueña sigue como antes;
+      - errores de identidad de la función;
+      - PRESERVE: el dueño paga y cancela lo suyo; otro viajero y un viajero nulo reciben `NO_ES_DUENO`.
+    - `supabase db reset` + `supabase test db`: 21 archivos (0002–0022) en verde, sin cambiar las pruebas viejas.
+    - `py -3 -I -B supabase/functions/_tests/test_pagos.py`: 51 en verde; al terminar no quedan usuarios, planes ni
+      reservas anónimas de prueba.
+    - A mano, con dos `psql` (no cabe en una prueba de una sola transacción):
+      - con una reserva confirmada sin confirmar para el usuario, `delete from auth.users` esperó y, al confirmarse la
+        reserva, dio `CUENTA_CON_RESERVAS_ACTIVAS`;
+      - con el borrado sin confirmar, el `insert` de la reserva esperó y falló por `bookings_viajero_id_fkey`.
+    - A mano, contra el GoTrue local: `DELETE /auth/v1/admin/users/<uid>` con una confirmada futura → 500 y nada
+      borrado; cancelada la reserva → 200, sin usuario, perfil ni consentimientos, y la reserva con `viajero_id` null.
+      Esos datos se limpiaron y después se hizo `db reset`.
+  - Desvíos del plan:
+    - `bloqueos_eliminacion_cuenta` también la ejecuta `authenticated`, solo para su propia cuenta, y `p_user_id` es
+      opcional: el orquestador pidió que la app pudiera mostrar los bloqueos con `auth.uid()`; el plan decía solo
+      `service_role`. Con sesión, otro id da `NO_AUTORIZADO`; un JWT de la API sin `sub`, `NO_AUTENTICADO`.
+    - Códigos que el plan no nombraba: `NO_AUTENTICADO`, `NO_AUTORIZADO` y `CUENTA_NO_EXISTE` en la función, y
+      `CUENTA_CON_REEMBOLSOS_EN_CURSO` en la guardia, que cubre todos los bloqueos de OK-5 y no solo las reservas activas
+      (pedido del orquestador).
+    - `cancelar_reserva` y `crear_intento_pago` no cambian «solo `<>` por `is distinct from`»: también rechazan un
+      `p_viajero_id` nulo (con `is distinct from` a secas, null y null pasarían). `vista_previa_cancelacion` también se
+      redefinió, por el mismo hueco sin sesión.
+    - La guardia bloquea la fila del perfil antes de mirar (cierra la carrera de R7 para las reservas).
+    - El índice `reviews_viajero_idx`.
+    - `README.md`: la fila de la migración, la de las pruebas y la lista de archivos, y una viñeta en «RPC y tareas
+      programadas».
+  - Pendiente / preguntas:
+    - Un reembolso `rechazado` no bloquea (el plan dice `pendiente`), pero el dinero queda «en el aire» (R3) y, con la
+      cuenta borrada, Diverso pierde el contacto. ¿Bloquear también `rechazado` hasta que una persona lo resuelva?
+    - Despliegue (T11): 0022 antes que `cuenta-eliminar` y que la app con T8 (R7).
