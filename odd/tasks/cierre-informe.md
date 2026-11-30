@@ -230,7 +230,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 
 - T0 [x] Integrar `refactor/panel-ingles` en `main` (resolver `legal.ts` con el texto v3) y traer `main` a esta rama — OK-1 — orquestador — 0,5 d — commit: 86c18ca (PR #5, abierto), 76d53e6 (en esta rama); ver L1
 - T1 [x] Migración 0021: salida cancelada, `cancelar_salida`, `vista_previa_cancelar_salida`, `create_booking` con `FECHA_CANCELADA`, guardia + pruebas SQL — D-a, D-b, D-c — dev A — 2 d — commit: baf4b7b; ver L2
-- T2 [ ] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: —
+- T2 [x] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: 70e7529; ver L4
 - T3 [ ] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: —
 - T4 [x] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: 27bfa5a, f816571, fd2fef2; ver L3 (el botón no aparece hasta que OK-2 llene `SUPPORT_WHATSAPP`)
 - T5 [ ] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: —
@@ -1000,3 +1000,98 @@ Estimación:
   - Pendiente:
     - OK-2: el número real, quién atiende y en qué horario. Cuando llegue es una línea en `SUPPORT_WHATSAPP`.
     - T5: el botón del aviso «La agencia canceló esta salida» usa `openSupportChat` + `bookingHelpMessage`.
+- L4 (T2, 30 nov; dev A). Edge Function `supabase/functions/salidas-cancelar` (D-d, OK-3 a, OK-4 A). Pruebas
+  primero: antes de la función, las HTTP nuevas que se corrieron (dueña, 401 y 403) fallaron con 404 «Function not
+  found», y la de Node por el módulo inexistente; luego pasaron todas. Commit 70e7529. Sin `db reset` ni nube.
+  - Construido:
+    - `salidas-cancelar/index.ts` (código en inglés), igual que `reservas-cancelar`: `exigirPost` → `contexto()` (la
+      guardia de solo modo prueba, antes que nada) → `usuarioDesdeJwt` → cuerpo → `rpc('cancelar_salida',
+      { p_plan_date_id, p_actor_id: <id del JWT>, p_motivo })` → `procesarReembolso` para cada `pendiente`. El actor
+      sale siempre del JWT: un `p_actor_id` o `actor_id` en el cuerpo se ignora (probado).
+    - `_shared/refund-batch.ts` (nuevo, en inglés y sin Deno): `settleRefunds` procesa los `pendiente` de a 3, no
+      empieza ninguno pasados 60 s, y uno que lanza queda `pendiente` sin detener a los demás. `countRefundsByStatus`
+      da los contadores.
+    - `_shared/db.ts` (`ERRORES_SQL`) y `_shared/http.ts` (`MENSAJES`): `NO_AUTORIZADO` 403, `FECHA_NO_EXISTE` 404,
+      `FECHA_YA_SALIO` 409 y `MOTIVO_INVALIDO` 400, como pedía el plan (400 como `SOLICITUD_INVALIDA`, 409 como
+      `RESERVA_YA_SALIO`; ninguna función usa 422). Las RPC que llaman las otras funciones no lanzan esos códigos:
+      no les cambia nada.
+    - `_tests/mock_wompi.py`: `refund_force: "unavailable"` responde 503 a los reembolsos (Wompi caído) y
+      `refund_force_tx: { <transaction_id>: … }` fuerza el desenlace de una sola transacción. Lo anterior no cambia.
+    - `_tests/test_pagos.py`: `Datos.agency` (agencia desechable verificada, RNT hasta 2099, con su dueña),
+      `Datos.admin` (`profiles.rol = 'admin'`), `Datos.departure` + `Datos.book` (lo que hacía `reserva`, que ahora
+      los usa). Las pruebas de la salida no usan cuentas demo ni salidas del seed (R14).
+    - `README.md`: función nueva, migración 0021 (pendiente de T1), RPC `cancelar_salida` y
+      `vista_previa_cancelar_salida`, guardia (cinco funciones), conteos y la lista de archivos SQL.
+  - API para T3 (`supabase.functions.invoke('salidas-cancelar', { body })`):
+    - POST `{ plan_date_id: uuid, motivo?: string | null }` con el JWT de la dueña o del admin.
+      - `motivo` es obligatorio la primera vez: de 10 a 300 caracteres una vez recortado; lo ven los viajeros.
+      - En «Reintentar reembolsos» se puede omitir, mandar `null` o mandar el guardado: se ignora.
+    - 200 `{ plan_date_id, ya_cancelada, motivo, reservas, personas, total_reembolso, reembolsos: { aprobados,
+      pendientes, rechazados }, detalle_reembolsos: [{ refund_id, booking_codigo, monto, estado }] }`.
+      - `ya_cancelada` es false la primera vez y true en los reintentos. `motivo` es el guardado, ya recortado.
+      - `reservas` y `personas` son las que canceló la salida (pagadas y sin pagar). `total_reembolso` es la suma de
+        los reembolsos de la cancelación, en cualquier estado.
+      - `reembolsos` cuenta los estados DESPUÉS de procesar. `detalle_reembolsos` trae todos los de la cancelación
+        (no los `pago_tardio`, H7), cada uno con su `estado`:
+        - `aprobado`;
+        - `pendiente`: Wompi no respondió, quedó asíncrono o no alcanzó el tiempo; se reintenta;
+        - `rechazado`: Wompi lo rechazó; reintentar no lo arregla, se resuelve a mano (R3).
+      - «N reembolsos hechos, M pendientes — Reintentar» = `aprobados` y `pendientes`. Mostrar «Reintentar» solo si
+        `pendientes > 0`.
+      - Una salida sin pagos: `detalle_reembolsos: []` y contadores en 0. Sin reservas, `reservas` también es 0.
+    - Errores `{ error, mensaje }`, siempre con CORS:
+      - 400 `SOLICITUD_INVALIDA`: cuerpo que no es JSON, `plan_date_id` que no es UUID o `motivo` que no es texto.
+      - 400 `MOTIVO_INVALIDO`.
+      - 401: sin cabecera o con un token inválido lo corta el gateway (`verify_jwt`) con su propio cuerpo; con la
+        llave anónima, `NO_AUTENTICADO`.
+      - 403 `NO_AUTORIZADO`: otra agencia, o un viajero aunque tenga reserva en esa fecha.
+      - 404 `FECHA_NO_EXISTE`.
+      - 409 `FECHA_YA_SALIO`.
+      - 405 `METODO_NO_PERMITIDO`, 503 `SOLO_MODO_PRUEBA`.
+      - 500 `ERROR_INTERNO`, p. ej. un deadlock (R2): reintentar es seguro.
+      - `MOTIVO_INVALIDO` y `FECHA_YA_SALIO` solo salen en la primera llamada.
+    - Tiempo: hasta ~60 s empezando reembolsos, más lo que tarde el último (cada llamada a Wompi tiene un tope de
+      15 s). Con el Wompi falso responde en menos de 1 s.
+  - Pruebas:
+    - `python -I -B supabase/functions/_tests/test_pagos.py`: 51 en verde (43 + 8). Las nuevas:
+      - la dueña cancela 2 pagadas + 1 sin pagar: totales, detalle, fecha, reservas, reembolsos del 100 % y pagos
+        `reembolsado`; la sin pagar, sin reembolso y con el intento `expirado`. Su pago tardío da un `pago_tardio` del
+        100 % que no entra en la respuesta. El reintento sin motivo no crea filas ni pide nada a Wompi;
+      - el admin cancela;
+      - otra agencia, un viajero y uno con reserva en la fecha → 403 sin efectos;
+      - sin sesión → 401 sin efectos;
+      - validación: UUID, cuerpo, motivo sin texto, nulo, corto, recortado corto o de 301 → 400; fecha que no existe
+        → 404; GET → 405; 300 recortados sí valen;
+      - salida partida → 409;
+      - Wompi caído: 200 con `pendientes = 2`; al volver, el reintento los aprueba y otro, con el motivo guardado, no
+        pide nada nuevo;
+      - de 3 reembolsos, uno rechazado y uno caído: 200 con 1/1/1; el reintento pide solo el caído.
+      - Ampliadas: el preflight (y el CORS de la respuesta) desde el origen del panel, y la guardia de solo modo
+        prueba con `salidas-cancelar`.
+    - `node --test supabase/functions/_tests/refund_batch.test.ts`: 4 en verde (de a 3, uno que lanza, el
+      presupuesto y los contadores). `vectores_wompi.test.ts`: 14, sigue en verde.
+    - `supabase test db`: 20 archivos en verde (no se tocó SQL).
+    - Tipos: no hay `deno` en la máquina. Se pasó el `tsc --strict` del panel, con `Deno` declarado aparte, sobre
+      `salidas-cancelar` y `reservas-cancelar`: limpio.
+    - Al terminar no quedan agencias, usuarios, planes ni fechas canceladas de prueba en la base local.
+  - Para T11:
+    - 0021 en la nube ANTES que la función: sin `cancelar_salida`, PostgREST da 404 y la función responde 500.
+    - `supabase functions deploy salidas-cancelar`. `verify_jwt` queda en `true`, el valor por defecto, igual que
+      `reservas-cancelar`: no lleva entrada en `config.toml` (solo `pagos-webhook` la apaga).
+    - Secretos: los mismos de las otras funciones, ya cargados (`WOMPI_ENV=sandbox`, `WOMPI_API_URL`,
+      `WOMPI_CHECKOUT_URL` y las 4 llaves de prueba). `SUPABASE_URL`, `SUPABASE_ANON_KEY` y
+      `SUPABASE_SERVICE_ROLE_KEY` los pone la plataforma. La guardia exige todas las variables de Wompi aunque esta
+      función no use el checkout: si falta una, 503.
+    - Las demás funciones no hace falta redesplegarlas: los cambios de `_shared` solo suman códigos de error.
+    - Probar en la nube con una salida desechable, nunca con una del seed (R14).
+  - Desvíos del plan:
+    - La respuesta suma `detalle_reembolsos` (el estado de cada reembolso, pedido por el orquestador), y
+      `plan_date_id` y `motivo` de la SQL, a lo que pedía el plan.
+    - `motivo` puede faltar o ser `null` (reintento); el plan decía «`motivo` string».
+    - El paralelismo y el presupuesto viven en `_shared/refund-batch.ts` con su prueba de Node: por HTTP no se pueden
+      probar.
+    - El pago tardío (H7) se prueba dentro de la prueba de la dueña, no aparte.
+  - Pendiente / preguntas:
+    - `procesarReembolso` se traga el 502 de Wompi y devuelve `pendiente`: la respuesta no distingue «Wompi caído»
+      de «Wompi lo dejó pendiente». Para el panel es lo mismo (reintentar).
+    - T3 necesita un texto para `rechazados > 0`, que el plan no tiene: reintentar no lo arregla (R3).
