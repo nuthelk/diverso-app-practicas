@@ -239,7 +239,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T8 [x] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: eca8f4b, 6293521, a426fb5, a1482fc; ver L10
 - T9 [ ] Textos legales: responsable y canal de atención en la app y el panel, borrador solo en desarrollo, sin subir la versión — D-j, OK-7 — dev B — 0,5 d — commit: —
 - T10 [—] FUERA DE ALCANCE (OK-6 B, 30 nov): recordatorio local de salida con `expo-notifications`; queda para el piloto ampliado — D-i, OK-6 — commit: —
-- T11 [ ] 0021–0022 en el Supabase local y, con OK, en la nube; despliegue de `salidas-cancelar` y `cuenta-eliminar` — OK-8 — orquestador — 0,5 d — commit: —
+- T11 [x] 0021–0022 en el Supabase local y en la nube; despliegue de `salidas-cancelar` y `cuenta-eliminar` — OK-8 (adelantado al 30 nov con OK del usuario) — orquestador — commit: — (sin código; ver L12)
 - T12 [ ] Verificación de punta a punta en el dispositivo y el panel, APK release y guion de la demo — todos — 1 d (2 días-persona) — commit: —
 - T13 [ ] Corregir el informe (Word/PDF): stack real y funciones nuevas — usuario — sin código — commit: —
 
@@ -1837,3 +1837,20 @@ Estimación:
   `consents` y objetos `<uid>/…` de `profile-photos`. Gotcha: en el emulador la tecla atrás con el campo enfocado cierra
   la hoja (el emulador usa teclado físico); en un teléfono baja el teclado. Pendiente de probar a mano: el aviso del
   reembolso rechazado (lo cubren las pruebas), modo avión y TalkBack sobre la hoja.
+
+- L12 (T11, 30 nov; orquestador; el usuario aprobó adelantarlo: «Sí, subilas»). Lectura previa de la nube: migraciones
+  hasta 0020; secretos de las funciones presentes (los 7 `WOMPI_*` del sandbox y los `SUPABASE_*` de la plataforma);
+  desplegadas `pagos-iniciar`, `pagos-verificar`, `pagos-webhook` y `reservas-cancelar`. `supabase db push --remote
+  --dry-run` listó solo `0021_salida_cancelada.sql` y `0022_cuenta_eliminable.sql`; `db push --remote --yes` aplicó las
+  dos. Verificado con consultas de solo lectura: las 2 versiones en `schema_migrations`; las columnas de cancelación en
+  `plan_dates` (3) y `bookings` (2); `cancelar_salida`, `vista_previa_cancelar_salida`, `bloqueos_eliminacion_cuenta`,
+  `bloqueos_cuenta_interno` y las dos guardias con sus triggers; `bookings.viajero_id` nullable y su FK `on delete set
+  null`; `authenticated` sin permiso de ejecutar `cancelar_salida`. Funciones: `supabase functions deploy
+  salidas-cancelar --yes` y `… cuenta-eliminar --yes` (18 y 19 kB, `verify_jwt = true` por defecto, versión 1, ACTIVE).
+  Sondeo sin efectos: sin cabeceras → 401 del gateway; con la clave publicable y sin usuario → 200 del código con
+  `NO_AUTENTICADO` (en `salidas-cancelar`, que pasa la guardia `SOLO_MODO_PRUEBA` con los secretos del sandbox); preflight
+  CORS con `Access-Control-Allow-Origin: *`. No se probó en la nube una cancelación ni un borrado reales (crearía datos en
+  la base de producción): queda para T12 con una salida y una cuenta desechables (R14) y con OK del usuario. Ojo: la nube
+  ya corre código de `feat/cierre-informe`, que todavía no está en `main` (PR #5 abierto debajo); hay que abrir el PR de
+  esta rama y mergearla para que el repo y la nube coincidan. La app instalada en el teléfono (`main` ba051e9) sigue
+  funcionando: los cambios son aditivos y en la nube no hay fechas canceladas todavía.
