@@ -1,141 +1,141 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
-import Icono from './Icono';
-import { ICONOS } from './iconos';
+import Icon from './Icon';
+import { ICONS } from './icons';
 
 /** Dropdown propio (el <select> nativo no se puede estilizar en oscuro). */
-export type Opcion = { valor: string; etiqueta: string };
+export type SelectOption = { value: string; label: string };
 
 /**
- * Botón + lista de opciones. Se nombra con `etiqueta` (texto) o `etiquetadoPor` (id de una etiqueta visible) y el
+ * Botón + lista de opciones. Se nombra con `label` (texto) o `labelledBy` (id de una etiqueta visible) y el
  * nombre del botón suma el valor elegido. Teclado: ↓/↑ abren; dentro, ↓/↑/Inicio/Fin mueven, Enter o espacio eligen,
  * Escape cierra y devuelve el foco al botón.
  */
 export default function Select({
-  opciones,
-  valor,
-  onchange,
-  clase = '',
-  etiqueta,
-  etiquetadoPor,
+  options,
+  value,
+  onChange,
+  className = '',
+  label,
+  labelledBy,
 }: {
-  opciones: Opcion[];
-  valor: string;
-  onchange: (nuevo: string) => void;
-  clase?: string;
-  etiqueta?: string;
-  etiquetadoPor?: string;
+  options: SelectOption[];
+  value: string;
+  onChange: (next: string) => void;
+  className?: string;
+  label?: string;
+  labelledBy?: string;
 }) {
   const uid = useId();
-  const idBoton = `${uid}-boton`;
-  const idEtiqueta = `${uid}-etiqueta`;
-  const nombre = etiquetadoPor ?? (etiqueta ? idEtiqueta : undefined);
+  const buttonId = `${uid}-button`;
+  const labelId = `${uid}-label`;
+  const nameIds = labelledBy ?? (label ? labelId : undefined);
 
-  const [abierto, setAbierto] = useState(false);
-  const raiz = useRef<HTMLDivElement>(null);
-  const boton = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const items = useRef<(HTMLLIElement | null)[]>([]);
 
-  const etiquetaActual = opciones.find((o) => o.valor === valor)?.etiqueta ?? valor;
+  const currentLabel = options.find((o) => o.value === value)?.label ?? value;
 
   // Al abrir, el foco va a la opción elegida (el efecto corre cuando la lista ya está dibujada).
   useEffect(() => {
-    if (!abierto) return;
-    const elegida = opciones.findIndex((o) => o.valor === valor);
-    items.current[Math.max(elegida, 0)]?.focus();
-    // Solo al abrir (depende de `abierto` y nada más): elegir con el teclado no debe volver a mover el foco.
-  }, [abierto]);
+    if (!open) return;
+    const selectedIndex = options.findIndex((o) => o.value === value);
+    items.current[Math.max(selectedIndex, 0)]?.focus();
+    // Solo al abrir (depende de `open` y nada más): elegir con el teclado no debe volver a mover el foco.
+  }, [open]);
 
-  function abrir() {
-    setAbierto(true);
+  function openList() {
+    setOpen(true);
   }
 
-  function cerrar(devolverFoco = true) {
-    setAbierto(false);
-    if (devolverFoco) boton.current?.focus();
+  function closeList(restoreFocus = true) {
+    setOpen(false);
+    if (restoreFocus) button.current?.focus();
   }
 
-  function elegir(v: string) {
-    onchange(v);
-    cerrar();
+  function choose(v: string) {
+    onChange(v);
+    closeList();
   }
 
-  function alTeclearBoton(e: KeyboardEvent) {
+  function handleButtonKeyDown(e: KeyboardEvent) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      if (!abierto) abrir();
+      if (!open) openList();
     }
   }
 
-  function alTeclearLista(e: KeyboardEvent) {
-    const lista = items.current.filter((li): li is HTMLLIElement => li !== null);
-    const i = lista.indexOf((e.target as HTMLElement).closest('li') as HTMLLIElement);
-    const ir = (n: number) => {
+  function handleListKeyDown(e: KeyboardEvent) {
+    const list = items.current.filter((li): li is HTMLLIElement => li !== null);
+    const i = list.indexOf((e.target as HTMLElement).closest('li') as HTMLLIElement);
+    const focusAt = (n: number) => {
       e.preventDefault();
-      lista[Math.min(Math.max(n, 0), lista.length - 1)]?.focus();
+      list[Math.min(Math.max(n, 0), list.length - 1)]?.focus();
     };
-    if (e.key === 'ArrowDown') ir(i + 1);
-    else if (e.key === 'ArrowUp') ir(i - 1);
-    else if (e.key === 'Home') ir(0);
-    else if (e.key === 'End') ir(lista.length - 1);
+    if (e.key === 'ArrowDown') focusAt(i + 1);
+    else if (e.key === 'ArrowUp') focusAt(i - 1);
+    else if (e.key === 'Home') focusAt(0);
+    else if (e.key === 'End') focusAt(list.length - 1);
     else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (i >= 0) elegir(opciones[i].valor);
+      if (i >= 0) choose(options[i].value);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation(); // dentro de un diálogo, Escape cierra la lista y no el diálogo
-      cerrar();
+      closeList();
     }
   }
 
-  function alPerderFoco(e: FocusEvent) {
-    if (!raiz.current?.contains(e.relatedTarget as Node)) setAbierto(false);
+  function handleBlur(e: FocusEvent) {
+    if (!root.current?.contains(e.relatedTarget as Node)) setOpen(false);
   }
 
   return (
-    <div className={`relative min-w-0 ${clase}`} ref={raiz} onBlur={alPerderFoco}>
-      {etiqueta && (
-        <span id={idEtiqueta} className="sr-only">
-          {etiqueta}
+    <div className={`relative min-w-0 ${className}`} ref={root} onBlur={handleBlur}>
+      {label && (
+        <span id={labelId} className="sr-only">
+          {label}
         </span>
       )}{' '}
       <button
         type="button"
-        id={idBoton}
-        ref={boton}
-        className="campo flex w-full items-center justify-between gap-2 text-left"
+        id={buttonId}
+        ref={button}
+        className="field flex w-full items-center justify-between gap-2 text-left"
         aria-haspopup="listbox"
-        aria-expanded={abierto}
-        aria-labelledby={nombre ? `${nombre} ${idBoton}` : undefined}
-        onClick={() => (abierto ? cerrar(false) : abrir())}
-        onKeyDown={alTeclearBoton}
+        aria-expanded={open}
+        aria-labelledby={nameIds ? `${nameIds} ${buttonId}` : undefined}
+        onClick={() => (open ? closeList(false) : openList())}
+        onKeyDown={handleButtonKeyDown}
       >
-        <span className="truncate">{etiquetaActual}</span>
-        <Icono trazo={ICONOS.chevron} clase={`size-4 text-tinta-2 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+        <span className="truncate">{currentLabel}</span>
+        <Icon path={ICONS.chevron} className={`size-4 text-ink-2 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>{' '}
-      {abierto && (
+      {open && (
         // Las opciones reciben el foco (↓/↑) y el teclado se atiende en la lista.
         <ul
-          className="aparecer absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-hoja-chica border
-        border-linea bg-superficie py-1 shadow-xl shadow-black/20"
+          className="appear absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-leaf-sm border
+        border-line bg-surface py-1 shadow-xl shadow-black/20"
           role="listbox"
-          aria-labelledby={nombre}
-          onKeyDown={alTeclearLista}
+          aria-labelledby={nameIds}
+          onKeyDown={handleListKeyDown}
         >
-          {opciones.map((o, i) => (
+          {options.map((o, i) => (
             <li
-              key={o.valor}
+              key={o.value}
               role="option"
               tabIndex={-1}
-              aria-selected={o.valor === valor}
+              aria-selected={o.value === value}
               ref={(el) => {
                 items.current[i] = el;
               }}
-              className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-cuerpo transition-colors
-            ${o.valor === valor ? 'bg-niebla-2 font-bold text-helecho' : 'text-tinta hover:bg-niebla-2'}`}
-              onClick={() => elegir(o.valor)}
+              className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-body transition-colors
+            ${o.value === value ? 'bg-fog-2 font-bold text-fern' : 'text-ink hover:bg-fog-2'}`}
+              onClick={() => choose(o.value)}
             >
-              {o.valor === valor ? <Icono trazo={ICONOS.check} clase="size-3.5" /> : <span className="size-3.5 shrink-0"></span>}
-              {o.etiqueta}
+              {o.value === value ? <Icon path={ICONS.check} className="size-3.5" /> : <span className="size-3.5 shrink-0"></span>}
+              {o.label}
             </li>
           ))}
         </ul>

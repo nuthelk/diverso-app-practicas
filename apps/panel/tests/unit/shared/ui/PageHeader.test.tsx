@@ -8,9 +8,9 @@ describe('PageHeader', () => {
   it('es el h1 de la pantalla, con su línea de contexto y la acción principal', () => {
     render(
       <PageHeader
-        titulo="Mis planes"
-        contexto={<span>3 planes · 2 publicados</span>}
-        accion={<a href="#/planes/nuevo">Nuevo plan</a>}
+        title="Mis planes"
+        context={<span>3 planes · 2 publicados</span>}
+        action={<a href="#/planes/nuevo">Nuevo plan</a>}
       />,
     );
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mis planes');
@@ -19,21 +19,21 @@ describe('PageHeader', () => {
   });
 
   it('sin contexto ni acción solo dibuja el título', () => {
-    const { container } = render(<PageHeader titulo="Mis planes" />);
+    const { container } = render(<PageHeader title="Mis planes" />);
     expect(container.querySelector('p')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('el enlace de volver apunta a la lista y va antes del título', () => {
-    render(<PageHeader titulo="Editar plan" atras={{ href: '#/planes', texto: 'Volver' }} />);
-    const volver = screen.getByRole('link', { name: 'Volver' });
-    expect(volver.getAttribute('href')).toBe('#/planes');
-    expect(volver.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    render(<PageHeader title="Editar plan" back={{ href: '#/planes', text: 'Volver' }} />);
+    const backLink = screen.getByRole('link', { name: 'Volver' });
+    expect(backLink.getAttribute('href')).toBe('#/planes');
+    expect(backLink.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('lo que va «junto» al título (una píldora de estado) queda dentro de la misma cabecera', () => {
-    const { container } = render(<PageHeader titulo="Liquidación" junto={<span>Pendiente</span>} />);
+    const { container } = render(<PageHeader title="Liquidación" beside={<span>Pendiente</span>} />);
     expect(container.querySelector('header')?.textContent).toContain('Pendiente');
   });
 });

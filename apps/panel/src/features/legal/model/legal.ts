@@ -5,43 +5,43 @@
  * debe revisarlo un abogado y completarse con los datos del responsable
  * (razón social, NIT, domicilio y canal de atención).
  *
- * Cambiar el contenido de fondo exige subir VERSION_LEGAL aquí, en la app
+ * Cambiar el contenido de fondo exige subir LEGAL_VERSION aquí, en la app
  * móvil y en la función SQL version_documentos_legales(): los usuarios
  * deberán aceptar de nuevo.
  */
-export const VERSION_LEGAL = 'v3-2026-11';
+export const LEGAL_VERSION = 'v3-2026-11';
 
-export type TipoConsentimiento = 'tratamiento_datos' | 'terminos_viajero' | 'terminos_agencia';
+export type ConsentType = 'tratamiento_datos' | 'terminos_viajero' | 'terminos_agencia';
 
-export interface Seccion {
-  titulo: string;
-  parrafos: string[];
+export interface Section {
+  title: string;
+  paragraphs: string[];
 }
 
-export interface DocumentoLegal {
+export interface LegalDocument {
   id: 'privacidad' | 'terminos-agencias' | 'terminos-viajeros';
-  titulo: string;
-  resumen: string;
-  secciones: Seccion[];
+  title: string;
+  summary: string;
+  sections: Section[];
 }
 
-const CONTACTO = '[correo de atención de datos personales por definir]';
+const CONTACT = '[correo de atención de datos personales por definir]';
 
-export const POLITICA_DATOS: DocumentoLegal = {
+export const PRIVACY_POLICY: LegalDocument = {
   id: 'privacidad',
-  titulo: 'Política de tratamiento de datos personales',
-  resumen:
+  title: 'Política de tratamiento de datos personales',
+  summary:
     'Cómo Diverso recolecta, usa y protege tus datos conforme a la Ley 1581 de 2012 y sus decretos reglamentarios.',
-  secciones: [
+  sections: [
     {
-      titulo: '1. Responsable',
-      parrafos: [
-        `Diverso App, plataforma de intermediación turística en etapa de piloto académico, es responsable del tratamiento de los datos que recolecta. Canal de atención: ${CONTACTO}.`,
+      title: '1. Responsable',
+      paragraphs: [
+        `Diverso App, plataforma de intermediación turística en etapa de piloto académico, es responsable del tratamiento de los datos que recolecta. Canal de atención: ${CONTACT}.`,
       ],
     },
     {
-      titulo: '2. Datos que tratamos',
-      parrafos: [
+      title: '2. Datos que tratamos',
+      paragraphs: [
         'Viajeros: nombre, correo electrónico, teléfono, reservas, pagos (sin datos de tarjeta, que procesa directamente la pasarela certificada) y reseñas.',
         'Viajeros, para poder pagar una reserva: fecha de nacimiento y tipo y número de documento de identidad (cédula de ciudadanía, cédula de extranjería, tarjeta de identidad, pasaporte o permiso por protección temporal). Si quieres, también una foto de perfil.',
         'Agencias: razón social, número de Registro Nacional de Turismo (RNT), matrícula mercantil, datos de contacto y ventas realizadas en la plataforma.',
@@ -50,8 +50,8 @@ export const POLITICA_DATOS: DocumentoLegal = {
       ],
     },
     {
-      titulo: '3. Finalidades',
-      parrafos: [
+      title: '3. Finalidades',
+      paragraphs: [
         'Gestionar la cuenta, las reservas, los pagos, las cancelaciones y los reembolsos.',
         'Compartir con la agencia que presta el servicio los datos estrictamente necesarios para atender la reserva (nombre, número de personas, fecha y contacto).',
         'Que la agencia que presta el servicio tome el seguro de viaje y arme la lista de viajeros de la salida con tu nombre, tu fecha de nacimiento y tu documento. Por eso estos datos son obligatorios para pagar una reserva.',
@@ -61,131 +61,131 @@ export const POLITICA_DATOS: DocumentoLegal = {
       ],
     },
     {
-      titulo: '4. Quién ve tus datos',
-      parrafos: [
+      title: '4. Quién ve tus datos',
+      paragraphs: [
         'Tu fecha de nacimiento, tu documento y tu foto de perfil solo los ves tú en tu cuenta. Otros viajeros y las agencias no pueden consultarlos.',
         'Cuando el panel de agencias lo permita, la agencia que presta el servicio verá la fecha de nacimiento y el documento solo de los viajeros de sus propias salidas, y solo para el seguro y la lista de viajeros. La foto de perfil no se comparte con las agencias.',
         'El equipo de Diverso solo consulta estos datos para atender tus solicitudes o cuando una autoridad competente lo pida. No los vendemos ni los usamos para publicidad.',
       ],
     },
     {
-      titulo: '5. Derechos del titular',
-      parrafos: [
+      title: '5. Derechos del titular',
+      paragraphs: [
         'Conocer, actualizar y rectificar tus datos; solicitar prueba de la autorización otorgada; ser informado sobre el uso que se les ha dado; presentar quejas ante la Superintendencia de Industria y Comercio; revocar la autorización o solicitar la supresión cuando no exista un deber legal o contractual de conservarlos; y acceder gratuitamente a tus datos.',
-        `Tu foto la cambias o la quitas desde tu perfil. Para actualizar o rectificar tu fecha de nacimiento o tu documento, escribe a ${CONTACTO}.`,
+        `Tu foto la cambias o la quitas desde tu perfil. Para actualizar o rectificar tu fecha de nacimiento o tu documento, escribe a ${CONTACT}.`,
       ],
     },
     {
-      titulo: '6. Consultas y reclamos',
-      parrafos: [
-        `Escribe a ${CONTACTO}. Las consultas se responden en un máximo de diez (10) días hábiles y los reclamos en un máximo de quince (15) días hábiles, en los términos de los artículos 14 y 15 de la Ley 1581 de 2012.`,
+      title: '6. Consultas y reclamos',
+      paragraphs: [
+        `Escribe a ${CONTACT}. Las consultas se responden en un máximo de diez (10) días hábiles y los reclamos en un máximo de quince (15) días hábiles, en los términos de los artículos 14 y 15 de la Ley 1581 de 2012.`,
       ],
     },
     {
-      titulo: '7. Seguridad y conservación',
-      parrafos: [
+      title: '7. Seguridad y conservación',
+      paragraphs: [
         'Los datos se almacenan con control de acceso por rol y cifrado en tránsito (HTTPS/TLS). Se conservan mientras la cuenta esté activa y durante el tiempo que exijan las obligaciones legales.',
         'La foto de perfil se guarda en un almacenamiento privado: solo tu cuenta puede verla, y cada enlace para mostrarla vence en una hora. Si la cambias o la quitas, la anterior se borra.',
         'La fecha de nacimiento y el documento se conservan mientras tu cuenta esté activa. Si pides su supresión, los eliminamos, salvo los que debamos conservar por una reserva ya hecha o por una obligación legal.',
       ],
     },
     {
-      titulo: '8. Autorización y vigencia',
-      parrafos: [
-        `Al marcar la casilla de autorización otorgas tu consentimiento previo, expreso e informado. Diverso conserva la prueba (fecha y versión del documento). Si esta política cambia de fondo, te pediremos aceptarla de nuevo. Versión ${VERSION_LEGAL}.`,
+      title: '8. Autorización y vigencia',
+      paragraphs: [
+        `Al marcar la casilla de autorización otorgas tu consentimiento previo, expreso e informado. Diverso conserva la prueba (fecha y versión del documento). Si esta política cambia de fondo, te pediremos aceptarla de nuevo. Versión ${LEGAL_VERSION}.`,
       ],
     },
   ],
 };
 
-export const TERMINOS_AGENCIAS: DocumentoLegal = {
+export const AGENCY_TERMS: LegalDocument = {
   id: 'terminos-agencias',
-  titulo: 'Términos y condiciones para agencias',
-  resumen: 'Reglas para publicar y vender planes en Diverso.',
-  secciones: [
+  title: 'Términos y condiciones para agencias',
+  summary: 'Reglas para publicar y vender planes en Diverso.',
+  sections: [
     {
-      titulo: '1. Requisitos para vender',
-      parrafos: [
+      title: '1. Requisitos para vender',
+      paragraphs: [
         'La agencia debe contar con Registro Nacional de Turismo vigente y matrícula mercantil activa. Diverso verifica ambos antes de habilitar la publicación de planes.',
         'El RNT debe renovarse cada año. Si vence, los planes dejan de mostrarse y no reciben reservas hasta que el equipo Diverso registre la nueva vigencia.',
         'Si la agencia modifica su número de RNT o su matrícula, la cuenta vuelve a verificación y sus planes se ocultan hasta completarla.',
       ],
     },
     {
-      titulo: '2. Publicación de planes',
-      parrafos: [
+      title: '2. Publicación de planes',
+      paragraphs: [
         'Cada plan debe mostrar el precio final por persona, lo que incluye, el itinerario, el punto de encuentro y la política de cancelación. No se permiten cargos adicionales fuera de la ficha.',
         'La agencia es responsable de la veracidad de la información publicada y de mantener actualizados los cupos.',
       ],
     },
     {
-      titulo: '3. Comisión y pagos',
-      parrafos: [
+      title: '3. Comisión y pagos',
+      paragraphs: [
         'Diverso cobra una comisión por venta efectiva (12 % por defecto), que se descuenta del valor pagado por el viajero. El uso básico de la plataforma no tiene costo fijo.',
         'Durante el modo de prueba, los cobros a los viajeros se procesan con Wompi en su entorno de pruebas (sandbox) y no se cobra dinero real. La liquidación semanal y los anticipos a las agencias se registran como «Dispersión de prueba»: ese registro no mueve dinero real. Cuando Diverso opere con pagos reales se avisará a las agencias y se actualizará este documento.',
       ],
     },
     {
-      titulo: '4. Prestación del servicio',
-      parrafos: [
+      title: '4. Prestación del servicio',
+      paragraphs: [
         'La agencia presta el servicio turístico como responsable directa frente al viajero y debe cumplir el Estatuto del Consumidor (Ley 1480 de 2011) y la normativa turística vigente.',
       ],
     },
     {
-      titulo: '5. Datos de los viajeros',
-      parrafos: [
+      title: '5. Datos de los viajeros',
+      paragraphs: [
         'La agencia solo puede usar los datos de los viajeros para prestar el servicio reservado, conforme a la Ley 1581 de 2012. Está prohibido usarlos para otros fines sin autorización del titular.',
       ],
     },
     {
-      titulo: '6. Suspensión',
-      parrafos: [
+      title: '6. Suspensión',
+      paragraphs: [
         'Diverso puede suspender la publicación de planes ante información falsa, RNT vencido o quejas reiteradas debidamente soportadas.',
       ],
     },
   ],
 };
 
-export const TERMINOS_VIAJEROS: DocumentoLegal = {
+export const TRAVELER_TERMS: LegalDocument = {
   id: 'terminos-viajeros',
-  titulo: 'Términos y condiciones para viajeros',
-  resumen: 'Reglas para reservar planes en Diverso.',
-  secciones: [
+  title: 'Términos y condiciones para viajeros',
+  summary: 'Reglas para reservar planes en Diverso.',
+  sections: [
     {
-      titulo: '1. Qué es Diverso',
-      parrafos: [
+      title: '1. Qué es Diverso',
+      paragraphs: [
         'Diverso es una plataforma de intermediación que conecta a viajeros con agencias turísticas de Antioquia verificadas por su Registro Nacional de Turismo y su matrícula mercantil. El servicio turístico lo presta la agencia.',
       ],
     },
     {
-      titulo: '2. Precio y reserva',
-      parrafos: [
+      title: '2. Precio y reserva',
+      paragraphs: [
         'El precio mostrado en la ficha es el precio final por persona. La reserva queda confirmada cuando se aprueba el pago; las reservas sin pagar se liberan a los 30 minutos.',
       ],
     },
     {
-      titulo: '3. Cancelaciones',
-      parrafos: [
+      title: '3. Cancelaciones',
+      paragraphs: [
         'Cada plan muestra su política de cancelación antes del pago. Las cancelaciones y reembolsos se rigen por esa política y por el Estatuto del Consumidor (Ley 1480 de 2011).',
       ],
     },
     {
-      titulo: '4. Reseñas',
-      parrafos: [
+      title: '4. Reseñas',
+      paragraphs: [
         'Solo puede reseñar quien compró y viajó en el plan. Las reseñas deben ser respetuosas y basadas en la experiencia real.',
       ],
     },
     {
-      titulo: '5. Pagos en modo de prueba',
-      parrafos: [
+      title: '5. Pagos en modo de prueba',
+      paragraphs: [
         'Durante el modo de prueba, los pagos se hacen con Wompi en su entorno de pruebas (tarjeta, PSE, Nequi, Daviplata o Bancolombia con datos de prueba) y no se cobra dinero real; los reembolsos por cancelación también son de prueba. Cuando Diverso opere con pagos reales se avisará y se actualizará este documento.',
       ],
     },
   ],
 };
 
-export const DOCUMENTOS: Record<DocumentoLegal['id'], DocumentoLegal> = {
-  privacidad: POLITICA_DATOS,
-  'terminos-agencias': TERMINOS_AGENCIAS,
-  'terminos-viajeros': TERMINOS_VIAJEROS,
+export const DOCUMENTS: Record<LegalDocument['id'], LegalDocument> = {
+  privacidad: PRIVACY_POLICY,
+  'terminos-agencias': AGENCY_TERMS,
+  'terminos-viajeros': TRAVELER_TERMS,
 };

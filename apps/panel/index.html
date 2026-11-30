@@ -8,21 +8,21 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Diverso — Panel de Agencias</title>
     <script>
-      // Tema antes del primer render para evitar destello. Misma regla que src/shared/lib/tema.ts:
-      // lo elegido gana (claro/oscuro, y los viejos light/dark); si no, se sigue al sistema.
+      // Tema antes del primer render para evitar destello. Misma regla que src/shared/lib/theme.ts:
+      // lo elegido gana (light/dark, y los viejos claro/oscuro); si no, se sigue al sistema.
       (function () {
-        var guardado = null;
+        var stored = null;
         try {
-          guardado = localStorage.getItem('diverso-panel-theme');
+          stored = localStorage.getItem('diverso-panel-theme');
         } catch (_) {}
-        var oscuro =
-          guardado === 'oscuro' ||
-          guardado === 'dark' ||
-          (guardado !== 'claro' &&
-            guardado !== 'light' &&
+        var dark =
+          stored === 'dark' ||
+          stored === 'oscuro' ||
+          (stored !== 'light' &&
+            stored !== 'claro' &&
             typeof matchMedia === 'function' &&
             matchMedia('(prefers-color-scheme: dark)').matches);
-        if (oscuro) document.documentElement.classList.add('dark');
+        if (dark) document.documentElement.classList.add('dark');
       })();
     </script>
   </head>

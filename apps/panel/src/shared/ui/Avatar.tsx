@@ -1,6 +1,6 @@
-export default function Avatar({ iniciales, tam = 34 }: { iniciales: string; tam?: number }) {
-  const letras =
-    iniciales
+export default function Avatar({ initials, size = 34 }: { initials: string; size?: number }) {
+  const letters =
+    initials
       .split(' ')
       .filter(Boolean)
       .slice(0, 2)
@@ -9,10 +9,10 @@ export default function Avatar({ iniciales, tam = 34 }: { iniciales: string; tam
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-brote bg-helecho font-bold text-sobre-helecho"
-      style={{ width: tam, height: tam, fontSize: tam * 0.36 }}
+      className="flex shrink-0 items-center justify-center rounded-bud bg-fern font-bold text-on-fern"
+      style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
-      {letras}
+      {letters}
     </div>
   );
 }

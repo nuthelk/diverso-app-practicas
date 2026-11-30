@@ -1,8 +1,8 @@
 /** Colibrí de Diverso: la máscara de la app Flutter teñida con `currentColor`. */
-export default function Logo({ size = 22, clase = '' }: { size?: number; clase?: string }) {
+export default function Logo({ size = 22, className = '' }: { size?: number; className?: string }) {
   return (
     <span
-      className={`inline-block shrink-0 ${clase}`}
+      className={`inline-block shrink-0 ${className}`}
       style={{
         width: size,
         height: size,
