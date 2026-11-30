@@ -94,6 +94,7 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 | `pagos-webhook` | Wompi (sin JWT) | Verifica el checksum del evento, vuelve a consultar la transacción a Wompi por su id y aplica solo lo que Wompi responde (firma inválida → 401 sin efectos; eventos desconocidos se ignoran con 200). Es idempotente. |
 | `reservas-cancelar` | App (JWT del viajero) | Cancela según la política **congelada** en la reserva y, si corresponde reembolso de un pago aprobado, lo pide a Wompi (sandbox) y registra el resultado. |
 | `salidas-cancelar` | Panel (JWT de la agencia dueña o del admin) | Cancela una salida con un motivo de 10 a 300 caracteres que verán los viajeros (`cancelar_salida`, 0021): todas sus reservas vivas, cada pago aprobado con un reembolso del **100 %**. Pide a Wompi los reembolsos pendientes de a 3 en paralelo (presupuesto de ~60 s); lo que falla o no alcanza queda `pendiente` y volver a llamar con la misma fecha lo reanuda sin duplicar (en el reintento el motivo se ignora). Devuelve los totales y el estado de cada reembolso. |
+| `cuenta-eliminar` | App (JWT del viajero) | Elimina la cuenta de quien llama (nunca la de un id del cuerpo). Revisa `bloqueos_eliminacion_cuenta` (0022): una agencia o un admin → 403 `CUENTA_NO_ELIMINABLE`; una confirmada que no ha salido, una pendiente de pago vigente o un reembolso en curso → 409 `CUENTA_CON_PENDIENTES` con los códigos, sin tocar nada. Si se puede, borra **todas** las fotos de `profile-photos/<uid>/` por la API de Storage y después el usuario por la API admin de Auth (borrado definitivo): caen el perfil y los consentimientos, y reservas, pagos, reembolsos y reseñas quedan anónimos (la reseña firma «Viajero»). Un fallo responde 500 y reintentar termina el trabajo; un bloqueo que aparece entre la revisión y el borrado lo frena la guardia de `profiles` (409). No pasa por la guardia de solo modo prueba: no toca pagos. |
 
 - **La confirmación del pago solo ocurre en el servidor.** Lo que dice la URL de retorno
   nunca se acepta: una reserva pasa a `confirmada` únicamente cuando el servidor obtiene de
@@ -245,7 +246,7 @@ pago completo:
 **Qué significa `SOLO_MODO_PRUEBA`:** es la guardia del servidor. Si alguna llave no tiene
 prefijo de prueba, falta, o la URL de la API/checkout no es la de sandbox de Wompi, las cinco
 funciones (`pagos-*`, `reservas-cancelar` y `salidas-cancelar`) responden `503 {"error":"SOLO_MODO_PRUEBA"}` y no
-hacen nada. Si lo ves, revisa que
+hacen nada (`cuenta-eliminar` no pasa por la guardia: no toca pagos). Si lo ves, revisa que
 las cuatro llaves estén completas y sean de prueba.
 
 **Webhook (opcional en local).** Wompi solo puede avisar a una URL pública; tu
@@ -397,9 +398,10 @@ Desde la raíz del repo, con `supabase start` corriendo. Conteos de la última c
 | SQL 0019 (datos del viajero, fotos de perfil y versión legal) | ver «Pruebas SQL» | 87 |
 | SQL 0021 (la agencia cancela una salida) | ver «Pruebas SQL» | 90 |
 | SQL 0022 (cuentas eliminables: historial anónimo, bloqueos y guardia) | ver «Pruebas SQL» | 74 |
-| Edge Functions, HTTP de punta a punta (mock de Wompi; incluye `salidas-cancelar`) | `python -I -B supabase/functions/_tests/test_pagos.py` | 51 |
+| Edge Functions, HTTP de punta a punta (mock de Wompi; incluye `salidas-cancelar` y `cuenta-eliminar`) | `python -I -B supabase/functions/_tests/test_pagos.py` | 57 |
 | Vectores de Wompi (firmas, checksum, guardia, URL de retorno) | `node --test supabase/functions/_tests/vectores_wompi.test.ts` | 14 |
 | Reembolsos de una salida cancelada (de a 3, presupuesto de tiempo, uno que falla) | `node --test supabase/functions/_tests/refund_batch.test.ts` | 4 |
+| Eliminación de la cuenta (orden de los pasos, fallos de Storage o Auth, carrera con la guardia, adaptadores) | `node --test supabase/functions/_tests/account_deletion.test.ts` | 18 |
 | Panel React (vitest) | `npm test --prefix apps/panel` | 1111 (80 archivos) |
 | App del viajero (jest-expo + Testing Library) | `cd apps/viajero && npm test` | 1016 (89 suites), más `npm run typecheck` (`tsc --noEmit`) |
 | Integración anti-sobreventa de la app del viajero | incluida en `npm test` | Solo con `SUPABASE_SERVICE_ROLE_KEY` en el entorno; sin ella se omite |
@@ -431,8 +433,9 @@ queda nada guardado. Un archivo nuevo copia ese pie (ver el final de cualquiera)
 No necesitan llaves reales: `test_pagos.py` levanta un Wompi falso
 (`supabase/functions/_tests/mock_wompi.py`) y sirve las funciones él mismo con
 `WOMPI_ENV=mock` (cierra primero tu propio `functions serve` si lo tienes abierto). Crea
-viajeros, agencias, un admin, planes y reservas desechables y los borra al terminar (no usa las cuentas demo para
-cancelar salidas). El mock puede simular un Wompi caído para los reembolsos (`refund_force: "unavailable"`, o solo
+viajeros, agencias, un admin, planes, reservas y fotos de perfil desechables y los borra al terminar, también las
+reservas que quedaron anónimas al eliminar una cuenta (no usa las cuentas demo para cancelar salidas ni para eliminar
+cuentas). El mock puede simular un Wompi caído para los reembolsos (`refund_force: "unavailable"`, o solo
 para algunas transacciones con `refund_force_tx`).
 
 ```bash

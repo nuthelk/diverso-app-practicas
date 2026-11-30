@@ -56,6 +56,8 @@ const ERRORES_SQL: Record<string, number> = {
   FECHA_NO_EXISTE: 404,
   FECHA_YA_SALIO: 409,
   MOTIVO_INVALIDO: 400,
+  // bloqueos_eliminacion_cuenta (0022): sin fila en profiles
+  CUENTA_NO_EXISTE: 404,
 };
 
 function cabecerasServicio(env: EntornoSupabase): Record<string, string> {
