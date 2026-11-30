@@ -228,7 +228,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 
 ## Tasks
 
-- T0 [ ] Integrar `refactor/panel-ingles` en `main` (resolver `legal.ts` con el texto v3) y traer `main` a esta rama — OK-1 — orquestador o dev A — 0,5 d — commit: —
+- T0 [x] Integrar `refactor/panel-ingles` en `main` (resolver `legal.ts` con el texto v3) y traer `main` a esta rama — OK-1 — orquestador — 0,5 d — commit: 86c18ca (PR #5, abierto), 76d53e6 (en esta rama); ver L1
 - T1 [ ] Migración 0021: salida cancelada, `cancelar_salida`, `vista_previa_cancelar_salida`, `create_booking` con `FECHA_CANCELADA`, guardia + pruebas SQL — D-a, D-b, D-c — dev A — 2 d — commit: —
 - T2 [ ] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: —
 - T3 [ ] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: —
@@ -834,3 +834,16 @@ Estimación:
   reservas anónimas salen de esa métrica (correcto, pero cambia los números históricos).
 
 ## Log
+
+- L1 (T0, 30 nov; orquestador). `refactor/panel-ingles` existía solo en local, 29 commits adelante y 208 atrás de
+  `main`. Se trabajó en `refactor/panel-ingles-merge` (la rama original está abierta en el checkout principal y no se
+  tocó): `git merge origin/main` dio 3 conflictos, los únicos 3 archivos del panel que `main` cambió desde la base (el
+  modelo legal y sus dos pruebas: la rama renombró los identificadores, `main` pasó el texto a `v3-2026-11`). Se
+  resolvieron aplicando los mismos renombres de la rama (9 identificadores y 4 claves, con límites de palabra) sobre
+  el texto v3 de `main`; el diff contra la versión en inglés solo muestra los párrafos nuevos y la renumeración. El
+  bloque de pruebas «política de datos (OK-9)» de `main` se portó con `texts`/`read`/`MOBILE`/`DOCUMENTS`. Fuera del
+  panel el merge solo suma `CLAUDE.md`, una línea del `README` y `odd/tasks/renombre-ingles-panel.md`. Verificación:
+  `npx tsc --noEmit` del panel limpio (el `tsconfig` incluye `src` y `tests`) y `npx vitest run` 80 archivos y 1113
+  pruebas en verde. Merge 86c18ca, pusheado como `refactor/panel-ingles-merge` (cuenta `nuthelk` de `gh` en el mismo
+  comando) y PR #5 a `main`; traído a esta rama en 76d53e6. Cuando el PR se mergee, la rama local
+  `refactor/panel-ingles` queda atrás: se puede borrar.
