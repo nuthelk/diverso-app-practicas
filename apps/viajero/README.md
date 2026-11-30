@@ -27,6 +27,13 @@ El WhatsApp Business de Diverso va en `SUPPORT_WHATSAPP`
 de ayuda. No va en `.env`: es público e igual en todos los entornos. Un número mal escrito (sin el 57,
 con un dígito de más) hace fallar `tests/core/config/diverso-config.test.ts`.
 
+### Eliminar cuenta (Perfil)
+
+Perfil › «Eliminar cuenta» revisa los bloqueos con la RPC `bloqueos_eliminacion_cuenta` (migración 0022)
+y elimina con la Edge Function `cuenta-eliminar`: el Supabase al que apunta la app tiene que tener las
+dos (en local, la migración aplicada y las funciones servidas). Sin ellas la hoja dice «No pudimos
+revisar tu cuenta.» y no ofrece eliminar.
+
 ## Correr
 
 ```bash

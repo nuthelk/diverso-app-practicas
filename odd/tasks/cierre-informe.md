@@ -236,7 +236,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T5 [x] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: 95e90a0, 33e6587, c8037b3, b592d54; ver L5
 - T6 [x] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: f167a38; ver L7
 - T7 [x] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: de1d1b4; ver L8
-- T8 [ ] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: —
+- T8 [x] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: eca8f4b, 6293521, a426fb5, a1482fc; ver L10
 - T9 [ ] Textos legales: responsable y canal de atención en la app y el panel, borrador solo en desarrollo, sin subir la versión — D-j, OK-7 — dev B — 0,5 d — commit: —
 - T10 [—] FUERA DE ALCANCE (OK-6 B, 30 nov): recordatorio local de salida con `expo-notifications`; queda para el piloto ampliado — D-i, OK-6 — commit: —
 - T11 [ ] 0021–0022 en el Supabase local y, con OK, en la nube; despliegue de `salidas-cancelar` y `cuenta-eliminar` — OK-8 — orquestador — 0,5 d — commit: —
@@ -1665,3 +1665,162 @@ Estimación:
   servidor de desarrollo (8083): con Metro en otro puerto, `adb reverse tcp:8083 tcp:8084`. (3) Después de una corrida de
   `test_pagos.py`, el contenedor de funciones puede quedar con las claves de producción falsas de la prueba de la
   guardia: volver a servirlas en modo `mock` antes de probar a mano.
+- L10 (T8, 30 nov; dev B). «Eliminar cuenta» en Perfil (D-g, OK-5 A, reseñas i), sobre la API de L7 y L8. Pruebas
+  primero: en `core` fallaron 13 y la suite del repositorio no cargaba; las del view model y los textos no cargaban
+  (módulos inexistentes); en las vistas fallaron 13 y la suite de la hoja no cargaba. Luego pasaron. Las dos del avatar
+  con la foto borrada pasaron de entrada (ya funcionaba, ver abajo). Commits eca8f4b (modelo,
+  repositorio y `DiversoError.status`), 6293521 (view model, textos, aviso del login y olvidar lo guardado), a426fb5
+  (Perfil, hoja, login y la variante `dangerText`) y a1482fc (prueba del avatar). Sin Supabase, nube, `.env` ni cambios
+  nativos.
+  - Construido:
+    - `core/models/account-deletion.ts`: `AccountDeletionBlockers` (`deletable`, `role`, `activeBookings`,
+      `refundsInProgress`, `isTraveler`) con `fromMap` (la RPC; lo que falta no deja eliminar) y `fromConflict` (el
+      cuerpo del 409; sin listas, vacías); `AccountDeletionResult` = `deleted | blocked | notAllowed`.
+    - `AuthRepository` recibe `edgeFunctions` por constructor: el mismo `EdgeFunctionsApiSupabase` de reservas y pagos
+      (`real-dependencies.ts`).
+      - `deletionBlockers()`: `rpc('bloqueos_eliminacion_cuenta')` sin argumentos (POST `{}` con el JWT); los errores
+        salen como `DiversoError` (`CUENTA_NO_EXISTE` se sumó a `KNOWN_CODES`).
+      - `deleteAccount()`: `callEdgeFunction(…, 'cuenta-eliminar', {})`. 200, 401 y 404 → `deleted`; 409 → `blocked` con
+        las listas del cuerpo; 403 → `notAllowed`; 500, otros 5xx y sin red se lanzan (`ERROR_INTERNO`,
+        `ERROR_SERVIDOR`, `SIN_CONEXION`). **No cierra la sesión** (ver desvíos).
+    - `DiversoError.status`: el status HTTP de la Edge Function (0 sin red; null si no vino de una). `fromFunction` lo
+      conserva: el 401 del gateway no trae `error` y salía como `ERROR_FUNCION` sin forma de reconocerlo.
+    - `user-message.ts`: `CUENTA_CON_PENDIENTES`, `CUENTA_NO_ELIMINABLE` y `CUENTA_NO_EXISTE` (respaldo: la hoja tiene
+      sus textos).
+    - `features/profile/view-models/useDeleteAccountViewModel.ts`, fases `loading → loadFailed | notAllowed | blocked |
+      ready → deleting → deleted`:
+      - al abrir pide en paralelo los bloqueos (la RPC) y `bookings.myBookings()`; si cualquiera falla, `loadFailed`
+        con «Reintentar» (sin las reservas no sabríamos de un reembolso rechazado);
+      - rol distinto de viajero → `notAllowed`; `eliminable` false → `blocked`; si no, `ready`;
+      - confirmar exige la palabra y llama una sola vez (doble toque ignorado); mientras elimina la hoja no se cierra;
+      - eliminada → `forgetLocalUserData()`, `leaveLoginNotice(…)` y recién entonces `auth.signOut()` (scope local), en
+        ese orden, porque el guard lleva al login en cuanto se cierra. Si olvidar o cerrar fallan, se registra y queda
+        eliminada igual (auth-js 2.119.2 borra la sesión local antes de llamar a `/logout`);
+      - 409 → `blocked` con lo que mandó el servidor; 403 → `notAllowed`; 500 o sin red → `ready` con el aviso y el
+        botón de nuevo. En los tres la sesión sigue;
+      - `CUENTA_NO_EXISTE` al revisar (la cuenta se eliminó desde otro dispositivo y el JWT sigue vivo) también termina
+        como eliminada;
+      - cerrar mientras revisa descarta la respuesta tardía; reabrir empieza de cero.
+    - `features/profile/account-deletion-text.ts`: los textos y `blockedReasons`, `rejectedRefundCodes` (reservas cuyo
+      reembolso más reciente, el que muestra T5, está `rechazado`), `rejectedRefundWarning` e `isConfirmationTyped`
+      (sin mirar mayúsculas ni espacios a los lados).
+    - `features/profile/forget-local-data.ts`: `forgetBetweenScreens()` (nuevo en `between-screens.ts`: la reserva
+      adelantada y los resultados) y `Image.clearMemoryCache()` + `Image.clearDiskCache()` de `expo-image`, que guarda
+      la foto de perfil en disco con la clave `<id>/avatar#versión` (no deja borrar una sola clave: se vacía entera). Lo
+      demás: la sesión (AsyncStorage, lo único que se persiste) la borra `signOut`; el tema no se persiste; comparador
+      y vistas previas son de planes, no de la persona. Nunca lanza.
+    - `features/auth/login-notice.ts`: aviso entre pantallas con el patrón de `between-screens`. `LoginView` lo lee al
+      montar, lo olvida en su efecto y lo anuncia (`announceForAccessibility`); `LoginForm` lo pinta al principio de la
+      tarjeta (caja `tonal` de radio 18, check y texto 14/600 en `onMint`, una sola parada con rol de alerta).
+    - `features/profile/components/DeleteAccountSheet.tsx` sobre `BottomSheet`, como «Cancelar reserva» y «Editar
+      perfil». Avisos en cajas de radio 18 (rechazado y errores en `dangerContainer`, bloqueada en `warning`, no
+      permitida en `tonal`), lista con puntos `danger`, «No se puede deshacer.» 15/800 `danger`, campo contorneado,
+      «Cancelar» / «Eliminar mi cuenta» de 54 (`outline` / `danger`).
+    - `ProfileView`: «Eliminar cuenta» bajo «Cerrar sesión», a 6 (los dos en `session-actions`), centrado, de texto,
+      con la papelera. Nueva variante `dangerText` de `Button` (de texto en `danger`, 46 de alto; contraste ≥ 4,5:1 en
+      claro y oscuro, en la prueba de `Button`). La ayuda de la hoja la cierra antes de abrir WhatsApp: si no abre, el
+      aviso con el número queda a la vista en Perfil y no debajo del `Modal`.
+    - `support-link.ts`: `accountDeletionHelpMessage(rechazados)`; `booking-format.ts`: `joinCodes`.
+    - `apps/viajero/README.md`: «Eliminar cuenta (Perfil)», qué necesita del Supabase.
+  - Textos exactos:
+    - Perfil: «Eliminar cuenta»; pista «Abre los pasos para eliminarla. Antes de confirmar, te mostramos qué se borra.».
+    - Hoja: título «¿Eliminar tu cuenta?»; el velo «Cerrar sin eliminar».
+    - Revisando: «Revisando tu cuenta…». Si falla: «No pudimos revisar tu cuenta. Revisa tu conexión e intenta de
+      nuevo.» + «Cancelar» / «Reintentar».
+    - Lista: «Se borra para siempre»: «Tu cuenta: tu correo y tu contraseña», «Tu nombre, teléfono, fecha de nacimiento
+      y documento», «Tu foto de perfil», «Tus autorizaciones de tratamiento de datos». «Se conserva, sin tus datos»:
+      «Tus reservas y pagos, sin tu nombre ni tus datos de contacto, porque la ley nos obliga a guardar los registros
+      contables. Tus reseñas siguen publicadas como “Viajero”.» (el del plan). «No se puede deshacer.». Campo «Escribe
+      ELIMINAR para confirmar». Botones «Cancelar» / «Eliminar mi cuenta».
+    - Pista de «Eliminar mi cuenta»: apagado, «Primero escribe ELIMINAR en el campo de arriba.»; encendido, «Borra tu
+      cuenta para siempre. No se puede deshacer.».
+    - Reembolso rechazado: «Tienes un reembolso que Wompi rechazó (DIV-…). Si eliminas tu cuenta, perderemos tu contacto
+      para devolverte ese dinero: escríbenos antes por WhatsApp.»; con varios, «Tienes reembolsos que Wompi rechazó
+      (DIV-A y DIV-B). …»; sin número, el final es «…: contacta a soporte antes de eliminarla.».
+    - Bloqueada: «Aún no puedes eliminar tu cuenta» y, por motivo:
+      - «Tu reserva DIV-… sigue activa (no ha salido o está pendiente de pago). Cancélala o espera a que pase (Mis
+        reservas).» / «Tus reservas DIV-A y DIV-B siguen activas (no han salido o están pendientes de pago). Cancélalas
+        o espera a que pasen (Mis reservas).»;
+      - «El reembolso de tu reserva DIV-… está en curso. Espera a que termine.» / «Los reembolsos de tus reservas DIV-A,
+        DIV-B y DIV-C están en curso. Espera a que terminen.»;
+      - listas vacías: «Tu cuenta tiene algo pendiente que no deja eliminarla todavía. Inténtalo más tarde.».
+      Botón «Entendido».
+    - No permitida: «Esta cuenta no se puede eliminar desde la app.» + «Entendido».
+    - Ayuda (bloqueada, no permitida y rechazado, solo con número): «Escríbenos por WhatsApp», pista «Abre WhatsApp».
+      Mensajes: «Hola, Diverso. Necesito ayuda para eliminar mi cuenta.»; con rechazados, «Hola, Diverso. Quiero
+      eliminar mi cuenta y tengo un reembolso rechazado (DIV-…).» (o «reembolsos rechazados (DIV-A y DIV-B)»).
+    - Al fallar: «No pudimos eliminar tu cuenta.» + el mensaje del código: «El servidor tuvo un problema. Intenta de
+      nuevo en un momento.» (500) o «Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.» (red).
+    - Login: «Eliminamos tu cuenta y tus datos personales.» (el del plan).
+    - `user-message`: `CUENTA_CON_PENDIENTES` «Aún no puedes eliminar tu cuenta: tienes reservas activas o reembolsos en
+      curso.», `CUENTA_NO_ELIMINABLE` «Esta cuenta no se puede eliminar desde la app.», `CUENTA_NO_EXISTE` «Esta
+      cuenta ya no existe.».
+  - Accesibilidad: diálogo modal con el foco en el título al subir (`BottomSheet`); «Revisando…» es región viva; cada
+    aviso es una sola parada con rol de alerta (título, pausa y líneas) y se anuncia al aparecer (bloqueada, no
+    permitida, no se pudo revisar, el error al eliminar); «Eliminar mi cuenta» es un botón con su pista (por qué está
+    apagado, o que es destructivo), `busy` mientras elimina; el campo se nombra con su etiqueta; los puntos de la lista
+    no son paradas. El aviso del login se anuncia al llegar.
+  - Desvíos del plan:
+    - Los bloqueos salen de la RPC (L7), no de `myBookings()`; las reservas solo para el reembolso rechazado (pedido del
+      orquestador; el plan no tenía ese aviso).
+    - `deleteAccount()` no cierra la sesión: lo hace el view model después de olvidar lo guardado y dejar el aviso,
+      porque el guard saca del Perfil apenas se cierra. Por eso `auth-repository.test` prueba que NO cierra y la prueba
+      del view model (con el `AuthRepository` de verdad sobre el Supabase falso) prueba el orden y cada status.
+    - Fases propias en lugar de `idle → confirming → deleting → done | blocked | error` (arriba).
+    - 401 y 404 se reconocen por el status (nuevo `DiversoError.status`), no por el código.
+    - El 409 no vuelve a llamar a la RPC: usa las listas que trae (la misma regla, calculada en ese momento).
+    - El aviso del login no es un snackbar: queda en la tarjeta mientras dure la pantalla y se anuncia (uno de 3,8 s no
+      siempre lo alcanza el lector, como en L5).
+    - Se vacía toda la caché de `expo-image`: las fotos de los planes se vuelven a bajar.
+    - `CUENTA_NO_EXISTE` al revisar cuenta como eliminada.
+    - No hay recordatorios que cancelar (T10 fuera de alcance, OK-6 B).
+    - El `README.md` de la raíz no se tocó.
+  - Avatar con la foto borrada (L8, pregunta 1): ya funcionaba. `ProfileApiSupabase.signedPhotoUrl` lanza el error de
+    Storage, `ProfileRepository.photo` lo deja salir y `useProfileViewModel` lo atrapa: inicial, sin aviso de error. Si
+    la URL se firmara y la imagen no cargara, `ProfileAvatar` ya caía a la inicial (`onError`). Pruebas nuevas:
+    `profile-api.test` (Storage 400 «Object not found» → `photo` lanza) y `ProfileView.test` (la inicial, sin «No
+    pudimos cargar tu perfil.», «Editar perfil» activo). En «Editar perfil» aparece «Quitar foto» (`foto_path` no es
+    null) y limpia la ruta. No hizo falta poner `foto_path` en null antes de borrar las fotos.
+  - Pruebas:
+    - `npx tsc --noEmit` limpio.
+    - `npx jest` dos veces seguidas: 185 archivos en verde y 1 omitido; 2736 pruebas en verde y 6 omitidas (la
+      integración contra Supabase local), sin el aviso de un worker que no termina (L5 cerró en 179 archivos y 2613).
+    - Nuevas: `account-deletion.test` (modelo), `account-deletion-text.test`, `login-notice.test`,
+      `forget-local-data.test`, `delete-account-view-model.test` (con el `AuthRepository` de verdad: carga, bloqueada,
+      no permitida, rechazado, no se pudo revisar, `CUENTA_NO_EXISTE`, respuesta tardía, la palabra, 200 con el orden
+      olvidar → aviso → cierre, doble toque, 401 NO_AUTENTICADO, 401 del gateway, 404, 409 con y sin listas, 403, 500 y
+      red sin cerrar sesión y reintentables, y el cierre que falla) y `DeleteAccountSheet.test` (cada fase, pistas,
+      anuncios, claro y oscuro).
+    - Ampliadas: `auth-repository.test` (la RPC y cada status de `cuenta-eliminar`), `diverso-error.test` (`status`,
+      `CUENTA_NO_EXISTE`, los tres mensajes), `dependencies.test` (el mismo cliente de Edge Functions),
+      `support-link.test`, `Button.test` (`dangerText`), `ProfileView.test` (entrada, flujo completo con la caché de
+      imágenes, bloqueada, ayuda, 500 y el avatar), `profile-design.test` (claro y oscuro), `LoginView.test` (el aviso,
+      claro y oscuro) y `profile-api.test`.
+  - Para verificar en el dispositivo (dev build, sin cambios nativos; con 0022 y `cuenta-eliminar` servida en local). Con
+    una cuenta desechable registrada desde la app, nunca `viajero@demo.com` (R14):
+    1. Subir una foto de perfil. En Perfil, bajo «Cerrar sesión», «Eliminar cuenta» en rojo, de texto, con la papelera.
+    2. Tocarla: la hoja sube con «Revisando tu cuenta…» y queda con qué se borra y qué se conserva, «No se puede
+       deshacer.», el campo y «Eliminar mi cuenta» apagado. TalkBack: el foco cae en «¿Eliminar tu cuenta?» y el botón
+       dice «Primero escribe ELIMINAR en el campo de arriba.».
+    3. Con una reserva pendiente de pago vigente o una confirmada futura de esa cuenta: «Aún no puedes eliminar tu
+       cuenta» con su código, sin campo; TalkBack lo lee. «Entendido» cierra. Cancelarla (o esperar los 30 min) y
+       reabrir: lista.
+    4. Escribir «eliminar» (minúsculas): el botón se enciende. Tocarlo: progreso, y la app vuelve al login con
+       «Eliminamos tu cuenta y tus datos personales.» en la tarjeta; TalkBack lo anuncia.
+    5. En la base local: sin el usuario en `auth.users` ni su fila en `profiles`, sin `consents`, sin objetos
+       `<uid>/…` en `profile-photos`, y sus reservas con `viajero_id` null. Entrar con ese correo da credenciales
+       inválidas.
+    6. Reembolso rechazado (otra cuenta desechable con una reserva cancelada y pagada; poner su reembolso en `rechazado`
+       a mano): la hoja muestra el aviso rojo con el código, y «Eliminar mi cuenta» sigue disponible. Con un número en
+       `SUPPORT_WHATSAPP`, «Escríbenos por WhatsApp» cierra la hoja y abre el chat con el código.
+    7. En modo avión, al confirmar: «No pudimos eliminar tu cuenta. Sin conexión con el servidor. Revisa tu internet e
+       intenta de nuevo.», el botón sigue y la sesión también. Con red, volver a tocar elimina.
+    8. Claro y oscuro: la hoja, los avisos y el del login toman los colores del tema.
+    9. Abrir y cerrar la hoja varias veces: siempre arranca revisando y con el campo vacío.
+  - Pendiente / preguntas:
+    - Un 401 cuenta como eliminada (L8). Si la sesión se revocara en otro dispositivo justo entre la revisión y la
+      confirmación, el login diría «Eliminamos tu cuenta…» sin que se haya eliminado (la persona puede volver a entrar).
+      Es muy poco probable: la revisión acaba de pasar con esa misma sesión.
+    - La carrera de L8 que termina en 409 deja la cuenta sin fotos: la hoja queda bloqueada con el código y Perfil
+      muestra la inicial (arriba). Si se prefiere, `cuenta-eliminar` puede poner `foto_path` en null antes de borrar
+      las fotos (L8); la app no lo necesita.
