@@ -93,6 +93,7 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 | `pagos-verificar` | App, al volver de Wompi (JWT del viajero) | Consulta la transacción **a Wompi desde el servidor** (con la llave privada), comprueba referencia, monto y moneda, y aplica el resultado. Devuelve `aprobado`, `rechazado`, `pendiente` o `error`. |
 | `pagos-webhook` | Wompi (sin JWT) | Verifica el checksum del evento, vuelve a consultar la transacción a Wompi por su id y aplica solo lo que Wompi responde (firma inválida → 401 sin efectos; eventos desconocidos se ignoran con 200). Es idempotente. |
 | `reservas-cancelar` | App (JWT del viajero) | Cancela según la política **congelada** en la reserva y, si corresponde reembolso de un pago aprobado, lo pide a Wompi (sandbox) y registra el resultado. |
+| `salidas-cancelar` | Panel (JWT de la agencia dueña o del admin) | Cancela una salida con un motivo de 10 a 300 caracteres que verán los viajeros (`cancelar_salida`, 0021): todas sus reservas vivas, cada pago aprobado con un reembolso del **100 %**. Pide a Wompi los reembolsos pendientes de a 3 en paralelo (presupuesto de ~60 s); lo que falla o no alcanza queda `pendiente` y volver a llamar con la misma fecha lo reanuda sin duplicar (en el reintento el motivo se ignora). Devuelve los totales y el estado de cada reembolso. |
 
 - **La confirmación del pago solo ocurre en el servidor.** Lo que dice la URL de retorno
   nunca se acepta: una reserva pasa a `confirmada` únicamente cuando el servidor obtiene de
@@ -133,6 +134,7 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 | `0018_resenas_agencia.sql` | `resenas_agencia(p_limite, p_desde)`: todas las reseñas de los planes de la agencia, paginadas (límite 1–50, por defecto 20), con la misma privacidad y el mismo filtro por dueña que `resenas_recientes_agencia`, que no cambia (no hay `0017` en migraciones: ese número es de la prueba de editar datos de la agencia) |
 | `0019_datos_viajero.sql` | Datos del viajero en `profiles` (`fecha_nacimiento`, `tipo_documento` del tipo `document_type`, `numero_documento`, `foto_path`) con sus checks y el guardia `guard_profile_datos` (`FECHA_NACIMIENTO_INVALIDA` si es futura en hora de Bogotá, `FOTO_PATH_INVALIDO` si no es una imagen propia que existe); bucket PRIVADO `profile-photos` (5 MB, png/jpeg/webp) en el que cada quien lee y escribe solo `<uid>/<archivo>`; versión legal `v3-2026-11` |
 | `0020_foto_perfil_unica.sql` | Una sola foto por viajero: en `profile-photos` solo se sube (y se pisa) `<uid>/avatar`, sin extensión (`es_avatar_de_mi_perfil`), que es la cuota por usuario; las fotos de 0019 (`<uid>/<archivo>.<ext>`) se siguen leyendo y borrando, pero no se crean ni se pisan; un `foto_path` nuevo solo puede ser `<id>/avatar` si existe (`FOTO_PATH_INVALIDO`). Limpiar fotos va por la API de Storage: `storage.protect_delete()` bloquea el `delete` directo en SQL |
+| `0021_salida_cancelada.sql` | La agencia cancela una salida: `plan_dates.cancelada_at`/`cancelada_por`/`motivo_cancelacion` (motivo de 10 a 300 caracteres) y `bookings.cancelacion_origen`/`motivo_cancelacion`, con la guardia `plan_dates_proteger_cancelacion` (por la API nadie pone, cambia ni quita la cancelación, y una fecha cancelada no se edita: `NO_AUTORIZADO`, `FECHA_CANCELADA`); `cancelar_salida` (solo `service_role`, la llama `salidas-cancelar`): la dueña o el admin cancela todas las reservas vivas, con un reembolso del 100 % de origen `cancelacion` por cada pago aprobado (el motor de liquidaciones ya descuenta el anticipo), devuelve los cupos y es idempotente; `vista_previa_cancelar_salida` (dueña o admin) para el diálogo del panel; `create_booking` rechaza una fecha cancelada (`FECHA_CANCELADA`) |
 
 ### RPC y tareas programadas
 
@@ -159,10 +161,14 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
   que `resenas_recientes_agencia` más `id` (llave de la lista), de los planes de la agencia de quien llama, la más
   nueva primero (`created_at desc, id desc`, así las páginas no se solapan), `p_limite` acotado a 1–50 y `p_desde`
   nunca negativo. Mismos permisos que las anteriores.
+- `vista_previa_cancelar_salida(p_plan_date_id uuid)`: lo que el panel muestra antes de cancelar una salida (y, ya
+  cancelada, el estado de cada reembolso): viajeros con nombre corto, personas, monto pagado, total a devolver y
+  anticipo ya entregado. Solo la dueña o el admin (`authenticated`).
 - Solo `service_role` (las llama el servidor, no la app): `crear_intento_pago` (si el viaje de la
   reserva ya salió responde `RESERVA_YA_SALIO`, HTTP 409 en `pagos-iniciar`; el checkout vence a
   más tardar en la salida),
-  `aplicar_resultado_pago`, `cancelar_reserva`, `registrar_resultado_reembolso`.
+  `aplicar_resultado_pago`, `cancelar_reserva`, `registrar_resultado_reembolso` y `cancelar_salida` (la llama
+  `salidas-cancelar` con el usuario del JWT como actor).
 - Solo admin o `service_role`: `generar_liquidaciones`, `generar_anticipos`,
   `ejecutar_liquidacion`.
 - **Crons (pg_cron):** `expirar-reservas-pendientes` cada 5 minutos, `anticipos-por-hora`
@@ -231,8 +237,9 @@ pago completo:
    Si cambias el `.env`, reinicia este comando y espera el mensaje «Serving functions».
 
 **Qué significa `SOLO_MODO_PRUEBA`:** es la guardia del servidor. Si alguna llave no tiene
-prefijo de prueba, falta, o la URL de la API/checkout no es la de sandbox de Wompi, las cuatro
-funciones responden `503 {"error":"SOLO_MODO_PRUEBA"}` y no hacen nada. Si lo ves, revisa que
+prefijo de prueba, falta, o la URL de la API/checkout no es la de sandbox de Wompi, las cinco
+funciones (`pagos-*`, `reservas-cancelar` y `salidas-cancelar`) responden `503 {"error":"SOLO_MODO_PRUEBA"}` y no
+hacen nada. Si lo ves, revisa que
 las cuatro llaves estén completas y sean de prueba.
 
 **Webhook (opcional en local).** Wompi solo puede avisar a una URL pública; tu
@@ -382,8 +389,10 @@ Desde la raíz del repo, con `supabase start` corriendo. Conteos de la última c
 | SQL 0017 (la dueña edita los datos de su agencia) | ver «Pruebas SQL» | 15 |
 | SQL 0018 (todas las reseñas de la agencia, paginadas) | ver «Pruebas SQL» | 39 |
 | SQL 0019 (datos del viajero, fotos de perfil y versión legal) | ver «Pruebas SQL» | 87 |
-| Edge Functions, HTTP de punta a punta (mock de Wompi) | `python -I -B supabase/functions/_tests/test_pagos.py` | 43 |
+| SQL 0021 (la agencia cancela una salida) | ver «Pruebas SQL» | 90 |
+| Edge Functions, HTTP de punta a punta (mock de Wompi; incluye `salidas-cancelar`) | `python -I -B supabase/functions/_tests/test_pagos.py` | 51 |
 | Vectores de Wompi (firmas, checksum, guardia, URL de retorno) | `node --test supabase/functions/_tests/vectores_wompi.test.ts` | 14 |
+| Reembolsos de una salida cancelada (de a 3, presupuesto de tiempo, uno que falla) | `node --test supabase/functions/_tests/refund_batch.test.ts` | 4 |
 | Panel React (vitest) | `npm test --prefix apps/panel` | 1111 (80 archivos) |
 | App del viajero (jest-expo + Testing Library) | `cd apps/viajero && npm test` | 1016 (89 suites), más `npm run typecheck` (`tsc --noEmit`) |
 | Integración anti-sobreventa de la app del viajero | incluida en `npm test` | Solo con `SUPABASE_SERVICE_ROLE_KEY` en el entorno; sin ella se omite |
@@ -400,7 +409,7 @@ Los archivos de `supabase/tests/` crean y modifican datos. **Nunca los ejecutes 
 
 Cambia el nombre del archivo para las demás (`0002_verificacion_cumplimiento`,
 `0004_dispersiones`, `0005_endurecimiento_pagos`, `0006_politica_notas`,
-`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`, `0019_datos_viajero`). Si una aserción
+`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`, `0019_datos_viajero`, `0021_salida_cancelada`). Si una aserción
 falla, `psql` se detiene con `FALLA: …` y el código de salida es distinto de 0; si pasan todas,
 sale con 0 (los avisos «already a transaction in progress» de los archivos que traen su
 propio `begin` son normales).
@@ -415,7 +424,9 @@ queda nada guardado. Un archivo nuevo copia ese pie (ver el final de cualquiera)
 No necesitan llaves reales: `test_pagos.py` levanta un Wompi falso
 (`supabase/functions/_tests/mock_wompi.py`) y sirve las funciones él mismo con
 `WOMPI_ENV=mock` (cierra primero tu propio `functions serve` si lo tienes abierto). Crea
-viajeros, planes y reservas desechables y los borra al terminar.
+viajeros, agencias, un admin, planes y reservas desechables y los borra al terminar (no usa las cuentas demo para
+cancelar salidas). El mock puede simular un Wompi caído para los reembolsos (`refund_force: "unavailable"`, o solo
+para algunas transacciones con `refund_force_tx`).
 
 ```bash
 python -I apps/viajero/scripts/smoke_pago_mock.py            # humo: pago aprobado (4242…) y rechazado (4111…), con cancelación y reembolso

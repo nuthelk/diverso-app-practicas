@@ -17,7 +17,10 @@ y ayudas de prueba bajo /_mock/:
                                           BANCOLOMBIA_TRANSFER: el estado final lo elige quien prueba (outcome)
                                         cualquier otro dato → ERROR. `status` fuerza el estado (p. ej. PENDING).
   POST /_mock/transactions/{id}/status  cambia el estado de una transacción
-  POST /_mock/config                    {"refund_force": null|"pending"|"declined"|"error"}
+  POST /_mock/config                    {"refund_force": null|"pending"|"declined"|"error"|"unavailable",
+                                         "refund_force_tx": {"<transaction_id>": <lo mismo>}}
+                                        «unavailable» responde 503 a los reembolsos, como un Wompi caído;
+                                        refund_force_tx lo aplica solo a los reembolsos de esas transacciones.
   POST /_mock/refunds/{id}/status       resuelve un reembolso pendiente
   GET  /_mock/refunds                   reembolsos recibidos (para verificar montos y referencias)
   POST /_mock/reset                     borra todo
@@ -36,7 +39,7 @@ from urllib.parse import parse_qs, urlparse
 LOCK = threading.Lock()
 TRANSACCIONES = {}
 REEMBOLSOS = {}
-CONFIG = {"refund_force": None}
+CONFIG = {"refund_force": None, "refund_force_tx": {}}
 
 DATOS_PRUEBA = {
     "CARD": {"4242424242424242": "APPROVED", "4111111111111111": "DECLINED"},
@@ -118,6 +121,8 @@ class Manejador(BaseHTTPRequestHandler):
                 if not self.autorizado():
                     return
                 r = REEMBOLSOS.get(partes[2])
+                if r is not None and self.forced_outcome(r["transaction_id"]) == "unavailable":
+                    return self.respond_unavailable()
                 if r is None:
                     return self.responder(404, {"error": {"type": "REFUND_NOT_FOUND", "message": "no existe"}})
                 return self.responder(200, {"refund_id": r["v2_refund_id"], "region": "CO", "transaction_id": r["transaction_id"],
@@ -155,7 +160,7 @@ class Manejador(BaseHTTPRequestHandler):
             if partes == ["_mock", "reset"]:
                 TRANSACCIONES.clear()
                 REEMBOLSOS.clear()
-                CONFIG.update({"refund_force": None})
+                CONFIG.update({"refund_force": None, "refund_force_tx": {}})
                 return self.responder(200, {"ok": True})
             if partes == ["v1", "refunds"]:
                 if not self.autorizado():
@@ -182,10 +187,20 @@ class Manejador(BaseHTTPRequestHandler):
         TRANSACCIONES[tx_id] = tx
         self.responder(201, {"data": tx})
 
+    def forced_outcome(self, transaction_id):
+        """Desenlace forzado de los reembolsos de esa transacción: el de refund_force_tx o, si no hay, refund_force."""
+        return CONFIG.get("refund_force_tx", {}).get(transaction_id) or CONFIG.get("refund_force")
+
+    def respond_unavailable(self):
+        self.responder(503, {"error": {"type": "SERVICE_UNAVAILABLE", "reason": "Wompi simulado caído"}})
+
     def crear_reembolso(self, c):
         extras = [k for k in c if k == "reference" or k.startswith("reference_")]
         if len(extras) > 5:
             return self.responder(422, {"error": {"type": "INPUT_VALIDATION_ERROR"}})
+        force = self.forced_outcome(c.get("transaction_id"))
+        if force == "unavailable":
+            return self.respond_unavailable()
         tx = TRANSACCIONES.get(c.get("transaction_id"))
         if tx is None or tx["status"] != "APPROVED":
             return self.responder(422, {"error": {"type": "INPUT_VALIDATION_ERROR", "messages": ["la transacción no está aprobada"]}})
@@ -195,7 +210,6 @@ class Manejador(BaseHTTPRequestHandler):
         if not isinstance(cents, int) or cents <= 0 or cents + pedido_antes > tx["amount_in_cents"]:
             return self.responder(422, {"error": {"type": "AMOUNT_EXCEEDED"}})
         numero = len(REEMBOLSOS) + 1
-        force = CONFIG.get("refund_force")
         if force == "pending":
             estado = "PENDING"
         else:
