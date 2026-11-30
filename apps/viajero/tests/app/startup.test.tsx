@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { AppProviders } from '@/composition/AppRoot';
 import { AppRoutes } from '@/router';
 import { AppNavigation } from '@/router/AppNavigation';
-import { lightTheme, darkTheme, useThemeMode, type ThemeMode } from '@/ui/theme';
+import { darkPalette, lightPalette, useThemeMode, type ThemeMode } from '@/ui/theme';
 
 import { startApp, settle, visibleScreen } from '../support/app';
 import { FakeAuth } from '../support/fake-auth';
@@ -20,10 +20,10 @@ import { testDependencies } from '../support/test-dependencies';
 
 afterEach(() => jest.useRealTimers());
 
-const bottomBar = () => screen.queryByTestId('bottom-bar');
+const bottomBar = () => screen.queryByTestId('tab-bar');
 
 async function goToTab(label: string) {
-  await fireEvent.press(within(screen.getByTestId('bottom-bar')).getByRole('tab', { name: label }));
+  await fireEvent.press(within(screen.getByTestId('tab-bar')).getByRole('tab', { name: label }));
   await settle();
 }
 
@@ -69,6 +69,9 @@ describe('cada ruta de la tabla resuelve con sus parámetros', () => {
     // Pantallas reales (T5): que el id llegue al repositorio lo prueba `catalog-routes.test.tsx`.
     [AppRoutes.agency('a1'), 'AgencyView', []],
     [AppRoutes.plan('p1'), 'PlanDetailView', []],
+    // Listas de planes (T8): qué carga cada una lo prueba `catalog-routes.test.tsx`.
+    [AppRoutes.agencyPlans('a1'), 'PlanListView', ['Planes publicados']],
+    [AppRoutes.planSection('weekend'), 'PlanListView', ['Para este fin de semana']],
     // Pantallas reales (T6), con dobles que rechazan: el id que llega a cada repositorio lo prueba
     // `features/checkout/payment-routes.test.tsx`.
     [AppRoutes.checkout('p1', 'f1'), 'CheckoutView', ['No pudimos cargar el plan']],
@@ -159,14 +162,14 @@ test('cambiar el tema no recrea el router ni reinicia la navegación', async () 
   await act(async () => router.push(AppRoutes.legal('privacidad') as Href));
   await settle();
   expect(screen.getByText('Documentos legales')).toBeOnTheScreen();
-  const background = () => StyleSheet.flatten(screen.getByTestId('top-bar').props.style).backgroundColor;
-  expect(background()).toBe(lightTheme.pageBackground);
+  const background = () => StyleSheet.flatten(screen.getByTestId('legal-view').props.style).backgroundColor;
+  expect(background()).toBe(lightPalette.background);
 
   await act(async () => setThemeMode('dark'));
   await settle();
 
   expect(r.getPathname()).toBe('/legal/privacidad');
   expect(screen.getByText('Documentos legales')).toBeOnTheScreen();
-  expect(background()).toBe(darkTheme.pageBackground);
+  expect(background()).toBe(darkPalette.background);
   expect(router.canGoBack()).toBe(true);
 });

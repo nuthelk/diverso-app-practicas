@@ -18,7 +18,7 @@ function Probe() {
   changeMode = setMode;
   return (
     <Text testID="probe">
-      {mode}|{theme.brightness}|{theme.colorScheme.primary}|{theme.pageBackground}
+      {mode}|{theme.brightness}|{theme.palette.brand}|{theme.pageBackground}
     </Text>
   );
 }
@@ -34,7 +34,7 @@ describe('ThemeProvider (ThemeModeViewModel de Flutter)', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#1F6A4F|#FAFAF8');
+    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#0E6E4F|#F2F5F2');
   });
 
   it('en «system» con el sistema oscuro usa los tokens oscuros', async () => {
@@ -44,7 +44,7 @@ describe('ThemeProvider (ThemeModeViewModel de Flutter)', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(screen.getByTestId('probe')).toHaveTextContent('system|dark|#8CD5B3|#101312');
+    expect(screen.getByTestId('probe')).toHaveTextContent('system|dark|#5CC79E|#0E1613');
   });
 
   it('setMode cambia el modo efectivo sin importar el sistema', async () => {
@@ -54,9 +54,9 @@ describe('ThemeProvider (ThemeModeViewModel de Flutter)', () => {
       </ThemeProvider>,
     );
     await act(async () => changeMode('dark'));
-    expect(screen.getByTestId('probe')).toHaveTextContent('dark|dark|#8CD5B3|#101312');
+    expect(screen.getByTestId('probe')).toHaveTextContent('dark|dark|#5CC79E|#0E1613');
     await act(async () => changeMode('light'));
-    expect(screen.getByTestId('probe')).toHaveTextContent('light|light|#1F6A4F|#FAFAF8');
+    expect(screen.getByTestId('probe')).toHaveTextContent('light|light|#0E6E4F|#F2F5F2');
   });
 
   it('no se persiste: un provider nuevo vuelve a «system»', async () => {
@@ -73,7 +73,7 @@ describe('ThemeProvider (ThemeModeViewModel de Flutter)', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#1F6A4F|#FAFAF8');
+    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#0E6E4F|#F2F5F2');
   });
 
   it('cambiar el modo no remonta a los hijos (el router no se recrea)', async () => {

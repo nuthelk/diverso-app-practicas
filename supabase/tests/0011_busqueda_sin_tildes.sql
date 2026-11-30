@@ -62,3 +62,7 @@ select pg_temp.falla_con($q$update public.plans set busqueda = 'x' where titulo 
 \echo 'OK  0011_busqueda_sin_tildes'
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0011_busqueda_sin_tildes'

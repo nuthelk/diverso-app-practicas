@@ -13,8 +13,8 @@ const texts = (id: keyof typeof DOCUMENTS) =>
   DOCUMENTS[id].sections.flatMap((s) => [s.title, ...s.paragraphs]).join('\n');
 
 describe('versión de los documentos legales', () => {
-  it('es la v2-2026-10 (los textos ya describen Wompi en modo de prueba)', () => {
-    expect(LEGAL_VERSION).toBe('v2-2026-10');
+  it('es la v3-2026-11 (la política de datos ya nombra fecha de nacimiento, documento y foto de perfil)', () => {
+    expect(LEGAL_VERSION).toBe('v3-2026-11');
   });
 
   it('coincide con la app móvil (legal-document.ts) y con la función SQL version_documentos_legales()', () => {
@@ -64,6 +64,27 @@ describe('textos de pagos en los términos', () => {
     ];
     for (const p of paragraphs) {
       expect(mobile, `legal-document.ts debe contener «${p}»`).toContain(p);
+    }
+  });
+});
+
+describe('política de datos (OK-9)', () => {
+  it('nombra la fecha de nacimiento, el documento y la foto de perfil, para qué sirven y quién los ve', () => {
+    const t = texts('privacidad');
+    expect(t).toContain('fecha de nacimiento');
+    expect(t).toContain('tipo y número de documento de identidad');
+    expect(t).toContain('foto de perfil');
+    expect(t).toContain('seguro de viaje');
+    expect(t).toContain('lista de viajeros de la salida');
+    expect(t).toContain('solo de los viajeros de sus propias salidas');
+  });
+
+  it('es la misma que la de la app móvil (legal-document.ts): títulos y párrafos', () => {
+    const mobile = read(MOBILE);
+    for (const s of DOCUMENTS.privacidad.sections) {
+      for (const p of [s.title, ...s.paragraphs]) {
+        expect(mobile, `legal-document.ts debe contener «${p}»`).toContain(p);
+      }
     }
   });
 });

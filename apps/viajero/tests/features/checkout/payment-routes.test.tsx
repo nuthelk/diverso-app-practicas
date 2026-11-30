@@ -1,4 +1,4 @@
-import { act, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import {
   Booking,
@@ -15,7 +15,8 @@ import {
 } from '@/core';
 import { AppRoutes } from '@/router';
 
-import { startApp, settle } from '../../support/app';
+import { startApp, settle, visibleScreen } from '../../support/app';
+import { FakeProfileRepository, testProfile } from '../../support/fake-profile-repository';
 import { testDependencies, stub } from '../../support/test-dependencies';
 import { FakeCatalog, testPlanDate, testPlan } from './support/fake-catalog';
 import { FakePaymentGateway } from './support/fake-payment-gateway';
@@ -83,13 +84,14 @@ beforeEach(() => {
   bookings = new FakeBookings([bookingWithStatus(BookingStatus.confirmed)]);
 });
 
-async function openApp(url: string, gateway: FakePaymentGateway) {
+async function openApp(url: string, gateway: FakePaymentGateway, profiles = new FakeProfileRepository()) {
   return startApp(
     url,
     testDependencies({
       catalog: stub<Public<CatalogRepository>>('CatalogRepository', catalog),
       bookings: stub<Public<BookingRepository>>('BookingRepository', bookings),
       gateway,
+      profiles,
     }),
   );
 }
@@ -115,7 +117,7 @@ test('/reserva/:bookingId muestra la confirmación cargada del backend', async (
   expect(bookings.bookingQueries).toEqual(['res-1']);
   expect(screen.getByText('DIV-ABC123')).toBeOnTheScreen();
   expect(screen.getByText('Guatapé en un día')).toBeOnTheScreen();
-  expect(screen.getByText(/Pagado con Tarjeta · ref\. DIV-ABC123-1 \(prueba\)/)).toBeOnTheScreen();
+  expect(screen.getByText(/Pagado con Tarjeta, ref\. DIV-ABC123-1 \(prueba\)/)).toBeOnTheScreen();
   expect(screen.getByText('Ver mis reservas')).toBeOnTheScreen();
 });
 
@@ -178,4 +180,65 @@ test('/reserva/:bookingId cancelada lo dice con su código', async () => {
   await openApp(AppRoutes.booking('res-1'), new FakePaymentGateway());
   expect(screen.getByText('Reserva cancelada')).toBeOnTheScreen();
   expect(screen.getByText(/La reserva DIV-ABC123 está cancelada\./)).toBeOnTheScreen();
+});
+
+describe('datos del viajero antes de pagar (OK-8, T17)', () => {
+  test('checkout sin datos → «Completa tus datos» → guardar vuelve al MISMO checkout (las mismas personas) y el pago sigue', async () => {
+    const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails: false }) });
+    const gateway = new FakePaymentGateway();
+    const r = await openApp(AppRoutes.checkout('plan-1', 'fecha-1'), gateway, profiles);
+    await fireEvent.press(screen.getByRole('button', { name: 'Agregar una persona' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar con Wompi' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/registro/datos');
+    expect(visibleScreen('TravelerDetailsView')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Antes de pagar, completa tus datos: las agencias los necesitan para el seguro y la lista de viajeros.'),
+    ).toBeOnTheScreen();
+    expect(bookings.createdBookings).toEqual([]);
+    expect(gateway.startedCheckouts).toEqual([]);
+
+    const details = within(visibleScreen('TravelerDetailsView')!);
+    await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
+    await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
+    await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/checkout/plan-1/fecha-1');
+    expect(visibleScreen('TravelerDetailsView')).toBeNull();
+    // La misma pantalla de antes (no se volvió a cargar el plan) con las 2 personas elegidas.
+    expect(catalog.requestedPlanIds).toEqual(['plan-1']);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await fireEvent.press(screen.getByRole('button', { name: 'Pagar con Wompi' }));
+      await settle();
+    } finally {
+      warn.mockRestore();
+    }
+    expect(bookings.createdBookings).toEqual([{ planDateId: 'fecha-1', pax: 2 }]);
+    expect(gateway.startedCheckouts.map((c) => c.bookingId)).toEqual(['nueva-1']);
+  });
+
+  test('«Intentar de nuevo» en /pago/resultado también los pide y, al guardar, vuelve al resultado', async () => {
+    const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails: false }) });
+    const gateway = new FakePaymentGateway([verifiedPayment(VerifiedPaymentStatus.rejected, BookingStatus.pendingPayment)]);
+    const r = await openApp(AppRoutes.paymentForTransaction('tx-1'), gateway, profiles);
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/registro/datos');
+    expect(gateway.startedCheckouts).toEqual([]);
+
+    const details = within(visibleScreen('TravelerDetailsView')!);
+    await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
+    await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
+    await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
+    await settle();
+
+    expect(r.getPathname()).toBe('/pago/resultado');
+    expect(screen.getByText('Intentar de nuevo')).toBeOnTheScreen();
+  });
 });

@@ -35,5 +35,3 @@ export function useBookingConfirmationViewModel(
 
   return { ...state, load };
 }
-
-export type BookingConfirmationViewModel = ReturnType<typeof useBookingConfirmationViewModel>;

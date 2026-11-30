@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Ficha del plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <div style="position: absolute; top: 0; left: 0; width: 390px; height: 340px; overflow: hidden">
+    <dc-import name="Escena" kind="{{ p.scene }}" tone="real" finish="foto" w="{{ 390 }}" h="{{ 340 }}" hint-size="390px,340px"></dc-import>
+    <span aria-hidden="true" style="position: absolute; inset: 0 0 auto 0; height: 120px; background: linear-gradient(180deg, rgba(16,38,29,0.35), rgba(16,38,29,0))"></span>
+  </div>
+
+  <button class="fp-back" aria-label="Volver" onClick="{{ back }}" style="position: absolute; top: 52px; left: 16px; width: 48px; height: 48px; border-radius: 24px; border: 0; background: rgba(255,255,255,0.94); color: #10261D; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"></path></svg>
+  </button>
+  <button class="fp-back" aria-label="Agregar a comparar" style="position: absolute; top: 52px; right: 16px; width: 48px; height: 48px; border-radius: 24px; border: 0; background: rgba(255,255,255,0.94); color: #10261D; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"></path></svg>
+  </button>
+
+  <div class="fp-sheet" style="position: absolute; top: 312px; left: 0; right: 0; bottom: 0; overflow-y: auto; box-sizing: border-box; padding: 24px 20px 200px; background: #F2F5F2; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; gap: 18px; scrollbar-width: none">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <span style="height: 30px; padding: 0 12px; border-radius: 15px; background: #CFEBDD; color: #0A4A37; font-size: 13px; font-weight: 700; display: flex; align-items: center">{{ p.cat }}</span>
+        <span style="height: 30px; padding: 0 12px; border-radius: 15px; background: #FFFFFF; border: 1px solid #D5E0D9; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          {{ p.duration }}
+        </span>
+        <span style="height: 30px; padding: 0 12px; border-radius: 15px; background: #FFFFFF; border: 1px solid #D5E0D9; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+          {{ p.place }}
+        </span>
+      </div>
+      <h1 style="margin: 0; font-size: 26px; line-height: 31px; font-weight: 800; letter-spacing: -0.02em">{{ p.title }}</h1>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="#0E6E4F"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>
+        <span style="font-weight: 800">{{ p.rating }}</span>
+        <span style="color: #4F5F57; font-weight: 600">{{ p.reviews }} reseñas verificadas</span>
+      </div>
+    </div>
+
+    <a href="FinalAgencia.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 14px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 20px; color: inherit; text-decoration: none">
+      <span style="width: 44px; height: 44px; border-radius: 22px; background: #0E6E4F; color: #FFFFFF; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none">{{ p.initials }}</span>
+      <span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+        <span style="font-size: 15px; font-weight: 800">{{ p.agency }}</span>
+        <span style="display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #0E6E4F">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
+          Verificada RNT {{ p.rnt }}
+        </span>
+      </span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#4F5F57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+    </a>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 800">La experiencia</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; font-weight: 500; color: #3E5048">{{ p.description }}</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 800">Incluye</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ p.includes }}" as="item" hint-placeholder-count="4">
+          <span style="min-height: 36px; padding: 6px 12px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #DDE5DF; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0E6E4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 12 5 5 9-10"></path></svg>
+            {{ item }}
+          </span>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 800">Itinerario</h2>
+      <div style="display: flex; flex-direction: column; padding: 16px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 20px">
+        <sc-for list="{{ p.itinerary }}" as="it" hint-placeholder-count="4">
+          <div style="display: flex; gap: 12px; min-height: 44px">
+            <div style="display: flex; flex-direction: column; align-items: center; width: 12px">
+              <span style="width: 10px; height: 10px; border-radius: 5px; background: #0E6E4F; margin-top: 5px; flex: none"></span>
+              <span style="flex: 1; width: 2px; background: #DDE5DF; margin-top: 4px"></span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 1px; padding-bottom: 12px">
+              <span style="font-size: 12px; font-weight: 700; color: #4F5F57">{{ it.time }}</span>
+              <span style="font-size: 15px; font-weight: 700">{{ it.what }}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 800">Punto de encuentro</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; font-weight: 500; color: #3E5048">{{ p.meeting }}</p>
+    </div>
+
+    <div style="display: flex; gap: 12px; padding: 14px 16px; background: #E3EAE5; border-radius: 18px">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0A4A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 14px; font-weight: 800; color: #0A4A37">Política de cancelación</span>
+        <span style="font-size: 14px; line-height: 21px; font-weight: 500; color: #2C4037">{{ p.cancel }}</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="fp-bar" style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; padding: 14px 16px 24px; background: #FFFFFF; border-top: 1px solid #DDE5DF; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; gap: 12px">
+    <button aria-haspopup="dialog" onClick="{{ openDates }}" style="display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; border: 1.5px solid #D5E0D9; background: {{ selBg }}; color: #10261D; font: inherit; text-align: left; cursor: pointer; transition: background-color 600ms ease-out, border-color 300ms">
+      <span style="width: 44px; height: 48px; border-radius: 12px; background: #10261D; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none">
+        <span style="font-size: 10px; font-weight: 800; line-height: 12px">{{ sel.monthShort }}</span>
+        <span style="font-size: 19px; font-weight: 800; line-height: 22px">{{ sel.num }}</span>
+      </span>
+      <span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+        <span style="font-size: 12px; font-weight: 700; color: #4F5F57">Fecha elegida</span>
+        <span style="font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ sel.long }}</span>
+        <span style="align-self: flex-start; font-size: 12px; font-weight: 800; color: {{ sel.spotsFg }}">{{ sel.spotsLabel }}</span>
+      </span>
+      <span style="font-size: 14px; font-weight: 800; color: #0E6E4F; flex: none">{{ changeLabel }}</span>
+    </button>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <span style="display: flex; flex-direction: column">
+        <span style="font-size: 24px; line-height: 28px; font-weight: 800">{{ p.price }}</span>
+        <span style="font-size: 12px; color: #4F5F57; font-weight: 600">por persona, precio final</span>
+      </span>
+      <a href="FinalCheckout.dc.html" style="height: 56px; padding: 0 32px; border-radius: 28px; background: #0E6E4F; color: #FFFFFF; font-size: 17px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Reservar</a>
+    </div>
+  </div>
+
+  <button aria-label="Cerrar sin cambiar la fecha" onClick="{{ closeDates }}" style="position: absolute; inset: 0; z-index: 40; border: 0; padding: 0; background: rgba(16,38,29,0.45); opacity: {{ scrimOpacity }}; pointer-events: {{ scrimEvents }}; transition: opacity 260ms ease-out; cursor: pointer"></button>
+  <div role="dialog" aria-modal="true" aria-label="Elige la fecha" aria-hidden="{{ sheetHidden }}" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 640px; box-sizing: border-box; padding: 12px 16px 24px; background: #FFFFFF; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; gap: 14px; transform: translateY({{ sheetY }}); transition: transform 460ms cubic-bezier(.3,1.12,.5,1)">
+    <span aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #CBD5CF"></span>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 800">Elige la fecha</h2>
+      <span style="font-size: 13px; font-weight: 600; color: #4F5F57">Salidas disponibles de este plan, con sus cupos</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px; overflow-y: auto; scrollbar-width: none">
+      <sc-for list="{{ months }}" as="m" hint-placeholder-count="2">
+        <div role="radiogroup" aria-label="{{ m.label }}" style="display: flex; flex-direction: column; gap: 8px">
+          <span style="padding: 0 4px; font-size: 13px; font-weight: 800; color: #4F5F57">{{ m.label }}</span>
+          <sc-for list="{{ m.items }}" as="d" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{ d.checked }}" aria-disabled="{{ d.disabled }}" onClick="{{ d.pick }}" style="display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; border: {{ d.border }}; background: {{ d.bg }}; color: #10261D; font: inherit; text-align: left; opacity: {{ d.opacity }}; cursor: pointer; transition: background-color 200ms, border-color 200ms">
+              <span style="width: 44px; height: 48px; border-radius: 12px; background: {{ d.boxBg }}; color: {{ d.boxFg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; transition: background-color 200ms, color 200ms">
+                <span style="font-size: 10px; font-weight: 800; line-height: 12px">{{ d.wdShort }}</span>
+                <span style="font-size: 19px; font-weight: 800; line-height: 22px">{{ d.num }}</span>
+              </span>
+              <span style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0">
+                <span style="font-size: 15px; font-weight: 800">{{ d.long }}</span>
+                <span style="align-self: flex-start; height: 22px; padding: 0 8px; border-radius: 11px; background: {{ d.pillBg }}; color: {{ d.pillFg }}; font-size: 12px; font-weight: 800; display: flex; align-items: center">{{ d.spotsLabel }}</span>
+              </span>
+              <span aria-hidden="true" style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 12px; border: {{ d.radioBorder }}; background: {{ d.radioBg }}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none; transition: background-color 200ms">
+                <sc-if value="{{ d.on }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></sc-if>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <button onClick="{{ confirmDate }}" style="height: 56px; border: 0; border-radius: 28px; background: #0E6E4F; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">{{ confirmLabel }}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"data":{"editor":null},"onBack":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 0, pending: 0, open: false, flash: false };
+  }
+  componentWillUnmount() {
+    clearTimeout(this._t);
+  }
+  renderVals() {
+    const fallback = {
+      scene: 'penol', title: 'Fin de semana en Guatapé — 2 días', place: 'Guatapé', cat: 'Relax', duration: '2 días / 1 noche', price: '$ 475.000', rating: '4.5', reviews: 6, agency: 'Guatapé Destinos SAS', initials: 'GD', rnt: '71932',
+      description: 'Dos días con hospedaje frente al embalse, actividades acuáticas incluidas y la tradicional noche de faroles del pueblo.',
+      includes: ['Transporte ida y vuelta', '1 noche frente al embalse', 'Desayuno y almuerzos', 'Bici de agua 1 hora', 'Entrada a la Piedra'],
+      itinerary: [{ time: 'Día 1 - 08:00', what: 'Salida' }, { time: 'Día 1 - 11:00', what: 'Check-in y bici de agua' }, { time: 'Día 1 - 18:00', what: 'Noche de faroles' }, { time: 'Día 2 - 08:00', what: 'Desayuno y Piedra' }, { time: 'Día 2 - 14:00', what: 'Regreso' }],
+      meeting: 'Parque El Poblado, entrada principal',
+      cancel: 'Cancelación gratuita hasta 168 horas antes. Menos de 168 horas: reembolso del 50 %.',
+      dates: [{ iso: '2026-11-29', n: 22 }, { iso: '2026-12-02', n: 23 }, { iso: '2026-12-05', n: 24 }, { iso: '2026-12-08', n: 8 }],
+    };
+    const p = this.props.data || fallback;
+    const st = this.state;
+    const WD = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    const MO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const all = (p.dates || []).map((d, i) => {
+      const dt = new Date((d.iso || '2026-11-29') + 'T12:00:00');
+      const n = d.n != null ? d.n : parseInt(d.spots, 10) || 0;
+      const low = n > 0 && n <= 8;
+      return {
+        i, n, low, soldOut: n === 0,
+        month: dt.getMonth(),
+        monthLabel: cap(MO[dt.getMonth()]) + ' ' + dt.getFullYear(),
+        monthShort: MO[dt.getMonth()].slice(0, 3).toUpperCase(),
+        wdShort: WD[dt.getDay()].slice(0, 3).toUpperCase(),
+        num: dt.getDate(),
+        long: cap(WD[dt.getDay()]) + ' ' + dt.getDate() + ' de ' + MO[dt.getMonth()],
+        spotsLabel: n === 0 ? 'Agotado' : low ? 'Últimos ' + n + ' cupos' : n + ' cupos',
+      };
+    });
+    const sel = all[st.sel] || all[0];
+    const months = [];
+    all.forEach((d) => {
+      let g = months.find((m) => m.key === d.month);
+      if (!g) { g = { key: d.month, label: d.monthLabel, items: [] }; months.push(g); }
+      const on = d.i === st.pending;
+      g.items.push(Object.assign({}, d, {
+        on,
+        checked: on ? 'true' : 'false',
+        disabled: d.soldOut ? 'true' : 'false',
+        border: on ? '2px solid #0E6E4F' : '1.5px solid #DDE5DF',
+        bg: on ? '#EEF7F2' : '#FFFFFF',
+        boxBg: on ? '#0E6E4F' : '#F2F5F2',
+        boxFg: on ? '#FFFFFF' : '#10261D',
+        pillBg: d.soldOut ? '#E8EEEA' : d.low ? '#FDEBC8' : '#CFEBDD',
+        pillFg: d.soldOut ? '#4F5F57' : d.low ? '#7A4A00' : '#0A4A37',
+        radioBorder: on ? '0' : '2px solid #B9C9BF',
+        radioBg: on ? '#0E6E4F' : '#FFFFFF',
+        opacity: d.soldOut ? 0.5 : 1,
+        pick: () => { if (!d.soldOut) this.setState({ pending: d.i }); },
+      }));
+    });
+    const pendingD = all[st.pending] || sel;
+    return {
+      p,
+      sel: Object.assign({}, sel, { spotsFg: sel.low ? '#7A4A00' : '#0E6E4F' }),
+      selBg: st.flash ? '#CFEBDD' : '#FFFFFF',
+      changeLabel: 'Cambiar',
+      months,
+      confirmLabel: st.pending === st.sel ? 'Mantener esta fecha' : 'Elegir ' + pendingD.long.toLowerCase(),
+      scrimOpacity: st.open ? 1 : 0,
+      scrimEvents: st.open ? 'auto' : 'none',
+      sheetY: st.open ? '0' : '105%',
+      sheetHidden: st.open ? 'false' : 'true',
+      openDates: () => this.setState({ open: true, pending: st.sel }),
+      closeDates: () => this.setState({ open: false }),
+      confirmDate: () => {
+        clearTimeout(this._t);
+        const changed = st.pending !== st.sel;
+        this.setState({ open: false, sel: st.pending, flash: changed });
+        if (changed) this._t = setTimeout(() => this.setState({ flash: false }), 700);
+      },
+      back: this.props.onBack || (() => {}),
+    };
+  }
+}
+</script>
+</body>
+</html>

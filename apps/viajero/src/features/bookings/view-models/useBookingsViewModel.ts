@@ -71,5 +71,3 @@ export function useBookingsViewModel({ bookings, clock }: { bookings: Public<Boo
     ...actions,
   };
 }
-
-export type BookingsViewModel = ReturnType<typeof useBookingsViewModel>;

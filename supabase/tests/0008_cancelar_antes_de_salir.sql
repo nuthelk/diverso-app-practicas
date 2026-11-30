@@ -192,3 +192,7 @@ select pg_temp.ok(has_function_privilege('service_role', 'public.cancelar_reserv
                   'cancelar_reserva sigue siendo solo de service_role');
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0008_cancelar_antes_de_salir'

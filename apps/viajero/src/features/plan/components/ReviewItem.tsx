@@ -1,8 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { Review } from '@/core';
-import { ReviewStars, Icon, Text } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, useTheme } from '@/ui/theme';
+import { Icon, Text } from '@/ui/components';
+import { manropeFamily, Radii, useTheme, type TypeStyle } from '@/ui/theme';
+
+const initialType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+const nameType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+const commentType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('500'), lineHeight: 21, letterSpacing: 0 };
 
 /** Primer grafema completo (no parte emojis); sin `Intl.Segmenter`, el primer punto de código. */
 function firstCharacter(text: string): string {
@@ -15,42 +19,45 @@ function firstCharacter(text: string): string {
 }
 
 /**
- * Una reseña verificada de la ficha (`resena_item.dart`): avatar con la inicial, nombre,
- * estrellas, sello verificada y comentario. Nombre vacío o en blanco → «V» y «Viajero» (el
- * nombre de reseñas ajenas llega null por RLS: se mantiene, S5).
+ * Una reseña verificada al final de la ficha (OK-7; el mockup no la dibuja: tarjeta blanca como la de
+ * la agencia): avatar menta con la inicial, nombre, estrellas de la marca, escudo de reseña
+ * verificada y comentario. Nombre vacío o en blanco → «V» y «Viajero» (el nombre de reseñas ajenas
+ * llega null por RLS: se mantiene, S5).
  */
 export function ReviewItem({ review }: { review: Review }) {
-  const cs = useTheme().colorScheme;
+  const p = useTheme().palette;
   const name = review.travelerName?.trim() ?? '';
   const comment = review.comment ?? '';
   return (
-    <View testID="review-item" style={[styles.box, AppInsets.card, { backgroundColor: cs.surfaceContainerLow }]}>
+    <View testID="review-item" style={[styles.card, { backgroundColor: p.surface, borderColor: p.border }]}>
       <View style={styles.row}>
-        {/* CircleAvatar(radius 15) de M3: primaryContainer / onPrimaryContainer. */}
-        <View testID="review-avatar" style={[styles.avatar, { backgroundColor: cs.primaryContainer }]}>
-          <Text style={{ fontSize: AppText.detail, fontWeight: '700', color: cs.onPrimaryContainer }}>
+        <View testID="review-avatar" style={[styles.avatar, { backgroundColor: p.mint }]}>
+          <Text height={null} style={[initialType, { color: p.onMint }]}>
             {name === '' ? 'V' : firstCharacter(name).toUpperCase()}
           </Text>
         </View>
-        <View style={{ width: 9 }} />
-        <Text style={{ flex: 1, fontWeight: '700', fontSize: AppText.smallBody }}>{name === '' ? 'Viajero' : review.travelerName}</Text>
-        <ReviewStars rating={review.rating} size={14} />
-        <View style={{ width: 5 }} />
+        <Text height={null} numberOfLines={1} style={[nameType, styles.flex, { color: p.ink }]}>
+          {name === '' ? 'Viajero' : review.travelerName}
+        </Text>
+        <View accessible accessibilityLabel={`${review.rating} de 5 estrellas`} style={styles.stars}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Icon key={i} name="star" size={14} color={i <= review.rating ? p.brand : p.starOff} />
+          ))}
+        </View>
         <View accessible accessibilityLabel="Reseña verificada: solo quien compró puede opinar">
-          <Icon name="verified_rounded" size={14} color={cs.tertiary} />
+          <Icon name="shield-check" size={15} color={p.brand} />
         </View>
       </View>
-      {comment !== '' ? (
-        <Text height={1.45} style={{ marginTop: 10, fontSize: AppText.smallBody }}>
-          {comment}
-        </Text>
-      ) : null}
+      {comment !== '' ? <Text style={[commentType, styles.comment, { color: p.body }]}>{comment}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { marginBottom: 10, borderRadius: AppRadii.card },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  card: { padding: 14, borderRadius: Radii.photo, borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  flex: { flex: 1 },
   avatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  stars: { flexDirection: 'row', gap: 1 },
+  comment: { marginTop: 10 },
 });

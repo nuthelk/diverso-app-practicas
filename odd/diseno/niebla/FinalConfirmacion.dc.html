@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Reserva confirmada</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fc{--e:cubic-bezier(.2,0,0,1)}
+.fc-check{animation:fcPop 620ms cubic-bezier(.3,1.6,.5,1) 120ms backwards}
+@keyframes fcPop{from{transform:scale(0)}to{transform:none}}
+.fc-ring{animation:fcRing 900ms var(--e) 300ms backwards}
+@keyframes fcRing{from{opacity:.6;transform:scale(.8)}to{opacity:0;transform:scale(1.6)}}
+.fc-ring{opacity:0}
+.fc-tick{stroke-dasharray:24;animation:fcTick 360ms var(--e) 480ms backwards}
+@keyframes fcTick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.fc .fc-in{animation:fcIn 620ms var(--e) backwards}
+@keyframes fcIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.fc *{animation-duration:1ms!important;animation-delay:0ms!important}}
+</style>
+</helmet>
+<div class="fc" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 150px; overflow-y: auto; padding: 72px 16px 24px; display: flex; flex-direction: column; gap: 16px; scrollbar-width: none">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding-bottom: 4px">
+      <span style="position: relative; width: 84px; height: 84px">
+        <span class="fc-ring" style="position: absolute; inset: 0; border-radius: 42px; background: #0E6E4F"></span>
+        <span class="fc-check" style="position: absolute; inset: 0; border-radius: 42px; background: #0E6E4F; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="fc-tick" d="m5 12 5 5 9-10"></path></svg>
+        </span>
+      </span>
+      <h1 class="fc-in" style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -0.02em; animation-delay: 380ms">¡Listo, nos vemos ahí!</h1>
+      <p class="fc-in" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; color: #3E5048; animation-delay: 440ms">Tu reserva está confirmada y el cupo es tuyo.</p>
+    </div>
+
+    <div class="fc-in" style="display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; background: #10261D; color: #FFFFFF; border-radius: 22px; animation-delay: 520ms">
+      <span style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 12px; font-weight: 700; color: #B7CFC3">Código de reserva</span>
+        <span style="font-size: 24px; font-weight: 800; letter-spacing: 0.04em; user-select: text">DIV-FUT01</span>
+      </span>
+      <button aria-label="Copiar código" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,0.12); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+      </button>
+    </div>
+
+    <div class="fc-in" style="padding: 16px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px; display: flex; flex-direction: column; gap: 10px; animation-delay: 600ms">
+      <span style="font-size: 17px; line-height: 22px; font-weight: 800">Guatapé y Piedra del Peñol — día completo</span>
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #3E5048">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0E6E4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>
+        martes 8 de diciembre de 2026
+      </span>
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #3E5048">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0E6E4F" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.9-3.4 3.5-5.5 6.5-5.5s5.6 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"></path></svg>
+        2 personas
+      </span>
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #3E5048">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0E6E4F" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+        Parque El Poblado, entrada principal
+      </span>
+      <div style="height: 1px; background: #E8EEEA; margin: 2px 0"></div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 15px; font-weight: 700">Total pagado</span><span style="font-size: 20px; font-weight: 800">$ 330.000</span></div>
+      <span style="font-size: 13px; font-weight: 600; color: #4F5F57">Pagado con Nequi, ref. SIM-DIV-FUT01 (prueba)</span>
+      <span style="display: flex; gap: 6px; font-size: 12px; line-height: 18px; font-weight: 700; color: #0E6E4F">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
+        Compra protegida: reembolso según la política de cancelación.
+      </span>
+    </div>
+
+    <div class="fc-in" style="padding: 16px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px; display: flex; flex-direction: column; animation-delay: 680ms">
+      <h2 style="margin: 0 0 12px; font-size: 16px; font-weight: 800">Itinerario</h2>
+      <sc-for list="{{ steps }}" as="it" hint-placeholder-count="5">
+        <div style="display: flex; gap: 12px; min-height: 40px">
+          <span style="width: 44px; flex: none; font-size: 13px; font-weight: 800; color: #0E6E4F; padding-top: 1px">{{ it.time }}</span>
+          <span style="font-size: 14px; line-height: 20px; font-weight: 600; padding-bottom: 12px">{{ it.what }}</span>
+        </div>
+      </sc-for>
+      <span style="font-size: 13px; font-weight: 700; color: #4F5F57">+ 1 paso más en la app</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; padding: 14px 16px 26px; background: #FFFFFF; border-top: 1px solid #DDE5DF; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; gap: 8px">
+    <a href="FinalReservas.dc.html" style="height: 54px; border-radius: 27px; background: #0E6E4F; color: #FFFFFF; font-size: 16px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center">Ver mis reservas</a>
+    <a href="FinalExplorar.dc.html" style="height: 46px; border-radius: 23px; color: #0E6E4F; font-size: 15px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Seguir explorando</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      steps: [
+        { time: '07:00', what: 'Salida desde El Poblado' },
+        { time: '09:00', what: 'Llegada y subida a la Piedra del Peñol' },
+        { time: '11:30', what: 'Paseo en barco por el embalse' },
+        { time: '12:30', what: 'Almuerzo frente al malecón' },
+        { time: '14:00', what: 'Recorrido por el casco colorido de Guatapé' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

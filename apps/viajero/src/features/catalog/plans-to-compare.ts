@@ -1,4 +1,8 @@
+import type { Href } from 'expo-router';
+
 import type { Plan } from '@/core';
+// De `routes` directo (no del índice de `@/router`, que trae el guard).
+import { AppRoutes } from '@/router/routes';
 
 /**
  * El `extra` de go_router para `/comparar` (Expo Router no lo tiene): el catálogo deja aquí los
@@ -15,6 +19,15 @@ export function setPlansToCompare(plans: readonly Plan[]): void {
 
 export function plansToCompare(): readonly Plan[] | null {
   return lastPlans;
+}
+
+/**
+ * «Comparar (n)» de una bandeja (Explorar o una lista de planes): deja [plans] en memoria y abre
+ * `/comparar?ids=…` con sus ids, en el orden en que se eligieron.
+ */
+export function openComparator(router: { push: (href: Href) => void }, plans: readonly Plan[]): void {
+  setPlansToCompare(plans);
+  router.push(AppRoutes.comparePlans(plans.map((p) => p.id)) as Href);
 }
 
 /** Para tests. */

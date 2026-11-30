@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { AgencySummary, AgencySort, type Plan } from '@/core';
+import { Agency, AgencySummary, AgencySort, ExperienceCategory, Plan, PlanStatus, VerificationStatus } from '@/core';
 import { useAgencyViewModel } from '@/features/agencies/view-models/useAgencyViewModel';
 import { useAgenciesViewModel } from '@/features/agencies/view-models/useAgenciesViewModel';
 
@@ -187,6 +187,108 @@ describe('AgenciesViewModel', () => {
     });
   });
 
+  describe('búsqueda (L28)', () => {
+    test('antes de buscar: sin texto, todas y el total de la lista', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(result.current.query).toBe('');
+      expect(result.current.searching).toBe(false);
+      expect(result.current.total).toBe(3);
+      expect(result.current.noMatches).toBe(false);
+    });
+
+    test('filtra al escribir, en memoria (sin volver a consultar), por nombre y municipio sin tildes', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      await act(() => result.current.setQuery('jardin'));
+      expect(ids(result.current.agencies)).toEqual(['ag-cafe']);
+      expect(result.current.searching).toBe(true);
+      expect(result.current.total).toBe(3);
+
+      await act(() => result.current.setQuery('VIAJES'));
+      expect(ids(result.current.agencies)).toEqual(['ag-eco']);
+      expect(catalog.agencyQueries).toBe(1);
+    });
+
+    test('se combina con el orden elegido, en los dos sentidos', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      // «an» está en las tres: Rutas de ANtioquia, EcoANdes y MontAÑa (sin tilde, «montana»).
+      await act(() => result.current.setQuery('an'));
+      expect(ids(result.current.agencies)).toEqual(['ag-cafe', 'ag-rutas', 'ag-eco']);
+      await act(() => result.current.setSort(AgencySort.mostPlans));
+      expect(ids(result.current.agencies)).toEqual(['ag-eco', 'ag-cafe', 'ag-rutas']);
+      await act(() => result.current.setQuery('rutas'));
+      expect(ids(result.current.agencies)).toEqual(['ag-rutas']);
+      await act(() => result.current.setQuery(''));
+      expect(ids(result.current.agencies)).toEqual(['ag-eco', 'ag-cafe', 'ag-rutas']);
+    });
+
+    test('sin coincidencias: lista vacía y `noMatches` (no es «Aún no hay agencias»)', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('xyz'));
+
+      expect(result.current.agencies).toEqual([]);
+      expect(result.current.hasAgencies).toBe(true);
+      expect(result.current.noMatches).toBe(true);
+    });
+
+    test('`clearQuery` vuelve a todas, en el orden elegido', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setSort(AgencySort.name));
+      await act(() => result.current.setQuery('xyz'));
+
+      await act(() => result.current.clearQuery());
+
+      expect(result.current.query).toBe('');
+      expect(result.current.noMatches).toBe(false);
+      expect(ids(result.current.agencies)).toEqual(['ag-cafe', 'ag-eco', 'ag-rutas']);
+    });
+
+    test('solo espacios no es buscar (todas, sin «N de M»)', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('   '));
+
+      expect(result.current.searching).toBe(false);
+      expect(result.current.agencies).toHaveLength(3);
+    });
+
+    test('lo escrito antes de que lleguen las agencias se aplica al llegar, y sobrevive a una recarga', async () => {
+      const { result } = await setup();
+      await act(() => result.current.setQuery('medellin'));
+      await act(() => result.current.load());
+      expect(ids(result.current.agencies)).toEqual(['ag-rutas']);
+
+      await act(() => result.current.load());
+      expect(ids(result.current.agencies)).toEqual(['ag-rutas']);
+    });
+
+    test('escribir lo mismo no notifica', async () => {
+      const { result, renders } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('rutas'));
+      const before = renders();
+
+      await act(() => result.current.setQuery('rutas'));
+
+      expect(renders()).toBe(before);
+    });
+
+    test('la lista filtrada también es de solo lectura', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      await act(() => result.current.setQuery('rutas'));
+
+      expect(() => (result.current.agencies as AgencySummary[]).push(eco)).toThrow();
+    });
+  });
+
   describe('desmontar (dispose)', () => {
     test('una carga que termina después de desmontar no lanza', async () => {
       const { result, unmount } = await setup();
@@ -242,6 +344,58 @@ describe('AgencyViewModel', () => {
     expect(result.current.errorDetails).toBeNull();
     expect(catalog.requestedAgencyIds).toEqual(['ag-rutas']);
     expect(loadingStates).toEqual([true, false]);
+  });
+
+  describe('rntNumber (tarjeta «Agencia verificada · Registro Nacional de Turismo {rnt}»)', () => {
+    // `agencias_publicas` no trae el RNT; los planes embebidos sí (`plans[0].agency`).
+    const withAgency = (id: string, rntNumber: string) =>
+      new Plan({
+        id,
+        agencyId: 'ag-rutas',
+        title: id,
+        destination: 'Guatapé',
+        category: ExperienceCategory.culture,
+        priceCop: 100000,
+        status: PlanStatus.published,
+        agency: new Agency({
+          id: 'ag-rutas',
+          name: 'Rutas de Antioquia Cultural',
+          rntNumber,
+          commercialRegistration: '999',
+          verificationStatus: VerificationStatus.verified,
+        }),
+      });
+
+    test('antes de cargar es null', async () => {
+      const { result } = await setup();
+      expect(result.current.rntNumber).toBeNull();
+    });
+
+    test('sale de la agencia embebida en el primer plan', async () => {
+      catalog.plansByAgency.set('ag-rutas', [withAgency('plan-1', '71932'), withAgency('plan-2', '71932')]);
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(result.current.rntNumber).toBe('71932');
+    });
+
+    test('si el primer plan no trae la agencia (o trae el RNT vacío), usa el siguiente que sí', async () => {
+      catalog.plansByAgency.set('ag-rutas', [testPlan({ id: 'plan-1' }), withAgency('plan-2', ''), withAgency('plan-3', '55120')]);
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(result.current.rntNumber).toBe('55120');
+    });
+
+    test('sin planes o sin agencia embebida es null (la tarjeta no inventa un número)', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      expect(result.current.rntNumber).toBeNull();
+
+      catalog.plansByAgency.clear();
+      await act(() => result.current.load());
+      expect(result.current.rntNumber).toBeNull();
+    });
   });
 
   test('agencia sin planes publicados: existe y la lista está vacía', async () => {

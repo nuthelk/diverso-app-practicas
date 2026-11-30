@@ -2,14 +2,19 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { ExperienceCategory, formatCOP, Plan, PlanStatus } from '@/core';
+import { ExperienceCategory, Plan, PlanStatus } from '@/core';
 import { CompareTray } from '@/features/catalog/components/CompareTray';
+import { clearCompared } from '@/features/catalog/compare-selection';
 import { forgetPlansToCompare, plansToCompare } from '@/features/catalog/plans-to-compare';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
+import { cardPrice } from '@/ui/components/plan';
+import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
+import { getAnimatedStyle } from '../../../support/reanimated';
+import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
 import { renderWithTheme } from '../../../ui/support/render-with-theme';
 
@@ -18,7 +23,9 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 /**
  * Bandeja de comparación del catálogo: oculta sin selección, con pista y botón deshabilitado con
  * un solo plan, «Comparar (n)» activo desde dos, miniaturas que se quitan con ✕, «Limpiar», tope
- * de planes y lista que nunca queda tapada. Port 1:1 de `bandeja_comparar_test.dart`.
+ * de planes y lista que nunca queda tapada. Port 1:1 de `bandeja_comparar_test.dart`; en Niebla
+ * (T7) flota sobre la barra de pestañas y la lista suma su alto. Los planes no tienen salidas: sin
+ * secciones, Explorar los lista con `PlanListCard` (que compara).
  */
 
 const plan = (i: number) =>
@@ -50,7 +57,7 @@ async function runAnimation() {
 }
 
 async function addToCompare() {
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Agregar al comparador' })[0]!);
+  await fireEvent.press(screen.getAllByRole('button', { name: /^Agregar a comparar: / })[0]!);
   await runAnimation();
 }
 
@@ -59,6 +66,8 @@ const inTray = () => within(screen.getByTestId('compare-tray'));
 const compareButton = () => inTray().getByTestId('compare-button');
 
 beforeEach(() => {
+  // La selección para comparar vive toda la sesión (no se vacía al desmontar Explorar).
+  clearCompared();
   jest.useFakeTimers();
   resetFakeRouter();
   forgetPlansToCompare();
@@ -122,7 +131,7 @@ test('la ✕ de una miniatura quita ese plan y vuelve la pista', async () => {
   expect(inTray().getByText('Elige al menos 2 planes')).toBeOnTheScreen();
   expect(compareButton()).toBeDisabled();
   // La tarjeta del plan quitado vuelve a poder agregarse.
-  expect(screen.getAllByRole('button', { name: 'Agregar al comparador' }).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('button', { name: /^Agregar a comparar: / }).length).toBeGreaterThan(0);
 });
 
 test('«Limpiar» vacía la selección y la bandeja desaparece', async () => {
@@ -134,7 +143,7 @@ test('«Limpiar» vacía la selección y la bandeja desaparece', async () => {
   await runAnimation();
 
   expect(tray()).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Quitar del comparador' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Quitar de comparar: / })).toBeNull();
 });
 
 test('respeta el máximo de 3: el cuarto plan no entra', async () => {
@@ -150,19 +159,38 @@ test('respeta el máximo de 3: el cuarto plan no entra', async () => {
   expect(inTray().getByText('Comparar (3)')).toBeOnTheScreen();
 });
 
-test('la bandeja queda debajo de la lista (no superpuesta): no tapa el final', async () => {
+const scrollPaddingBottom = () =>
+  StyleSheet.flatten(screen.getByTestId('catalog-scroll').props.contentContainerStyle).paddingBottom;
+/** El contenedor animado de la bandeja: el que flota sobre la barra. */
+const floatingTray = () => screen.getByTestId('compare-tray-float');
+
+test('la bandeja flota sobre la barra de pestañas, fuera del scroll', async () => {
   await renderCatalog({ planCount: 6 });
   await addToCompare();
 
   const scroll = screen.getByTestId('catalog-scroll');
-  // El último precio está en la lista; la bandeja, fuera del scroll y sin posición absoluta.
-  expect(within(scroll).getByText(formatCOP(100006))).toBeOnTheScreen();
+  expect(within(scroll).getByText(cardPrice(100006))).toBeOnTheScreen();
   expect(within(scroll).queryByTestId('compare-tray')).toBeNull();
-  const view = screen.getByTestId('screen-CatalogView');
-  const children = view.children as { props: { testID?: string } }[];
-  const indexOf = (pred: (h: { props: { testID?: string } }) => boolean) => children.findIndex(pred);
-  expect(indexOf((h) => h.props.testID === 'catalog-scroll')).toBeLessThan(children.length - 1);
-  expect(StyleSheet.flatten(screen.getByTestId('compare-tray').props.style).position).toBeUndefined();
+  // 16 a los lados y 12 por encima de la barra (64 de alto + 16 de separación).
+  expect(StyleSheet.flatten(floatingTray().props.style)).toMatchObject({ position: 'absolute', left: 16, right: 16, bottom: 64 + 16 + 12 });
+});
+
+test('sin bandeja la lista deja abajo la holgura de la barra flotante (112): el último plan no queda tapado', async () => {
+  await renderCatalog();
+  expect(scrollPaddingBottom()).toBe(112);
+});
+
+test('con bandeja la lista suma su alto (y el aire de 12): el último plan queda por encima de ella', async () => {
+  await renderCatalog();
+  await addToCompare();
+
+  await fireEvent(floatingTray(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 150 } } });
+
+  expect(scrollPaddingBottom()).toBe(112 + 150 + 12);
+
+  await fireEvent.press(inTray().getByText('Limpiar'));
+  await runAnimation();
+  expect(scrollPaddingBottom()).toBe(112);
 });
 
 test('los lugares libres miden lo mismo que una miniatura, con su «+» decorativo', async () => {
@@ -175,7 +203,7 @@ test('los lugares libres miden lo mismo que una miniatura, con su «+» decorati
   expect(slots).toHaveLength(2); // 3 lugares, 1 ocupado
   for (const h of slots) expect(heightOf(h)).toBe(heightOf(photo));
   expect(heightOf(photo)).toBeGreaterThan(40); // no son cápsulas angostas
-  expect(within(slots[0]!).getByTestId('icon-add_rounded', { includeHiddenElements: true })).toBeTruthy();
+  expect(within(slots[0]!).getByTestId('icon-plus', { includeHiddenElements: true })).toBeTruthy();
   // Decorativo: sin semántica ni foco.
   const slot = inTray().getAllByTestId('empty-slot', { includeHiddenElements: true })[0]!;
   expect(slot.props.importantForAccessibility).toBe('no-hide-descendants');
@@ -193,7 +221,7 @@ test('accesible: cada ✕ y cada botón tienen etiqueta', async () => {
   expect(inTray().getByRole('button', { name: 'Comparar (1)' })).toBeOnTheScreen();
 });
 
-test('no suma el inset inferior del sistema: la barra de pestañas ya está debajo y lo consume', async () => {
+test('no suma el inset inferior del sistema: va sobre la barra de pestañas, que ya lo tiene en cuenta', async () => {
   // Inset de la barra de gestos (~47 dp en el emulador): antes quedaba como franja vacía.
   const insets = { top: 24, left: 0, right: 0, bottom: 47 };
   await renderWithTheme(
@@ -205,6 +233,42 @@ test('no suma el inset inferior del sistema: la barra de pestañas ya está deba
   expect(StyleSheet.flatten(screen.getByTestId('compare-tray').props.style).paddingBottom).toBe(14);
 });
 
+test('tarjeta flotante Niebla: surface, radio 24, borde y sombra flotante, en claro y oscuro', async () => {
+  for (const [mode, p] of [
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const) {
+    const { unmount } = await renderWithTheme(
+      <CompareTray selection={[plan(1)]} max={3} onRemove={jest.fn()} onClear={jest.fn()} onCompare={jest.fn()} />,
+      { mode },
+    );
+    const style = StyleSheet.flatten(screen.getByTestId('compare-tray').props.style);
+    expect(style).toMatchObject({ backgroundColor: p.surface, borderRadius: 24, borderWidth: 1 });
+    expect(style.boxShadow).toBeDefined();
+    await unmount();
+  }
+});
+
+test('con reduce motion la bandeja aparece y se va sin animación', async () => {
+  enableReduceMotion();
+  await renderCatalog();
+  await settleReduceMotion();
+
+  await fireEvent.press(screen.getAllByRole('button', { name: /^Agregar a comparar: / })[0]!);
+  expect(tray()).toBeOnTheScreen();
+  // Sin animación: un valor escrito desde JS llega al estilo en el cuadro siguiente.
+  await act(async () => {
+    jest.advanceTimersByTime(16);
+  });
+  expect(getAnimatedStyle(floatingTray())).toMatchObject({ opacity: 1 });
+
+  await fireEvent.press(inTray().getByText('Limpiar'));
+  await act(async () => {
+    jest.advanceTimersByTime(0);
+  });
+  expect(tray()).toBeNull();
+});
+
 test('«Limpiar» vacía la selección y la bandeja se va (no queda congelada con la selección vieja)', async () => {
   await renderCatalog();
   await addToCompare();
@@ -213,7 +277,7 @@ test('«Limpiar» vacía la selección y la bandeja se va (no queda congelada co
   await fireEvent.press(inTray().getByText('Limpiar'));
   await runAnimation();
 
-  expect(screen.getAllByRole('button', { name: 'Agregar al comparador' })).toHaveLength(4);
+  expect(screen.getAllByRole('button', { name: /^Agregar a comparar: / })).toHaveLength(4);
   expect(tray()).toBeNull();
 });
 

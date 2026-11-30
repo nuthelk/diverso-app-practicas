@@ -1,60 +1,80 @@
 import { StyleSheet, View } from 'react-native';
 
-import { formatCOP, formatLongDate, type Booking } from '@/core';
-import { Divider, Icon, Text, type IconName } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, useTheme } from '@/ui/theme';
+import { formatCOP, formatLongDate, noLineBreaks, type Booking } from '@/core';
+import { Card, Icon, Text, type IconName } from '@/ui/components';
+import { useTheme } from '@/ui/theme';
+
+import { paidWithLabel, travelersLabel } from '../confirmation-text';
+import { font } from './checkout-type';
+
+const titleType = font(17, '800', 22);
+const rowType = font(14, '600');
+const totalLabelType = font(15, '700');
+const totalType = font(20, '800');
+const paymentType = font(13, '600');
+const protectedType = font(12, '700', 18);
 
 /**
- * Detalle de la reserva confirmada: plan, fecha, personas, punto de encuentro, monto y referencia
- * del pago.
+ * Detalle de la reserva confirmada (`FinalConfirmacion`): el plan 17/800, la fecha, las personas y el
+ * punto de encuentro con íconos de la marca, «Total pagado», «Pagado con Nequi, ref. … (prueba)» y
+ * «Compra protegida…» con el escudo.
  */
 export function TripDetail({ booking }: { booking: Booking }) {
-  const cs = useTheme().colorScheme;
+  const p = useTheme().palette;
   const plan = booking.plan;
   const date = booking.planDate?.date ?? null;
   const payment = booking.payment;
   const meetingPoint = plan?.meetingPoint ?? '';
   return (
-    <View style={[AppInsets.largeCard, styles.box, { backgroundColor: cs.surfaceContainerLow }]}>
-      <Text height={1.25} style={{ fontWeight: '700', fontSize: AppText.largeEmphasis }}>
+    <Card testID="trip-detail" variant="inner" style={styles.card}>
+      <Text height={null} style={[titleType, { color: p.ink }]}>
         {plan?.title ?? 'Tu plan'}
       </Text>
-      <View style={{ height: 12 }} />
-      {date !== null ? <Row icon="event_rounded" text={formatLongDate(date)} /> : null}
-      <Row icon="group_rounded" text={`${booking.pax} ${booking.pax === 1 ? 'persona' : 'personas'}`} />
-      {meetingPoint !== '' ? <Row icon="flag_rounded" text={meetingPoint} /> : null}
-      {/* `Divider(height: 22)`: 22 de alto con la línea al centro. */}
-      <View style={styles.divider}>
-        <Divider />
+      {date !== null ? <Row icon="calendar" text={formatLongDate(date)} /> : null}
+      <Row icon="users" text={travelersLabel(booking.pax)} />
+      {meetingPoint !== '' ? <Row icon="map-pin" text={meetingPoint} /> : null}
+      <View style={[styles.divider, { backgroundColor: p.divider }]} />
+      <View style={styles.total}>
+        <Text height={null} style={[totalLabelType, { color: p.ink }]}>
+          Total pagado
+        </Text>
+        <Text height={null} style={[totalType, { color: p.ink }]}>
+          {noLineBreaks(formatCOP(booking.totalAmount))}
+        </Text>
       </View>
-      <Row icon="payments_rounded" text={formatCOP(booking.totalAmount)} />
-      {payment !== null ? <Row icon="receipt_rounded" text={payment.referenceText} /> : null}
-      <View style={{ height: 8 }} />
-      <View style={styles.row}>
-        <Icon name="verified_user_rounded" size={14} color={cs.tertiary} />
-        <View style={{ width: 6 }} />
-        <Text style={[styles.flexible, { fontSize: AppText.caption, color: cs.onSurfaceVariant }]}>
+      {payment !== null ? (
+        <Text height={null} style={[paymentType, { color: p.muted }]}>
+          {paidWithLabel(payment)}
+        </Text>
+      ) : null}
+      <View style={styles.protected}>
+        <Icon name="shield-check" size={15} color={p.brand} style={styles.protectedIcon} />
+        <Text height={null} style={[protectedType, styles.flexible, { color: p.brand }]}>
           Compra protegida: reembolso según la política de cancelación.
         </Text>
       </View>
-    </View>
+    </Card>
   );
 }
 
 function Row({ icon, text }: { icon: IconName; text: string }) {
-  const cs = useTheme().colorScheme;
+  const p = useTheme().palette;
   return (
-    <View style={[styles.row, { paddingVertical: 4 }]}>
-      <Icon name={icon} size={16} color={cs.onSurfaceVariant} />
-      <View style={{ width: 10 }} />
-      <Text style={[styles.flexible, { fontSize: AppText.smallBody }]}>{text}</Text>
+    <View style={styles.row}>
+      <Icon name={icon} size={17} color={p.brand} />
+      <Text height={null} style={[rowType, styles.flexible, { color: p.body }]}>
+        {text}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: AppRadii.card },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  card: { padding: 16, gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flexible: { flex: 1, minWidth: 0 },
-  divider: { height: 22, justifyContent: 'center' },
+  divider: { height: 1, marginVertical: 2 },
+  total: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  protected: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  protectedIcon: { marginTop: 1 },
 });

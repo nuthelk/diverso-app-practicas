@@ -53,6 +53,15 @@ si se quiere seguir usando Expo Go con `npm run android`. En el emulador, la bui
 llega a Metro por `localhost:8081` con `adb reverse tcp:8081 tcp:8081` (por `10.0.2.2` la descarga
 del bundle falla con `ProtocolException`). iOS solo se compila en macOS (o con EAS Build).
 
+Si el emulador no tiene lugar para instalar el APK de desarrollo («Requested internal only, but not
+enough space»: trae las librerías nativas de las 4 arquitecturas, ~235 MB), se compila solo la del
+emulador (`adb shell getprop ro.product.cpu.abi`, normalmente `x86_64`) y queda en ~76 MB:
+
+```bash
+cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=x86_64
+adb install -r app/build/outputs/apk/debug/app-debug.apk   # -r conserva los datos (sesión, host de Metro)
+```
+
 ## Testear
 
 ```bash

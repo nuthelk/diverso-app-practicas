@@ -56,7 +56,7 @@ describe('Legal: contenido', () => {
   it('muestra la versión, el título, el resumen y cada sección del documento', () => {
     const { container } = renderPage('privacidad');
     expect(screen.getByRole('heading', { level: 1, name: 'Política de tratamiento de datos personales' })).toBeTruthy();
-    expect(text(container)).toContain('VERSIÓN V2-2026-10');
+    expect(text(container)).toContain('VERSIÓN V3-2026-11');
     expect(screen.getByRole('heading', { level: 2, name: '1. Responsable' })).toBeTruthy();
   });
 

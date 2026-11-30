@@ -15,35 +15,44 @@ insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
                         raw_app_meta_data, raw_user_meta_data)
 values
   ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
-   'viajero@demo.com', crypt('demo1234', gen_salt('bf')), now(), now(), now(),
+   'viajero@demo.com', extensions.crypt('demo1234', extensions.gen_salt('bf')), now(), now(), now(),
    '', '', '', '', '',
    '{"provider":"email","providers":["email"]}',
    '{"nombre":"Valentina Restrepo","rol":"viajero","telefono":"3104567890"}'),
   ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
-   'santiago@demo.com', crypt('demo1234', gen_salt('bf')), now(), now(), now(),
+   'santiago@demo.com', extensions.crypt('demo1234', extensions.gen_salt('bf')), now(), now(), now(),
    '', '', '', '', '',
    '{"provider":"email","providers":["email"]}',
    '{"nombre":"Santiago Gaviria","rol":"viajero","telefono":"3129876543"}'),
   ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
-   'ecoandes@demo.com', crypt('demo1234', gen_salt('bf')), now(), now(), now(),
+   'ecoandes@demo.com', extensions.crypt('demo1234', extensions.gen_salt('bf')), now(), now(), now(),
    '', '', '', '', '',
    '{"provider":"email","providers":["email"]}',
    '{"nombre":"Andrea Echeverri","rol":"agencia","telefono":"3145550111"}'),
   ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
-   'graffiti@demo.com', crypt('demo1234', gen_salt('bf')), now(), now(), now(),
+   'graffiti@demo.com', extensions.crypt('demo1234', extensions.gen_salt('bf')), now(), now(), now(),
    '', '', '', '', '',
    '{"provider":"email","providers":["email"]}',
    '{"nombre":"Jeison Castaño","rol":"agencia","telefono":"3145550222"}'),
   ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
-   'patrimonio@demo.com', crypt('demo1234', gen_salt('bf')), now(), now(), now(),
+   'patrimonio@demo.com', extensions.crypt('demo1234', extensions.gen_salt('bf')), now(), now(), now(),
    '', '', '', '', '',
    '{"provider":"email","providers":["email"]}',
    '{"nombre":"Luz Marina Betancur","rol":"agencia","telefono":"3145550333"}'),
   ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
-   'admin@demo.com', crypt('demo1234', gen_salt('bf')), now(), now(), now(),
+   'admin@demo.com', extensions.crypt('demo1234', extensions.gen_salt('bf')), now(), now(), now(),
    '', '', '', '', '',
    '{"provider":"email","providers":["email"],"rol":"admin"}',
    '{"nombre":"Admin Diverso"}');
+
+-- Datos del viajero (0019) de la cuenta demo principal: con fecha de nacimiento, documento y celular
+-- completos, el checkout no la manda a «Completa tus datos». santiago@demo.com queda sin ellos para
+-- ver ese aviso. Van en `profiles`, nunca en los metadatos de auth (viajarían en cada JWT).
+update public.profiles
+   set fecha_nacimiento = date '1996-08-14',
+       tipo_documento   = 'cc',
+       numero_documento = '1036123456'
+ where id = (select id from auth.users where email = 'viajero@demo.com');
 
 -- ---------------------------------------------------------------------
 -- Agencias (12) — 10 verificadas, 1 pendiente (dueña con login), 1 sin dueño demo
@@ -574,7 +583,7 @@ insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
                         email_change_token_new, reauthentication_token,
                         raw_app_meta_data, raw_user_meta_data)
 select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
-       v.email, crypt('demo1234', gen_salt('bf')), now(), now(), now(),
+       v.email, extensions.crypt('demo1234', extensions.gen_salt('bf')), now(), now(), now(),
        '', '', '', '', '',
        '{"provider":"email","providers":["email"]}'::jsonb,
        jsonb_build_object('nombre', v.nombre, 'rol', 'viajero', 'telefono', v.telefono)

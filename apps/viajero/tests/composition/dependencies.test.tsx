@@ -6,6 +6,8 @@ import {
   AuthRepository,
   BookingRepository,
   CatalogRepository,
+  ProfileApiSupabase,
+  ProfileRepository,
   ReviewRepository,
   WompiPaymentGateway,
 } from '@/core';
@@ -21,13 +23,13 @@ jest.mock('@react-native-async-storage/async-storage', () =>
  * `useDependencies()`; en producción salen de Supabase y en pruebas son dobles.
  */
 describe('DependenciesProvider / useDependencies', () => {
-  test('entrega los cinco repositorios que se le pasan', async () => {
+  test('entrega los seis repositorios que se le pasan', async () => {
     const dependencies = testDependencies();
     const { result } = await renderHook(() => useDependencies(), {
       wrapper: ({ children }) => <DependenciesProvider dependencies={dependencies}>{children}</DependenciesProvider>,
     });
     expect(result.current).toBe(dependencies);
-    expect(Object.keys(result.current).sort()).toEqual(['auth', 'bookings', 'catalog', 'gateway', 'reviews']);
+    expect(Object.keys(result.current).sort()).toEqual(['auth', 'bookings', 'catalog', 'gateway', 'profiles', 'reviews']);
   });
 
   test('sin provider falla con un mensaje claro (el ProviderNotFoundException de Flutter)', async () => {
@@ -50,6 +52,9 @@ describe('createRealDependencies', () => {
     expect(dependencies.catalog).toBeInstanceOf(CatalogRepository);
     expect(dependencies.reviews).toBeInstanceOf(ReviewRepository);
     expect(dependencies.gateway).toBeInstanceOf(WompiPaymentGateway);
+    expect(dependencies.profiles).toBeInstanceOf(ProfileRepository);
+    // Desde T19 sobre Supabase de verdad (0019), no sobre el adaptador provisional de solo lectura.
+    expect((dependencies.profiles as unknown as { api: unknown }).api).toBeInstanceOf(ProfileApiSupabase);
     expect(typeof client.from).toBe('function');
     return client.auth.stopAutoRefresh();
   });

@@ -1,50 +1,64 @@
 import { StyleSheet, View } from 'react-native';
 
-import { formatCOP } from '@/core';
-import { Divider, Icon, SectionLabel, Text } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, useTheme } from '@/ui/theme';
+import { formatCOP, noLineBreaks } from '@/core';
+import { Card, Icon, Text } from '@/ui/components';
+import { useTheme } from '@/ui/theme';
 
-/** «Resumen» del checkout: precio por persona, personas y total a pagar. */
+import { CheckoutSection } from './CheckoutSection';
+import { font } from './checkout-type';
+
+const labelType = font(15, '600');
+const valueType = font(15, '700');
+const totalLabelType = font(15, '800');
+const totalType = font(20, '800');
+const finalPriceType = font(12, '700');
+
+/** «Resumen» del checkout (`FinalCheckout`): precio por persona, personas y el total a pagar. */
 export function PaymentSummary({ pricePerPerson, pax, total }: { pricePerPerson: number; pax: number; total: number }) {
-  const cs = useTheme().colorScheme;
+  const p = useTheme().palette;
   return (
-    <View>
-      <SectionLabel text="Resumen" />
-      <View style={[AppInsets.wideCard, styles.box, { backgroundColor: cs.surfaceContainerLow }]}>
-        <PaymentLine label="Precio por persona" value={formatCOP(pricePerPerson)} />
-        <PaymentLine label="Personas" value={String(pax)} />
-        <View style={{ paddingVertical: 8 }}>
-          <Divider />
-        </View>
-        <View style={styles.spaceBetween}>
-          <Text style={{ fontWeight: '700', fontSize: AppText.emphasis }}>Total a pagar</Text>
-          <Text style={{ fontSize: AppText.headingXs, fontWeight: '800', letterSpacing: -0.4, color: cs.primary }}>
-            {formatCOP(total)}
+    <CheckoutSection title="Resumen">
+      <Card testID="payment-summary" variant="inner" style={styles.card}>
+        <SummaryLine label="Precio por persona" value={noLineBreaks(formatCOP(pricePerPerson))} />
+        <SummaryLine label="Personas" value={String(pax)} />
+        <View style={[styles.divider, { backgroundColor: p.divider }]} />
+        <View style={[styles.line, styles.baseline]}>
+          <Text height={null} style={[totalLabelType, { color: p.ink }]}>
+            Total a pagar
+          </Text>
+          <Text height={null} style={[totalType, { color: p.ink }]}>
+            {noLineBreaks(formatCOP(total))}
           </Text>
         </View>
-        <View style={{ height: 6 }} />
-        <View style={styles.row}>
-          <Icon name="lock_outline_rounded" size={12} color={cs.outline} />
-          <View style={{ width: 5 }} />
-          <Text style={{ fontSize: AppText.label, color: cs.outline }}>Precio final, sin cargos ocultos</Text>
+        <View style={styles.finalPrice}>
+          <Icon name="lock" size={14} color={p.brand} />
+          <Text height={null} style={[finalPriceType, { color: p.brand }]}>
+            Precio final, sin cargos ocultos
+          </Text>
         </View>
-      </View>
-    </View>
+      </Card>
+    </CheckoutSection>
   );
 }
 
-function PaymentLine({ label, value }: { label: string; value: string }) {
-  const cs = useTheme().colorScheme;
+function SummaryLine({ label, value }: { label: string; value: string }) {
+  const p = useTheme().palette;
   return (
-    <View style={[styles.spaceBetween, { paddingVertical: 3 }]}>
-      <Text style={{ fontSize: AppText.smallBody, color: cs.onSurfaceVariant }}>{label}</Text>
-      <Text style={{ fontWeight: '600', fontSize: AppText.smallBody }}>{value}</Text>
+    <View style={styles.line}>
+      <Text height={null} style={[labelType, { color: p.body }]}>
+        {label}
+      </Text>
+      <Text height={null} style={[valueType, { color: p.ink }]}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: AppRadii.card },
-  spaceBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  card: { padding: 16, gap: 10 },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  baseline: { alignItems: 'baseline' },
+  divider: { height: 1 },
+  finalPrice: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

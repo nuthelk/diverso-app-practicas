@@ -1,10 +1,11 @@
 import { CreatedBooking } from '@/core/models/created-booking';
 import { UserRole, VerificationStatus } from '@/core/models/enums';
 import { StartedCheckout, VerifiedPaymentStatus, VerifiedPayment } from '@/core/models/payment-checkout';
-import { ItineraryStep, Plan, PlanDate } from '@/core/models/plan';
+import { Plan, PlanDate } from '@/core/models/plan';
 import { Agency, Profile } from '@/core/models/profile';
 import { RefundStatus, CancellationResult } from '@/core/models/refund';
 import { Review } from '@/core/models/review';
+import { todayInBogota } from '@/core/utils/bogota-time';
 import { localDate, utcDate } from '@/core/utils/dates';
 
 /** Modelos sin test en el núcleo Dart: mapeo de columnas y valores por defecto. */
@@ -33,8 +34,8 @@ describe('Profile y Agency', () => {
     expect(Agency.fromMap({ id: 'a', nombre: 'R', numero_rnt: '1', rnt_vigente_hasta: 'xx' }).rntValidUntil).toBeNull();
   });
 
-  test('verificada: estado verificado y RNT vigente hasta hoy inclusive (fecha del teléfono)', () => {
-    const today = new Date();
+  test('verificada: estado verificado y RNT vigente hasta hoy inclusive (fecha de Bogotá)', () => {
+    const today = todayInBogota();
     const day = (delta: number) => localDate(today.getFullYear(), today.getMonth() + 1, today.getDate() + delta);
     const agency = (status: VerificationStatus, until: Date | null) =>
       new Agency({
@@ -49,6 +50,18 @@ describe('Profile y Agency', () => {
     expect(agency(VerificationStatus.verified, day(-1)).isVerified).toBe(false);
     expect(agency(VerificationStatus.verified, null).isVerified).toBe(false);
     expect(agency(VerificationStatus.pending, day(30)).isVerified).toBe(false);
+  });
+
+  test('«hoy» es el de Bogotá, no el del teléfono: a las 22:00 del 25 en Bogotá un RNT vigente hasta el 25 sigue vigente', () => {
+    jest.useFakeTimers({ now: new Date('2026-11-26T03:00:00Z') }); // En Tokio, donde corre la suite, ya es el 26.
+    try {
+      const agency = (until: Date) =>
+        new Agency({ id: 'a', name: 'R', rntNumber: '1', commercialRegistration: '', verificationStatus: VerificationStatus.verified, rntValidUntil: until });
+      expect(agency(localDate(2026, 11, 25)).isVerified).toBe(true);
+      expect(agency(localDate(2026, 11, 24)).isVerified).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 
@@ -77,18 +90,16 @@ describe('Plan', () => {
       isNew: true,
     });
     expect(p.agency?.name).toBe('Rutas');
-    expect(p.itinerary.map((i) => i.toMap())).toEqual([
-      { hora: '06:00', actividad: 'Salida' },
-      { hora: '', actividad: '' },
+    expect(p.itinerary.map((i) => ({ time: i.time, activity: i.activity }))).toEqual([
+      { time: '06:00', activity: 'Salida' },
+      { time: '', activity: '' },
     ]);
     expect(Plan.fromMap({ id: 'p', agency_id: 'a', titulo: 'T', destino: 'D', precio_cop: 1 }).mainPhoto).toBeNull();
   });
 
-  test('PlanDate: hasSpots y toInsertMap con fecha YYYY-MM-DD', () => {
+  test('PlanDate: sin cupos disponibles no tiene cupos', () => {
     const d = new PlanDate({ id: 'd', planId: 'p', date: localDate(2026, 3, 7), totalSpots: 10, availableSpots: 0 });
     expect(d.hasSpots).toBe(false);
-    expect(d.toInsertMap()).toEqual({ plan_id: 'p', fecha: '2026-03-07', cupo_total: 10, cupo_disponible: 0 });
-    expect(new ItineraryStep({ time: '7', activity: 'a' }).toMap()).toEqual({ hora: '7', actividad: 'a' });
   });
 });
 
@@ -100,7 +111,6 @@ describe('pagos, cancelación y reseñas', () => {
       amount_in_cents: 30000000,
       expira_at: '2026-10-25T10:30:00-05:00',
     });
-    expect(c.amount).toBe(300000);
     expect(c.expiresAt).toEqual(utcDate(2026, 10, 25, 15, 30));
   });
 

@@ -1,43 +1,50 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { ItineraryStep } from '@/core';
-import { Text } from '@/ui/components';
-import { AppInsets, AppRadii, AppText, useTheme } from '@/ui/theme';
+import { Card, Text } from '@/ui/components';
+import { useTheme } from '@/ui/theme';
 
-/** Cuántos pasos se muestran antes de remitir al resto en la app. */
-export const MAX_STEPS = 5;
+import type { ItineraryPreview } from '../confirmation-text';
+import { font } from './checkout-type';
 
-/** Itinerario inmediato de la confirmación (Anexo 6): los primeros pasos y cuántos más hay. */
-export function ConfirmedItinerary({ steps }: { steps: readonly ItineraryStep[] }) {
-  const cs = useTheme().colorScheme;
+const titleType = font(16, '800');
+const timeType = font(13, '800');
+const activityType = font(14, '600', 20);
+const moreType = font(13, '700');
+
+/**
+ * Itinerario inmediato de la confirmación (`FinalConfirmacion`, Anexo 6): «Itinerario», los primeros
+ * pasos con la hora 13/800 de la marca en una columna de 44 y, si hay más, «+ N pasos más en la app».
+ */
+export function ConfirmedItinerary({ preview }: { preview: ItineraryPreview }) {
+  const p = useTheme().palette;
   return (
-    <View style={[AppInsets.largeCard, styles.box, { backgroundColor: cs.surfaceContainerLow }]}>
-      <Text style={{ fontSize: AppText.micro, fontWeight: '700', letterSpacing: 1.6, color: cs.onSurfaceVariant }}>
-        ITINERARIO
+    <Card testID="confirmed-itinerary" variant="inner" style={styles.card}>
+      <Text accessibilityRole="header" height={null} style={[titleType, styles.title, { color: p.ink }]}>
+        Itinerario
       </Text>
-      <View style={{ height: 12 }} />
-      {steps.slice(0, MAX_STEPS).map((step, i) => (
+      {preview.steps.map((step, i) => (
         <View key={`${i}-${step.time}`} style={styles.step}>
-          <View style={styles.time}>
-            <Text style={{ fontWeight: '800', fontSize: AppText.largeCaption, color: cs.primary }}>{step.time}</Text>
-          </View>
-          <Text height={1.4} style={[styles.flexible, { fontSize: AppText.detail }]}>
+          <Text height={null} style={[timeType, styles.time, { color: p.brand }]}>
+            {step.time}
+          </Text>
+          <Text height={null} style={[activityType, styles.activity, { color: p.ink }]}>
             {step.activity}
           </Text>
         </View>
       ))}
-      {steps.length > MAX_STEPS ? (
-        <Text style={{ fontSize: AppText.caption, color: cs.onSurfaceVariant }}>
-          {`+ ${steps.length - MAX_STEPS} pasos más en la app`}
+      {preview.moreLabel !== null ? (
+        <Text height={null} style={[moreType, { color: p.muted }]}>
+          {preview.moreLabel}
         </Text>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: AppRadii.card },
-  step: { flexDirection: 'row', alignItems: 'flex-start', paddingBottom: 8 },
-  time: { width: 52 },
-  flexible: { flex: 1, minWidth: 0 },
+  card: { padding: 16 },
+  title: { marginBottom: 12 },
+  step: { flexDirection: 'row', gap: 12, minHeight: 40 },
+  time: { width: 44, paddingTop: 1 },
+  activity: { flex: 1, minWidth: 0, paddingBottom: 12 },
 });

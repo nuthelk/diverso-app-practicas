@@ -127,8 +127,12 @@ export function testBooking({
   });
 }
 
-/** Reserva pendiente de pago de `fecha-1` creada hace [minutesAgo] minutos. */
-export function testPendingBooking({ pax = 2, minutesAgo = 5 }: { pax?: number; minutesAgo?: number } = {}): Booking {
+/** Reserva pendiente de pago de `fecha-1` creada hace [minutesAgo] minutos (o en [createdAt]). */
+export function testPendingBooking({
+  pax = 2,
+  minutesAgo = 5,
+  createdAt = new Date(Date.now() - minutesAgo * 60_000),
+}: { pax?: number; minutesAgo?: number; createdAt?: Date } = {}): Booking {
   return new Booking({
     id: 'pend-1',
     code: 'DIV-PEND01',
@@ -137,6 +141,6 @@ export function testPendingBooking({ pax = 2, minutesAgo = 5 }: { pax?: number; 
     pax,
     totalAmount: 150000 * pax,
     status: BookingStatus.pendingPayment,
-    createdAt: new Date(Date.now() - minutesAgo * 60_000),
+    createdAt,
   });
 }

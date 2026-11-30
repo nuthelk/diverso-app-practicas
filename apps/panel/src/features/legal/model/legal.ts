@@ -5,11 +5,11 @@
  * debe revisarlo un abogado y completarse con los datos del responsable
  * (razón social, NIT, domicilio y canal de atención).
  *
- * Cambiar el contenido de fondo exige subir LEGAL_VERSION aquí, la de la app
- * móvil y la de la función SQL version_documentos_legales(): los usuarios
+ * Cambiar el contenido de fondo exige subir LEGAL_VERSION aquí, en la app
+ * móvil y en la función SQL version_documentos_legales(): los usuarios
  * deberán aceptar de nuevo.
  */
-export const LEGAL_VERSION = 'v2-2026-10';
+export const LEGAL_VERSION = 'v3-2026-11';
 
 export type ConsentType = 'tratamiento_datos' | 'terminos_viajero' | 'terminos_agencia';
 
@@ -43,8 +43,10 @@ export const PRIVACY_POLICY: LegalDocument = {
       title: '2. Datos que tratamos',
       paragraphs: [
         'Viajeros: nombre, correo electrónico, teléfono, reservas, pagos (sin datos de tarjeta, que procesa directamente la pasarela certificada) y reseñas.',
+        'Viajeros, para poder pagar una reserva: fecha de nacimiento y tipo y número de documento de identidad (cédula de ciudadanía, cédula de extranjería, tarjeta de identidad, pasaporte o permiso por protección temporal). Si quieres, también una foto de perfil.',
         'Agencias: razón social, número de Registro Nacional de Turismo (RNT), matrícula mercantil, datos de contacto y ventas realizadas en la plataforma.',
-        'No solicitamos datos sensibles ni datos de menores de edad.',
+        'No solicitamos datos sensibles: la foto de perfil es opcional y no se usa para identificarte de forma biométrica.',
+        'Si eres menor de edad, necesitas la autorización de tu madre, tu padre o tu representante legal para usar Diverso, y tus datos se tratan solo en tu interés superior (artículo 7 de la Ley 1581 de 2012).',
       ],
     },
     {
@@ -52,32 +54,45 @@ export const PRIVACY_POLICY: LegalDocument = {
       paragraphs: [
         'Gestionar la cuenta, las reservas, los pagos, las cancelaciones y los reembolsos.',
         'Compartir con la agencia que presta el servicio los datos estrictamente necesarios para atender la reserva (nombre, número de personas, fecha y contacto).',
+        'Que la agencia que presta el servicio tome el seguro de viaje y arme la lista de viajeros de la salida con tu nombre, tu fecha de nacimiento y tu documento. Por eso estos datos son obligatorios para pagar una reserva.',
+        'Mostrar tu foto de perfil en tu cuenta.',
         'Verificar la formalidad de las agencias (RNT y matrícula mercantil) y prevenir fraudes.',
         'Atender peticiones, quejas y reclamos, y cumplir obligaciones legales, contables y tributarias.',
       ],
     },
     {
-      title: '4. Derechos del titular',
+      title: '4. Quién ve tus datos',
       paragraphs: [
-        'Conocer, actualizar y rectificar tus datos; solicitar prueba de la autorización otorgada; ser informado sobre el uso que se les ha dado; presentar quejas ante la Superintendencia de Industria y Comercio; revocar la autorización o solicitar la supresión cuando no exista un deber legal o contractual de conservarlos; y acceder gratuitamente a tus datos.',
+        'Tu fecha de nacimiento, tu documento y tu foto de perfil solo los ves tú en tu cuenta. Otros viajeros y las agencias no pueden consultarlos.',
+        'Cuando el panel de agencias lo permita, la agencia que presta el servicio verá la fecha de nacimiento y el documento solo de los viajeros de sus propias salidas, y solo para el seguro y la lista de viajeros. La foto de perfil no se comparte con las agencias.',
+        'El equipo de Diverso solo consulta estos datos para atender tus solicitudes o cuando una autoridad competente lo pida. No los vendemos ni los usamos para publicidad.',
       ],
     },
     {
-      title: '5. Consultas y reclamos',
+      title: '5. Derechos del titular',
+      paragraphs: [
+        'Conocer, actualizar y rectificar tus datos; solicitar prueba de la autorización otorgada; ser informado sobre el uso que se les ha dado; presentar quejas ante la Superintendencia de Industria y Comercio; revocar la autorización o solicitar la supresión cuando no exista un deber legal o contractual de conservarlos; y acceder gratuitamente a tus datos.',
+        `Tu foto la cambias o la quitas desde tu perfil. Para actualizar o rectificar tu fecha de nacimiento o tu documento, escribe a ${CONTACT}.`,
+      ],
+    },
+    {
+      title: '6. Consultas y reclamos',
       paragraphs: [
         `Escribe a ${CONTACT}. Las consultas se responden en un máximo de diez (10) días hábiles y los reclamos en un máximo de quince (15) días hábiles, en los términos de los artículos 14 y 15 de la Ley 1581 de 2012.`,
       ],
     },
     {
-      title: '6. Seguridad y conservación',
+      title: '7. Seguridad y conservación',
       paragraphs: [
         'Los datos se almacenan con control de acceso por rol y cifrado en tránsito (HTTPS/TLS). Se conservan mientras la cuenta esté activa y durante el tiempo que exijan las obligaciones legales.',
+        'La foto de perfil se guarda en un almacenamiento privado: solo tu cuenta puede verla, y cada enlace para mostrarla vence en una hora. Si la cambias o la quitas, la anterior se borra.',
+        'La fecha de nacimiento y el documento se conservan mientras tu cuenta esté activa. Si pides su supresión, los eliminamos, salvo los que debamos conservar por una reserva ya hecha o por una obligación legal.',
       ],
     },
     {
-      title: '7. Autorización y vigencia',
+      title: '8. Autorización y vigencia',
       paragraphs: [
-        `Al marcar la casilla de autorización otorgas tu consentimiento previo, expreso e informado. Diverso conserva la prueba (fecha y versión del documento). Versión ${LEGAL_VERSION}.`,
+        `Al marcar la casilla de autorización otorgas tu consentimiento previo, expreso e informado. Diverso conserva la prueba (fecha y versión del documento). Si esta política cambia de fondo, te pediremos aceptarla de nuevo. Versión ${LEGAL_VERSION}.`,
       ],
     },
   ],

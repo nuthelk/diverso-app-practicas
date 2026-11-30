@@ -1,167 +1,401 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { LEGAL_VERSION } from '@/core';
+import { LEGAL_VERSION, Profile, StateError, UserRole } from '@/core';
 import { hideSnackbar } from '@/features/shared/snackbar';
 import { ProfileView } from '@/features/profile/views/ProfileView';
-import { lightTheme } from '@/ui/theme';
+import { darkPalette, lightPalette, SnackbarDurations } from '@/ui/theme';
 
 import { FakeAuth } from '../../../support/fake-auth';
+import { fakeFileSystem, resetFakeFileSystem } from '../../../support/fake-file-system';
+import { deniedPermission, launchImageLibraryAsync, pickedResult, requestCameraPermissionsAsync, resetFakeImagePicker } from '../../../support/fake-image-picker';
+import { FakeProfileRepository, photoCacheKey, signedPhotoUrl, testProfile } from '../../../support/fake-profile-repository';
 import { createGate } from '../../../support/gate';
+import { advanceTime, animatedTransform } from '../../../support/reanimated';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
 import { settleScreen } from '../../bookings/support';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
+jest.mock('expo-image-picker', () => require('../../../support/fake-image-picker'));
+jest.mock('expo-file-system', () => require('../../../support/fake-file-system'));
 
 /**
- * Perfil: el nombre y el correo vienen del view model; si el perfil no carga ya no se queda
- * callado (aviso con «Reintentar»); «Cerrar sesión» pasa por el view model; el selector de
- * apariencia cambia el tema (sin persistirlo). Sin red ni Supabase. Port 1:1 de
- * `profile_view_test.dart` (+ apariencia y documentos legales).
+ * «Perfil» (`FinalPerfil`, T18): la tarjeta con el avatar, el nombre y «Viajero desde…», el aviso
+ * «Completa tus datos», «Información básica», «Apariencia», «Confianza», «Documentos legales» y
+ * «Cerrar sesión»; la hoja «Editar perfil» con la foto. Sin red ni Supabase: `FakeAuth` (lo básico),
+ * `FakeProfileRepository` (el perfil de viajero) y los dobles de la cámara/galería y del archivo.
+ * El diseño contra el mockup va en `profile-design.test`.
  */
 
-async function renderProfile(auth: FakeAuth) {
+let auth: FakeAuth;
+let profiles: FakeProfileRepository;
+
+async function renderProfile({ mode = 'system' }: { mode?: 'system' | 'light' | 'dark' } = {}) {
   await setWindowSize(800, 1600);
   // El tema arranca en «Sistema», como la app (no se persiste).
-  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth }), mode: 'system' });
+  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles }), mode });
   await settleScreen();
 }
+
+const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) ?? {};
+const hidden = { includeHiddenElements: true };
 
 const tap = async (text: string) => {
   await fireEvent.press(screen.getByText(text));
   await settleScreen();
 };
 
-beforeEach(resetFakeRouter);
+beforeEach(() => {
+  resetFakeRouter();
+  resetFakeImagePicker();
+  resetFakeFileSystem();
+  auth = new FakeAuth();
+  auth.profile = testProfile({ name: 'Ana', phone: '3104567890', createdAt: new Date('2026-12-01T03:30:00Z') });
+  profiles = new FakeProfileRepository();
+});
 afterEach(async () => {
   hideSnackbar();
+  jest.restoreAllMocks();
   await restoreWindowSize();
 });
 
-test('muestra el nombre, la inicial y el correo del viajero', async () => {
-  await renderProfile(new FakeAuth());
+describe('lo que se muestra', () => {
+  test('el título, el nombre con su inicial y «Viajero desde» con el mes de Bogotá (1 dic 03:30 UTC = noviembre)', async () => {
+    await renderProfile();
 
-  expect(screen.getByText('Perfil')).toBeOnTheScreen();
-  expect(screen.getByText('Ana')).toBeOnTheScreen();
-  expect(screen.getByText('A')).toBeOnTheScreen();
-  expect(screen.getByText('ana@correo.test')).toBeOnTheScreen();
-  expect(screen.queryByText('No pudimos cargar tu perfil.')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Perfil' })).toBeOnTheScreen();
+    expect(within(screen.getByTestId('profile-card')).getByText('Ana')).toBeOnTheScreen();
+    expect(screen.getByText('A', hidden)).toBeTruthy();
+    expect(screen.getByText('Viajero desde noviembre de 2026')).toBeOnTheScreen();
+    expect(screen.queryByText('No pudimos cargar tu perfil.')).toBeNull();
+  });
+
+  test('«Información básica»: nombre, correo de la sesión y teléfono «+57 310 456 7890»', async () => {
+    await renderProfile();
+    const info = screen.getByTestId('basic-info');
+    expect(within(info).getByLabelText('Nombre: Ana')).toBeOnTheScreen();
+    expect(within(info).getByLabelText('Correo: ana@correo.test')).toBeOnTheScreen();
+    expect(within(info).getByLabelText('Teléfono: +57 310 456 7890')).toBeOnTheScreen();
+    expect(within(info).getByText('+57 310 456 7890')).toBeOnTheScreen();
+  });
+
+  test('sin teléfono dice «Sin agregar»; sin fecha de alta no hay «Viajero desde»', async () => {
+    auth.profile = new Profile({ id: 'u', role: UserRole.traveler, name: 'Ana' });
+    await renderProfile();
+    expect(within(screen.getByTestId('basic-info')).getByLabelText('Teléfono: Sin agregar')).toBeOnTheScreen();
+    expect(screen.queryByText(/Viajero desde/)).toBeNull();
+  });
+
+  test('si el perfil no carga avisa con «Reintentar» y al reintentar muestra el nombre', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    auth.profileFailure = new Error('sin red');
+    profiles.failure = new Error('sin red');
+    await renderProfile();
+
+    expect(within(screen.getByTestId('profile-card')).getByText('Viajero')).toBeOnTheScreen();
+    expect(screen.getByText('V', hidden)).toBeTruthy();
+    expect(within(screen.getByTestId('basic-info')).getByLabelText('Correo: ana@correo.test')).toBeOnTheScreen();
+    expect(flat(screen.getByText('No pudimos cargar tu perfil.')).color).toBe(lightPalette.danger);
+    // Sin perfil no hay qué editar.
+    expect(screen.getByRole('button', { name: 'Editar perfil' })).toBeDisabled();
+
+    auth.profileFailure = null;
+    profiles.failure = null;
+    await tap('Reintentar');
+
+    expect(within(screen.getByTestId('profile-card')).getByText('Ana')).toBeOnTheScreen();
+    expect(screen.queryByText('No pudimos cargar tu perfil.')).toBeNull();
+  });
+
+  test('secciones: información básica, apariencia, confianza y documentos legales con la versión vigente', async () => {
+    await renderProfile();
+
+    for (const title of ['Información básica', 'Apariencia', 'Confianza', 'Documentos legales']) {
+      expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
+    }
+    expect(screen.getByText('Compra protegida')).toBeOnTheScreen();
+    expect(screen.getByText('Tus datos')).toBeOnTheScreen();
+    expect(screen.getByText(/Ley 1581 de 2012 \(Habeas Data\)/)).toBeOnTheScreen();
+    expect(screen.getAllByText(`Versión ${LEGAL_VERSION}`)).toHaveLength(2);
+  });
+
+  test('los documentos legales se abren encima del perfil', async () => {
+    await renderProfile();
+
+    await fireEvent.press(screen.getByRole('button', { name: `Política de tratamiento de datos, versión ${LEGAL_VERSION}` }));
+    expect(fakeRouter.push).toHaveBeenLastCalledWith('/legal/privacidad');
+
+    await fireEvent.press(screen.getByRole('button', { name: `Términos y condiciones, versión ${LEGAL_VERSION}` }));
+    expect(fakeRouter.push).toHaveBeenLastCalledWith('/legal/terminos-viajeros');
+  });
+
+  test('en pantallas anchas el contenido va en una columna centrada de 720 como máximo', async () => {
+    await renderProfile();
+    await setWindowSize(1280, 900);
+
+    const column = flat(screen.getByTestId('profile-column'));
+    expect(column.maxWidth).toBe(720);
+    expect(column.alignSelf).toBe('center');
+    expect(column.width).toBe('100%');
+  });
 });
 
-test('si el perfil no carga avisa con «Reintentar» y al reintentar muestra el nombre', async () => {
-  const auth = new FakeAuth();
-  auth.profileFailure = new Error('sin red');
-  await renderProfile(auth);
+describe('aviso «Completa tus datos»', () => {
+  test('sin los datos del paso 2 aparece y lleva a «Completa tus datos» con vuelta a Perfil', async () => {
+    profiles.profile = testProfile({ withDetails: false });
+    await renderProfile();
 
-  expect(screen.getByText('Viajero')).toBeOnTheScreen();
-  expect(screen.getByText('V')).toBeOnTheScreen();
-  expect(screen.getByText('ana@correo.test')).toBeOnTheScreen();
-  expect(screen.getByText('No pudimos cargar tu perfil.')).toBeOnTheScreen();
-  expect(StyleSheet.flatten(screen.getByText('No pudimos cargar tu perfil.').props.style).color).toBe(
-    lightTheme.colorScheme.error,
-  );
+    await fireEvent.press(screen.getByRole('button', { name: 'Completa tus datos' }));
+    expect(fakeRouter.push).toHaveBeenCalledWith('/registro/datos?desde=%2Fperfil');
+  });
 
-  auth.profileFailure = null;
-  await tap('Reintentar');
+  test('con los datos no aparece', async () => {
+    await renderProfile();
+    expect(screen.queryByTestId('traveler-details-notice')).toBeNull();
+  });
 
-  expect(screen.getByText('Ana')).toBeOnTheScreen();
-  expect(screen.queryByText('No pudimos cargar tu perfil.')).toBeNull();
+  test('si el perfil de viajero no se puede leer (base sin 0019) tampoco: no sabemos si faltan, y la pantalla se ve igual', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    auth.profile = testProfile({ withDetails: false, name: 'Ana' });
+    profiles.failure = new StateError('column profiles.fecha_nacimiento does not exist');
+    await renderProfile();
+
+    expect(screen.queryByTestId('traveler-details-notice')).toBeNull();
+    expect(within(screen.getByTestId('profile-card')).getByText('Ana')).toBeOnTheScreen();
+    expect(screen.queryByText('No pudimos cargar tu perfil.')).toBeNull();
+    expect(screen.queryByTestId('profile-avatar-photo')).toBeNull();
+  });
 });
 
-test('«Cerrar sesión» cierra la sesión', async () => {
-  const auth = new FakeAuth();
-  await renderProfile(auth);
+describe('apariencia', () => {
+  test('arranca en «Sistema» y elegir «Oscuro» o «Claro» cambia el tema', async () => {
+    await renderProfile();
+    const segment = (name: string) => screen.getByRole('radio', { name });
+    const title = () => screen.getByRole('header', { name: 'Perfil' });
 
-  await tap('Cerrar sesión');
+    expect(segment('Sistema')).toBeChecked();
+    expect(screen.getByTestId('appearance-picker').props).toMatchObject({ accessibilityRole: 'radiogroup', accessibilityLabel: 'Apariencia' });
 
-  expect(await auth.currentUserId()).toBeNull();
+    await fireEvent.press(segment('Oscuro'));
+    await settleScreen();
+    expect(segment('Oscuro')).toBeChecked();
+    expect(segment('Sistema')).not.toBeChecked();
+    expect(flat(title()).color).toBe(darkPalette.ink);
+
+    await fireEvent.press(segment('Claro'));
+    await settleScreen();
+    expect(segment('Claro')).toBeChecked();
+    expect(flat(title()).color).toBe(lightPalette.ink);
+  });
 });
 
-test('si cerrar la sesión falla lo dice en un aviso', async () => {
-  const auth = new FakeAuth();
-  auth.signOutFailure = new Error('sin red');
-  await renderProfile(auth);
+describe('cerrar sesión', () => {
+  test('«Cerrar sesión» cierra la sesión', async () => {
+    await renderProfile();
+    await tap('Cerrar sesión');
+    expect(await auth.currentUserId()).toBeNull();
+  });
 
-  await tap('Cerrar sesión');
+  test('si cerrar la sesión falla lo dice en un aviso, sobre la barra flotante (112)', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    auth.signOutFailure = new Error('sin red');
+    await renderProfile();
 
-  expect(screen.getByText('No pudimos cerrar la sesión. Intenta de nuevo.')).toBeOnTheScreen();
-  expect(await auth.currentUserId()).toBe('viajero-1');
+    await tap('Cerrar sesión');
+
+    expect(screen.getByText('No pudimos cerrar la sesión. Intenta de nuevo.')).toBeOnTheScreen();
+    expect(flat(screen.getByTestId('snackbar-layer')).bottom).toBe(112);
+    expect(await auth.currentUserId()).toBe('viajero-1');
+  });
+
+  test('se deshabilita con un indicador mientras cierra: dos toques, una sola llamada', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const signOutGate = createGate();
+    const signOut = jest.spyOn(auth, 'signOut').mockImplementation(() => signOutGate.promise);
+    await renderProfile();
+    const button = () => screen.getByRole('button', { name: 'Cerrar sesión' });
+
+    await fireEvent.press(button());
+    await fireEvent.press(button());
+    await settleScreen();
+
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(button()).toBeDisabled();
+    expect(screen.getByTestId('button-spinner')).toBeOnTheScreen();
+    expect(screen.queryByText('No pudimos cerrar la sesión. Intenta de nuevo.')).toBeNull();
+
+    signOutGate.reject(new Error('sin red'));
+    await settleScreen();
+
+    expect(button()).toBeEnabled();
+    expect(screen.queryByTestId('button-spinner')).toBeNull();
+    expect(screen.getByText('No pudimos cerrar la sesión. Intenta de nuevo.')).toBeOnTheScreen();
+  });
 });
 
-test('secciones: apariencia, confianza y documentos legales con la versión vigente', async () => {
-  await renderProfile(new FakeAuth());
+describe('«Editar perfil»', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
 
-  expect(screen.getByText('APARIENCIA')).toBeOnTheScreen();
-  expect(screen.getByText('CONFIANZA')).toBeOnTheScreen();
-  expect(screen.getByText('DOCUMENTOS LEGALES')).toBeOnTheScreen();
-  expect(screen.getByText('Compra protegida')).toBeOnTheScreen();
-  expect(screen.getByText('Tus datos')).toBeOnTheScreen();
-  expect(screen.getByText(/Ley 1581 de 2012 \(Habeas Data\)/)).toBeOnTheScreen();
-  expect(screen.getAllByText(`Versión ${LEGAL_VERSION}`)).toHaveLength(2);
-});
+  async function openSheet(button: string = 'Editar perfil') {
+    await fireEvent.press(screen.getByRole('button', { name: button }));
+    await advanceTime(600);
+  }
+  const sheet = () => screen.queryByTestId('edit-profile-sheet');
+  const card = () => screen.getByTestId('profile-card');
 
-test('los documentos legales se abren encima del perfil', async () => {
-  await renderProfile(new FakeAuth());
+  test('«Editar perfil» y el botón de la cámara abren la hoja con el borrador', async () => {
+    await renderProfile();
+    await openSheet();
+    expect(screen.getByLabelText('Nombre').props.value).toBe('Ana');
+    expect(screen.getByLabelText('Teléfono').props.value).toBe('310 456 7890');
+    expect(screen.getByLabelText(/^Correo: ana@correo\.test\./)).toBeOnTheScreen();
 
-  await tap('Política de tratamiento de datos');
-  expect(fakeRouter.push).toHaveBeenLastCalledWith('/legal/privacidad');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await advanceTime(600);
+    expect(sheet()).toBeNull();
 
-  await tap('Términos y condiciones');
-  expect(fakeRouter.push).toHaveBeenLastCalledWith('/legal/terminos-viajeros');
-});
+    await openSheet('Cambiar foto de perfil');
+    expect(sheet()).not.toBeNull();
+  });
 
-test('apariencia: arranca en «Sistema» y elegir «Oscuro» o «Claro» cambia el tema', async () => {
-  await renderProfile(new FakeAuth());
-  const segment = (name: string) => screen.getByRole('button', { name });
+  test('guardar: cierra la hoja, el perfil cambia, el avatar hace pop y avisa «Perfil actualizado.» (3,2 s)', async () => {
+    await renderProfile();
+    await openSheet();
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Beatriz');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(16);
 
-  expect(segment('Sistema')).toBeSelected();
+    expect(animatedTransform(screen.getByTestId('profile-avatar', hidden), 'scale')).toBeLessThan(1);
+    await advanceTime(600);
 
-  await fireEvent.press(segment('Oscuro'));
-  await settleScreen();
-  expect(segment('Oscuro')).toBeSelected();
-  expect(segment('Sistema')).not.toBeSelected();
-  // El tema efectivo cambió: el título usa el onSurface del modo oscuro.
-  expect(StyleSheet.flatten(screen.getByText('Perfil').props.style).color).not.toBe(lightTheme.colorScheme.onSurface);
+    expect(sheet()).toBeNull();
+    expect(within(card()).getByText('Beatriz')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('basic-info')).getByLabelText('Nombre: Beatriz')).toBeOnTheScreen();
+    expect(profiles.savedBasics).toEqual([{ name: 'Beatriz', phone: '3104567890' }]);
+    expect(screen.getByText('Perfil actualizado.')).toBeOnTheScreen();
 
-  await fireEvent.press(segment('Claro'));
-  await settleScreen();
-  expect(segment('Claro')).toBeSelected();
-  expect(StyleSheet.flatten(screen.getByText('Perfil').props.style).color).toBe(lightTheme.colorScheme.onSurface);
-});
+    await advanceTime(SnackbarDurations.short - 700);
+    expect(screen.getByText('Perfil actualizado.')).toBeOnTheScreen();
+    await advanceTime(200);
+    expect(screen.queryByText('Perfil actualizado.')).toBeNull();
+  });
 
-test('«Cerrar sesión» se deshabilita con un indicador mientras cierra: dos toques, una sola llamada', async () => {
-  const auth = new FakeAuth();
-  const signOutGate = createGate();
-  const signOut = jest.spyOn(auth, 'signOut').mockImplementation(() => signOutGate.promise);
-  await renderProfile(auth);
-  const button = () => screen.getByRole('button', { name: 'Cerrar sesión' });
+  test('sin cambios: cierra sin escribir ni avisar', async () => {
+    await renderProfile();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(600);
+    expect(sheet()).toBeNull();
+    expect(profiles.savedBasics).toEqual([]);
+    expect(screen.queryByText('Perfil actualizado.')).toBeNull();
+  });
 
-  await fireEvent.press(button());
-  await fireEvent.press(button());
-  await settleScreen();
+  test('si guardar falla: aviso amable en la hoja y nada cambia', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    profiles.saveFailure = new StateError('sin conexión');
+    await renderProfile();
+    await openSheet();
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Beatriz');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(600);
 
-  expect(signOut).toHaveBeenCalledTimes(1);
-  expect(button()).toBeDisabled();
-  expect(screen.getByTestId('button-spinner')).toBeOnTheScreen();
-  // El segundo toque se ignora: no es un fallo que haya que avisar.
-  expect(screen.queryByText('No pudimos cerrar la sesión. Intenta de nuevo.')).toBeNull();
+    expect(sheet()).not.toBeNull();
+    expect(within(screen.getByRole('alert')).getByText('No pudimos guardar los cambios. Revisa tu conexión e intenta de nuevo.')).toBeOnTheScreen();
+    expect(within(card()).getByText('Ana')).toBeOnTheScreen();
+    expect(screen.queryByText('Perfil actualizado.')).toBeNull();
+  });
 
-  signOutGate.reject(new Error('sin red'));
-  await settleScreen();
+  test('foto de la galería: se ve en la hoja, al guardar se sube con los bytes del archivo y el avatar muestra la nueva', async () => {
+    launchImageLibraryAsync.mockResolvedValueOnce(pickedResult({ uri: 'file:///cache/ImagePicker/nueva.jpg' }));
+    await renderProfile();
+    await openSheet();
 
-  expect(button()).toBeEnabled();
-  expect(screen.queryByTestId('button-spinner')).toBeNull();
-  expect(screen.getByText('No pudimos cerrar la sesión. Intenta de nuevo.')).toBeOnTheScreen();
-});
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar foto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elegir de la galería' }));
+    await advanceTime(600);
+    expect(screen.getByTestId('edit-profile-avatar-photo').props.source).toEqual([
+      expect.objectContaining({ uri: 'file:///cache/ImagePicker/nueva.jpg' }),
+    ]);
+    expect(screen.queryByTestId('profile-avatar-photo')).toBeNull();
 
-test('en pantallas anchas el contenido va en una columna centrada de 720 como máximo', async () => {
-  await renderProfile(new FakeAuth());
-  await setWindowSize(1280, 900);
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(600);
 
-  const column = StyleSheet.flatten(screen.getByTestId('profile-column').props.style) ?? {};
-  expect(column.maxWidth).toBe(720);
-  expect(column.alignSelf).toBe('center');
-  expect(column.width).toBe('100%');
+    expect(fakeFileSystem.reads).toEqual(['file:///cache/ImagePicker/nueva.jpg']);
+    expect(profiles.uploads).toEqual(['image/jpeg']);
+    expect(profiles.uploadedBytes).toEqual([fakeFileSystem.bytes]);
+    expect(screen.getByTestId('profile-avatar-photo').props.source).toEqual([
+      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/avatar'), cacheKey: photoCacheKey('viajero-1/avatar', 2) }),
+    ]);
+    expect(screen.getByText('Perfil actualizado.')).toBeOnTheScreen();
+  });
+
+  test('pisar el avatar: la misma ruta, pero `expo-image` recibe otra clave de caché (no muestra la foto vieja)', async () => {
+    profiles.profile = testProfile({ photoPath: 'viajero-1/avatar' });
+    launchImageLibraryAsync.mockResolvedValueOnce(pickedResult({ uri: 'file:///cache/ImagePicker/otra.jpg' }));
+    await renderProfile();
+    expect(screen.getByTestId('profile-avatar-photo').props.source).toEqual([
+      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/avatar'), cacheKey: photoCacheKey('viajero-1/avatar', 1) }),
+    ]);
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar foto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elegir de la galería' }));
+    await advanceTime(600);
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(600);
+
+    expect(profiles.profile.photoPath).toBe('viajero-1/avatar');
+    expect(screen.getByTestId('profile-avatar-photo').props.source).toEqual([
+      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/avatar'), cacheKey: photoCacheKey('viajero-1/avatar', 2) }),
+    ]);
+  });
+
+  test('si la subida falla, la foto anterior se queda y la hoja lo dice', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    profiles.profile = testProfile({ photoPath: 'viajero-1/7.jpg' });
+    profiles.photoFailure = new Error('sin red');
+    launchImageLibraryAsync.mockResolvedValueOnce(pickedResult());
+    await renderProfile();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar foto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elegir de la galería' }));
+    await advanceTime(600);
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(600);
+
+    expect(within(screen.getByRole('alert')).getByText('No pudimos subir la foto. Tu foto anterior sigue igual.')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-avatar-photo').props.source).toEqual([
+      expect.objectContaining({ uri: signedPhotoUrl('viajero-1/7.jpg') }),
+    ]);
+  });
+
+  test('con el permiso de cámara negado: el mensaje en la hoja y la cámara no se abre', async () => {
+    requestCameraPermissionsAsync.mockResolvedValueOnce(deniedPermission);
+    await renderProfile();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar foto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Tomar foto' }));
+    await advanceTime(16);
+
+    expect(
+      within(screen.getByRole('alert')).getByText('Para tomar la foto, permite el acceso a la cámara en los ajustes del teléfono.'),
+    ).toBeOnTheScreen();
+  });
+
+  test('«Quitar foto» y guardar: el avatar vuelve a la inicial', async () => {
+    profiles.profile = testProfile({ photoPath: 'viajero-1/7.jpg' });
+    await renderProfile();
+    expect(screen.getByTestId('profile-avatar-photo')).toBeOnTheScreen();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Quitar foto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await advanceTime(600);
+
+    expect(profiles.photoRemovals).toBe(1);
+    expect(screen.queryByTestId('profile-avatar-photo')).toBeNull();
+    expect(screen.getByText('A', hidden)).toBeTruthy();
+  });
 });

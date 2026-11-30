@@ -1,13 +1,14 @@
 import { act, fireEvent, renderHook, screen } from '@testing-library/react-native';
 
-import { DiversoError, type BookingRepository, type CatalogRepository, type Public } from '@/core';
+import { bogotaTimeText, DiversoError, type BookingRepository, type CatalogRepository, type Public } from '@/core';
 import { PaymentOutcome } from '@/features/checkout/payment-outcome';
 import { pendingBookingText } from '@/features/checkout/components/PendingBookingNotice';
-import { useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
+import { PENDING_BOOKING, useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
 import { CheckoutView } from '@/features/checkout/views/CheckoutView';
 
 import { testDependencies, stub } from '../../support/test-dependencies';
 import { resetFakeRouter } from '../../support/fake-expo-router';
+import { FakeProfileRepository } from '../../support/fake-profile-repository';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../support/render-screen';
 import { rawText } from '../../support/raw-text';
 import { FakeCatalog, testPlanDate, testPlan } from './support/fake-catalog';
@@ -24,7 +25,8 @@ jest.mock('expo-router', () => require('../../support/fake-expo-router'));
 
 const planDate = testPlanDate();
 
-const timeOf = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+/** La hora de vencimiento se lee en Bogotá (la suite corre en Asia/Tokio). */
+const timeOf = bogotaTimeText;
 
 describe('useCheckoutViewModel', () => {
   let bookings: FakeBookings;
@@ -41,7 +43,9 @@ describe('useCheckoutViewModel', () => {
   });
 
   async function setup() {
-    const { result } = await renderHook(() => useCheckoutViewModel({ bookings }, { vibrate: () => {} }));
+    const { result } = await renderHook(() =>
+      useCheckoutViewModel({ bookings, profiles: new FakeProfileRepository() }, { vibrate: () => {}, onMissingTravelerDetails: () => {} }),
+    );
     return result;
   }
 
@@ -132,10 +136,10 @@ describe('useCheckoutViewModel', () => {
     expect(opened).toHaveLength(1);
   });
 
-  test('completePending reutiliza esa reserva: mismo id y personas, sin crear otra', async () => {
+  test('pagar la pendiente («Completar pago») reutiliza esa reserva: mismo id y personas, sin crear otra', async () => {
     const c = await setup();
     await act(() => c.current.loadPending(planDate));
-    await act(() => c.current.completePending(fakeOpenPayment(true)));
+    await act(() => c.current.pay(PENDING_BOOKING, fakeOpenPayment(true)));
     expect(opened).toEqual(['pend-1']);
     expect(bookings.createdBookings).toEqual([]);
     expect(c.current.pending).toBeNull();
@@ -146,10 +150,43 @@ describe('useCheckoutViewModel', () => {
     expect(c.current.pax).toBe(2);
   });
 
-  test('completePending: si el pago se cierra sin terminar, avisa y se puede reintentar', async () => {
+  test('pagar la pendiente sin pendiente no hace nada (ni reserva ni pago)', async () => {
+    bookings.pending = null;
     const c = await setup();
     await act(() => c.current.loadPending(planDate));
-    await act(() => c.current.completePending(fakeOpenPayment(false)));
+    await act(() => c.current.pay(PENDING_BOOKING, fakeOpenPayment(true)));
+    expect(opened).toEqual([]);
+    expect(bookings.createdBookings).toEqual([]);
+    expect(c.current.processing).toBe(false);
+  });
+
+  test('pagar la pendiente mientras otro pago sigue en curso se ignora', async () => {
+    const c = await setup();
+    await act(() => c.current.loadPending(planDate));
+    await act(async () => {
+      const first = c.current.pay(PENDING_BOOKING, fakeOpenPayment(true));
+      await c.current.pay(PENDING_BOOKING, fakeOpenPayment(true));
+      await first;
+    });
+    expect(opened).toEqual(['pend-1']);
+  });
+
+  test('OK-8: `pay` es la ÚNICA entrada al pago (la fecha del checkout o la pendiente)', async () => {
+    const c = await setup();
+    // T17 engancha ahí «faltan datos del viajero»: no puede haber otro comando que abra Wompi.
+    expect(Object.keys(c.current).filter((k) => /pay|pending/i.test(k)).sort()).toEqual([
+      'canPay',
+      'cancelPending',
+      'loadPending',
+      'pay',
+      'pending',
+    ]);
+  });
+
+  test('pagar la pendiente: si el pago se cierra sin terminar, avisa y se puede reintentar', async () => {
+    const c = await setup();
+    await act(() => c.current.loadPending(planDate));
+    await act(() => c.current.pay(PENDING_BOOKING, fakeOpenPayment(false)));
     expect(c.current.error).toContain('Cerraste el pago');
     await act(() => c.current.pay(planDate, fakeOpenPayment(false)));
     expect(opened).toEqual(['pend-1', 'pend-1']);
@@ -194,6 +231,12 @@ describe('aviso de reserva pendiente', () => {
     );
     expect(pendingBookingText(testPendingBooking({ pax: 1 }))).toContain('(1 persona, $ 150.000)');
   });
+
+  test('la hora de vencimiento es la de Bogotá, no la de la zona del teléfono', () => {
+    // Creada a las 05:40 de Bogotá (10:40 UTC): vence a las 06:10 (en Tokio, donde corre la suite, serían las 20:10).
+    const b = testPendingBooking({ createdAt: new Date('2026-12-02T10:40:00Z') });
+    expect(pendingBookingText(b)).toMatch(/Vence a las 06:10.$/);
+  });
 });
 
 describe('pantalla /checkout/:planId/:fechaId', () => {
@@ -221,14 +264,17 @@ describe('pantalla /checkout/:planId/:fechaId', () => {
 
   test('con una pendiente muestra el aviso, las dos acciones y bloquea «Pagar»', async () => {
     const bookings = new FakeBookings();
-    bookings.pending = testPendingBooking();
+    // La misma reserva para la pantalla y para lo esperado: otra `testPendingBooking()` sale de otro
+    // `Date.now()` y, si entre las dos cambia el minuto, la hora de «Vence a las» no coincide.
+    const pending = testPendingBooking();
+    bookings.pending = pending;
     await openCheckout(bookings);
     await screen.findByText(/Ya tienes una reserva pendiente/);
 
     expect(
       screen.getByText(/Ya tienes una reserva pendiente de pago para esta fecha \(2 personas, \$ 300\.000\)/),
     ).toBeOnTheScreen();
-    expect(screen.getByText(new RegExp(`Vence a las ${timeOf(testPendingBooking().expiresAt)}\\.`))).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(`Vence a las ${timeOf(pending.expiresAt)}\\.`))).toBeOnTheScreen();
     // El aviso es texto corrido: si se parte, el «$» no queda solo al final de una línea.
     expect(rawText(screen.getByText(/Ya tienes una reserva pendiente/))).toContain('2 personas, $\u00A0300.000');
     expect(screen.getByText('Completar pago')).toBeOnTheScreen();

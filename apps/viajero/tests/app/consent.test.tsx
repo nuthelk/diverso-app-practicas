@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 const consentScreen = () => screen.queryByText('Antes de continuar');
-const bottomBar = () => screen.queryByTestId('bottom-bar');
+const bottomBar = () => screen.queryByTestId('tab-bar');
 const unverifiedNotice = () => screen.queryByText(/No pudimos verificar tu autorización/);
 
 async function openApp(auth: FakeAuth, url = '/') {

@@ -23,6 +23,28 @@ export function decodeQueryComponent(text: string): string | null {
 export const MAX_COMPARE = 3;
 
 /**
+ * Secciones de Explorar con «Ver todos» (D-e) y su slug en `/planes/[seccion]`: la clave es del
+ * código (inglés) y el slug es URL pública (español, contrato con deep links y recargas en web).
+ * «Explora por categoría» no tiene «Ver todos» (sus mosaicos eligen el chip).
+ */
+export const PLAN_SECTION_SLUGS = {
+  weekend: 'fin-de-semana',
+  mostBooked: 'mas-reservados',
+  shortTrips: 'pocas-horas',
+  topRated: 'mejor-calificados',
+} as const;
+export type PlanSectionKey = keyof typeof PLAN_SECTION_SLUGS;
+
+const SECTION_BY_SLUG = new Map<string, PlanSectionKey>(
+  (Object.keys(PLAN_SECTION_SLUGS) as PlanSectionKey[]).map((key) => [PLAN_SECTION_SLUGS[key], key]),
+);
+
+/** La sección de un slug de `/planes/[seccion]`, o null si no es una (la ruta responde 404). */
+export function planSectionFromSlug(slug: string): PlanSectionKey | null {
+  return SECTION_BY_SLUG.get(slug) ?? null;
+}
+
+/**
  * Rutas de la app del viajero (`app_routes.dart`): los patrones de la tabla y los helpers que
  * arman cada ubicación. Ninguna pantalla escribe una ruta a mano: así un cambio de ruta (y los
  * deep links y recargas en web que dependen de ella) se hace en un solo sitio.
@@ -30,17 +52,25 @@ export const MAX_COMPARE = 3;
 export const AppRoutes = {
   // Sin parámetros.
   login: '/login',
+  /** Crear la cuenta (paso 1 del registro, `FinalRegistro`). */
+  signUp: '/registro',
+  /** «Completa tus datos» (paso 2 del registro, `FinalDatos`): se puede saltar, pero hacen falta para pagar (OK-8). */
+  travelerDetails: '/registro/datos',
   consent: '/consentimiento',
   explore: '/',
   agencies: '/agencias',
   bookings: '/reservas',
   profile: '/perfil',
   paymentResult: diversoConfig.paymentResultPath,
-  compare: '/comparar',
-  reviewBase: '/resena',
 
   /** `/consentimiento` recordando a dónde volver al aceptar (`desde`: ubicación original completa). */
   consentFrom: (location: string) => `/consentimiento?desde=${encodeQueryComponent(location)}`,
+
+  /**
+   * «Completa tus datos» recordando a dónde volver al guardar (`desde`: ubicación completa, p. ej. el
+   * checkout que pidió los datos antes de pagar).
+   */
+  travelerDetailsFrom: (location: string) => `/registro/datos?desde=${encodeQueryComponent(location)}`,
 
   /** Los documentos legales se leen antes de crear la cuenta y mientras se pide el consentimiento. */
   legalPrefix: '/legal/',
@@ -48,7 +78,9 @@ export const AppRoutes = {
   // Patrones con parámetros (en Expo Router son los archivos de `src/app`).
   legalPattern: '/legal/:doc',
   agencyPattern: '/agencia/:id',
+  agencyPlansPattern: '/agencia/:id/planes',
   planPattern: '/plan/:id',
+  planSectionPattern: '/planes/:seccion',
   checkoutPattern: '/checkout/:planId/:fechaId',
   bookingPattern: '/reserva/:bookingId',
   bookingDetailPattern: '/reservas/:bookingId',
@@ -57,7 +89,15 @@ export const AppRoutes = {
   // Ubicaciones concretas.
   legal: (doc: string) => `/legal/${doc}`,
   agency: (id: string) => `/agencia/${id}`,
+
+  /** Todos los planes publicados de una agencia («Ver todos» de su página). */
+  agencyPlans: (id: string) => `/agencia/${id}/planes`,
+
   plan: (id: string) => `/plan/${id}`,
+
+  /** Todos los planes de una sección de Explorar («Ver todos»). */
+  planSection: (section: PlanSectionKey) => `/planes/${PLAN_SECTION_SLUGS[section]}`,
+
   checkout: (planId: string, dateId: string) => `/checkout/${planId}/${dateId}`,
 
   /** Confirmación de una reserva. */
@@ -88,6 +128,15 @@ export const AppRoutes = {
 export function idsToCompare(value: string | string[] | undefined, max = MAX_COMPARE): string[] {
   const raw = (Array.isArray(value) ? value : [value ?? '']).flatMap((v) => v.split(','));
   return [...new Set(raw.filter((id) => id.length > 0))].slice(0, max);
+}
+
+/**
+ * Si [location] es una pantalla de pago: el checkout de una fecha o el resultado del pago (con o sin
+ * query). «Completa tus datos» lo usa para explicar por qué se piden (OK-8).
+ */
+export function isPaymentLocation(location: string): boolean {
+  const path = location.split(/[?#]/)[0] ?? '';
+  return /^\/checkout\/[^/]+\/[^/]+$/.test(path) || path === diversoConfig.paymentResultPath;
 }
 
 /** Un parámetro de ruta como texto (Expo Router da `string | string[]`). */

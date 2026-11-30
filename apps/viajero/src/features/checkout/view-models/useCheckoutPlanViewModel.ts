@@ -44,5 +44,3 @@ export function useCheckoutPlanViewModel(
 
   return { ...state, planDate, load };
 }
-
-export type CheckoutPlanViewModel = ReturnType<typeof useCheckoutPlanViewModel>;

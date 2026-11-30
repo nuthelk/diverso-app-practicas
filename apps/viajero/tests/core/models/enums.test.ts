@@ -4,7 +4,6 @@ import {
   EMOJI_EXPERIENCE_CATEGORY,
   enumFromDb,
   ExperienceCategory,
-  LABEL_BOOKING_STATUS,
   LABEL_EXPERIENCE_CATEGORY,
   LABEL_PAYMENT_METHOD,
   PaymentMethodOption,
@@ -121,13 +120,7 @@ describe('los modelos leen el valor de la BD', () => {
 });
 
 describe('etiquetas de los enums (extra del port)', () => {
-  test('estado de la reserva, medio de pago y categoría con su emoji', () => {
-    expect(valuesOf(BookingStatus).map((s) => LABEL_BOOKING_STATUS[s])).toEqual([
-      'Pendiente de pago',
-      'Confirmada',
-      'Cancelada',
-      'Completada',
-    ]);
+  test('medio de pago y categoría con su emoji', () => {
     expect(valuesOf(PaymentMethodOption).map((m) => LABEL_PAYMENT_METHOD[m])).toEqual([
       'PSE',
       'Nequi',

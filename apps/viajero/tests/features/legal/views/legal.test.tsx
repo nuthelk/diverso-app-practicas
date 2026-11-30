@@ -8,7 +8,7 @@ import { ConsentCheckboxes } from '@/features/legal/components/ConsentCheckboxes
 import { ConsentView } from '@/features/legal/views/ConsentView';
 import { AppRoutes } from '@/router';
 import { LegalView } from '@/features/legal/views/LegalView';
-import { lightTheme } from '@/ui/theme';
+import { lightPalette } from '@/ui/theme';
 
 import { FakeAuth } from '../../../support/fake-auth';
 import { flushMicrotasks } from '../../../support/gate';
@@ -74,7 +74,11 @@ describe('ConsentCheckboxes', () => {
   test('los enlaces en primary, w700 y subrayados', async () => {
     await renderScreen(<Checkboxes />);
     const s = screen.getByText('términos y condiciones').props.style;
-    expect(s).toMatchObject({ color: lightTheme.colorScheme.primary, fontWeight: '700', textDecorationLine: 'underline' });
+    expect(s).toMatchObject({
+      color: lightPalette.brand,
+      fontFamily: 'Manrope_700Bold',
+      textDecorationLine: 'underline',
+    });
   });
 
   test('con showError y alguna sin marcar avisa (y deja de avisar al marcar las dos)', async () => {
@@ -138,7 +142,8 @@ describe('ConsentView', () => {
     await renderConsent(auth);
     await fireEvent.press(screen.getByText('Aceptar y continuar'));
     expect(auth.recordedConsents).toEqual([]);
-    expect(screen.getByText('Debes aceptar ambos documentos para crear tu cuenta.')).toBeOnTheScreen();
+    // Aquí no se crea una cuenta: el aviso dice «para continuar».
+    expect(screen.getByText('Debes aceptar ambos documentos para continuar.')).toBeOnTheScreen();
   });
 
   test('aceptar registra los documentos pendientes', async () => {

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Detalle de la reserva</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.frd{--e:cubic-bezier(.2,0,0,1);--spring:cubic-bezier(.3,1.2,.5,1)}
+.frd-scrim{position:absolute;inset:0;z-index:30;background:rgba(16,38,29,.45);animation:frdFade 240ms var(--e) backwards}
+@keyframes frdFade{from{opacity:0}to{opacity:1}}
+.frd-sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;animation:frdUp 520ms var(--spring) backwards}
+@keyframes frdUp{from{transform:translateY(100%)}to{transform:none}}
+.frd-snack{position:absolute;left:16px;right:16px;bottom:118px;z-index:32;animation:frdSnack 3800ms var(--e) both}
+@keyframes frdSnack{0%{opacity:0;transform:translateY(20px)}8%{opacity:1;transform:none}88%{opacity:1;transform:none}100%{opacity:0;transform:translateY(10px)}}
+.frd-pill{transition:background-color 300ms,color 300ms}
+@media (prefers-reduced-motion: reduce){.frd *{animation-duration:1ms!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div class="frd" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+  <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto; scrollbar-width: none">
+    <div style="position: relative; height: 240px">
+      <dc-import name="Escena" kind="penol" tone="real" finish="foto" w="{{ 390 }}" h="{{ 240 }}" hint-size="390px,240px"></dc-import>
+      <span aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)"></span>
+      <a href="FinalReservas.dc.html" aria-label="Volver" style="position: absolute; top: 52px; left: 16px; width: 48px; height: 48px; border-radius: 24px; background: rgba(255,255,255,0.94); color: #10261D; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"></path></svg>
+      </a>
+    </div>
+
+    <div style="position: relative; margin-top: -28px; padding: 22px 16px 120px; background: #F2F5F2; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; gap: 8px">
+          <span class="frd-pill" style="height: 28px; padding: 0 10px; border-radius: 14px; background: {{ pillBg }}; color: {{ pillFg }}; font-size: 12px; font-weight: 800; display: flex; align-items: center">{{ status }}</span>
+          <span style="height: 28px; padding: 0 10px; border-radius: 14px; background: #10261D; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; letter-spacing: 0.02em">DIV-FUT01</span>
+        </div>
+        <h1 style="margin: 0; font-size: 23px; line-height: 28px; font-weight: 800; letter-spacing: -0.02em">Guatapé y Piedra del Peñol — día completo</h1>
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #4F5F57">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v9h16v-9M3 10l2-5h14l2 5"></path></svg>
+          EcoAndes Viajes
+        </span>
+      </div>
+
+      <div style="padding: 16px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; font-weight: 600; color: #3E5048">
+        <span style="display: flex; align-items: center; gap: 8px; color: #10261D; font-weight: 800">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0E6E4F" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          mar 8 dic, 07:00
+          <span style="color: #0E6E4F">en 12 días</span>
+        </span>
+        <span style="display: flex; align-items: center; gap: 8px">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0E6E4F" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+          Parque El Poblado, entrada principal
+        </span>
+        <span style="display: flex; align-items: center; gap: 8px">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0E6E4F" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.9-3.4 3.5-5.5 6.5-5.5s5.6 2.1 6.5 5.5"></path></svg>
+          2 personas, $ 330.000
+        </span>
+        <span style="padding-left: 25px; font-size: 13px; color: #4F5F57">Nequi, ref. SIM-DIV-FUT01 (prueba)</span>
+        <sc-if value="{{ cancelled }}" hint-placeholder-val="{{ false }}">
+          <span style="padding-left: 25px; font-size: 13px; font-weight: 700; color: #0E6E4F">Reembolso de prueba aprobado, 100 %, $ 330.000</span>
+        </sc-if>
+      </div>
+
+      <div style="padding: 16px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 22px; display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 12px; font-size: 16px; font-weight: 800">Itinerario</h2>
+        <sc-for list="{{ steps }}" as="it" hint-placeholder-count="6">
+          <div style="display: flex; gap: 12px; min-height: 40px">
+            <span style="width: 44px; flex: none; font-size: 13px; font-weight: 800; color: #0E6E4F; padding-top: 1px">{{ it.time }}</span>
+            <span style="font-size: 14px; line-height: 20px; font-weight: 600; padding-bottom: 12px">{{ it.what }}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; gap: 12px; padding: 14px 16px; background: #E3EAE5; border-radius: 18px">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0A4A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"></path></svg>
+        <span style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 14px; font-weight: 800; color: #0A4A37">Política de cancelación</span>
+          <span style="font-size: 14px; line-height: 21px; font-weight: 500; color: #2C4037">Cancelación gratuita hasta 48 horas antes. Entre 48 y 24 horas: reembolso del 50 %. Menos de 24 horas: sin reembolso.</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ active }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; padding: 14px 16px 26px; background: #FFFFFF; border-top: 1px solid #DDE5DF; border-radius: 24px 24px 0 0; display: flex; gap: 10px; z-index: 5">
+      <a href="FinalPlan.dc.html" style="flex: 1; height: 52px; border-radius: 26px; border: 1.5px solid #B9C9BF; color: #10261D; font-size: 15px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center">Ver plan</a>
+      <button onClick="{{ ask }}" style="flex: 1; height: 52px; border-radius: 26px; border: 1.5px solid #F1C9C4; background: #FFFFFF; color: #B3261E; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer">Cancelar</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+    <button class="frd-scrim" aria-label="Mantener la reserva" onClick="{{ keep }}" style="border: 0; padding: 0; cursor: pointer"></button>
+    <div class="frd-sheet" role="dialog" aria-modal="true" aria-label="Cancelar reserva" style="box-sizing: border-box; padding: 12px 20px 28px; background: #FFFFFF; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; gap: 14px">
+      <span aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #CBD5CF"></span>
+      <h2 style="margin: 4px 0 0; font-size: 22px; font-weight: 800">¿Cancelar reserva?</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; font-weight: 500; color: #3E5048">La reserva DIV-FUT01 se cancelará y los cupos volverán a estar disponibles.</p>
+      <div style="display: flex; gap: 10px; padding: 14px; background: #E3EAE5; border-radius: 16px; font-size: 14px; line-height: 21px; font-weight: 600; color: #0A4A37">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"></path></svg>
+        Si cancelas ahora te devolvemos el 100 % ($ 330.000). Es un reembolso de prueba: no se mueve dinero real.
+      </div>
+      <div style="display: flex; gap: 10px; margin-top: 4px">
+        <button onClick="{{ keep }}" style="flex: 1; height: 54px; border: 1.5px solid #B9C9BF; border-radius: 27px; background: #FFFFFF; color: #10261D; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">Mantener</button>
+        <button onClick="{{ confirm }}" style="flex: 1; height: 54px; border: 0; border-radius: 27px; background: #B3261E; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">Sí, cancelar</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}">
+    <div class="frd-snack" role="status" style="padding: 14px 16px; border-radius: 16px; background: #10261D; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600">Reserva cancelada y cupos liberados. Reembolso de prueba aprobado: $ 330.000 (100 %).</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dialog: false, cancelled: false, snack: false };
+  }
+  componentWillUnmount() {
+    clearTimeout(this._t);
+  }
+  renderVals() {
+    const st = this.state;
+    return {
+      dialog: st.dialog,
+      cancelled: st.cancelled,
+      active: !st.cancelled,
+      snack: st.snack,
+      status: st.cancelled ? 'Cancelada' : 'Confirmada',
+      pillBg: st.cancelled ? '#FBE3E0' : '#CFEBDD',
+      pillFg: st.cancelled ? '#8C1D18' : '#0A4A37',
+      ask: () => this.setState({ dialog: true }),
+      keep: () => this.setState({ dialog: false }),
+      confirm: () => {
+        clearTimeout(this._t);
+        this.setState({ dialog: false, cancelled: true, snack: true });
+        this._t = setTimeout(() => this.setState({ snack: false }), 3900);
+      },
+      steps: [
+        { time: '07:00', what: 'Salida desde El Poblado' },
+        { time: '09:00', what: 'Llegada y subida a la Piedra del Peñol' },
+        { time: '11:30', what: 'Paseo en barco por el embalse' },
+        { time: '12:30', what: 'Almuerzo frente al malecón' },
+        { time: '14:00', what: 'Recorrido por el casco colorido de Guatapé' },
+        { time: '17:00', what: 'Regreso a Medellín' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

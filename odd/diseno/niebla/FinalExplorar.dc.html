@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diverso — Explorar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0E6E4F}a:hover{color:#0A5039}
+.fx{--e:cubic-bezier(.2,0,0,1)}
+.fx .fx-in{animation:fxIn 640ms var(--e) backwards}
+@keyframes fxIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.fx-scroll{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.fx-scroll::-webkit-scrollbar{display:none}
+.fx-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:2px 16px 4px;scrollbar-width:none}
+.fx-rail::-webkit-scrollbar{display:none}
+.fx-rail > *{scroll-snap-align:start}
+.fx-chip{height:40px;padding:0 16px;border-radius:20px;background:#FFFFFF;border:1px solid #D5E0D9;color:#10261D;font:inherit;font-size:14px;font-weight:700;cursor:pointer;flex:none;transition:background-color 220ms var(--e),color 220ms,border-color 220ms,transform 120ms}
+.fx-chip:active{transform:scale(.96)}
+.fx-chip.is-on{background:#10261D;color:#FFFFFF;border-color:#10261D}
+.fx-card{flex:none;padding:0;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--e)}
+.fx-card:active{transform:scale(.97)}
+.fx-list{position:absolute;inset:0;transition:opacity 420ms var(--e)}
+.fx-list.is-dim{opacity:.35}
+.fx-detail{position:absolute;inset:0;z-index:20;transition:clip-path 480ms var(--e)}
+.fx-detail .fx-inner{width:390px;height:844px;transform-origin:0 0;transition:transform 480ms var(--e)}
+.fx-detail .fp-sheet,.fx-detail .fp-bar{opacity:0;transform:translateY(24px);transition:opacity 160ms,transform 240ms var(--e)}
+.fx-detail .fp-back{opacity:0;transition:opacity 120ms}
+.fx-detail.is-open .fp-sheet{opacity:1;transform:none;transition:opacity 320ms 200ms,transform 420ms var(--e) 200ms}
+.fx-detail.is-open .fp-bar{opacity:1;transform:none;transition:opacity 320ms 280ms,transform 420ms var(--e) 280ms}
+.fx-detail.is-open .fp-back{opacity:1;transition:opacity 240ms 300ms}
+@media (prefers-reduced-motion: reduce){.fx *{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important;transition-delay:0ms!important}}
+</style>
+</helmet>
+<div class="fx" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F2F5F2; font-family: Manrope, system-ui, sans-serif; color: #10261D">
+
+  <div class="{{ listCls }}">
+    <div class="fx-scroll">
+      <div style="display: flex; flex-direction: column; gap: 26px; padding: 54px 0 112px">
+
+        <div class="fx-in" style="display: flex; flex-direction: column; gap: 14px; padding: 0 16px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <img src="/_blob/6c11c5b93112e0197e0bf30a54e1190f" alt="" style="width: 32px; height: auto">
+            <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em">Descubre Antioquia</h1>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <label style="flex: 1; height: 52px; box-sizing: border-box; border-radius: 26px; background: #FFFFFF; border: 1px solid #D5E0D9; display: flex; align-items: center; gap: 12px; padding: 0 18px; color: #4F5F57">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+              <input type="search" aria-label="Buscar planes" placeholder="Guatapé, café, parapente…" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; font-weight: 500; color: #10261D">
+            </label>
+            <a href="FinalFiltros.dc.html" aria-label="Filtros" style="width: 52px; height: 52px; border-radius: 26px; background: #E3EAE5; display: flex; align-items: center; justify-content: center; color: #10261D">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="fx-in fx-rail" style="margin-top: -12px; animation-delay: 60ms">
+          <sc-for list="{{ chips }}" as="chip" hint-placeholder-count="6">
+            <button class="{{ chip.cls }}" aria-pressed="{{ chip.pressed }}" onClick="{{ chip.pick }}">{{ chip.label }}</button>
+          </sc-for>
+        </div>
+
+        <section class="fx-in" style="display: flex; flex-direction: column; gap: 12px; animation-delay: 120ms">
+          <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <h2 style="margin: 0; font-size: 19px; line-height: 24px; font-weight: 800; letter-spacing: -0.01em">Para este fin de semana</h2>
+              <span style="font-size: 13px; font-weight: 600; color: #4F5F57">Salen el domingo 29 de noviembre</span>
+            </div>
+            <a href="#" style="font-size: 14px; font-weight: 700; text-decoration: none">Ver todos</a>
+          </div>
+          <div class="fx-rail">
+            <sc-for list="{{ weekend }}" as="p" hint-placeholder-count="4">
+              <button class="fx-card" onClick="{{ p.open }}" aria-label="Abrir {{ p.title }}" style="width: 220px; display: flex; flex-direction: column; gap: 10px">
+                <span class="fx-ph" style="position: relative; display: block; width: 220px; height: 260px; border-radius: 22px; overflow: hidden">
+                  <dc-import name="Escena" kind="{{ p.scene }}" tone="real" finish="foto" w="{{ 220 }}" h="{{ 260 }}" hint-size="220px,260px"></dc-import>
+                  <span style="position: absolute; left: 10px; bottom: 10px; height: 28px; padding: 0 10px; border-radius: 14px; background: #FFFFFF; color: #0A4A37; font-size: 12px; font-weight: 800; display: flex; align-items: center">{{ p.spotsNext }}</span>
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 4px; padding: 0 2px">
+                  <span style="font-size: 16px; line-height: 21px; font-weight: 800">{{ p.title }}</span>
+                  <span style="font-size: 13px; font-weight: 600; color: #4F5F57">{{ p.place }}, {{ p.durationLower }}</span>
+                  <span style="display: flex; align-items: center; justify-content: space-between; margin-top: 2px">
+                    <span style="font-size: 16px; font-weight: 800">{{ p.price }}</span>
+                    <span style="display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="#0E6E4F"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>{{ p.rating }} ({{ p.reviews }})</span>
+                  </span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="fx-in" style="display: flex; flex-direction: column; gap: 12px; animation-delay: 180ms">
+          <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <h2 style="margin: 0; font-size: 19px; line-height: 24px; font-weight: 800; letter-spacing: -0.01em">Lo más reservado</h2>
+              <span style="font-size: 13px; font-weight: 600; color: #4F5F57">Los que más viajeros eligen y reseñan</span>
+            </div>
+            <a href="#" style="font-size: 14px; font-weight: 700; text-decoration: none">Ver todos</a>
+          </div>
+          <div class="fx-rail">
+            <sc-for list="{{ popular }}" as="p" hint-placeholder-count="4">
+              <span style="position: relative; flex: none; display: flex">
+              <button class="fx-card" onClick="{{ p.open }}" aria-label="Abrir {{ p.title }}" style="width: 296px; box-sizing: border-box; padding: 8px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 28px; display: flex; flex-direction: column; gap: 10px">
+                <span class="fx-ph" style="position: relative; display: block; width: 278px; height: 156px; border-radius: 20px; overflow: hidden">
+                  <dc-import name="Escena" kind="{{ p.scene }}" tone="real" finish="foto" w="{{ 278 }}" h="{{ 156 }}" hint-size="278px,156px"></dc-import>
+                  <span style="position: absolute; top: 10px; left: 10px; height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(16,38,29,0.72); color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                    Verificada RNT
+                  </span>
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 6px; padding: 0 8px 6px">
+                  <span style="font-size: 16px; line-height: 21px; font-weight: 800; height: 42px; overflow: hidden">{{ p.title }}</span>
+                  <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                    <span style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #4F5F57">
+                      <span>{{ p.place }}</span>
+                      <span style="display: flex; align-items: center; gap: 3px; color: #10261D; font-weight: 700"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="#0E6E4F"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>{{ p.rating }} ({{ p.reviews }})</span>
+                    </span>
+                    <span style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ p.price }}</span>
+                  </span>
+                </span>
+              </button>
+              <button aria-label="Agregar a comparar" aria-pressed="false" style="position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 20px; border: 0; background: rgba(255,255,255,0.94); color: #10261D; display: flex; align-items: center; justify-content: center; cursor: pointer">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"></path></svg>
+              </button>
+              </span>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="fx-in" style="display: flex; flex-direction: column; gap: 12px; animation-delay: 240ms">
+          <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <h2 style="margin: 0; font-size: 19px; line-height: 24px; font-weight: 800; letter-spacing: -0.01em">En pocas horas</h2>
+              <span style="font-size: 13px; font-weight: 600; color: #4F5F57">Medio día o menos, sin dormir afuera</span>
+            </div>
+            <a href="#" style="font-size: 14px; font-weight: 700; text-decoration: none">Ver todos</a>
+          </div>
+          <div class="fx-rail">
+            <sc-for list="{{ short }}" as="p" hint-placeholder-count="4">
+              <button class="fx-card" onClick="{{ p.open }}" aria-label="Abrir {{ p.title }}" style="width: 296px; height: 104px; box-sizing: border-box; padding: 8px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 24px; display: flex; align-items: center; gap: 12px">
+                <span class="fx-ph" style="display: block; width: 88px; height: 88px; border-radius: 18px; overflow: hidden; flex: none">
+                  <dc-import name="Escena" kind="{{ p.scene }}" tone="real" finish="foto" w="{{ 88 }}" h="{{ 88 }}" hint-size="88px,88px"></dc-import>
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0">
+                  <span style="font-size: 15px; line-height: 19px; font-weight: 800; max-height: 38px; overflow: hidden">{{ p.title }}</span>
+                  <span style="font-size: 12px; font-weight: 600; color: #4F5F57">{{ p.duration }}, {{ p.place }}</span>
+                  <span style="font-size: 15px; font-weight: 800">{{ p.price }}</span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="fx-in" style="display: flex; flex-direction: column; gap: 12px; animation-delay: 300ms">
+          <h2 style="margin: 0; padding: 0 16px; font-size: 19px; line-height: 24px; font-weight: 800; letter-spacing: -0.01em">Explora por categoría</h2>
+          <div class="fx-rail">
+            <sc-for list="{{ categories }}" as="c" hint-placeholder-count="6">
+              <button class="fx-card" onClick="{{ c.pick }}" style="position: relative; width: 140px; height: 100px; border-radius: 20px; overflow: hidden">
+                <dc-import name="Escena" kind="{{ c.scene }}" tone="real" finish="foto" w="{{ 140 }}" h="{{ 100 }}" hint-size="140px,100px"></dc-import>
+                <span aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,38,29,0) 30%, rgba(16,38,29,0.72) 100%)"></span>
+                <span style="position: absolute; left: 12px; bottom: 10px; color: #FFFFFF; font-size: 15px; font-weight: 800">{{ c.label }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="fx-in" style="display: flex; flex-direction: column; gap: 12px; animation-delay: 360ms">
+          <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <h2 style="margin: 0; font-size: 19px; line-height: 24px; font-weight: 800; letter-spacing: -0.01em">Mejor calificados</h2>
+              <span style="font-size: 13px; font-weight: 600; color: #4F5F57">5 estrellas en reseñas verificadas</span>
+            </div>
+            <a href="#" style="font-size: 14px; font-weight: 700; text-decoration: none">Ver todos</a>
+          </div>
+          <div class="fx-rail">
+            <sc-for list="{{ best }}" as="p" hint-placeholder-count="3">
+              <span style="position: relative; flex: none; display: flex">
+              <button class="fx-card" onClick="{{ p.open }}" aria-label="Abrir {{ p.title }}" style="width: 296px; box-sizing: border-box; padding: 8px; background: #FFFFFF; border: 1px solid #DDE5DF; border-radius: 28px; display: flex; flex-direction: column; gap: 10px">
+                <span class="fx-ph" style="position: relative; display: block; width: 278px; height: 156px; border-radius: 20px; overflow: hidden">
+                  <dc-import name="Escena" kind="{{ p.scene }}" tone="real" finish="foto" w="{{ 278 }}" h="{{ 156 }}" hint-size="278px,156px"></dc-import>
+                  <span style="position: absolute; top: 10px; left: 10px; height: 28px; padding: 0 10px; border-radius: 14px; background: #FFFFFF; color: #10261D; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 4px">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="#0E6E4F"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"></path></svg>
+                    {{ p.rating }} ({{ p.reviews }})
+                  </span>
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 6px; padding: 0 8px 6px">
+                  <span style="font-size: 16px; line-height: 21px; font-weight: 800; height: 42px; overflow: hidden">{{ p.title }}</span>
+                  <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                    <span style="font-size: 13px; font-weight: 600; color: #4F5F57">{{ p.place }}, {{ p.durationLower }}</span>
+                    <span style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ p.price }}</span>
+                  </span>
+                </span>
+              </button>
+              <button aria-label="Agregar a comparar" aria-pressed="false" style="position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 20px; border: 0; background: rgba(255,255,255,0.94); color: #10261D; display: flex; align-items: center; justify-content: center; cursor: pointer">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"></path></svg>
+              </button>
+              </span>
+            </sc-for>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0; z-index: 2">
+    <dc-import name="FinalTabBar" active="explorar" hint-size="390px,92px"></dc-import>
+  </div>
+
+  <sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}">
+    <div class="{{ detailCls }}" style="clip-path: {{ clip }}">
+      <div class="fx-inner" style="transform: {{ tf }}">
+        <dc-import name="FinalPlan" data="{{ plan }}" on-back="{{ closePlan }}" hint-size="390px,844px"></dc-import>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { chip: 0, plan: null, open: false, clip: '', tf: '' };
+  }
+  componentWillUnmount() {
+    clearTimeout(this._t);
+  }
+  origin(e) {
+    let x = 16, y = 300, w = 220, h = 260;
+    try {
+      const el = e && e.currentTarget;
+      const ph = el && (el.querySelector('.fx-ph') || el);
+      const root = el && el.closest('.fx');
+      if (ph && root) {
+        const R = root.getBoundingClientRect();
+        const k = R.width / 390 || 1;
+        const r = ph.getBoundingClientRect();
+        x = (r.left - R.left) / k; y = (r.top - R.top) / k; w = r.width / k; h = r.height / k;
+      }
+    } catch (err) {}
+    const top = Math.max(0, y), left = Math.max(0, x);
+    const right = Math.max(0, 390 - (x + w)), bottom = Math.max(76, 844 - (y + h));
+    const s = Math.max(w / 390, h / 340);
+    const tx = x + w / 2 - 195 * s, ty = y + h / 2 - 170 * s;
+    return {
+      clip: 'inset(' + top + 'px ' + right + 'px ' + bottom + 'px ' + left + 'px round 20px)',
+      tf: 'translate(' + tx + 'px, ' + ty + 'px) scale(' + s + ')',
+    };
+  }
+  openPlan(e, plan) {
+    if (this.state.plan) return;
+    clearTimeout(this._t);
+    const o = this.origin(e);
+    this._origin = o;
+    this.setState({ plan, open: false, clip: o.clip, tf: o.tf });
+    this._t = setTimeout(() => this.setState({ open: true, clip: 'inset(0px 0px 0px 0px round 0px)', tf: 'none' }), 40);
+  }
+  closePlan() {
+    if (!this.state.plan) return;
+    clearTimeout(this._t);
+    const o = this._origin || { clip: 'inset(0px 0px 0px 0px round 0px)', tf: 'none' };
+    this.setState({ open: false, clip: o.clip, tf: o.tf });
+    this._t = setTimeout(() => this.setState({ plan: null }), 500);
+  }
+  renderVals() {
+    const st = this.state;
+    const D = (iso) => {
+      const d = new Date(iso + 'T12:00:00');
+      const wd = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()];
+      const mo = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()];
+      return wd + ', ' + d.getDate() + ' ' + mo;
+    };
+    const P = {
+      finde: { scene: 'penol', title: 'Fin de semana en Guatapé — 2 días', place: 'Guatapé', cat: 'Relax', duration: '2 días / 1 noche', price: '$ 475.000', rating: '4.5', reviews: 6, agency: 'Guatapé Destinos SAS', rnt: '71932', summary: 'Hospedaje frente al embalse, bici de agua y noche de faroles.', description: 'Dos días con hospedaje frente al embalse, actividades acuáticas incluidas y la tradicional noche de faroles del pueblo.', includes: ['Transporte ida y vuelta', '1 noche frente al embalse', 'Desayuno y almuerzos', 'Bici de agua 1 hora', 'Entrada a la Piedra'], itinerary: [['Día 1 - 08:00', 'Salida'], ['Día 1 - 11:00', 'Check-in y bici de agua'], ['Día 1 - 18:00', 'Noche de faroles'], ['Día 2 - 08:00', 'Desayuno y Piedra'], ['Día 2 - 14:00', 'Regreso']], meeting: 'Parque El Poblado, entrada principal', cancel: 'Cancelación gratuita hasta 168 horas antes. Menos de 168 horas: reembolso del 50 %.', dates: [['2026-11-29', 22], ['2026-12-02', 23], ['2026-12-05', 24], ['2026-12-08', 8]] },
+      rioclaro: { scene: 'rio', title: 'Río Claro 2 días con hospedaje', place: 'Puerto Triunfo', cat: 'Naturaleza', duration: '2 días / 1 noche', price: '$ 489.000', rating: '4.3', reviews: 4, agency: 'Río y Selva Colombia', rnt: '49571', summary: 'Duérmete en el cañón: reserva natural, pozas y noches de bosque.', description: 'Dos días en la reserva del cañón: hospedaje en cabañas del bosque, canopy, pozas privadas y caminata nocturna guiada.', includes: ['Transporte ida y vuelta', '1 noche en cabaña', 'Todas las comidas', 'Canopy', 'Caminata nocturna'], itinerary: [['Día 1 - 06:30', 'Salida'], ['Día 1 - 10:00', 'Canopy y pozas'], ['Día 1 - 19:30', 'Caminata nocturna'], ['Día 2 - 09:00', 'Sendero del bosque'], ['Día 2 - 14:00', 'Regreso']], meeting: 'Parque Berrío, costado norte', cancel: 'Cancelación gratuita hasta 168 horas antes. Menos de 168 horas: reembolso del 50 %.', dates: [['2026-11-29', 13], ['2026-12-02', 15], ['2026-12-05', 13], ['2026-12-08', 22]] },
+      cascadas: { scene: 'cascada', title: 'Cascadas de San Rafael', place: 'San Rafael', cat: 'Naturaleza', duration: '1 día', price: '$ 159.000', rating: '5.0', reviews: 5, agency: 'Río y Selva Colombia', rnt: '49571', summary: 'Pozas turquesa escondidas en el oriente antioqueño.', description: 'Día completo visitando tres cascadas de aguas turquesa cerca a San Rafael, con guía local y almuerzo.', includes: ['Transporte ida y vuelta', '3 cascadas', 'Guía local', 'Almuerzo', 'Seguro'], itinerary: [['06:00', 'Salida'], ['09:00', 'Primera cascada'], ['11:30', 'Segunda y tercera poza'], ['13:00', 'Almuerzo'], ['16:00', 'Regreso']], meeting: 'Parque Berrío, costado norte', cancel: 'Cancelación gratuita hasta 72 horas antes. Menos de 72 horas: sin reembolso.', dates: [['2026-11-29', 14], ['2026-12-02', 22], ['2026-12-05', 9], ['2026-12-08', 12]] },
+      escapada: { scene: 'penol', title: 'Escapada a Guatapé 2 días con hospedaje', place: 'Guatapé', cat: 'Relax', duration: '2 días / 1 noche', price: '$ 449.000', rating: '4.5', reviews: 6, agency: 'EcoAndes Viajes', rnt: '85421', summary: 'Dos días para disfrutar Guatapé sin afán: Piedra, malecón, kayak y atardecer en el embalse.', description: 'Noche de hospedaje en hotel boutique del centro histórico, subida a la Piedra al amanecer, tarde de kayak en el embalse y tiempo libre para recorrer las calles. Ideal para parejas.', includes: ['Transporte ida y vuelta', '1 noche en hotel boutique (habitación doble)', 'Desayuno y 2 almuerzos', 'Entrada a la Piedra', 'Kayak 1 hora', 'Guía los dos días'], itinerary: [['Día 1 - 07:30', 'Salida de Medellín'], ['Día 1 - 11:00', 'Malecón y almuerzo'], ['Día 1 - 15:00', 'Kayak en el embalse'], ['Día 1 - 18:00', 'Check-in y atardecer en el pueblo'], ['Día 2 - 06:30', 'Amanecer en la Piedra del Peñol'], ['Día 2 - 13:00', 'Regreso a Medellín']], meeting: 'Parque El Poblado, entrada principal', cancel: 'Cancelación gratuita hasta 168 horas antes. Entre 168 y 72 horas: reembolso del 50 %. Menos de 72 horas: sin reembolso.', dates: [['2026-11-29', 10], ['2026-12-02', 16], ['2026-12-08', 16], ['2026-12-11', 8]] },
+      parapente: { scene: 'parapente', title: 'Parapente premium 20 minutos + video', place: 'San Félix', cat: 'Aventura', duration: '1 día', price: '$ 399.000', rating: '4.7', reviews: 6, agency: 'Medellín Sky Parapente', rnt: '52263', summary: 'Vuelo extendido con video HD incluido y despegue garantizado.', description: 'Vuelo biplaza de 20 minutos con térmicas del mediodía, video HD de la experiencia y snack en el despegue.', includes: ['Vuelo 20 minutos', 'Video HD incluido', 'Transporte ida y vuelta', 'Seguro y equipo', 'Snack en el despegue'], itinerary: [['09:00', 'Salida de Medellín'], ['10:00', 'Briefing y despegue'], ['12:30', 'Video y regreso']], meeting: 'Parque El Poblado, entrada principal', cancel: 'Cancelación gratuita hasta 24 horas antes. Menos de 24 horas: sin reembolso. Reprogramación gratuita por clima.', dates: [['2026-11-29', 13], ['2026-12-02', 16], ['2026-12-05', 18], ['2026-12-08', 8]] },
+      cabalgata: { scene: 'cafe', title: 'Cabalgata cafetera y tubing', place: 'Fredonia', cat: 'Aventura', duration: '1 día', price: '$ 189.000', rating: '4.8', reviews: 6, agency: 'Café y Montaña Tours', rnt: '58377', summary: 'Cabalgata entre cafetales por la mañana y flotaje por el río en la tarde.', description: 'Cabalgata guiada de 2 horas entre montañas cafeteras, almuerzo y tubing tranquilo por el río. No requiere experiencia.', includes: ['Transporte ida y vuelta', 'Cabalgata 2 horas', 'Tubing', 'Almuerzo', 'Guías y equipo'], itinerary: [['07:00', 'Salida'], ['09:30', 'Cabalgata'], ['12:00', 'Almuerzo'], ['14:00', 'Tubing'], ['16:00', 'Regreso']], meeting: 'Parque Berrío, costado norte', cancel: 'Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.', dates: [['2026-11-29', 11], ['2026-12-02', 12], ['2026-12-08', 21], ['2026-12-11', 23]] },
+      cafe: { scene: 'cafe', title: 'Ruta del café en finca familiar', place: 'Fredonia', cat: 'Gastronomía', duration: '1 día', price: '$ 145.000', rating: '4.7', reviews: 6, agency: 'Café y Montaña Tours', rnt: '58377', summary: 'Del grano a la taza con una familia caficultora, con almuerzo de finca.', description: 'Día completo en finca cafetera familiar: recorrido por los cafetales, proceso de beneficiado, catación y almuerzo de olla montada con productos de la finca.', includes: ['Transporte ida y vuelta', 'Recorrido del café', 'Catación', 'Almuerzo de finca', '1 libra de café de regalo'], itinerary: [['07:00', 'Salida'], ['09:30', 'Llegada a la finca'], ['10:00', 'Cafetales y proceso'], ['12:30', 'Almuerzo de finca'], ['14:00', 'Catación'], ['16:00', 'Regreso']], meeting: 'Parque Berrío, costado norte', cancel: 'Cancelación gratuita hasta 72 horas antes. Menos de 72 horas: sin reembolso.', dates: [['2026-11-29', 8], ['2026-12-02', 19], ['2026-12-08', 21], ['2026-12-11', 19]] },
+      streetfood: { scene: 'ciudad', title: 'Street food tour: sabores de la comuna', place: 'Medellín', cat: 'Gastronomía', duration: '3.5 horas', price: '$ 95.000', rating: '4.2', reviews: 6, agency: 'Comuna 13 Graffiti Tours', rnt: '77849', summary: 'Arepa de huevo, chocorramo, mango y los secretos gastronómicos del 13.', description: 'Recorrido gastronómico por los puestos locales de la Comuna 13: 7 paradas con comida y bebidas incluidas, historias de cocina urbana.', includes: ['7 paradas gastronómicas', 'Comida y bebidas incluidas', 'Guía local', 'Recetario digital'], itinerary: [['10:00', 'Encuentro'], ['10:15', 'Arepas y fritos'], ['11:15', 'Dulces tradicionales'], ['12:00', 'Cierre con café']], meeting: 'Estación San Javier, salida 2', cancel: 'Cancelación gratuita hasta 24 horas antes. Menos de 24 horas: sin reembolso. Avisar restricciones alimentarias.', dates: [['2026-11-29', 21], ['2026-12-05', 8], ['2026-12-08', 18], ['2026-12-11', 15]] },
+      penol: { scene: 'penol', title: 'El Peñol y malecón — medio día', place: 'Guatapé', cat: 'Relax', duration: 'Medio día', price: '$ 119.000', rating: '4.3', reviews: 3, agency: 'Guatapé Destinos SAS', rnt: '71932', summary: 'Solo lo esencial: Piedra del Peñol y malecón, de vuelta en Medellín a las 2 pm.', description: 'Opción corta para quien tiene poco tiempo: subida a la Piedra, paseo por el malecón y regreso. Sin almuerzo (precio final más bajo).', includes: ['Transporte ida y vuelta', 'Entrada a la Piedra', 'Paseo por el malecón', 'Guía'], itinerary: [['07:00', 'Salida'], ['09:00', 'Piedra del Peñol'], ['11:00', 'Malecón'], ['14:00', 'Regreso en Medellín']], meeting: 'Parque El Poblado, entrada principal', cancel: 'Cancelación gratuita hasta 24 horas antes. Menos de 24 horas: sin reembolso.', dates: [['2026-11-29', 19], ['2026-12-02', 14], ['2026-12-08', 15], ['2026-12-11', 12]] },
+      barista: { scene: 'ciudad', title: 'Experiencia barista y catación premium', place: 'Medellín', cat: 'Gastronomía', duration: 'Medio día', price: '$ 98.000', rating: '4.6', reviews: 5, agency: 'Café y Montaña Tours', rnt: '58377', summary: 'Tarde de catación profesional en el corazón de El Poblado.', description: 'Tarde de catación con barista campeón: 4 orígenes de Antioquia, métodos de filtrado y maridaje con postres locales.', includes: ['Catación 4 orígenes', 'Guía barista', 'Maridaje de postres', 'Kit de catación'], itinerary: [['14:00', 'Bienvenida y orígenes'], ['14:45', 'Métodos de filtrado'], ['15:30', 'Maridaje'], ['17:00', 'Cierre']], meeting: 'Calle 10 #36-20, El Poblado', cancel: 'Cancelación gratuita hasta 24 horas antes. Menos de 24 horas: sin reembolso.', dates: [['2026-11-29', 9], ['2026-12-02', 23], ['2026-12-08', 17], ['2026-12-11', 17]] },
+      santafe: { scene: 'pueblo', title: 'Santa Fe de Antioquia histórico — medio día', place: 'Santa Fe de Antioquia', cat: 'Cultura', duration: 'Medio día', price: '$ 89.000', rating: '4.5', reviews: 4, agency: 'Oeste Antioqueño Expediciones', rnt: '39216', summary: 'Ciudad madre de Antioquia en una mañana: catedral, calle Real y heladerías.', description: 'Recorrido a pie por la ciudad fundada en 1541: catedral, calle Real, museo religioso y las tradicionales neverías del parque.', includes: ['Transporte ida y vuelta', 'Guía cultural', 'Museo religioso', 'Café de bienvenida'], itinerary: [['07:30', 'Salida'], ['09:00', 'Centro histórico a pie'], ['11:30', 'Neverías del parque'], ['13:30', 'Regreso']], meeting: 'Niquía, estación del metro', cancel: 'Cancelación gratuita hasta 24 horas antes. Menos de 24 horas: sin reembolso.', dates: [['2026-12-02', 20], ['2026-12-05', 9], ['2026-12-08', 22], ['2026-12-11', 21]] },
+      graffiti: { scene: 'ciudad', title: 'Graffiti tour Comuna 13 con guía local', place: 'Medellín', cat: 'Urbano', duration: '3 horas', price: '$ 75.000', rating: '4.5', reviews: 4, agency: 'Comuna 13 Graffiti Tours', rnt: '77849', summary: 'La historia de la transformación contada por quienes la vivieron.', description: 'Tour a pie por las escaleras eléctricas y los murales más icónicos de la Comuna 13, con guía nacido y criado en la comuna. Incluye paleta típica.', includes: ['Guía local de la comuna', 'Paleta típica', 'Seguro de viaje', 'Apoyo a proyectos sociales'], itinerary: [['09:00', 'Encuentro en San Javier'], ['09:15', 'Escaleras eléctricas e historia'], ['10:15', 'Murales icónicos'], ['11:00', 'Mirador y paleta'], ['12:00', 'Cierre']], meeting: 'Estación San Javier, salida 2', cancel: 'Cancelación gratuita hasta 12 horas antes. Menos de 12 horas: sin reembolso.', dates: [['2026-11-29', 23], ['2026-12-02', 8], ['2026-12-05', 19], ['2026-12-11', 11]] },
+      premium: { scene: 'penol', title: 'Guatapé Premium con vuelo panorámico', place: 'Guatapé', cat: 'Aventura', duration: '1 día', price: '$ 389.000', rating: '5.0', reviews: 5, agency: 'Guatapé Destinos SAS', rnt: '71932', summary: 'La experiencia completa: vuelo en avioneta sobre el embalse, Piedra y malecón.', description: 'Tour premium en grupos de 8: vuelo panorámico de 20 minutos sobre el embalse, subida a la Piedra, almuerzo en restaurante mirador y tarde en el pueblo.', includes: ['Vuelo panorámico 20 minutos', 'Transporte ida y vuelta', 'Entrada a la Piedra', 'Almuerzo mirador', 'Guía bilingüe'], itinerary: [['07:00', 'Salida'], ['08:30', 'Vuelo panorámico'], ['10:30', 'Piedra del Peñol'], ['12:30', 'Almuerzo mirador'], ['14:30', 'Guatapé pueblo'], ['17:00', 'Regreso']], meeting: 'Hotel Dann Carlton, El Poblado', cancel: 'Cancelación gratuita hasta 120 horas antes. Entre 120 y 48 horas: reembolso del 50 %. Menos de 48 horas: sin reembolso.', dates: [['2026-11-29', 15], ['2026-12-02', 16], ['2026-12-08', 15], ['2026-12-11', 13]] },
+      puente: { scene: 'rio', title: 'Puente de Occidente y tubing por el Cauca', place: 'Santa Fe de Antioquia', cat: 'Aventura', duration: '1 día', price: '$ 155.000', rating: '5.0', reviews: 3, agency: 'Oeste Antioqueño Expediciones', rnt: '39216', summary: 'Monumento nacional de 1887 y flotaje relajado por el río Cauca.', description: 'Visita guiada al Puente de Occidente, tubing de 8 km por el Cauca y tarde libre en Santa Fe.', includes: ['Transporte ida y vuelta', 'Entrada al Puente', 'Tubing 8 km', 'Almuerzo', 'Guía'], itinerary: [['07:00', 'Salida'], ['09:00', 'Puente de Occidente'], ['11:00', 'Tubing'], ['13:00', 'Almuerzo'], ['15:00', 'Santa Fe libre'], ['17:00', 'Regreso']], meeting: 'Niquía, estación del metro', cancel: 'Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.', dates: [['2026-11-29', 9], ['2026-12-02', 16], ['2026-12-05', 10], ['2026-12-08', 17]] },
+    };
+    const card = (key) => {
+      const p = P[key];
+      const full = Object.assign({}, p, {
+        durationLower: p.duration.toLowerCase(),
+        spotsNext: p.dates[0][1] + ' cupos',
+        dates: p.dates.map((d) => ({ iso: d[0], n: d[1], day: D(d[0]), spots: d[1] + ' cupos' })),
+        itinerary: p.itinerary.map((it) => ({ time: it[0], what: it[1] })),
+        initials: p.agency.split(' ').filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+      });
+      return Object.assign({}, full, { open: (e) => this.openPlan(e, full) });
+    };
+    const labels = ['Todos', 'Aventura', 'Naturaleza', 'Cultura', 'Gastronomía', 'Relax', 'Urbano'];
+    const chips = labels.map((label, i) => ({
+      label,
+      cls: st.chip === i ? 'fx-chip is-on' : 'fx-chip',
+      pressed: st.chip === i ? 'true' : 'false',
+      pick: () => this.setState({ chip: i }),
+    }));
+    const cats = [['Aventura', 'parapente', 1], ['Naturaleza', 'cascada', 2], ['Cultura', 'pueblo', 3], ['Gastronomía', 'cafe', 4], ['Relax', 'penol', 5], ['Urbano', 'ciudad', 6]];
+    return {
+      chips,
+      weekend: ['finde', 'cascadas', 'rioclaro', 'escapada'].map(card),
+      popular: ['parapente', 'cabalgata', 'cafe', 'streetfood'].map(card),
+      short: ['penol', 'barista', 'santafe', 'graffiti'].map(card),
+      best: ['cascadas', 'premium', 'puente'].map(card),
+      categories: cats.map((c) => ({ label: c[0], scene: c[1], pick: () => this.setState({ chip: c[2] }) })),
+      listCls: st.open ? 'fx-list is-dim' : 'fx-list',
+      hasDetail: !!st.plan,
+      detailCls: 'fx-detail' + (st.open ? ' is-open' : ''),
+      clip: st.clip,
+      tf: st.tf,
+      plan: st.plan,
+      closePlan: () => this.closePlan(),
+    };
+  }
+}
+</script>
+</body>
+</html>

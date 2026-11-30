@@ -199,3 +199,7 @@ select pg_temp.ok((select prosecdef from pg_proc where oid = 'public.create_book
                   'ambas siguen siendo security definer');
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0012_reservar_antes_de_salir'

@@ -1,34 +1,49 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { IconButton, Text } from '@/ui/components';
-import { AppRadii, useTheme } from '@/ui/theme';
+import { Icon, Text } from '@/ui/components';
+import { manropeFamily, pillRadius, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { FiltersSheet, type FiltersSheetModel } from './FiltersSheet';
 
+const SIZE = 52;
+const BADGE = 18;
+const badgeType: TypeStyle = { fontSize: 11, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+
 /**
- * Botón junto al buscador que abre la hoja de filtros (`boton_filtros.dart`); la insignia cuenta
- * los filtros activos (oculta en 0). El fondo es el relleno de los campos del tema, el mismo del
- * buscador de al lado. En Flutter era negro al 5 % fijo y en oscuro el botón no se veía (gotcha 19).
+ * Botón «Filtros» junto al buscador (`FinalExplorar`): círculo `tonal` de 52 con los deslizadores en
+ * `ink`, que abre la hoja. Con filtros activos (destino, precio, fecha) lleva una insignia de la
+ * marca con la cantidad, que el lector de pantalla oye como valor («2 activos»).
  */
-export function FiltersButton({ vm }: { vm: FiltersSheetModel & { activeFilterCount: number } }) {
-  const theme = useTheme();
+export function FiltersButton({ vm, size = SIZE }: { vm: FiltersSheetModel & { activeFilterCount: number }; size?: number }) {
+  const p = useTheme().palette;
   const [isOpen, setIsOpen] = useState(false);
+  const count = vm.activeFilterCount;
   return (
     <View>
-      <IconButton
-        variant="filledTonal"
-        icon="tune_rounded"
-        tooltip="Filtros y orden"
-        backgroundColor={theme.components.input.fillColor}
-        iconColor={theme.colorScheme.onSurface}
-        style={styles.button}
+      <Pressable
+        testID="filters-button"
+        accessibilityRole="button"
+        accessibilityLabel="Filtros"
+        accessibilityValue={count > 0 ? { text: `${count} ${count === 1 ? 'activo' : 'activos'}` } : undefined}
         onPress={() => setIsOpen(true)}
-      />
-      {vm.activeFilterCount > 0 ? (
-        <View testID="filters-badge" pointerEvents="none" style={[styles.badge, { backgroundColor: theme.colorScheme.error }]}>
-          <Text style={{ color: theme.colorScheme.onError, fontSize: 11, fontWeight: '500', letterSpacing: 0.5 }} height={null}>
-            {String(vm.activeFilterCount)}
+        style={({ pressed }) => [
+          styles.button,
+          { width: size, height: size, borderRadius: pillRadius(size), backgroundColor: p.tonal, opacity: pressed ? 0.8 : 1 },
+        ]}
+      >
+        <Icon name="sliders" size={20} color={p.ink} />
+      </Pressable>
+      {count > 0 ? (
+        <View
+          testID="filters-badge"
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={[styles.badge, { backgroundColor: p.brand, borderColor: p.background }]}
+        >
+          <Text height={null} style={[badgeType, { color: p.onBrand }]}>
+            {String(count)}
           </Text>
         </View>
       ) : null}
@@ -38,15 +53,16 @@ export function FiltersButton({ vm }: { vm: FiltersSheetModel & { activeFilterCo
 }
 
 const styles = StyleSheet.create({
-  button: { width: 52, height: 52, borderRadius: AppRadii.field },
-  // Badge de M3 con etiqueta: alto 16, píldora, padding 4, anclado arriba a la derecha.
+  button: { alignItems: 'center', justifyContent: 'center' },
+  // Arriba a la derecha, con un anillo del fondo de la pantalla que la despega del círculo.
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
+    top: -3,
+    right: -3,
+    minWidth: BADGE + 4,
+    height: BADGE + 4,
+    borderRadius: (BADGE + 4) / 2,
+    borderWidth: 2,
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',

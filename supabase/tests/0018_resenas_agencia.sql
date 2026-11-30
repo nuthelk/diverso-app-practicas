@@ -221,3 +221,7 @@ select pg_temp.falla_con($q$select * from public.resenas_agencia(20, 0)$q$, 'per
 reset role;
 
 rollback;
+
+-- `supabase test db` (pg_prove) lee TAP: llegar hasta aquí sin error es la prueba del archivo.
+\echo '1..1'
+\echo 'ok 1 - 0018_resenas_agencia'
