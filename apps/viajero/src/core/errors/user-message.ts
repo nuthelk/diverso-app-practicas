@@ -1,3 +1,4 @@
+import { diversoConfig } from '../config/diverso-config';
 import type { DiversoError } from './diverso-error';
 import { RefundStatus, refundStatusFromServer } from '../models/refund';
 
@@ -47,9 +48,12 @@ export function userMessageFor(e: DiversoError): string {
     case 'REDIRECT_NO_PERMITIDO':
       return 'Esta dirección de la app no está autorizada para pagos de prueba.';
     case 'MONTO_NO_COINCIDE':
+      // A Perfil › Ayuda solo si la sección existe: sin el número de WhatsApp (OK-2) no se dibuja.
       return (
         'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. ' +
-        'Contacta a soporte con tu referencia.'
+        (diversoConfig.supportWhatsApp !== null
+          ? 'Escríbenos por WhatsApp (Perfil › Ayuda) con tu referencia.'
+          : 'Contacta a soporte con tu referencia.')
       );
     case 'TRANSACCION_NO_EXISTE':
     case 'REFERENCIA_DESCONOCIDA':

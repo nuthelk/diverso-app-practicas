@@ -1,3 +1,4 @@
+import { diversoConfig } from '@/core/config/diverso-config';
 import { DiversoError, userMessageFor } from '@/core/errors/diverso-error';
 import { FunctionError } from '@/core/errors/function-error';
 
@@ -121,10 +122,6 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     ['NO_AUTENTICADO', 'Tu sesión expiró. Inicia sesión de nuevo.'],
     ['RESERVA_VENCIDA', 'Tu reserva venció (los cupos se retienen 30 minutos). Vuelve a reservar.'],
     ['REDIRECT_NO_PERMITIDO', 'Esta dirección de la app no está autorizada para pagos de prueba.'],
-    [
-      'MONTO_NO_COINCIDE',
-      'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. Contacta a soporte con tu referencia.',
-    ],
     ['TRANSACCION_NO_EXISTE', 'No encontramos ese pago. Si ya pagaste, toca «Ya pagué, verificar» en Mis reservas.'],
     ['REFERENCIA_DESCONOCIDA', 'No encontramos ese pago. Si ya pagaste, toca «Ya pagué, verificar» en Mis reservas.'],
     ['WOMPI_NO_DISPONIBLE', 'Wompi no está disponible en este momento. Intenta de nuevo en unos minutos.'],
@@ -152,6 +149,26 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     expect(late('rechazado')).toContain('(reembolso de prueba rechazado)');
     expect(late('no_aplica')).toContain('(reembolso de prueba en proceso)');
     expect(late(null)).toContain('(reembolso de prueba en proceso)');
+  });
+
+  describe('MONTO_NO_COINCIDE dice a dónde escribir solo si hay a dónde (T4)', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    test('con el WhatsApp de ayuda configurado, lleva a Perfil › Ayuda', () => {
+      jest.replaceProperty(diversoConfig, 'supportWhatsApp', '573001234567');
+      expect(userMessageFor(new DiversoError('MONTO_NO_COINCIDE'))).toBe(
+        'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. ' +
+          'Escríbenos por WhatsApp (Perfil › Ayuda) con tu referencia.',
+      );
+    });
+
+    test('sin número (OK-2 pendiente) no nombra una sección que no aparece', () => {
+      jest.replaceProperty(diversoConfig, 'supportWhatsApp', null);
+      expect(userMessageFor(new DiversoError('MONTO_NO_COINCIDE'))).toBe(
+        'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. ' +
+          'Contacta a soporte con tu referencia.',
+      );
+    });
   });
 
   test('toString / message conserva el código para los logs', () => {
