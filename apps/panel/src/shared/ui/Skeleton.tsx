@@ -1,3 +1,3 @@
-export default function Skeleton({ clase = 'h-24 rounded-hoja' }: { clase?: string }) {
-  return <div className={`pulso bg-niebla-2 ${clase}`}></div>;
+export default function Skeleton({ className = 'h-24 rounded-leaf' }: { className?: string }) {
+  return <div className={`breathe bg-fog-2 ${className}`}></div>;
 }

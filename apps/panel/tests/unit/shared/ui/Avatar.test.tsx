@@ -6,11 +6,11 @@ afterEach(cleanup);
 
 describe('Avatar', () => {
   it('Avatar: iniciales en la sans de la interfaz, helecho de fondo y esquina brote', () => {
-    const { container } = render(<Avatar iniciales="Río y Selva Colombia" />);
-    const av = container.firstElementChild as HTMLElement;
-    expect(av.textContent).toBe('RY');
-    expect(av.className).not.toContain('font-titulo');
-    expect(av.className).toContain('bg-helecho');
-    expect(av.className).toContain('rounded-brote');
+    const { container } = render(<Avatar initials="Río y Selva Colombia" />);
+    const avatar = container.firstElementChild as HTMLElement;
+    expect(avatar.textContent).toBe('RY');
+    expect(avatar.className).not.toContain('font-titulo');
+    expect(avatar.className).toContain('bg-fern');
+    expect(avatar.className).toContain('rounded-bud');
   });
 });

@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from 'react';
+import { mySales, agencySales } from '@/features/sales/api/sales.api';
+import { mySettlements, payoutAccountSummaries } from '@/features/settlements/api/settlements.api';
+import { errorMessage } from '@/shared/api/errors';
+import type { Agency } from '@/features/agencies/model/agency';
+import type { Plan } from '@/features/plans/model/plan';
+import type { SaleRow } from '@/features/sales/model/sales';
+import type { Settlement } from '@/features/settlements/model/settlements';
+import { recentReviews } from '../api/overview.api';
+import type { RecentReview } from '../model/attendees';
+import { initialPeriod, type Period } from '../model/period';
+
+export interface OverviewState {
+  /** El momento en que se abrió el Resumen: «hoy» para todo lo que se calcula (no cambia mientras la página está abierta). */
+  today: Date;
+  loading: boolean;
+  error: string;
+  agency: Agency | null;
+  plans: Plan[];
+  salesList: SaleRow[];
+  /** null: no se pudieron consultar (el resto del Resumen no depende de ellos). */
+  settlements: Settlement[] | null;
+  hasAccount: boolean | null;
+  /** null: no se pudieron consultar. */
+  reviews: RecentReview[] | null;
+  /** El período elegido (lo que dice el chip). */
+  period: Period;
+  /** El período de las cifras que se ven: difiere de `period` mientras llegan las ventas del nuevo. */
+  shownPeriod: Period;
+  /**
+   * Cambia cada vez que se asigna `shownPeriod` (aunque sean los mismos días): la tabla de salidas usa este valor como
+   * `key` para volver a montarse.
+   */
+  shownTurn: number;
+  loadingPeriod: boolean;
+  periodError: string;
+  selectPeriod: (p: Period) => void;
+  /** «Reintentar» tras un error: vuelve a pedir las ventas del período elegido. */
+  retryPeriod: () => void;
+}
+
+/** Los datos del Resumen: la carga inicial (ventas, planes, pagos, cuenta y reseñas) y las ventas de cada período elegido. */
+export function useOverview(): OverviewState {
+  const [today] = useState(() => new Date());
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [agency, setAgency] = useState<Agency | null>(null);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [salesList, setSalesList] = useState<SaleRow[]>([]);
+  const [settlements, setSettlements] = useState<Settlement[] | null>(null);
+  const [hasAccount, setHasAccount] = useState<boolean | null>(null);
+  const [reviews, setReviews] = useState<RecentReview[] | null>(null);
+
+  const [period, setPeriod] = useState<Period>(() => initialPeriod(today));
+  const [shown, setShown] = useState<{ period: Period; turn: number }>(() => ({ period: initialPeriod(today), turn: 0 }));
+  const [loadingPeriod, setLoadingPeriod] = useState(false);
+  const [periodError, setPeriodError] = useState('');
+  /** Solo vale la última petición de ventas: si se cambia de período antes de que llegue una, se descarta. */
+  const request = useRef(0);
+
+  const show = (p: Period) => setShown((m) => ({ period: p, turn: m.turn + 1 }));
+
+  // Carga al montar. Si el efecto se repite (doble montaje de StrictMode) o se desmonta, la respuesta vieja se ignora.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      setError('');
+      try {
+        // Viajes del período inicial: lo que se vendió y lo que corresponde. Las salidas salen de los planes.
+        const r = await mySales({ from: shown.period.from, to: shown.period.to });
+        if (!active) return;
+        setAgency(r.agency);
+        setPlans(r.plans);
+        setSalesList(r.sales);
+        if (r.agency) {
+          const id = r.agency.id;
+          const [settlementList, accounts, latest] = await Promise.all([
+            mySettlements(id).catch(() => null),
+            payoutAccountSummaries().catch(() => null),
+            recentReviews(3).catch(() => null),
+          ]);
+          if (!active) return;
+          setSettlements(settlementList);
+          setHasAccount(accounts === null ? null : accounts.some((c) => c.agency_id === id));
+          setReviews(latest);
+        }
+      } catch (e) {
+        if (active) setError(errorMessage(e));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // Solo al montar: el período inicial es el de `today`, que no cambia.
+  }, []);
+
+  /** Trae las ventas de los viajes del período elegido; mientras tanto se siguen viendo las del anterior. */
+  async function loadPeriod(p: Period) {
+    const own = ++request.current;
+    setPeriodError('');
+    if (!agency) return;
+    if (p.from === shown.period.from && p.to === shown.period.to) {
+      // Mismos días que ya están cargados (p. ej. «Este mes» y ese mes elegido a mano): no hay nada que pedir.
+      show(p);
+      setLoadingPeriod(false);
+      return;
+    }
+    setLoadingPeriod(true);
+    try {
+      const rows = await agencySales(agency.id, p.from, p.to);
+      if (own !== request.current) return;
+      setSalesList(rows);
+      show(p);
+    } catch (e) {
+      if (own === request.current) setPeriodError(errorMessage(e));
+    } finally {
+      if (own === request.current) setLoadingPeriod(false);
+    }
+  }
+
+  function selectPeriod(p: Period) {
+    setPeriod(p);
+    loadPeriod(p);
+  }
+
+  return {
+    today,
+    loading,
+    error,
+    agency,
+    plans,
+    salesList,
+    settlements,
+    hasAccount,
+    reviews,
+    period,
+    shownPeriod: shown.period,
+    shownTurn: shown.turn,
+    loadingPeriod,
+    periodError,
+    selectPeriod,
+    retryPeriod: () => loadPeriod(period),
+  };
+}

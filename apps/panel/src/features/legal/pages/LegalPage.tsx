@@ -1,40 +1,40 @@
 import Logo from '@/shared/ui/Logo';
-import Aviso from '@/shared/ui/Aviso';
-import Icono from '@/shared/ui/Icono';
-import { ICONOS } from '@/shared/ui/iconos';
-import { DOCUMENTOS, VERSION_LEGAL, type DocumentoLegal } from '../model/legal';
-import { useVolverLegal } from '../hooks/useVolverLegal';
+import Notice from '@/shared/ui/Notice';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
+import { DOCUMENTS, LEGAL_VERSION, type LegalDocument } from '../model/legal';
+import { useLegalBack } from '../hooks/useLegalBack';
 
 export default function LegalPage({ doc }: { doc: string }) {
-  const documento: DocumentoLegal | undefined = DOCUMENTOS[doc as DocumentoLegal['id']];
-  const volver = useVolverLegal();
+  const legalDoc: LegalDocument | undefined = DOCUMENTS[doc as LegalDocument['id']];
+  const goBack = useLegalBack();
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-linea bg-niebla/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line bg-fog/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4 sm:px-6">
-          <Logo size={28} clase="text-helecho" />
-          <span className="text-destacado font-bold">
+          <Logo size={28} className="text-fern" />
+          <span className="text-lead font-bold">
             <span className="max-sm:hidden">Diverso&nbsp;·&nbsp;</span>Documentos legales
           </span>
           <div className="flex-1"></div>
-          <button type="button" className="btn btn-secundario whitespace-nowrap" onClick={volver}>
-            <Icono trazo={ICONOS.atras} clase="size-4" />
+          <button type="button" className="btn btn-secondary whitespace-nowrap" onClick={goBack}>
+            <Icon path={ICONS.back} className="size-4" />
             Volver
           </button>
         </div>
       </header>
 
       <article className="mx-auto max-w-3xl px-5 py-10 sm:px-6">
-        {!documento ? (
+        {!legalDoc ? (
           <>
-            <h1 className="text-pagina">No encontramos ese documento</h1>
-            <p className="mt-2 text-cuerpo text-tinta-2">Estos son los documentos legales de Diverso:</p>
-            <ul className="mt-4 space-y-2 text-cuerpo">
-              {Object.values(DOCUMENTOS).map((d) => (
+            <h1 className="text-page">No encontramos ese documento</h1>
+            <p className="mt-2 text-body text-ink-2">Estos son los documentos legales de Diverso:</p>
+            <ul className="mt-4 space-y-2 text-body">
+              {Object.values(DOCUMENTS).map((d) => (
                 <li key={d.id}>
-                  <a className="enlace" href={'#/legal/' + d.id}>
-                    {d.titulo}
+                  <a className="link" href={'#/legal/' + d.id}>
+                    {d.title}
                   </a>
                 </li>
               ))}
@@ -42,25 +42,25 @@ export default function LegalPage({ doc }: { doc: string }) {
           </>
         ) : (
           <>
-            <p className="etiqueta-seccion">VERSIÓN {VERSION_LEGAL.toUpperCase()}</p>
-            <h1 className="mt-2 text-pagina text-balance">{documento.titulo}</h1>
-            <p className="mt-3 text-destacado text-tinta-2">{documento.resumen}</p>
+            <p className="section-label">VERSIÓN {LEGAL_VERSION.toUpperCase()}</p>
+            <h1 className="mt-2 text-page text-balance">{legalDoc.title}</h1>
+            <p className="mt-3 text-lead text-ink-2">{legalDoc.summary}</p>
 
             {/* Es un pendiente del equipo (revisión de un abogado antes del lanzamiento), no información para quien lee el documento. */}
             {import.meta.env.DEV && (
               <div className="mt-6">
-                <Aviso role="note">
+                <Notice role="note">
                   Solo en desarrollo. Borrador para el piloto académico: debe revisarlo un abogado y completarse con los datos
                   del responsable antes del lanzamiento comercial.
-                </Aviso>
+                </Notice>
               </div>
             )}
 
-            {documento.secciones.map((s) => (
-              <section key={s.titulo} className="mt-9 border-t border-linea pt-6">
-                <h2 className="text-seccion">{s.titulo}</h2>
-                {s.parrafos.map((p, i) => (
-                  <p key={i} className="mt-3 text-cuerpo leading-relaxed text-tinta">
+            {legalDoc.sections.map((s) => (
+              <section key={s.title} className="mt-9 border-t border-line pt-6">
+                <h2 className="text-section">{s.title}</h2>
+                {s.paragraphs.map((p, i) => (
+                  <p key={i} className="mt-3 text-body leading-relaxed text-ink">
                     {p}
                   </p>
                 ))}

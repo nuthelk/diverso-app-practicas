@@ -1,138 +1,138 @@
 @import "tailwindcss";
-@import "./fuentes.css";
+@import "./fonts.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
  * Identidad «Bosque de niebla», marco y base del artboard «Tablero operativo» (design/panel-profesional/02). Este archivo
  * es la ÚNICA fuente de los tokens visuales: la paleta de abajo (claro y oscuro), la escala tipográfica de 7 pasos, los
- * radios y las clases compartidas. Los componentes usan los tokens por su nombre (`bg-superficie`, `text-tinta-2`,
- * `border-linea`, `text-detalle`, `rounded-campo`…); no llevan colores ni tamaños sueltos.
+ * radios y las clases compartidas. Los componentes usan los tokens por su nombre (`bg-surface`, `text-ink-2`,
+ * `border-line`, `text-detail`, `rounded-field`…); no llevan colores ni tamaños sueltos.
  *
- *   niebla / niebla-2 / superficie   fondo de página, zonas hundidas, tarjetas
- *   linea / contorno                 bordes decorativos / borde de controles (≥ 3:1)
- *   tinta / tinta-2 / tinta-3        texto principal, secundario, terciario (≥ 4,5:1)
- *   bosque / bosque-2 / sobre-*      el monte oscuro (barra superior, tarjeta de dinero) y su texto
- *   helecho / sobre-helecho          acción principal, enlaces, barras
- *   musgo / relleno                  curvas de nivel y relleno de cupos reservados
- *   heliconia / sobre-heliconia / heliconia-bg   único acento cálido: hoy, urgente, hito activo, errores
- *   pico                             estrellas de reseñas
- *   prueba-bg / prueba-ink           «Modo de prueba», avisos y notas
- *   foco / foco-bosque               anillo de foco sobre claro / sobre el monte
+ *   fog / fog-2 / surface            niebla: fondo de página, zonas hundidas, tarjetas
+ *   line / edge                      bordes decorativos / borde de controles (≥ 3:1)
+ *   ink / ink-2 / ink-3              tinta: texto principal, secundario, terciario (≥ 4,5:1)
+ *   forest / forest-2 / on-*         el monte oscuro (barra superior, tarjeta de dinero) y su texto
+ *   fern / on-fern                   helecho: acción principal, enlaces, barras
+ *   moss / filled                    musgo: curvas de nivel; relleno de cupos reservados
+ *   heliconia / on-heliconia / heliconia-bg   único acento cálido: hoy, urgente, hito activo, errores
+ *   peak                             estrellas de reseñas
+ *   sandbox-bg / sandbox-ink         «Modo de prueba», avisos y notas
+ *   halo / halo-forest               anillo de foco sobre claro / sobre el monte (`.canopy`)
  */
 @theme {
   /* Interfaz, títulos y cifras: una sola familia. */
   --font-sans: "Atkinson Hyperlegible Next", Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 
-  /* Escala tipográfica de 7 pasos (`text-detalle`…) con su interlineado. */
-  --text-nota: 12px;
-  --text-nota--line-height: 1.5;
-  --text-detalle: 14px;
-  --text-detalle--line-height: 1.45;
-  --text-cuerpo: 16px;
-  --text-cuerpo--line-height: 1.5;
-  --text-destacado: 18px;
-  --text-destacado--line-height: 1.45;
-  --text-seccion: 22px;
-  --text-seccion--line-height: 1.25;
-  --text-pagina: 28px;
-  --text-pagina--line-height: 1.15;
-  --text-cifra-grande: 36px;
-  --text-cifra-grande--line-height: 1.1;
+  /* Escala tipográfica de 7 pasos (`text-detail`…) con su interlineado. */
+  --text-note: 12px;
+  --text-note--line-height: 1.5;
+  --text-detail: 14px;
+  --text-detail--line-height: 1.45;
+  --text-body: 16px;
+  --text-body--line-height: 1.5;
+  --text-lead: 18px;
+  --text-lead--line-height: 1.45;
+  --text-section: 22px;
+  --text-section--line-height: 1.25;
+  --text-page: 28px;
+  --text-page--line-height: 1.15;
+  --text-figure-lg: 36px;
+  --text-figure-lg--line-height: 1.1;
 
   /* Radios: «hoja» (dos esquinas casi rectas y dos amplias) para tarjetas y menús; píldora para botones y chips; campo para campos y ítems. */
-  --radius-hoja: 6px 20px 6px 20px;
-  --radius-hoja-chica: 4px 14px 4px 14px;
-  --radius-hoja-grande: 8px 30px 8px 30px;
-  --radius-brote: 50% 50% 50% 8px;
-  --radius-pildora: 999px;
-  --radius-campo: 12px;
+  --radius-leaf: 6px 20px 6px 20px;
+  --radius-leaf-sm: 4px 14px 4px 14px;
+  --radius-leaf-lg: 8px 30px 8px 30px;
+  --radius-bud: 50% 50% 50% 8px;
+  --radius-pill: 999px;
+  --radius-field: 12px;
 
   /* Ancho desde el que el Resumen pone la semana y «Quiénes van» lado a lado. */
-  --breakpoint-ancho: 86rem;
+  --breakpoint-wide: 86rem;
 }
 
 :root {
-  --niebla: #edf0ea;
-  --niebla-2: #e1e7df;
-  --superficie: #f9fbf7;
-  --linea: #ccd6ca;
-  --contorno: #66786b;
-  --tinta: #17261e;
-  --tinta-2: #405146;
-  --tinta-3: #566659;
-  --bosque: #1d382a;
-  --bosque-2: #2b4b3a;
-  --sobre-bosque: #e8f0e4;
-  --sobre-bosque-2: #b9cdbe;
-  --helecho: #3a6b43;
-  --sobre-helecho: #ffffff;
-  --musgo: #6a8c4b;
-  --relleno: #cbddb8;
+  --fog: #edf0ea;
+  --fog-2: #e1e7df;
+  --surface: #f9fbf7;
+  --line: #ccd6ca;
+  --edge: #66786b;
+  --ink: #17261e;
+  --ink-2: #405146;
+  --ink-3: #566659;
+  --forest: #1d382a;
+  --forest-2: #2b4b3a;
+  --on-forest: #e8f0e4;
+  --on-forest-2: #b9cdbe;
+  --fern: #3a6b43;
+  --on-fern: #ffffff;
+  --moss: #6a8c4b;
+  --filled: #cbddb8;
   --heliconia: #b5361e;
-  --sobre-heliconia: #ffffff;
+  --on-heliconia: #ffffff;
   --heliconia-bg: #fbe9e2;
-  --pico: #9c6208;
-  --prueba-bg: #f4e8c6;
-  --prueba-ink: #55400a;
-  --foco: #0e5f7a;
-  --foco-bosque: #a9dceb;
-  --bruma: rgb(255 255 255 / 0.65);
+  --peak: #9c6208;
+  --sandbox-bg: #f4e8c6;
+  --sandbox-ink: #55400a;
+  --halo: #0e5f7a;
+  --halo-forest: #a9dceb;
+  --haze: rgb(255 255 255 / 0.65);
   color-scheme: light;
 }
 .dark {
-  --niebla: #0e1612;
-  --niebla-2: #141f19;
-  --superficie: #18261f;
-  --linea: #2a3d33;
-  --contorno: #7c9684;
-  --tinta: #e6efe8;
-  --tinta-2: #b7c9bc;
-  --tinta-3: #97ad9e;
-  --bosque: #08100c;
-  --bosque-2: #14241b;
-  --sobre-bosque: #e6efe8;
-  --sobre-bosque-2: #a9bfaf;
-  --helecho: #8fcb93;
-  --sobre-helecho: #0b1f11;
-  --musgo: #7fa35c;
-  --relleno: #2d4b35;
+  --fog: #0e1612;
+  --fog-2: #141f19;
+  --surface: #18261f;
+  --line: #2a3d33;
+  --edge: #7c9684;
+  --ink: #e6efe8;
+  --ink-2: #b7c9bc;
+  --ink-3: #97ad9e;
+  --forest: #08100c;
+  --forest-2: #14241b;
+  --on-forest: #e6efe8;
+  --on-forest-2: #a9bfaf;
+  --fern: #8fcb93;
+  --on-fern: #0b1f11;
+  --moss: #7fa35c;
+  --filled: #2d4b35;
   --heliconia: #ff8f70;
-  --sobre-heliconia: #2b0d06;
+  --on-heliconia: #2b0d06;
   --heliconia-bg: #3a1a12;
-  --pico: #f0b94d;
-  --prueba-bg: #3a3116;
-  --prueba-ink: #f0dda2;
-  --foco: #8bd3ea;
-  --foco-bosque: #8bd3ea;
-  --bruma: rgb(130 170 150 / 0.1);
+  --peak: #f0b94d;
+  --sandbox-bg: #3a3116;
+  --sandbox-ink: #f0dda2;
+  --halo: #8bd3ea;
+  --halo-forest: #8bd3ea;
+  --haze: rgb(130 170 150 / 0.1);
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-niebla: var(--niebla);
-  --color-niebla-2: var(--niebla-2);
-  --color-superficie: var(--superficie);
-  --color-linea: var(--linea);
-  --color-contorno: var(--contorno);
-  --color-tinta: var(--tinta);
-  --color-tinta-2: var(--tinta-2);
-  --color-tinta-3: var(--tinta-3);
-  --color-bosque: var(--bosque);
-  --color-bosque-2: var(--bosque-2);
-  --color-sobre-bosque: var(--sobre-bosque);
-  --color-sobre-bosque-2: var(--sobre-bosque-2);
-  --color-helecho: var(--helecho);
-  --color-sobre-helecho: var(--sobre-helecho);
-  --color-musgo: var(--musgo);
-  --color-relleno: var(--relleno);
+  --color-fog: var(--fog);
+  --color-fog-2: var(--fog-2);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-forest: var(--forest);
+  --color-forest-2: var(--forest-2);
+  --color-on-forest: var(--on-forest);
+  --color-on-forest-2: var(--on-forest-2);
+  --color-fern: var(--fern);
+  --color-on-fern: var(--on-fern);
+  --color-moss: var(--moss);
+  --color-filled: var(--filled);
   --color-heliconia: var(--heliconia);
-  --color-sobre-heliconia: var(--sobre-heliconia);
+  --color-on-heliconia: var(--on-heliconia);
   --color-heliconia-bg: var(--heliconia-bg);
-  --color-pico: var(--pico);
-  --color-prueba-bg: var(--prueba-bg);
-  --color-prueba-ink: var(--prueba-ink);
-  --color-foco: var(--foco);
+  --color-peak: var(--peak);
+  --color-sandbox-bg: var(--sandbox-bg);
+  --color-sandbox-ink: var(--sandbox-ink);
+  --color-halo: var(--halo);
 }
 
 html {
@@ -141,9 +141,9 @@ html {
 }
 
 body {
-  background: var(--niebla);
-  color: var(--tinta);
-  font-size: var(--text-cuerpo);
+  background: var(--fog);
+  color: var(--ink);
+  font-size: var(--text-body);
   line-height: 1.5;
   font-variant-numeric: lining-nums;
 }
@@ -160,13 +160,13 @@ body {
   }
 }
 
-/* Foco visible y consistente; sobre el monte oscuro (`.monte`) el anillo es claro. */
+/* Foco visible y consistente; sobre el monte oscuro (`.canopy`) el anillo es claro. */
 :focus-visible {
-  outline: 3px solid var(--anillo, var(--foco));
+  outline: 3px solid var(--focus-halo, var(--halo));
   outline-offset: 3px;
 }
-.monte {
-  --anillo: var(--foco-bosque);
+.canopy {
+  --focus-halo: var(--halo-forest);
 }
 
 ::-webkit-scrollbar {
@@ -174,13 +174,13 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--contorno) 55%, transparent);
+  background: color-mix(in srgb, var(--edge) 55%, transparent);
   border-radius: 8px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
-@keyframes aparecer {
+@keyframes appear {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -190,11 +190,11 @@ body {
     transform: none;
   }
 }
-.aparecer {
-  animation: aparecer 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+.appear {
+  animation: appear 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-@keyframes pulso {
+@keyframes breathe {
   0%,
   100% {
     opacity: 0.55;
@@ -203,44 +203,44 @@ body {
     opacity: 1;
   }
 }
-.pulso {
-  animation: pulso 1.4s ease-in-out infinite;
+.breathe {
+  animation: breathe 1.4s ease-in-out infinite;
 }
 
 /* ------------------------------------------------------------------ */
 /* Componentes base compartidos (evitan estilos duplicados por página) */
 /* ------------------------------------------------------------------ */
 @layer components {
-.campo {
+.field {
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  border-radius: var(--radius-campo);
-  border: 1px solid var(--contorno);
-  background: var(--superficie);
-  color: var(--tinta);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
   padding: 9px 14px;
-  font-size: var(--text-cuerpo);
+  font-size: var(--text-body);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.campo::placeholder {
-  color: var(--tinta-3);
+.field::placeholder {
+  color: var(--ink-3);
 }
-.campo:focus {
-  border-color: var(--foco);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foco) 25%, transparent);
+.field:focus {
+  border-color: var(--halo);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent);
 }
-.campo[aria-invalid='true'] {
+.field[aria-invalid='true'] {
   border-color: var(--heliconia);
 }
 
-.etiqueta-campo {
+.field-label {
   display: block;
   margin-bottom: 6px;
-  font-size: var(--text-detalle);
+  font-size: var(--text-detail);
   font-weight: 700;
-  color: var(--tinta-2);
+  color: var(--ink-2);
 }
 
 /* Interruptor de los «Qué incluye» del plan. */
@@ -249,8 +249,8 @@ body {
   flex-shrink: 0;
   width: 42px;
   height: 24px;
-  border-radius: var(--radius-pildora);
-  background: var(--contorno);
+  border-radius: var(--radius-pill);
+  background: var(--edge);
   position: relative;
   cursor: pointer;
   transition: background 0.2s;
@@ -262,17 +262,17 @@ body {
   left: 3px;
   width: 18px;
   height: 18px;
-  border-radius: var(--radius-pildora);
-  background: var(--superficie);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
   transition: left 0.2s;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 }
 .switch:checked {
-  background: var(--helecho);
+  background: var(--fern);
 }
 .switch:checked::after {
   left: 21px;
-  background: var(--sobre-helecho);
+  background: var(--on-fern);
 }
 
 .btn {
@@ -281,9 +281,9 @@ body {
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  border-radius: var(--radius-pildora);
+  border-radius: var(--radius-pill);
   padding: 9px 20px;
-  font-size: var(--text-cuerpo);
+  font-size: var(--text-body);
   font-weight: 700;
   transition: background-color 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s, filter 0.15s;
   cursor: pointer;
@@ -293,74 +293,74 @@ body {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.btn-primario {
-  background: var(--helecho);
-  color: var(--sobre-helecho);
+.btn-primary {
+  background: var(--fern);
+  color: var(--on-fern);
 }
-.btn-primario:not(:disabled):hover {
+.btn-primary:not(:disabled):hover {
   filter: brightness(1.12);
 }
-.btn-secundario {
-  border: 1px solid var(--contorno);
-  background: var(--superficie);
-  color: var(--tinta);
+.btn-secondary {
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
 }
-.btn-secundario:not(:disabled):hover {
-  background: var(--niebla-2);
+.btn-secondary:not(:disabled):hover {
+  background: var(--fog-2);
 }
-.btn-peligro {
+.btn-danger {
   border: 1px solid var(--heliconia);
   color: var(--heliconia);
 }
-.btn-peligro:not(:disabled):hover {
+.btn-danger:not(:disabled):hover {
   background: var(--heliconia-bg);
 }
 /* Acción urgente o destructiva ya decidida (renovar el RNT, eliminar): relleno del acento cálido. */
-.btn-urgente {
+.btn-urgent {
   background: var(--heliconia);
-  color: var(--sobre-heliconia);
+  color: var(--on-heliconia);
 }
-.btn-urgente:not(:disabled):hover {
+.btn-urgent:not(:disabled):hover {
   filter: brightness(1.08);
 }
 /* Acción discreta de una fila (Editar, Fechas y cupos…): sin borde, tinta secundaria. */
-.btn-texto {
+.btn-text {
   padding: 7px 12px;
   font-weight: 700;
-  color: var(--tinta-2);
+  color: var(--ink-2);
 }
-.btn-texto:not(:disabled):hover {
-  background: var(--niebla-2);
-  color: var(--tinta);
+.btn-text:not(:disabled):hover {
+  background: var(--fog-2);
+  color: var(--ink);
 }
 /* Botón de una fila o de un aviso: 40 px en vez de 44. */
-.btn-chico {
+.btn-sm {
   min-height: 40px;
   padding: 6px 16px;
-  font-size: var(--text-detalle);
+  font-size: var(--text-detail);
 }
 /* Botón redondo con solo un ícono (44 px: cabe un pulgar). */
-.boton-icono {
+.icon-button {
   display: inline-flex;
   width: 44px;
   height: 44px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-pildora);
-  border: 1px solid var(--contorno);
-  background: var(--superficie);
-  color: var(--tinta);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
   transition: background-color 0.15s;
 }
-.boton-icono:hover {
-  background: var(--niebla-2);
+.icon-button:hover {
+  background: var(--fog-2);
 }
 
 /* Enlace de texto dentro de la interfaz. */
-.enlace {
+.link {
   font-weight: 700;
-  color: var(--helecho);
+  color: var(--fern);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -371,127 +371,127 @@ body {
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  border-radius: var(--radius-pildora);
-  border: 1px solid var(--contorno);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--edge);
   padding: 6px 16px;
-  font-size: var(--text-detalle);
+  font-size: var(--text-detail);
   font-weight: 700;
   white-space: nowrap;
-  color: var(--tinta-2);
+  color: var(--ink-2);
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
   cursor: pointer;
 }
 .chip:hover {
-  background: var(--niebla-2);
+  background: var(--fog-2);
 }
 .chip[aria-pressed='true'] {
-  border-color: var(--helecho);
-  background: var(--helecho);
-  color: var(--sobre-helecho);
+  border-color: var(--fern);
+  background: var(--fern);
+  color: var(--on-fern);
 }
 
 /* Título de sección (el h2 ya trae la familia y el peso de los títulos). */
-.titulo-seccion {
+.section-title {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: var(--text-seccion);
+  font-size: var(--text-section);
   line-height: 1.25;
 }
 
 /* Etiqueta pequeña en mayúsculas. */
-.etiqueta-seccion {
-  font-size: var(--text-nota);
+.section-label {
+  font-size: var(--text-note);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--tinta-2);
+  color: var(--ink-2);
 }
 
 /* Precios, fechas, horas y cifras: la misma familia de la interfaz, con cifras de caja alta y de ancho fijo. */
-.cifra {
+.figure {
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* Tabla: cabecera hundida en la niebla con líneas finas, filas con línea fina; cifras alineadas a la derecha. */
-.tabla {
+.ledger {
   width: 100%;
-  font-size: var(--text-cuerpo);
+  font-size: var(--text-body);
   border-collapse: collapse;
 }
-.tabla th {
+.ledger th {
   padding: 10px 12px;
   text-align: left;
-  font-size: var(--text-nota);
+  font-size: var(--text-note);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--tinta-2);
-  background: var(--niebla-2);
-  border-block: 1px solid var(--linea);
+  color: var(--ink-2);
+  background: var(--fog-2);
+  border-block: 1px solid var(--line);
 }
-.tabla th:first-child,
-.tabla td:first-child {
+.ledger th:first-child,
+.ledger td:first-child {
   padding-left: 20px;
 }
-.tabla th:last-child,
-.tabla td:last-child {
+.ledger th:last-child,
+.ledger td:last-child {
   padding-right: 20px;
 }
-.tabla td {
+.ledger td {
   padding: 10px 12px;
-  border-top: 1px solid var(--linea);
+  border-top: 1px solid var(--line);
   vertical-align: middle;
 }
-.tabla tbody tr:first-child td {
+.ledger tbody tr:first-child td {
   border-top: 0;
 }
-.tabla tbody tr:hover {
-  background: color-mix(in srgb, var(--niebla-2) 60%, transparent);
+.ledger tbody tr:hover {
+  background: color-mix(in srgb, var(--fog-2) 60%, transparent);
 }
-.tabla td.num,
-.tabla td.fecha {
+.ledger td.num,
+.ledger td.date {
   font-variant-numeric: lining-nums tabular-nums;
 }
-.tabla .num {
+.ledger .num {
   text-align: right;
   white-space: nowrap;
 }
-.tabla tfoot th,
-.tabla tfoot td {
-  background: var(--niebla-2);
-  border-top: 1px solid var(--linea);
-  font-size: var(--text-detalle);
+.ledger tfoot th,
+.ledger tfoot td {
+  background: var(--fog-2);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-detail);
   font-weight: 700;
-  color: var(--tinta);
+  color: var(--ink);
   letter-spacing: 0;
   text-transform: none;
 }
 
 /*
- * `TablaDatos`: con poco ancho la cabecera se oculta y cada fila es una tarjeta: la celda principal arriba y las demás
+ * `DataTable` (`.ledger-stack`): con poco ancho la cabecera se oculta y cada fila es una tarjeta: la celda principal arriba y las demás
  * como «título: valor» (el título sale de `data-th`).
  */
 @media (max-width: 820px) {
-  .tabla-datos .tabla,
-  .tabla-datos .tabla tbody,
-  .tabla-datos .tabla tfoot,
-  .tabla-datos .tabla tr {
+  .ledger-stack .ledger,
+  .ledger-stack .ledger tbody,
+  .ledger-stack .ledger tfoot,
+  .ledger-stack .ledger tr {
     display: block;
   }
-  .tabla-datos .tabla thead {
+  .ledger-stack .ledger thead {
     display: none;
   }
-  .tabla-datos .tabla tbody tr {
+  .ledger-stack .ledger tbody tr {
     padding: 12px 16px;
-    border-top: 1px solid var(--linea);
+    border-top: 1px solid var(--line);
   }
-  .tabla-datos .tabla tbody tr:first-child {
+  .ledger-stack .ledger tbody tr:first-child {
     border-top: 0;
   }
-  .tabla-datos .tabla td {
+  .ledger-stack .ledger td {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -500,154 +500,154 @@ body {
     border: 0;
     text-align: right;
   }
-  .tabla-datos .tabla td::before {
+  .ledger-stack .ledger td::before {
     content: attr(data-th);
     flex: none;
     text-align: left;
-    font-size: var(--text-detalle);
-    color: var(--tinta-2);
+    font-size: var(--text-detail);
+    color: var(--ink-2);
   }
-  .tabla-datos .tabla td[data-principal] {
+  .ledger-stack .ledger td[data-primary] {
     display: block;
     padding-bottom: 4px;
     text-align: left;
     font-weight: 700;
   }
-  .tabla-datos .tabla td[data-principal]::before {
+  .ledger-stack .ledger td[data-primary]::before {
     content: none;
   }
-  .tabla-datos .tabla tfoot tr {
+  .ledger-stack .ledger tfoot tr {
     display: flex;
     justify-content: space-between;
     gap: 12px;
     padding: 10px 16px;
-    background: var(--niebla-2);
-    border-top: 1px solid var(--linea);
+    background: var(--fog-2);
+    border-top: 1px solid var(--line);
   }
-  .tabla-datos .tabla tfoot th,
-  .tabla-datos .tabla tfoot td {
+  .ledger-stack .ledger tfoot th,
+  .ledger-stack .ledger tfoot td {
     display: block;
     padding: 0;
     border: 0;
     background: none;
   }
-  .tabla-datos .tabla tfoot td::before {
+  .ledger-stack .ledger tfoot td::before {
     content: none;
   }
 }
 
 /*
- * Franja de cifras (`FranjaMetricas`): las `Metrica` de dentro pierden su tarjeta y quedan separadas por líneas finas.
+ * Franja de cifras (`MetricsStrip`, `.strip`): las `Metric` de dentro pierden su tarjeta y quedan separadas por líneas finas.
  * Cada celda dibuja su borde izquierdo y superior; la franja los recorta por fuera con `overflow: hidden`.
  */
-.franja {
+.strip {
   display: grid;
-  grid-template-columns: repeat(var(--franja-columnas, 5), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--strip-columns, 5), minmax(0, 1fr));
   overflow: hidden;
-  border: 1px solid var(--linea);
-  background: var(--superficie);
-  border-radius: var(--radius-hoja-chica);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-leaf-sm);
 }
-.franja > .tarjeta {
+.strip > .card {
   margin: -1px 0 0 -1px;
   border-width: 1px 0 0 1px;
   border-radius: 0;
 }
 /* Se pasa a 3 columnas solo si hay más de 3 cifras: una franja de 2 no deja una celda vacía. */
 @media (max-width: 1180px) {
-  .franja:has(> :nth-child(4)) {
+  .strip:has(> :nth-child(4)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {
-  .franja {
+  .strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .franja > .tarjeta:last-child:nth-child(odd) {
+  .strip > .card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 }
 
 /* Píldoras de estado: fondo tintado y tinta que llega a AA en claro, oscuro y sobre el monte. */
-.pildora {
+.pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border-radius: var(--radius-pildora);
+  border-radius: var(--radius-pill);
   padding: 1px 10px;
-  font-size: var(--text-nota);
+  font-size: var(--text-note);
   line-height: 18px;
   font-weight: 700;
   white-space: nowrap;
 }
-.pildora-ok {
-  background: color-mix(in srgb, var(--helecho) 10%, transparent);
-  color: var(--helecho);
+.pill-ok {
+  background: color-mix(in srgb, var(--fern) 10%, transparent);
+  color: var(--fern);
 }
-.pildora-alerta {
-  background: var(--prueba-bg);
-  color: var(--prueba-ink);
+.pill-warning {
+  background: var(--sandbox-bg);
+  color: var(--sandbox-ink);
 }
-.pildora-error {
+.pill-error {
   background: var(--heliconia-bg);
   color: var(--heliconia);
 }
-.pildora-neutra {
-  background: var(--niebla-2);
-  color: var(--tinta-2);
+.pill-neutral {
+  background: var(--fog-2);
+  color: var(--ink-2);
 }
 /* «Hoy»: el único acento cálido sobre una fecha. */
-.pildora-hoy {
+.pill-today {
   background: var(--heliconia);
-  color: var(--sobre-heliconia);
+  color: var(--on-heliconia);
 }
-.monte .pildora {
-  background: color-mix(in srgb, var(--sobre-bosque) 14%, transparent);
-  color: var(--sobre-bosque);
+.canopy .pill {
+  background: color-mix(in srgb, var(--on-forest) 14%, transparent);
+  color: var(--on-forest);
 }
 
 /* «Saltar al contenido»: solo aparece con el foco del teclado. */
-.saltar {
+.skip-link {
   position: absolute;
   left: 16px;
   top: -64px;
   z-index: 90;
-  border-radius: var(--radius-pildora);
-  background: var(--helecho);
+  border-radius: var(--radius-pill);
+  background: var(--fern);
   padding: 10px 18px;
-  font-size: var(--text-cuerpo);
+  font-size: var(--text-body);
   font-weight: 700;
-  color: var(--sobre-helecho);
+  color: var(--on-fern);
 }
-.saltar:focus {
+.skip-link:focus {
   top: 12px;
 }
 
-.tarjeta {
-  border-radius: var(--radius-hoja-chica);
-  border: 1px solid var(--linea);
-  background: var(--superficie);
+.card {
+  border-radius: var(--radius-leaf-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 /* Indicador «Modo de prueba»: ficha de papel con borde de trazos. */
-.prueba {
+.sandbox {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border-radius: var(--radius-pildora);
+  border-radius: var(--radius-pill);
   border: 1px dashed currentColor;
-  background: var(--prueba-bg);
-  color: var(--prueba-ink);
+  background: var(--sandbox-bg);
+  color: var(--sandbox-ink);
   padding: 6px 14px;
-  font-size: var(--text-detalle);
+  font-size: var(--text-detail);
   font-weight: 700;
 }
 }
 
 /* Movimiento reducido: respeta la preferencia del sistema */
 @media (prefers-reduced-motion: reduce) {
-  .aparecer,
-  .pulso {
+  .appear,
+  .breathe {
     animation: none;
   }
   *,

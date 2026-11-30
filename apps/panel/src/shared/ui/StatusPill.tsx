@@ -1,29 +1,29 @@
-type Tono = 'ok' | 'alerta' | 'error' | 'neutra';
+type Tone = 'ok' | 'warning' | 'error' | 'neutral';
 
-const MAPA: Record<string, { texto: string; tono: Tono }> = {
-  verificado: { texto: 'Verificada', tono: 'ok' },
-  rechazado: { texto: 'Rechazada', tono: 'error' },
-  pendiente: { texto: 'Pendiente', tono: 'alerta' },
-  en_verificacion: { texto: 'En verificación', tono: 'alerta' },
-  confirmada: { texto: 'Confirmada', tono: 'ok' },
-  pendiente_pago: { texto: 'Pendiente', tono: 'alerta' },
-  cancelada: { texto: 'Cancelada', tono: 'error' },
-  completada: { texto: 'Completada', tono: 'neutra' },
-  publicado: { texto: 'Publicado', tono: 'ok' },
-  borrador: { texto: 'Borrador', tono: 'neutra' },
-  aprobado: { texto: 'Aprobado', tono: 'ok' },
-  reembolsado: { texto: 'Reembolsado', tono: 'neutra' },
-  pagada_prueba: { texto: 'Pagada (prueba)', tono: 'ok' },
-  anulada: { texto: 'Anulada', tono: 'neutra' },
-  compensada: { texto: 'Compensada', tono: 'neutra' },
-  sin_saldo: { texto: 'Sin saldo', tono: 'neutra' },
-  vigente: { texto: 'RNT vigente', tono: 'ok' },
-  por_vencer: { texto: 'RNT por vencer', tono: 'alerta' },
-  vencido: { texto: 'RNT vencido', tono: 'error' },
-  sin_vigencia: { texto: 'Sin vigencia', tono: 'error' },
+const STATUS_MAP: Record<string, { text: string; tone: Tone }> = {
+  verificado: { text: 'Verificada', tone: 'ok' },
+  rechazado: { text: 'Rechazada', tone: 'error' },
+  pendiente: { text: 'Pendiente', tone: 'warning' },
+  en_verificacion: { text: 'En verificación', tone: 'warning' },
+  confirmada: { text: 'Confirmada', tone: 'ok' },
+  pendiente_pago: { text: 'Pendiente', tone: 'warning' },
+  cancelada: { text: 'Cancelada', tone: 'error' },
+  completada: { text: 'Completada', tone: 'neutral' },
+  publicado: { text: 'Publicado', tone: 'ok' },
+  borrador: { text: 'Borrador', tone: 'neutral' },
+  aprobado: { text: 'Aprobado', tone: 'ok' },
+  reembolsado: { text: 'Reembolsado', tone: 'neutral' },
+  pagada_prueba: { text: 'Pagada (prueba)', tone: 'ok' },
+  anulada: { text: 'Anulada', tone: 'neutral' },
+  compensada: { text: 'Compensada', tone: 'neutral' },
+  sin_saldo: { text: 'Sin saldo', tone: 'neutral' },
+  valid: { text: 'RNT vigente', tone: 'ok' },
+  expiring: { text: 'RNT por vencer', tone: 'warning' },
+  expired: { text: 'RNT vencido', tone: 'error' },
+  missing: { text: 'Sin vigencia', tone: 'error' },
 };
 
-export default function StatusPill({ estado }: { estado: string }) {
-  const info = MAPA[estado] ?? { texto: estado, tono: 'neutra' as Tono };
-  return <span className={`pildora pildora-${info.tono}`}>{info.texto}</span>;
+export default function StatusPill({ status }: { status: string }) {
+  const info = STATUS_MAP[status] ?? { text: status, tone: 'neutral' as Tone };
+  return <span className={`pill pill-${info.tone}`}>{info.text}</span>;
 }
