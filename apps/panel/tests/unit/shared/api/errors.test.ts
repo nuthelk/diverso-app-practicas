@@ -14,6 +14,32 @@ describe('mensajeError', () => {
     expect(errorMessage(new Error(`${code}`))).toMatch(expected);
   });
 
+  it.each([
+    ['FECHA_CANCELADA', 'Esta salida está cancelada: ya no se puede modificar.'],
+    ['FECHA_YA_SALIO', 'Esta salida ya partió: no se puede cancelar.'],
+    ['FECHA_NO_EXISTE', 'Esa fecha ya no existe. Recarga la lista.'],
+    ['MOTIVO_INVALIDO', 'El motivo debe tener entre 10 y 300 caracteres.'],
+    ['NO_AUTENTICADO', 'Tu sesión expiró. Vuelve a iniciar sesión e inténtalo de nuevo.'],
+    ['SOLICITUD_INVALIDA', 'No pudimos procesar la solicitud. Recarga la página e inténtalo de nuevo.'],
+    ['ERROR_INTERNO', 'Algo falló en el servidor. Inténtalo de nuevo en un momento: es seguro, nada se duplica.'],
+    [
+      'SOLO_MODO_PRUEBA',
+      'Los reembolsos no están disponibles: el servidor de pagos no está en modo de prueba. Avísale al equipo Diverso.',
+    ],
+    [
+      'update or delete on table "plan_dates" violates foreign key constraint "bookings_plan_date_id_fkey" on table "bookings"',
+      'Esta fecha tiene reservas en su historial: no se puede eliminar.',
+    ],
+    ['Failed to send a request to the Edge Function', 'No hay conexión con el servidor. Verifica que el backend esté encendido.'],
+    // R12: una salida cancelada no se reactiva ni se vuelve a crear el mismo día (unique (plan_id, fecha)).
+    [
+      'duplicate key value violates unique constraint "plan_dates_plan_id_fecha_key"',
+      'Este plan ya tiene una fecha ese día (aunque esté cancelada): elige otro día.',
+    ],
+  ])('salida cancelada: traduce «%s»', (message, expected) => {
+    expect(errorMessage(new Error(message))).toBe(expected);
+  });
+
   it('un error desconocido se muestra tal cual', () => {
     expect(errorMessage(new Error('algo raro'))).toBe('algo raro');
   });

@@ -1,6 +1,11 @@
 import { vi } from 'vitest';
 import type { Agency } from '@/features/agencies/model/agency';
 import type { Plan, PlanDate } from '@/features/plans/model/plan';
+import type {
+  AffectedTraveler,
+  CancellationPreview,
+  CancellationResult,
+} from '@/features/plans/model/departure-cancellation';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 
@@ -30,7 +35,64 @@ export function agency(partial: Partial<Agency> = {}): Agency {
 }
 
 export function planDate(partial: Partial<PlanDate> & Pick<PlanDate, 'fecha'>): PlanDate {
-  return { id: `fecha-${partial.fecha}`, plan_id: 'plan', cupo_total: 10, cupo_disponible: 10, ...partial };
+  return {
+    id: `fecha-${partial.fecha}`,
+    plan_id: 'plan',
+    cupo_total: 10,
+    cupo_disponible: 10,
+    cancelada_at: null,
+    motivo_cancelacion: null,
+    ...partial,
+  };
+}
+
+/** Un viajero de la vista previa: Ana M., 2 personas, pagó 400.000 (confirmada, sin reembolso todavía). */
+export function affectedTraveler(partial: Partial<AffectedTraveler> = {}): AffectedTraveler {
+  return {
+    code: 'DV-AAAA1111',
+    shortName: 'Ana M.',
+    pax: 2,
+    status: 'confirmada',
+    amountPaid: 400000,
+    refundStatus: null,
+    ...partial,
+  };
+}
+
+/** Vista previa de una salida futura con una reserva pagada (Ana M.) y una sin pagar (Luis P.), sin anticipo. */
+export function cancellationPreview(partial: Partial<CancellationPreview> = {}): CancellationPreview {
+  return {
+    planDateId: 'f-1',
+    date: '2099-01-10',
+    departureTime: '06:00',
+    departed: false,
+    cancelled: false,
+    cancelledAt: null,
+    reason: null,
+    travelers: [
+      affectedTraveler(),
+      affectedTraveler({ code: 'DV-BBBB2222', shortName: 'Luis P.', pax: 1, status: 'pendiente_pago', amountPaid: 0 }),
+    ],
+    people: 3,
+    refundTotal: 400000,
+    advanceDelivered: 0,
+    ...partial,
+  };
+}
+
+/** Respuesta de `salidas-cancelar` la primera vez: 2 reservas (3 personas), un reembolso aprobado. */
+export function cancellationResult(partial: Partial<CancellationResult> = {}): CancellationResult {
+  return {
+    planDateId: 'f-1',
+    alreadyCancelled: false,
+    reason: 'El río está crecido y no es seguro.',
+    bookings: 2,
+    people: 3,
+    refundTotal: 400000,
+    refunds: { approved: 1, pending: 0, rejected: 0 },
+    refundDetails: [{ refundId: 'rf-1', bookingCode: 'DV-AAAA1111', amount: 400000, status: 'aprobado' }],
+    ...partial,
+  };
 }
 
 export function plan(title: string, dates: PlanDate[]): Plan {

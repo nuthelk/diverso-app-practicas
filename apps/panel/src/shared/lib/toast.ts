@@ -4,10 +4,14 @@ import { createStore, useStore } from './store';
 export const toast = createStore({ message: '' });
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-export function notify(message: string): void {
+/** Cuánto se ve un aviso corto («Plan guardado.»). */
+const DEFAULT_DURATION_MS = 3200;
+
+/** Muestra `message`; uno largo (el resultado de cancelar una salida) pide más tiempo para alcanzar a leerlo. */
+export function notify(message: string, durationMs = DEFAULT_DURATION_MS): void {
   toast.set({ message });
   clearTimeout(timer);
-  timer = setTimeout(() => toast.set({ message: '' }), 3200);
+  timer = setTimeout(() => toast.set({ message: '' }), durationMs);
 }
 
 /** El toast actual, para dibujarlo. */

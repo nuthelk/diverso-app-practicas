@@ -33,7 +33,23 @@ const ERROR_MESSAGES: Record<string, string> = {
   NOTAS_CON_POLITICA: NOTES_WITH_POLICY_MESSAGE,
   plans_politica_parcial_coherente:
     'La ventana parcial debe ser menor que la de cancelación gratuita y llevar su porcentaje.',
+  // Salida cancelada (0021 y la Edge Function salidas-cancelar).
+  FECHA_CANCELADA: 'Esta salida está cancelada: ya no se puede modificar.',
+  FECHA_YA_SALIO: 'Esta salida ya partió: no se puede cancelar.',
+  FECHA_NO_EXISTE: 'Esa fecha ya no existe. Recarga la lista.',
+  MOTIVO_INVALIDO: 'El motivo debe tener entre 10 y 300 caracteres.',
+  bookings_plan_date_id_fkey: 'Esta fecha tiene reservas en su historial: no se puede eliminar.',
+  // unique (plan_id, fecha) de 0001: una salida cancelada no se reactiva ni se vuelve a crear ese día (R12).
+  plan_dates_plan_id_fecha_key: 'Este plan ya tiene una fecha ese día (aunque esté cancelada): elige otro día.',
+  // Respuestas de las Edge Functions (`{ error, mensaje }`); el 401 del gateway llega como NO_AUTENTICADO.
+  NO_AUTENTICADO: 'Tu sesión expiró. Vuelve a iniciar sesión e inténtalo de nuevo.',
+  SOLICITUD_INVALIDA: 'No pudimos procesar la solicitud. Recarga la página e inténtalo de nuevo.',
+  ERROR_INTERNO: 'Algo falló en el servidor. Inténtalo de nuevo en un momento: es seguro, nada se duplica.',
+  SOLO_MODO_PRUEBA:
+    'Los reembolsos no están disponibles: el servidor de pagos no está en modo de prueba. Avísale al equipo Diverso.',
   'Failed to fetch': 'No hay conexión con el servidor. Verifica que el backend esté encendido.',
+  // Un `functions.invoke` que no llegó al servidor (FunctionsFetchError).
+  'Failed to send a request': 'No hay conexión con el servidor. Verifica que el backend esté encendido.',
 };
 
 export function errorMessage(e: unknown): string {
