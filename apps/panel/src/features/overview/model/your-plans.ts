@@ -1,6 +1,6 @@
 /** «Tus planes»: cuántos viajeros y qué ocupación tiene cada plan en las salidas del período. */
 
-import type { Departure } from './departures';
+import { activeDepartures, type Departure } from './departures';
 
 export interface PlanSales {
   id: string;
@@ -16,10 +16,10 @@ export interface PlanSales {
   width: number;
 }
 
-/** Por plan con salidas en el período: el que más viajeros tiene primero y, si empatan, por título. */
+/** Por plan con salidas en el período (sin las canceladas): el que más viajeros tiene primero y, si empatan, por título. */
 export function yourPlans(departures: Departure[]): PlanSales[] {
   const byPlan = new Map<string, { id: string; title: string; pax: number; departures: number; spots: number }>();
-  for (const s of departures) {
+  for (const s of activeDepartures(departures)) {
     const p = byPlan.get(s.planId) ?? { id: s.planId, title: s.title, pax: 0, departures: 0, spots: 0 };
     byPlan.set(s.planId, { ...p, pax: p.pax + s.booked, departures: p.departures + 1, spots: p.spots + s.total });
   }

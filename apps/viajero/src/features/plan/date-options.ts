@@ -71,14 +71,13 @@ export interface DateMonthGroup {
 }
 
 /**
- * Lo que ofrece «Elige la fecha»: las salidas que aún no parten (hora de Bogotá, `plan.hasDeparted`),
- * de la más cercana a la más lejana y agrupadas por mes. Las agotadas se listan (el viajero ve que
- * existió esa salida) pero no se pueden elegir.
+ * Lo que ofrece «Elige la fecha»: las salidas que aún no parten (hora de Bogotá) y que la agencia no
+ * canceló (`plan.upcomingDatesAt`), de la más cercana a la más lejana y agrupadas por mes. Las
+ * agotadas se listan (el viajero ve que existió esa salida) pero no se pueden elegir; una cancelada no
+ * se lista (recuperó sus cupos y se vería disponible).
  */
 export function dateGroups(plan: Plan, now: Date): DateMonthGroup[] {
-  const upcoming = plan.dates
-    .filter((d) => !plan.hasDeparted(d, now))
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const upcoming = plan.upcomingDatesAt(now);
   const groups: { key: string; label: string; options: DateOption[] }[] = [];
   for (const planDate of upcoming) {
     const { date } = planDate;

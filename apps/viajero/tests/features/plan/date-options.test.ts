@@ -120,6 +120,28 @@ describe('agrupado por mes', () => {
     expect(dateGroups(planWith(MOCKUP_DATES), utcDate(2026, 11, 29, 11, 59))[0]!.options[0]!.date.id).toBe('nov-29');
   });
 
+  test('una salida que la agencia canceló no se lista, ni siquiera sin poder elegirse (T5): recuperó sus cupos', () => {
+    const cancelled = new PlanDate({
+      id: 'dec-03',
+      planId: 'p',
+      date: localDate(2026, 12, 3),
+      totalSpots: 30,
+      availableSpots: 30,
+      cancelledAt: utcDate(2026, 11, 25, 15),
+      cancellationReason: 'Cierre de la vía por derrumbe',
+    });
+    const groups = dateGroups(planWith([...MOCKUP_DATES, cancelled]), THURSDAY);
+
+    expect(groups.flatMap((g) => g.options.map((o) => o.date.id))).not.toContain('dec-03');
+    expect(groups.map((g) => g.options.map((o) => o.date.id))).toEqual([
+      ['nov-29'],
+      ['dec-02', 'dec-05', 'dec-08', 'dec-12'],
+    ]);
+    // Un mes cuya única salida se canceló no deja un grupo vacío.
+    const onlyCancelled = new PlanDate({ ...cancelled, id: 'jan', date: localDate(2027, 1, 9) });
+    expect(dateGroups(planWith([onlyCancelled]), THURSDAY)).toEqual([]);
+  });
+
   test('con cambio de año, el mes lleva su año', () => {
     const groups = dateGroups(planWith([departure('dec', 12, 30, 5), new PlanDate({ id: 'jan', planId: 'p', date: localDate(2027, 1, 3), totalSpots: 10, availableSpots: 10 })]), THURSDAY);
     expect(groups.map((g) => g.label)).toEqual(['Diciembre 2026', 'Enero 2027']);

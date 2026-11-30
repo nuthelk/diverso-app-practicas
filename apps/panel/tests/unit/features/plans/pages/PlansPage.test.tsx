@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { planDate, plan, text } from '@tests/fixtures';
+import { cancellationPreview, cancellationResult, planDate, plan, text } from '@tests/fixtures';
 
 vi.mock('@/features/sales/api/sales.api', () => ({ mySales: vi.fn() }));
 vi.mock('@/features/plans/api/plans.api', () => ({
   publishPlan: vi.fn(),
   addPlanDate: vi.fn(),
   deletePlanDate: vi.fn(),
+  departureCancellationPreview: vi.fn(),
+  cancelDeparture: vi.fn(),
 }));
 
 import { mySales } from '@/features/sales/api/sales.api';
-import { publishPlan } from '@/features/plans/api/plans.api';
+import { cancelDeparture, departureCancellationPreview, publishPlan } from '@/features/plans/api/plans.api';
 import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import { answer } from '@/shared/lib/confirm';
 import PlansPage from '@/features/plans/pages/PlansPage';
@@ -18,6 +20,8 @@ import type { Plan } from '@/features/plans/model/plan';
 
 const mySalesMock = vi.mocked(mySales);
 const publishMock = vi.mocked(publishPlan);
+const previewMock = vi.mocked(departureCancellationPreview);
+const cancelMock = vi.mocked(cancelDeparture);
 
 /** Reemplaza al `await tick()` de Svelte: deja que React termine de dibujar lo que quedó pendiente. */
 const tick = () => act(async () => {});
@@ -98,6 +102,18 @@ describe('Planes · lista', () => {
 
   it('sin fechas con cupos lo avisa y dice qué hacer', async () => {
     await mount(guatape({ plan_dates: [] }));
+    expect(text(card('Guatapé'))).toContain('Sin fechas con cupos — agrega fechas para vender');
+  });
+
+  it('una salida cancelada no aparece entre las próximas, aunque sus cupos hayan vuelto', async () => {
+    const cancelled = planDate({
+      fecha: '2099-01-10',
+      cupo_total: 12,
+      cupo_disponible: 12,
+      cancelada_at: '2026-11-30T15:00:00+00:00',
+      motivo_cancelacion: 'El río está crecido y no es seguro.',
+    });
+    await mount(guatape({ plan_dates: [cancelled] }));
     expect(text(card('Guatapé'))).toContain('Sin fechas con cupos — agrega fechas para vender');
   });
 
@@ -215,6 +231,30 @@ describe('Planes · fechas y cupos', () => {
     await fireEvent.keyDown(document.body, { key: 'Escape' });
     await tick();
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('tras cancelar una salida se cierra «Fechas y cupos», la lista se recarga y el foco vuelve al botón', async () => {
+    previewMock.mockResolvedValue(cancellationPreview({ planDateId: 'fecha-2099-01-10' }));
+    cancelMock.mockResolvedValue(cancellationResult());
+    await mount(guatape());
+    trigger = within(card('Guatapé')).getByRole('button', { name: 'Fechas y cupos' });
+    trigger.focus();
+    await fireEvent.click(trigger);
+
+    const dates = await screen.findByRole('dialog', { name: 'Fechas y cupos' });
+    await fireEvent.click(within(dates).getByRole('button', { name: /^Cancelar salida/ }));
+    const question = await screen.findByRole('alertdialog');
+    await within(question).findByRole('list', { name: 'Reservas que se cancelan' });
+    await fireEvent.change(within(question).getByLabelText('Motivo (lo verán los viajeros)'), {
+      target: { value: 'El río está crecido y no es seguro.' },
+    });
+    await fireEvent.click(within(question).getByRole('button', { name: 'Cancelar salida' }));
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await vi.waitFor(() => expect(mySalesMock).toHaveBeenCalledTimes(2));
+    expect(cancelMock).toHaveBeenCalledWith('fecha-2099-01-10', 'El río está crecido y no es seguro.');
     expect(document.activeElement).toBe(trigger);
   });
 

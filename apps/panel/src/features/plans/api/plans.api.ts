@@ -1,7 +1,9 @@
 import { supabase } from '@/shared/api/supabase';
 import type { Plan, PlanDraft } from '../model/plan';
 import { draftToRow } from './plan-row';
+import { previewFromRow, resultFromBody, type CancellationBody, type PreviewRow } from './cancellation-row';
 import { withGeneratedPolicy } from '../model/policy';
+import type { CancellationPreview, CancellationResult } from '../model/departure-cancellation';
 
 export async function myPlans(agencyId: string): Promise<Plan[]> {
   const { data, error } = await supabase
@@ -57,4 +59,41 @@ export async function addPlanDate(
 export async function deletePlanDate(planDateId: string): Promise<void> {
   const { error } = await supabase.from('plan_dates').delete().eq('id', planDateId);
   if (error) throw error;
+}
+
+/**
+ * Lo que se cancelaría (o lo que se canceló) en una salida: viajeros, totales, anticipo y el estado de cada reembolso.
+ * Solo lectura; la dueña o el admin (`NO_AUTORIZADO`, `FECHA_NO_EXISTE`).
+ */
+export async function departureCancellationPreview(planDateId: string): Promise<CancellationPreview> {
+  const { data, error } = await supabase.rpc('vista_previa_cancelar_salida', { p_plan_date_id: planDateId });
+  if (error) throw error;
+  return previewFromRow(data as PreviewRow);
+}
+
+/**
+ * Cancela la salida con su motivo y pide los reembolsos (Edge Function `salidas-cancelar`: la llave de Wompi vive
+ * solo en el servidor). Con `reason` null es «Reintentar reembolsos»: la misma llamada sin motivo, idempotente.
+ * La cancelación nunca se escribe directo en `plan_dates`: la guardia de 0021 lo rechaza.
+ */
+export async function cancelDeparture(planDateId: string, reason: string | null): Promise<CancellationResult> {
+  const body = reason === null ? { plan_date_id: planDateId } : { plan_date_id: planDateId, motivo: reason.trim() };
+  const { data, error } = await supabase.functions.invoke('salidas-cancelar', { body });
+  if (error) throw await functionError(error);
+  return resultFromBody(data as CancellationBody);
+}
+
+/**
+ * El error de `functions.invoke` como un Error con el código que `errorMessage` traduce. supabase-js no lee el cuerpo
+ * de un no-2xx: lo deja en `context` (la Response). Las funciones de Diverso responden `{ error, mensaje }`; el 401
+ * del gateway trae su propio cuerpo, así que se decide por el estado. Sin código reconocible: ERROR_INTERNO.
+ */
+async function functionError(error: unknown): Promise<Error> {
+  const response = (error as { context?: unknown }).context as Response | undefined;
+  if (!response || typeof response.status !== 'number' || typeof response.json !== 'function') {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+  if (response.status === 401) return new Error('NO_AUTENTICADO');
+  const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+  return new Error(typeof body?.error === 'string' ? body.error : 'ERROR_INTERNO');
 }

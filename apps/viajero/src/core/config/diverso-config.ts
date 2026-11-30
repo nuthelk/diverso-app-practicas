@@ -20,6 +20,31 @@ export interface DiversoConfig {
    * en su lista de permitidos).
    */
   readonly mobilePaymentReturnUrl: string;
+  /** WhatsApp de ayuda listo para `wa.me` ([SUPPORT_WHATSAPP] normalizado), o null si no hay. */
+  readonly supportWhatsApp: string | null;
+}
+
+/**
+ * WhatsApp Business de Diverso para la ayuda (T4, OK-2, D-h): «Escríbenos por WhatsApp» del Perfil y
+ * «¿Necesitas ayuda con esta reserva?» del detalle abren `wa.me` con el mensaje ya escrito, y lo
+ * atiende una persona del equipo. Va con el indicativo del país: `'573001234567'` (también se puede
+ * escribir `'+57 300 123 4567'`; [whatsAppNumber] lo deja en dígitos).
+ *
+ * **null mientras no tengamos el número: sin número la app no muestra ningún botón de ayuda.** Es
+ * público e igual en todos los entornos; por eso es una constante y no una variable `EXPO_PUBLIC_*`,
+ * que podría faltar en el build release. Una prueba de `diverso-config.test` falla si se escribe mal.
+ */
+export const SUPPORT_WHATSAPP: string | null = null;
+
+/**
+ * El número de WhatsApp en el formato de `wa.me` (E.164 sin «+»): «57» + los 10 dígitos de un celular
+ * (3…) o de un fijo (60…), sin espacios, guiones, puntos ni paréntesis. null si falta o si no es un
+ * número colombiano con su indicativo: sin él, `wa.me` lo leería como de otro país («300…» sería
+ * Grecia, +30).
+ */
+export function whatsAppNumber(raw: string | null | undefined): string | null {
+  const digits = (raw ?? '').trim().replace(/^\+/, '').replace(/[\s().-]/g, '');
+  return /^57(?:3\d{9}|60\d{8})$/.test(digits) ? digits : null;
 }
 
 const LOCAL_PORT = 54331;
@@ -39,6 +64,7 @@ export function configFrom(env: { url?: string; key?: string; devHost?: string }
     supabaseKey: env.key || LOCAL_KEY,
     paymentResultPath: PAYMENT_RESULT_PATH,
     mobilePaymentReturnUrl: `https://diverso.app${PAYMENT_RESULT_PATH}`,
+    supportWhatsApp: whatsAppNumber(SUPPORT_WHATSAPP),
   };
 }
 

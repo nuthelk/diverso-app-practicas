@@ -360,6 +360,15 @@ describe('ProfileRepository sobre ProfileApiSupabase', () => {
     expect(sent().find((p) => p.method === 'POST')!.body).toEqual({ expiresIn: 3600 });
   });
 
+  test('`foto_path` apunta a un avatar que ya no existe (eliminación a medias, L8 pregunta 1): photo lanza y el VM muestra la inicial', async () => {
+    // Storage responde 400 con `statusCode` 404 al firmar o leer un objeto que no existe.
+    const notFound = { statusCode: '404', error: 'not_found', message: 'Object not found' };
+    const { repo } = await setup((p) => (p.path.startsWith('/storage/') ? { status: 400, body: notFound } : undefined));
+    const e = await capture<Error>(() => repo.photo(AVATAR));
+    expect(e).toBeInstanceOf(Error);
+    expect(e.message).toBe('Object not found');
+  });
+
   test('pisar el avatar y volver a pedir la foto: firma de nuevo, y la versión nueva cambia la clave de caché', async () => {
     let version = 'b3427858';
     let token = 0;

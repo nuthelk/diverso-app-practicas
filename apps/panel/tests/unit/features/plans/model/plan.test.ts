@@ -10,6 +10,8 @@ import {
   plansSummary,
   departureOf,
   hasDeparted,
+  isCancelled,
+  canCancelDeparture,
 } from '@/features/plans/model/plan';
 import { inTimeZone, planDate, TODAY, plan } from '@tests/fixtures';
 
@@ -68,6 +70,42 @@ describe('fechasFuturas', () => {
       expect(inTimeZone(zone, () => dates(NOON)), zone).toEqual(['2026-10-28', '2026-11-10']);
       expect(inTimeZone(zone, () => dates(EARLY_MORNING)), zone).toEqual(['2026-10-25', '2026-10-28', '2026-11-10']);
     }
+  });
+
+  it('una salida cancelada no se vende aunque sus cupos hayan vuelto', () => {
+    const withCancelled = plan('Guatapé', [
+      planDate({ fecha: '2026-11-10', cupo_disponible: 3 }),
+      planDate({ fecha: '2026-11-14', cupo_disponible: 10, cancelada_at: '2026-10-20T15:00:00+00:00', motivo_cancelacion: 'Río crecido.' }),
+    ]);
+    expect(upcomingDates(withCancelled, NOON).map((d) => d.fecha)).toEqual(['2026-11-10']);
+  });
+});
+
+describe('salida cancelada', () => {
+  const p = plan('Guatapé', []); // sale a las 06:00 de Bogotá
+  const NOW = new Date(Date.UTC(2026, 9, 25, 17, 0, 0)); // 12:00 en Bogotá del 25-oct
+  const cancelled = { cancelada_at: '2026-10-20T15:00:00+00:00', motivo_cancelacion: 'El río está crecido.' };
+
+  it('isCancelled: la fecha tiene `cancelada_at`', () => {
+    expect(isCancelled(planDate({ fecha: '2026-11-10' }))).toBe(false);
+    expect(isCancelled(planDate({ fecha: '2026-11-10', ...cancelled }))).toBe(true);
+  });
+
+  it('canCancelDeparture: una salida futura con personas reservadas', () => {
+    expect(canCancelDeparture(p, planDate({ fecha: '2026-11-10', cupo_total: 12, cupo_disponible: 5 }), NOW)).toBe(true);
+    expect(canCancelDeparture(p, planDate({ fecha: '2026-11-10', cupo_total: 12, cupo_disponible: 11 }), NOW)).toBe(true);
+  });
+
+  it('canCancelDeparture: sin reservas no (se elimina la fecha), ni si ya partió o ya está cancelada', () => {
+    expect(canCancelDeparture(p, planDate({ fecha: '2026-11-10', cupo_total: 12, cupo_disponible: 12 }), NOW)).toBe(false);
+    expect(canCancelDeparture(p, planDate({ fecha: '2026-10-25', cupo_total: 12, cupo_disponible: 5 }), NOW)).toBe(false); // partió a las 06:00
+    expect(canCancelDeparture(p, planDate({ fecha: '2026-11-10', cupo_total: 12, cupo_disponible: 5, ...cancelled }), NOW)).toBe(false);
+  });
+
+  it('canCancelDeparture: la salida de hoy se puede cancelar hasta la hora de salida (Bogotá)', () => {
+    const today = planDate({ fecha: '2026-10-25', cupo_total: 12, cupo_disponible: 5 });
+    expect(canCancelDeparture(p, today, new Date(Date.UTC(2026, 9, 25, 10, 59, 0)))).toBe(true); // 05:59
+    expect(canCancelDeparture(p, today, new Date(Date.UTC(2026, 9, 25, 11, 0, 0)))).toBe(false); // 06:00
   });
 });
 

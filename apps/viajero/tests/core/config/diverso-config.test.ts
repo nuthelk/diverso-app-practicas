@@ -1,4 +1,4 @@
-import { configFrom, metroHost } from '@/core/config/diverso-config';
+import { configFrom, metroHost, SUPPORT_WHATSAPP, whatsAppNumber } from '@/core/config/diverso-config';
 
 describe('configFrom', () => {
   test('sin variables usa la instancia local de Supabase (puerto 54331)', () => {
@@ -35,5 +35,52 @@ describe('configFrom', () => {
     const c = configFrom({});
     expect(c.paymentResultPath).toBe('/pago/resultado');
     expect(c.mobilePaymentReturnUrl).toBe('https://diverso.app/pago/resultado');
+  });
+
+  test('el WhatsApp de ayuda es la constante del repo, ya normalizada (null mientras no haya número)', () => {
+    expect(configFrom({}).supportWhatsApp).toBe(whatsAppNumber(SUPPORT_WHATSAPP));
+  });
+});
+
+describe('SUPPORT_WHATSAPP (OK-2)', () => {
+  test('es null o un número válido: uno mal escrito escondería la ayuda sin avisar', () => {
+    if (SUPPORT_WHATSAPP !== null) expect(whatsAppNumber(SUPPORT_WHATSAPP)).not.toBeNull();
+  });
+});
+
+describe('whatsAppNumber: el número de wa.me (indicativo 57 + 10 dígitos, sin «+» ni espacios)', () => {
+  test.each([
+    ['573001234567', '573001234567'],
+    ['+57 300 123 4567', '573001234567'],
+    ['+57 (300) 123-4567', '573001234567'],
+    ['57.300.123.4567', '573001234567'],
+    ['  573001234567  ', '573001234567'],
+    // Fijo de los nuevos (601 Bogotá, 604 Antioquia…): también puede tener WhatsApp Business.
+    ['+57 604 444 5555', '576044445555'],
+  ])('«%s» → %s', (raw, number) => {
+    expect(whatsAppNumber(raw)).toBe(number);
+  });
+
+  test.each([
+    [null],
+    [undefined],
+    [''],
+    ['   '],
+    // Sin indicativo: wa.me lo leería como otro país (+30 es Grecia).
+    ['3001234567'],
+    ['300 123 4567'],
+    // Otro país, un dígito de más o de menos, letras.
+    ['+1 555 123 4567'],
+    ['5730012345678'],
+    ['57300123456'],
+    ['57300123456a'],
+    ['57 300 123 4567 ext 2'],
+    // Fijo viejo de 7 dígitos y celular que no empieza por 3.
+    ['5744445555'],
+    ['575001234567'],
+    // Un «+» que no va al principio.
+    ['57+3001234567'],
+  ])('«%s» no sirve → null (sin número no hay botones de ayuda)', (raw) => {
+    expect(whatsAppNumber(raw)).toBeNull();
   });
 });

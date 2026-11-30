@@ -7,6 +7,9 @@ import { LEGAL_VERSION } from '@/core';
 import { useDependencies } from '@/composition';
 import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
+import { openSupportChat } from '@/features/support/open-support-chat';
+import { generalHelpMessage } from '@/features/support/support-link';
+import { useSupportWhatsApp } from '@/features/support/use-support-whatsapp';
 import { AppRoutes } from '@/router';
 import { Button, Card, Icon, Text, type IconName } from '@/ui/components';
 import { PressableScale, SegmentedControl } from '@/ui/components/motion';
@@ -23,9 +26,11 @@ import {
   type TypeStyle,
 } from '@/ui/theme';
 
+import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
 import { EditProfileSheet } from '../components/EditProfileSheet';
 import { InfoCard } from '../components/InfoCard';
 import { ProfileAvatar } from '../components/ProfileAvatar';
+import { useDeleteAccountViewModel } from '../view-models/useDeleteAccountViewModel';
 import { useProfileViewModel, type ProfileViewModel } from '../view-models/useProfileViewModel';
 
 /** Del borde de arriba al título: los 54 del mockup menos sus 47 de barra de estado (como «Mis reservas»). */
@@ -48,7 +53,20 @@ const noticeTitleType: TypeStyle = { fontSize: 15, fontFamily: manropeFamily('80
 const noticeBodyType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('500'), lineHeight: 20, letterSpacing: 0 };
 
 const NO_PHONE = 'Sin agregar';
+/**
+ * «Compra protegida»: la verificación de las agencias y la garantía de la salida cancelada (T5), con
+ * «100 %» sin partir la línea.
+ */
+const PROTECTED_PURCHASE =
+  'Solo mostramos agencias con RNT vigente y matrícula mercantil verificadas por el equipo Diverso. ' +
+  'Si una agencia cambia sus datos o se le vence el RNT, sus planes se ocultan hasta revalidarla. ' +
+  'Si la agencia cancela la salida, te devolvemos el 100 % de lo que pagaste.';
 const DETAILS_NOTICE = 'Las agencias los necesitan para el seguro y la lista de viajeros. Sin ellos no puedes pagar.';
+const HELP_TITLE = 'Escríbenos por WhatsApp';
+const HELP_BODY = 'Te responde una persona del equipo Diverso';
+const DELETE_ACCOUNT_HINT = 'Abre los pasos para eliminarla. Antes de confirmar, te mostramos qué se borra.';
+/** Área táctil mínima de la fila de ayuda. */
+const MIN_TOUCH = 44;
 
 const APPEARANCE_OPTIONS = THEME_MODES.map((mode) => ({ value: mode, label: themeModeLabel(mode) }));
 
@@ -57,8 +75,12 @@ const APPEARANCE_OPTIONS = THEME_MODES.map((mode) => ({ value: mode, label: them
  * su botón de cámara, el nombre, «Viajero desde…» y «Editar perfil»; el aviso «Completa tus datos»
  * si al perfil de viajero le faltan (lleva a `/registro/datos?desde=/perfil`); «Información básica»;
  * «Apariencia» (Sistema / Claro / Oscuro sobre el modo global del tema, sin persistir); «Confianza»;
- * «Documentos legales» y «Cerrar sesión». «Editar perfil» abre `EditProfileSheet`; al guardar avisa
- * «Perfil actualizado.» (3,2 s, sobre la barra flotante). El estado vive en `useProfileViewModel`.
+ * «Ayuda» (T4: WhatsApp de Diverso, solo si hay número); «Documentos legales», «Cerrar sesión» y, debajo,
+ * «Eliminar cuenta» (T8: de texto en rojo, discreto; nunca el botón principal).
+ * «Editar perfil» abre `EditProfileSheet`; al guardar avisa «Perfil actualizado.» (3,2 s, sobre la
+ * barra flotante). «Eliminar cuenta» abre `DeleteAccountSheet`; su ayuda por WhatsApp cierra la hoja
+ * antes de abrir el chat (si no abre, el aviso queda a la vista en Perfil). El estado vive en
+ * `useProfileViewModel` y `useDeleteAccountViewModel`.
  *
  * Se vuelve a cargar cada vez que la pestaña toma el foco: así, al volver de «Completa tus datos» (o
  * de completarlos en el checkout), el aviso desaparece. Mientras carga se ve lo anterior.
@@ -67,11 +89,13 @@ export function ProfileView() {
   const p = useTheme().palette;
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { auth, profiles } = useDependencies();
+  const { auth, profiles, bookings } = useDependencies();
   const vm = useProfileViewModel({ auth, profiles });
+  const deletion = useDeleteAccountViewModel({ auth, bookings });
   const { load } = vm;
   const tabBarClearance = useTabBarClearance();
   const { mode, setMode } = useThemeMode();
+  const supportWhatsApp = useSupportWhatsApp();
 
   useFocusEffect(
     useCallback(() => {
@@ -85,6 +109,14 @@ export function ProfileView() {
   const handleSave = async () => {
     if ((await vm.save()) === 'saved') showSnackbar('Perfil actualizado.', SnackbarDurations.short);
   };
+  /** Ayuda desde la hoja de eliminar: se cierra primero (el aviso de «no pudimos abrir WhatsApp» quedaría debajo). */
+  const deletionHelp =
+    supportWhatsApp === null
+      ? null
+      : (message: string) => {
+          deletion.close();
+          void openSupportChat(supportWhatsApp, message);
+        };
 
   return (
     <View testID="screen-ProfileView" style={[styles.flex, { backgroundColor: p.background }]}>
@@ -126,7 +158,7 @@ export function ProfileView() {
             <InfoCard
               icon="shield-check"
               title="Compra protegida"
-              body="Solo mostramos agencias con RNT vigente y matrícula mercantil verificadas por el equipo Diverso. Si una agencia cambia sus datos o se le vence el RNT, sus planes se ocultan hasta revalidarla."
+              body={PROTECTED_PURCHASE}
             />
             <InfoCard
               icon="lock"
@@ -134,6 +166,11 @@ export function ProfileView() {
               body="Tratamos tus datos conforme a la Ley 1581 de 2012 (Habeas Data), únicamente para gestionar tu cuenta y tus reservas. Puedes consultar, actualizar o pedir la supresión de tus datos en cualquier momento."
             />
           </Section>
+          {supportWhatsApp !== null ? (
+            <Section title="Ayuda">
+              <HelpRow onPress={() => void openSupportChat(supportWhatsApp, generalHelpMessage())} />
+            </Section>
+          ) : null}
           <Section title="Documentos legales">
             <Card testID="legal-documents" variant="inner" style={styles.listCard}>
               <LegalRow
@@ -144,16 +181,27 @@ export function ProfileView() {
               <LegalRow title="Términos y condiciones" onPress={() => router.push(AppRoutes.legal('terminos-viajeros') as Href)} />
             </Card>
           </Section>
-          <Button
-            testID="sign-out-button"
-            variant="dangerOutline"
-            size="medium"
-            icon="log-out"
-            label="Cerrar sesión"
-            loading={vm.signingOut}
-            onPress={() => void handleSignOut()}
-            style={styles.signOut}
-          />
+          <View testID="session-actions" style={styles.sessionActions}>
+            <Button
+              testID="sign-out-button"
+              variant="dangerOutline"
+              size="medium"
+              icon="log-out"
+              label="Cerrar sesión"
+              loading={vm.signingOut}
+              onPress={() => void handleSignOut()}
+              style={styles.signOut}
+            />
+            <Button
+              testID="delete-account-button"
+              variant="dangerText"
+              icon="trash"
+              label="Eliminar cuenta"
+              accessibilityHint={DELETE_ACCOUNT_HINT}
+              onPress={() => void deletion.openSheet()}
+              style={styles.deleteAccount}
+            />
+          </View>
         </View>
       </ScrollView>
       {/* La barra de estado es transparente (borde a borde): lo que pasa por debajo se tapa con el fondo. */}
@@ -174,6 +222,14 @@ export function ProfileView() {
         onRemovePhoto={vm.removePhoto}
         onCancel={vm.cancelEdit}
         onSave={() => void handleSave()}
+      />
+      <DeleteAccountSheet
+        state={deletion.sheet}
+        onClose={deletion.close}
+        onRetry={() => void deletion.retry()}
+        onChangeConfirmation={deletion.setConfirmation}
+        onConfirm={() => void deletion.confirm()}
+        onHelp={deletionHelp}
       />
     </View>
   );
@@ -317,6 +373,39 @@ function BasicInfo({ rows }: { rows: InfoRow[] }) {
   );
 }
 
+/**
+ * «Escríbenos por WhatsApp» (T4, D-h): una fila como las de «Documentos legales», con el globo en el
+ * círculo de «Información básica» y, al final, el ícono de que se abre fuera de la app (WhatsApp o el
+ * navegador).
+ */
+function HelpRow({ onPress }: { onPress: () => void }) {
+  const p = useTheme().palette;
+  return (
+    <Card testID="support-help" variant="inner" style={styles.listCard}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Escríbenos por WhatsApp, te responde una persona del equipo Diverso"
+        accessibilityHint="Abre WhatsApp"
+        onPress={onPress}
+        style={({ pressed }) => [styles.infoRow, styles.helpRow, { backgroundColor: pressed ? p.background : 'transparent' }]}
+      >
+        <View testID="support-help-icon" style={[styles.infoIcon, { backgroundColor: p.background }]}>
+          <Icon name="message-circle" size={18} color={p.brand} />
+        </View>
+        <View style={styles.legalText}>
+          <Text height={null} style={[TypeScale.label, { color: p.ink }]}>
+            {HELP_TITLE}
+          </Text>
+          <Text height={null} style={[TypeScale.caption, { color: p.muted }]}>
+            {HELP_BODY}
+          </Text>
+        </View>
+        <Icon name="external-link" size={18} color={p.muted} />
+      </Pressable>
+    </Card>
+  );
+}
+
 /** Un documento legal: título 15/700, «Versión …» 12/600 y la flecha. */
 function LegalRow({ title, onPress, divider = false }: { title: string; onPress: () => void; divider?: boolean }) {
   const p = useTheme().palette;
@@ -374,7 +463,10 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16 },
   infoIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   infoText: { flex: 1, minWidth: 0, gap: 1 },
+  helpRow: { minHeight: MIN_TOUCH },
   legalRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   legalText: { flex: 1, minWidth: 0, gap: 2 },
+  sessionActions: { gap: 6 },
   signOut: { minHeight: SIGN_OUT_HEIGHT, borderRadius: SIGN_OUT_HEIGHT / 2 },
+  deleteAccount: { alignSelf: 'center' },
 });

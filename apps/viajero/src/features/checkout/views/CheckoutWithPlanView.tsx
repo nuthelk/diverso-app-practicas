@@ -8,6 +8,7 @@ import { AppRoutes } from '@/router';
 import { Button, ScreenHeader } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
+import { CheckoutFrame, DateUnavailable } from '../components/CheckoutFrame';
 import { PaymentErrorNotice } from '../components/PaymentErrorNotice';
 import { PayBar } from '../components/PayBar';
 import { WompiPaymentCard } from '../components/WompiPaymentCard';
@@ -26,6 +27,10 @@ import { MAX_TRAVELERS, PENDING_BOOKING, useCheckoutViewModel } from '../view-mo
  * «Completar pago» del aviso de la pendiente, entra por `vm.pay` (OK-8). Si faltan los datos del
  * viajero, `pay` lleva a «Completa tus datos» con `desde` = este checkout; al guardar se vuelve a
  * ESTA pantalla (sigue en la pila debajo, con las personas elegidas).
+ *
+ * Si la agencia canceló la salida mientras el viajero estaba aquí (`create_booking` → FECHA_CANCELADA,
+ * T5), el formulario se cambia por «Fecha no disponible» con el motivo, y «Ver fechas del plan» lleva a
+ * la ficha recargada (`goTo`): la que quedó debajo todavía ofrecería la fecha cancelada.
  */
 export function CheckoutWithPlanView({ plan, planDate, onBack }: { plan: Plan; planDate: PlanDate; onBack: () => void }) {
   const p = useTheme().palette;
@@ -49,6 +54,13 @@ export function CheckoutWithPlanView({ plan, planDate, onBack }: { plan: Plan; p
   const alreadyPaid = (bookingId: string) => goTo(router, AppRoutes.paymentForBooking(bookingId));
 
   const { pending, error, bookingId } = vm;
+  if (vm.dateCancelled) {
+    return (
+      <CheckoutFrame onBack={onBack}>
+        <DateUnavailable message={error ?? ''} onSeeDates={() => goTo(router, AppRoutes.plan(plan.id))} />
+      </CheckoutFrame>
+    );
+  }
   return (
     <View testID="screen-CheckoutView" style={[styles.screen, { backgroundColor: p.background }]}>
       <ScreenHeader title="Confirmar y pagar" onBack={onBack} />

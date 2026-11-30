@@ -99,7 +99,7 @@ apps/panel/
   tests/
     unit/                 Pruebas, con la MISMA estructura de carpetas que src/
     fixtures.ts           Datos de ejemplo (agency, plan, sale, settlement…)
-    fake-supabase.ts      Supabase simulado para probar la capa api/ sin red
+    fake-supabase.ts      Supabase simulado para probar la capa api/ sin red (tablas, RPC y Edge Functions)
     fake-auth.ts          Sesión simulada para probar pantallas
     render.tsx            renderWithRoute(): dibuja un componente dentro de un router en memoria
     page-spy.tsx          Reemplaza una página por un espía que muestra sus props
@@ -276,6 +276,20 @@ sesión (`auth.ready` falso) se muestra un spinner en vez de la página.
 - `ErrorPage` (contenedor) lee el error con `useRouteError()`, lo registra con `handleError` (solo si no es 404) y se lo
   pasa a `ErrorScreen` (presentacional), que muestra un título, un mensaje legible (los códigos de Supabase se traducen
   con `errorMessage`) y el camino de vuelta: «Ir al resumen» con sesión o «Iniciar sesión» sin ella.
+
+### 7.4 Edge Functions
+
+Casi todo es PostgREST y RPC. La única Edge Function que llama el panel es `salidas-cancelar` (cancelar una salida y
+reintentar sus reembolsos: la llave de Wompi vive solo en el servidor), desde `features/plans/api/plans.api.ts →
+cancelDeparture()`:
+
+- `supabase.functions.invoke` no lee el cuerpo de una respuesta no-2xx: la deja en `error.context` (la `Response`).
+  `functionError()` la convierte en un `Error` con el código de `{ error, mensaje }` para que `errorMessage` lo
+  traduzca. Un 401 es siempre `NO_AUTENTICADO` («Tu sesión expiró…»): el gateway responde con su propio cuerpo. Sin
+  código reconocible, `ERROR_INTERNO`.
+- En las pruebas, `tests/fake-supabase.ts` trae `functions.invoke`: graba `[nombre, cuerpo]` en `recorded.invoke` y
+  responde en orden lo que haya en `recorded.invokeResponses` (`functionOk`, `functionHttpError(estado, cuerpo)` con el
+  `FunctionsHttpError` real de supabase-js, `functionNetworkError`).
 
 ---
 

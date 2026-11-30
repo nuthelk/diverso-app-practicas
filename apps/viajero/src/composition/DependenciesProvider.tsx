@@ -23,6 +23,11 @@ export interface Dependencies {
   gateway: PaymentGateway;
   /** Perfil del viajero con sesión: sus datos (T17) y su foto (T18). */
   profiles: Public<ProfileRepository>;
+  /**
+   * WhatsApp Business de ayuda (T4, OK-2): en la app, `diversoConfig.supportWhatsApp`; en las pruebas,
+   * uno de prueba o null. Sin número no hay botones de ayuda (`useSupportWhatsApp`).
+   */
+  supportWhatsApp: string | null;
 }
 
 const DependenciesContext = createContext<Dependencies | null>(null);

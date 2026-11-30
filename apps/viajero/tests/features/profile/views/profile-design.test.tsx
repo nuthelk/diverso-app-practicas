@@ -23,12 +23,16 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) ?? {};
 const hidden = { includeHiddenElements: true };
 
-async function renderProfile({ mode = 'light', withDetails = true }: { mode?: 'light' | 'dark'; withDetails?: boolean } = {}) {
+async function renderProfile({
+  mode = 'light',
+  withDetails = true,
+  supportWhatsApp = null,
+}: { mode?: 'light' | 'dark'; withDetails?: boolean; supportWhatsApp?: string | null } = {}) {
   const auth = new FakeAuth();
   auth.profile = testProfile({ name: 'Valentina Restrepo', phone: '3104567890', createdAt: new Date('2026-11-02T15:00:00Z') });
   const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails }) });
   await setWindowSize(390, 844);
-  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles }), mode });
+  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles, supportWhatsApp }), mode });
   await settleScreen();
 }
 
@@ -155,11 +159,37 @@ describe.each([
     ]);
   });
 
+  test('«Ayuda»: fila de tarjeta interna con el globo en el círculo de «Información básica» y el ícono de salir de la app', async () => {
+    await renderProfile({ mode, supportWhatsApp: '573001234567' });
+    expect(flat(screen.getByTestId('support-help'))).toMatchObject({ borderRadius: 22, borderColor: p.border, backgroundColor: p.surface, overflow: 'hidden' });
+    const row = screen.getByRole('button', { name: /^Escríbenos por WhatsApp/ });
+    expect(flat(row)).toMatchObject({ paddingVertical: 14, paddingHorizontal: 16, gap: 14, minHeight: 44 });
+    expect(flat(within(row).getByTestId('support-help-icon', hidden))).toMatchObject({ width: 36, height: 36, borderRadius: 18, backgroundColor: p.background });
+    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, p.brand]]);
+    expect(flat(within(row).getByText('Escríbenos por WhatsApp', hidden))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_700Bold', color: p.ink });
+    expect(flat(within(row).getByText('Te responde una persona del equipo Diverso', hidden))).toMatchObject({
+      fontSize: 12,
+      fontFamily: 'Manrope_600SemiBold',
+      color: p.muted,
+    });
+    expect(icons('external-link').map((i) => [i.size, i.color])).toEqual([[18, p.muted]]);
+  });
+
   test('«Cerrar sesión»: contorneado de peligro de 52 con el ícono de salir', async () => {
     await renderProfile({ mode });
     const signOut = screen.getByRole('button', { name: 'Cerrar sesión' });
     expect(flat(signOut)).toMatchObject({ minHeight: 52, borderRadius: 26, borderColor: p.dangerBorder, backgroundColor: p.surface });
     expect(icons('log-out').map((i) => [i.size, i.color])).toEqual([[18, p.danger]]);
+  });
+
+  test('«Eliminar cuenta» (T8): de texto en rojo con la papelera, centrado y pegado a «Cerrar sesión»', async () => {
+    await renderProfile({ mode });
+    const entry = screen.getByRole('button', { name: 'Eliminar cuenta' });
+    expect(flat(entry)).toMatchObject({ backgroundColor: 'transparent', minHeight: 46, alignSelf: 'center' });
+    expect(flat(entry).borderWidth ?? 0).toBe(0);
+    expect(flat(within(entry).getByText('Eliminar cuenta', hidden))).toMatchObject({ fontSize: 15, color: p.danger });
+    expect(icons('trash').map((i) => [i.size, i.color])).toEqual([[18, p.danger]]);
+    expect(flat(screen.getByTestId('session-actions'))).toMatchObject({ gap: 6 });
   });
 
   test('aviso «Completa tus datos»: tarjeta `warning` de radio 22 con su texto en `onWarning`', async () => {

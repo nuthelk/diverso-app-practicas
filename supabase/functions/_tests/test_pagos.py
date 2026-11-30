@@ -1,9 +1,11 @@
-"""Pruebas HTTP de punta a punta de los pagos con Wompi (SANDBOX simulado) y los reembolsos.
+"""Pruebas HTTP de punta a punta de los pagos con Wompi (SANDBOX simulado) y los reembolsos, también los de una
+salida que cancela la agencia (salidas-cancelar), y de la eliminación de la cuenta del viajero (cuenta-eliminar).
 
 No necesitan llaves reales: levantan un Wompi falso (mock_wompi.py) y sirven las Edge Functions con
 `supabase functions serve --env-file <temporal>` (WOMPI_ENV=mock). Usan el stack local ya iniciado
-(`supabase start`) y la migración 0003 aplicada. NUNCA hacen `db reset`: crean viajeros, planes y
-reservas desechables y al terminar los borran.
+(`supabase start`) con las migraciones hasta la 0022 aplicadas. NUNCA hacen `db reset`: crean viajeros,
+agencias, admins, planes, reservas y fotos de perfil desechables y al terminar los borran (también las reservas
+que quedaron anónimas al eliminar una cuenta).
 
 Uso (desde la raíz del repo):
     python -I supabase/functions/_tests/test_pagos.py
@@ -111,6 +113,39 @@ def sql_get(tabla, consulta):
     return filas
 
 
+SERVICE_HEADERS = {"apikey": SERVICE, "Authorization": f"Bearer {SERVICE}"}
+PHOTOS_BUCKET = "profile-photos"
+
+
+def storage_list(folder):
+    """Rutas de los objetos de `profile-photos/<folder>/` (un nivel, como los deja la app), con service_role."""
+    status, rows = http("POST", f"{API}/storage/v1/object/list/{PHOTOS_BUCKET}", {"prefix": folder, "limit": 1000},
+                        {**SERVICE_HEADERS, "Content-Type": "application/json"})
+    assert status == 200, rows
+    return sorted(f"{folder}/{row['name']}" for row in rows if row.get("id"))
+
+
+def storage_remove(paths):
+    if paths:
+        http("DELETE", f"{API}/storage/v1/object/{PHOTOS_BUCKET}", {"prefixes": paths},
+             {**SERVICE_HEADERS, "Content-Type": "application/json"})
+
+
+def upload_photo(path, content_type="image/png", jwt=None):
+    """Sube una foto a `profile-photos/<path>`: con el JWT, como la app (solo `<uid>/avatar`); sin él, con
+    service_role (p. ej. una foto vieja de 0019, que la app ya no puede crear)."""
+    key = ANON if jwt else SERVICE
+    status, body = http("POST", f"{API}/storage/v1/object/{PHOTOS_BUCKET}/{path}", None,
+                        {"apikey": key, "Authorization": f"Bearer {jwt or key}", "Content-Type": content_type,
+                         "x-upsert": "true"}, crudo=b"\x89PNG\r\n\x1a\n foto de prueba")
+    assert status == 200, body
+
+
+def auth_user_status(user):
+    """200 si el usuario sigue en Auth; 404 si ya no existe."""
+    return http("GET", f"{API}/auth/v1/admin/users/{user['id']}", None, SERVICE_HEADERS)[0]
+
+
 class Mock:
     def __init__(self, puerto):
         self.puerto = puerto
@@ -212,47 +247,90 @@ class Datos:
     def __init__(self):
         self.usuarios = []
         self.planes = []
+        self.plan_dates = []
+        self.agencies = []
         self.sufijo = secrets.token_hex(3)
 
-    def usuario(self, nombre):
+    def usuario(self, nombre, role=None, consent=False):
+        """Registro como en la app. Con `consent`, acepta los documentos vigentes al registrarse (filas en consents)."""
         email = f"pago-test-{nombre}-{self.sufijo}@example.com"
-        estado, r = http("POST", f"{API}/auth/v1/signup", {"email": email, "password": PASSWORD,
-                                                           "data": {"nombre": f"Prueba {nombre}"}},
+        metadata = {"nombre": f"Prueba {nombre}", **({"rol": role} if role else {})}
+        if consent:
+            status, version = rpc("version_documentos_legales", {}, anon=True)
+            assert status == 200, version
+            metadata["consentimiento_version"] = version
+        estado, r = http("POST", f"{API}/auth/v1/signup", {"email": email, "password": PASSWORD, "data": metadata},
                          {"apikey": ANON, "Content-Type": "application/json"})
         assert estado == 200, r
         u = {"id": r["user"]["id"], "email": email, "jwt": r["access_token"]}
         self.usuarios.append(u)
         return u
 
+    def agency(self, name):
+        """Agencia desechable verificada y con RNT vigente, con su dueña (no depende de las cuentas demo)."""
+        owner = self.usuario(name, role="agencia")
+        status, rows = rest("POST", "agencies", {
+            "owner_user_id": owner["id"], "nombre": f"TEST agencia {name}",
+            "numero_rnt": str(secrets.randbelow(90_000_000) + 10_000_000), "matricula_camara_comercio": "0123-4",
+            "estado_verificacion": "verificado", "rnt_vigente_hasta": "2099-12-31",
+        })
+        assert status == 201, rows
+        self.agencies.append(rows[0]["id"])
+        return {**owner, "agency_id": rows[0]["id"]}
+
+    def admin(self, name):
+        """Usuario desechable con rol admin (el rol se lee de `profiles`, no del JWT)."""
+        user = self.usuario(name)
+        status, rows = rest("PATCH", f"profiles?id=eq.{user['id']}", {"rol": "admin"})
+        assert status == 200 and rows, rows
+        return user
+
+    def departure(self, hours_ahead=100, window=(48, 24, 50), agency_id=None):
+        """Plan publicado + fecha con salida dentro de `hours_ahead` (hora Bogotá). Por defecto, de la agencia demo."""
+        agency = agency_id or sql_get("agencies", "numero_rnt=eq.85421&select=id")[0]["id"]
+        departs = (datetime.now(timezone.utc) + timedelta(hours=hours_ahead) - timedelta(hours=5))
+        free_hours, partial_hours, partial_pct = window
+        status, plan = rest("POST", "plans", {
+            "agency_id": agency, "titulo": "TEST pagos", "destino": "Guatapé", "categoria": "aventura",
+            "precio_cop": 100000, "estado": "publicado", "horas_cancelacion_gratuita": free_hours,
+            "horas_reembolso_parcial": partial_hours, "porcentaje_reembolso_parcial": partial_pct,
+            "hora_salida": departs.strftime("%H:%M:00"),
+        })
+        assert status == 201, plan
+        self.planes.append(plan[0]["id"])
+        status, plan_date = rest("POST", "plan_dates", {"plan_id": plan[0]["id"], "fecha": departs.date().isoformat(),
+                                                        "cupo_total": 10, "cupo_disponible": 10})
+        assert status == 201, plan_date
+        self.plan_dates.append(plan_date[0]["id"])
+        return plan_date[0]["id"]
+
+    def book(self, user, plan_date_id, pax=2):
+        """Reserva real vía create_booking, con el JWT del viajero."""
+        status, r = rpc("create_booking", {"p_plan_date_id": plan_date_id, "p_pax": pax}, jwt=user["jwt"])
+        assert status == 200, r
+        return {"id": r["booking_id"], "codigo": r["codigo"], "monto": r["monto_total"], "pax": pax,
+                "plan_date_id": plan_date_id, "cents": int(round(r["monto_total"] * 100))}
+
     def reserva(self, usuario, horas_antes=100, pax=2, ventana=(48, 24, 50)):
         """Plan + fecha con salida dentro de `horas_antes` (hora Bogotá) y reserva real vía create_booking."""
-        agencia = sql_get("agencies", "numero_rnt=eq.85421&select=id")[0]["id"]
-        salida = (datetime.now(timezone.utc) + timedelta(hours=horas_antes) - timedelta(hours=5))
-        libre, parcial, pct = ventana
-        estado, plan = rest("POST", "plans", {
-            "agency_id": agencia, "titulo": "TEST pagos", "destino": "Guatapé", "categoria": "aventura",
-            "precio_cop": 100000, "estado": "publicado", "horas_cancelacion_gratuita": libre,
-            "horas_reembolso_parcial": parcial, "porcentaje_reembolso_parcial": pct,
-            "hora_salida": salida.strftime("%H:%M:00"),
-        })
-        assert estado == 201, plan
-        self.planes.append(plan[0]["id"])
-        estado, fecha = rest("POST", "plan_dates", {"plan_id": plan[0]["id"], "fecha": salida.date().isoformat(),
-                                                    "cupo_total": 10, "cupo_disponible": 10})
-        assert estado == 201, fecha
-        estado, r = rpc("create_booking", {"p_plan_date_id": fecha[0]["id"], "p_pax": pax}, jwt=usuario["jwt"])
-        assert estado == 200, r
-        return {"id": r["booking_id"], "codigo": r["codigo"], "monto": r["monto_total"], "pax": pax,
-                "plan_date_id": fecha[0]["id"], "cents": int(round(r["monto_total"] * 100))}
+        return self.book(usuario, self.departure(horas_antes, ventana), pax)
 
     def limpiar(self):
         for u in self.usuarios:
             rest("DELETE", f"bookings?viajero_id=eq.{u['id']}")
+        # Las reservas de una cuenta eliminada quedaron anónimas (viajero_id null): se borran por su fecha.
+        for i in range(0, len(self.plan_dates), 40):
+            rest("DELETE", f"bookings?plan_date_id=in.({','.join(self.plan_dates[i:i + 40])})")
         for p in self.planes:
             rest("DELETE", f"plans?id=eq.{p}")
+        for agency_id in self.agencies:
+            rest("DELETE", f"agencies?id=eq.{agency_id}")
         for u in self.usuarios:
-            http("DELETE", f"{API}/auth/v1/admin/users/{u['id']}", None,
-                 {"apikey": SERVICE, "Authorization": f"Bearer {SERVICE}"})
+            try:  # las fotos que quedaron (una eliminación bloqueada, una agencia): borrar el usuario no las borra
+                storage_remove(storage_list(u["id"]))
+            except AssertionError:
+                pass
+            http("DELETE", f"{API}/auth/v1/admin/users/{u['id']}", None, SERVICE_HEADERS)
 
 
 def firmar_evento(evento, props, secreto=EVENTS_SECRET, ts=None):
@@ -295,6 +373,11 @@ class TestPagos(unittest.TestCase):
             cls.servidor = Servidor(entorno_mock(cls.puerto))
             cls.ana = cls.datos.usuario("ana")
             cls.beto = cls.datos.usuario("beto")
+            cls.carla = cls.datos.usuario("carla")
+            # salidas-cancelar: la dueña de una agencia desechable, otra agencia y un admin.
+            cls.owner = cls.datos.agency("owner")
+            cls.other_agency = cls.datos.agency("other")
+            cls.admin = cls.datos.admin("admin")
         except BaseException:
             cls.tearDownClass()
             raise
@@ -471,12 +554,27 @@ class TestPagos(unittest.TestCase):
             self.assertEqual(q["redirect-url"], [bueno])
 
     def test_preflight_cors(self):
-        req = urllib.request.Request(f"{API}/functions/v1/pagos-iniciar", method="OPTIONS",
-                                     headers={"Origin": "http://localhost:8080", "Access-Control-Request-Method": "POST",
-                                              "Access-Control-Request-Headers": "authorization,content-type"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            self.assertIn(resp.status, (200, 204))
-            self.assertIn("authorization", resp.headers["Access-Control-Allow-Headers"].lower())
+        # pagos-iniciar y cuenta-eliminar las llama la app web; salidas-cancelar, el panel (otro origen).
+        for name, origin in (("pagos-iniciar", "http://localhost:8080"), ("salidas-cancelar", "http://localhost:5173"),
+                             ("cuenta-eliminar", "http://localhost:8080")):
+            req = urllib.request.Request(f"{API}/functions/v1/{name}", method="OPTIONS",
+                                         headers={"Origin": origin, "Access-Control-Request-Method": "POST",
+                                                  "Access-Control-Request-Headers": "authorization,content-type"})
+            with self.subTest(funcion=name), urllib.request.urlopen(req, timeout=60) as resp:
+                self.assertIn(resp.status, (200, 204))
+                self.assertIn("authorization", resp.headers["Access-Control-Allow-Headers"].lower())
+                self.assertIn("POST", resp.headers["Access-Control-Allow-Methods"])
+        # La respuesta de la función (no solo el preflight) también lleva CORS: el cliente web lee el cuerpo del error.
+        # (salidas-cancelar sin fecha → 400; cuenta-eliminar de un admin → 403, sin tocar nada.)
+        for name, user, origin, code in (("salidas-cancelar", self.owner, "http://localhost:5173", 400),
+                                         ("cuenta-eliminar", self.admin, "http://localhost:8080", 403)):
+            req = urllib.request.Request(f"{API}/functions/v1/{name}", data=b"{}", method="POST",
+                                         headers={"Content-Type": "application/json", "apikey": ANON,
+                                                  "Authorization": f"Bearer {user['jwt']}", "Origin": origin})
+            with self.assertRaises(urllib.error.HTTPError, msg=name) as error:
+                urllib.request.urlopen(req, timeout=60)
+            self.assertEqual(error.exception.code, code, name)
+            self.assertEqual(error.exception.headers["Access-Control-Allow-Origin"], "*", name)
 
     # -- pagos-verificar -----------------------------------------------------
     def test_verificar_aprobado_confirma_la_reserva(self):
@@ -993,6 +1091,370 @@ class TestPagos(unittest.TestCase):
             h.join()
         self.assertEqual(sorted(resultados), [200, 400, 400, 400], resultados)
 
+    # -- salidas-cancelar ---------------------------------------------------------------
+    REASON = "Cierre de la vía por un derrumbe: no se puede llegar al destino."
+    NO_REFUNDS = {"aprobados": 0, "pendientes": 0, "rechazados": 0}
+
+    def cancel_departure(self, plan_date_id, caller, reason=REASON):
+        body = {"plan_date_id": plan_date_id}
+        if reason is not None:
+            body["motivo"] = reason
+        return funcion("salidas-cancelar", body, caller["jwt"])
+
+    def plan_date(self, plan_date_id):
+        return sql_get("plan_dates", f"id=eq.{plan_date_id}&select=*")[0]
+
+    def departure_refunds(self, plan_date_id):
+        return sql_get("refunds", f"select=*,bookings!inner(plan_date_id)&bookings.plan_date_id=eq.{plan_date_id}")
+
+    def sold_departure(self, paid=2, unpaid=1):
+        """Salida de la agencia desechable: `paid` reservas pagadas en el Wompi falso (2 personas, $ 200.000 cada
+        una) y `unpaid` sin pagar, con el checkout abierto. Una reserva por viajero (ana, beto, carla)."""
+        plan_date_id = self.datos.departure(agency_id=self.owner["agency_id"])
+        paid_bookings, unpaid_bookings = [], []
+        for i, traveler in enumerate((self.ana, self.beto, self.carla)[:paid + unpaid]):
+            booking = self.datos.book(traveler, plan_date_id)
+            booking["traveler"] = traveler
+            if i < paid:
+                _, booking["tx"], status, body = self.pagar(booking, usuario=traveler)
+                self.assertEqual((status, body.get("estado_pago")), (200, "aprobado"), body)
+                paid_bookings.append(booking)
+            else:
+                booking["attempt"] = self.intento(booking, traveler)
+                unpaid_bookings.append(booking)
+        return plan_date_id, paid_bookings, unpaid_bookings
+
+    def assert_not_cancelled(self, plan_date_id, bookings):
+        self.assertIsNone(self.plan_date(plan_date_id)["cancelada_at"])
+        for booking in bookings:
+            self.assertIn(self.booking(booking)["estado"], ("confirmada", "pendiente_pago"))
+        self.assertEqual(self.departure_refunds(plan_date_id), [])
+        self.assertEqual(self.mock.reembolsos(), [], "no se llama a la pasarela")
+
+    def test_salida_la_duena_cancela_y_se_devuelve_el_100_por_ciento(self):
+        pd, paid, (unpaid,) = self.sold_departure()
+        self.assertEqual(self.plan_date(pd)["cupo_disponible"], 4)
+        status, body = self.cancel_departure(pd, self.owner, reason=f"  {self.REASON}  ")
+        self.assertEqual(status, 200, body)
+        self.assertEqual({k: body[k] for k in ("plan_date_id", "ya_cancelada", "motivo", "reservas", "personas",
+                                               "total_reembolso", "reembolsos")},
+                         {"plan_date_id": pd, "ya_cancelada": False, "motivo": self.REASON, "reservas": 3,
+                          "personas": 6, "total_reembolso": 400000,
+                          "reembolsos": {**self.NO_REFUNDS, "aprobados": 2}})
+        refunds = {x["booking_id"]: x for x in self.departure_refunds(pd)}
+        self.assertEqual(sorted(body["detalle_reembolsos"], key=lambda x: x["booking_codigo"]),
+                         sorted(({"refund_id": refunds[b["id"]]["id"], "booking_codigo": b["codigo"], "monto": 200000,
+                                  "estado": "aprobado"} for b in paid), key=lambda x: x["booking_codigo"]))
+        # La fecha queda cancelada por la dueña, con el motivo recortado y los cupos de vuelta.
+        date = self.plan_date(pd)
+        self.assertIsNotNone(date["cancelada_at"])
+        self.assertEqual((date["cancelada_por"], date["motivo_cancelacion"], date["cupo_disponible"]),
+                         (self.owner["id"], self.REASON, 10))
+        # Las pagadas: canceladas por la salida, reembolso del 100 % aprobado en Wompi y pago reembolsado.
+        for b in paid:
+            row = self.booking(b)
+            self.assertEqual((row["estado"], row["cancelacion_origen"], row["motivo_cancelacion"]),
+                             ("cancelada", "salida_cancelada", self.REASON))
+            self.assertEqual(self.pagos(b)[0]["estado"], "reembolsado")
+            refund = refunds[b["id"]]
+            self.assertEqual((refund["origen"], refund["porcentaje"], float(refund["monto"]), refund["estado"],
+                              refund["referencia"]),
+                             ("cancelacion", 100, float(b["monto"]), "aprobado", f"RF-{b['codigo']}"))
+            self.assertTrue(refund["wompi_refund_id"])
+        self.assertEqual(sorted((e["transaction_id"], e["amount_in_cents"], e["reference"]) for e in self.mock.reembolsos()),
+                         sorted((b["tx"]["id"], b["cents"], f"RF-{b['codigo']}") for b in paid))
+        # La que no alcanzó a pagar: cancelada sin reembolso y con el checkout cerrado.
+        row = self.booking(unpaid)
+        self.assertEqual((row["estado"], row["cancelacion_origen"]), ("cancelada", "salida_cancelada"))
+        self.assertEqual(self.reembolsos(unpaid), [])
+        self.assertEqual([x["estado"] for x in self.intentos(unpaid)], ["expirado"])
+        # Si Wompi le aprueba el pago tarde, se le devuelve completo (H7), fuera de esta función.
+        attempt = unpaid["attempt"]
+        tx = self.mock.transaccion(attempt["referencia"], attempt["amount_in_cents"])
+        status, event = self.webhook(evento_tx(tx))
+        self.assertEqual((status, event["resultado"]), (200, "aprobado_tarde"))
+        self.assertEqual([(x["origen"], x["porcentaje"], x["estado"]) for x in self.reembolsos(unpaid)],
+                         [("pago_tardio", 100, "aprobado")])
+        # Reintento sin motivo: el mismo resultado, sin filas nuevas ni otro pedido a Wompi (el tardío no entra).
+        status, retry = self.cancel_departure(pd, self.owner, reason=None)
+        self.assertEqual(status, 200, retry)
+        self.assertEqual((retry["ya_cancelada"], retry["motivo"], retry["reservas"], retry["total_reembolso"],
+                          retry["reembolsos"]),
+                         (True, self.REASON, 3, 400000, {**self.NO_REFUNDS, "aprobados": 2}))
+        self.assertEqual(sorted(x["refund_id"] for x in retry["detalle_reembolsos"]),
+                         sorted(x["id"] for x in refunds.values()))
+        self.assertEqual(len(self.departure_refunds(pd)), 3, "2 de la cancelación + 1 del pago tardío")
+        self.assertEqual(len(self.mock.reembolsos()), 3)
+
+    def test_salida_el_admin_tambien_puede_cancelarla(self):
+        pd, (paid,), _ = self.sold_departure(paid=1, unpaid=0)
+        status, body = self.cancel_departure(pd, self.admin)
+        self.assertEqual(status, 200, body)
+        self.assertEqual((body["ya_cancelada"], body["reservas"], body["reembolsos"]),
+                         (False, 1, {**self.NO_REFUNDS, "aprobados": 1}))
+        self.assertEqual(self.plan_date(pd)["cancelada_por"], self.admin["id"])
+        self.assertEqual(self.pagos(paid)[0]["estado"], "reembolsado")
+
+    def test_salida_de_otra_agencia_o_de_un_viajero_es_403_sin_efectos(self):
+        pd, paid, unpaid = self.sold_departure(paid=1, unpaid=1)
+        # Ni otra agencia, ni un viajero, ni uno CON reserva en esa fecha. El actor sale del JWT, nunca del cuerpo.
+        for caller in (self.other_agency, self.carla, paid[0]["traveler"]):
+            status, body = funcion("salidas-cancelar", {"plan_date_id": pd, "motivo": self.REASON,
+                                                        "p_actor_id": self.owner["id"], "actor_id": self.owner["id"]},
+                                   caller["jwt"])
+            self.assertEqual((status, body["error"]), (403, "NO_AUTORIZADO"), caller["email"])
+            self.assertTrue(body["mensaje"])
+        self.assert_not_cancelled(pd, paid + unpaid)
+        self.assertEqual(self.plan_date(pd)["cupo_disponible"], 6)
+
+    def test_salida_sin_sesion_es_401_sin_efectos(self):
+        pd, paid, _ = self.sold_departure(paid=1, unpaid=0)
+        body = {"plan_date_id": pd, "motivo": self.REASON}
+        self.assertEqual(funcion("salidas-cancelar", body)[0], 401)
+        self.assertEqual(funcion("salidas-cancelar", body, jwt="x.y.z")[0], 401)
+        # La llave anónima pasa el gateway (es un JWT válido) pero no es una sesión: la función responde su 401.
+        status, response = funcion("salidas-cancelar", body, jwt=ANON)
+        self.assertEqual((status, response["error"]), (401, "NO_AUTENTICADO"))
+        self.assert_not_cancelled(pd, paid)
+
+    def test_salida_valida_la_solicitud_y_el_motivo(self):
+        pd, paid, _ = self.sold_departure(paid=1, unpaid=0)
+        jwt = self.owner["jwt"]
+        cases = (
+            ({"plan_date_id": "no-es-uuid", "motivo": self.REASON}, 400, "SOLICITUD_INVALIDA"),
+            ({"motivo": self.REASON}, 400, "SOLICITUD_INVALIDA"),
+            ({"plan_date_id": pd, "motivo": 1234567890123}, 400, "SOLICITUD_INVALIDA"),
+            # Sin motivo solo vale en un reintento (con la fecha ya cancelada).
+            ({"plan_date_id": pd}, 400, "MOTIVO_INVALIDO"),
+            ({"plan_date_id": pd, "motivo": None}, 400, "MOTIVO_INVALIDO"),
+            ({"plan_date_id": pd, "motivo": "Corto 9 c"}, 400, "MOTIVO_INVALIDO"),
+            ({"plan_date_id": pd, "motivo": "    Lluvia      "}, 400, "MOTIVO_INVALIDO"),
+            ({"plan_date_id": pd, "motivo": "x" * 301}, 400, "MOTIVO_INVALIDO"),
+            ({"plan_date_id": "00000000-0000-4000-8000-000000000000", "motivo": self.REASON}, 404, "FECHA_NO_EXISTE"),
+        )
+        for request, code, error in cases:
+            status, response = funcion("salidas-cancelar", request, jwt)
+            self.assertEqual((status, response.get("error")), (code, error), request)
+        status, response = funcion("salidas-cancelar", crudo=b"{no json", jwt=jwt)
+        self.assertEqual((status, response["error"]), (400, "SOLICITUD_INVALIDA"))
+        status, response = funcion("salidas-cancelar", jwt=jwt, metodo="GET")
+        self.assertEqual((status, response["error"]), (405, "METODO_NO_PERMITIDO"))
+        self.assert_not_cancelled(pd, paid)
+        # 300 caracteres (recortados) sí valen.
+        status, response = self.cancel_departure(pd, self.owner, reason="  " + "y" * 300 + "  ")
+        self.assertEqual((status, response.get("motivo")), (200, "y" * 300), response)
+
+    def test_salida_que_ya_partio_es_409_sin_efectos(self):
+        pd = self.datos.departure(hours_ahead=-1, agency_id=self.owner["agency_id"])
+        status, response = self.cancel_departure(pd, self.owner)
+        self.assertEqual((status, response["error"]), (409, "FECHA_YA_SALIO"))
+        self.assertTrue(response["mensaje"])
+        self.assertIsNone(self.plan_date(pd)["cancelada_at"])
+
+    def test_salida_con_wompi_caido_queda_pendiente_y_el_reintento_la_termina(self):
+        pd, paid, _ = self.sold_departure(paid=2, unpaid=0)
+        self.mock.llamar("/_mock/config", {"refund_force": "unavailable"})
+        status, body = self.cancel_departure(pd, self.owner)
+        self.assertEqual(status, 200, body)
+        self.assertEqual((body["ya_cancelada"], body["reservas"], body["reembolsos"]),
+                         (False, 2, {**self.NO_REFUNDS, "pendientes": 2}))
+        self.assertEqual({x["estado"] for x in body["detalle_reembolsos"]}, {"pendiente"})
+        # La salida sí quedó cancelada; el dinero sigue en camino: reembolso pendiente y pago aprobado.
+        self.assertIsNotNone(self.plan_date(pd)["cancelada_at"])
+        for b in paid:
+            self.assertEqual(self.booking(b)["estado"], "cancelada")
+            self.assertEqual(self.pagos(b)[0]["estado"], "aprobado")
+        self.assertEqual({x["estado"] for x in self.departure_refunds(pd)}, {"pendiente"})
+        self.assertEqual(self.mock.reembolsos(), [])
+        # Wompi vuelve: «Reintentar reembolsos» (sin motivo) pide los dos pendientes, una sola vez.
+        self.mock.llamar("/_mock/config", {"refund_force": None})
+        status, body = self.cancel_departure(pd, self.owner, reason=None)
+        self.assertEqual(status, 200, body)
+        self.assertEqual((body["ya_cancelada"], body["reembolsos"]), (True, {**self.NO_REFUNDS, "aprobados": 2}))
+        for b in paid:
+            self.assertEqual(self.pagos(b)[0]["estado"], "reembolsado")
+        self.assertEqual(len(self.mock.reembolsos()), 2)
+        # Otro reintento, ahora con el motivo guardado: no pide nada nuevo ni crea filas.
+        status, body = self.cancel_departure(pd, self.owner, reason=self.REASON)
+        self.assertEqual((status, body["reembolsos"]), (200, {**self.NO_REFUNDS, "aprobados": 2}))
+        self.assertEqual(len(self.mock.reembolsos()), 2)
+        self.assertEqual(len(self.departure_refunds(pd)), 2)
+
+    def test_salida_un_reembolso_que_falla_no_detiene_a_los_demas(self):
+        pd, (ok, declined, down), _ = self.sold_departure(paid=3, unpaid=0)
+        self.mock.llamar("/_mock/config", {"refund_force_tx": {declined["tx"]["id"]: "declined",
+                                                               down["tx"]["id"]: "unavailable"}})
+        status, body = self.cancel_departure(pd, self.owner)
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["reembolsos"], {"aprobados": 1, "pendientes": 1, "rechazados": 1})
+        self.assertEqual({x["booking_codigo"]: x["estado"] for x in body["detalle_reembolsos"]},
+                         {ok["codigo"]: "aprobado", declined["codigo"]: "rechazado", down["codigo"]: "pendiente"})
+        self.assertEqual([self.pagos(b)[0]["estado"] for b in (ok, declined, down)],
+                         ["reembolsado", "aprobado", "aprobado"])
+        self.assertEqual(len(self.mock.reembolsos()), 2, "el caído no llegó a Wompi")
+        # Reintento con Wompi sano: solo se pide el pendiente; el rechazado no se repite (se resuelve a mano, R3).
+        self.mock.llamar("/_mock/config", {"refund_force_tx": {}})
+        status, body = self.cancel_departure(pd, self.owner, reason=None)
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["reembolsos"], {"aprobados": 2, "pendientes": 0, "rechazados": 1})
+        self.assertEqual(sorted(e["transaction_id"] for e in self.mock.reembolsos()),
+                         sorted(b["tx"]["id"] for b in (ok, declined, down)))
+        self.assertEqual(self.pagos(down)[0]["estado"], "reembolsado")
+        self.assertEqual(len(self.departure_refunds(pd)), 3)
+
+    # -- cuenta-eliminar ----------------------------------------------------------------
+    # Las carreras (una reserva que aparece entre la revisión y el borrado) y los fallos de Storage o de GoTrue no se
+    # pueden provocar a voluntad por HTTP: van en account_deletion.test.ts (Node).
+    DELETED = {"eliminada": True}
+
+    def delete_account(self, user, body=None):
+        return funcion("cuenta-eliminar", {} if body is None else body, user["jwt"])
+
+    def consents(self, user):
+        return sql_get("consents", f"user_id=eq.{user['id']}&select=tipo")
+
+    def traveler_with_photos(self, name):
+        """Viajero desechable que aceptó los documentos al registrarse (2 consentimientos), con su avatar (0020: subido
+        con su sesión y guardado en foto_path) y una foto vieja de 0019 que la app no alcanzó a borrar."""
+        user = self.datos.usuario(name, consent=True)
+        upload_photo(f"{user['id']}/avatar", jwt=user["jwt"])
+        status, rows = rest("PATCH", f"profiles?id=eq.{user['id']}", {"foto_path": f"{user['id']}/avatar"})
+        self.assertEqual(status, 200, rows)
+        upload_photo(f"{user['id']}/1700000000.jpg", "image/jpeg")
+        user["photos"] = [f"{user['id']}/1700000000.jpg", f"{user['id']}/avatar"]
+        self.assertEqual(storage_list(user["id"]), user["photos"])
+        self.assertEqual(len(self.consents(user)), 2)
+        return user
+
+    def assert_account_intact(self, user, photos):
+        self.assertEqual(auth_user_status(user), 200, "el usuario sigue en Auth")
+        self.assertEqual(len(sql_get("profiles", f"id=eq.{user['id']}&select=id")), 1, "el perfil sigue")
+        self.assertEqual(storage_list(user["id"]), photos, "las fotos siguen")
+
+    def assert_account_gone(self, user):
+        self.assertEqual(auth_user_status(user), 404, "sin usuario en Auth")
+        self.assertEqual(sql_get("profiles", f"id=eq.{user['id']}&select=id"), [], "sin perfil")
+        self.assertEqual(self.consents(user), [], "sin consentimientos")
+        self.assertEqual(storage_list(user["id"]), [], "sin fotos en profile-photos/<uid>/")
+
+    def footprint(self, booking):
+        """Lo contable de una reserva: estado, monto, pagos, intentos y reembolsos."""
+        row = self.booking(booking)
+        return (row["estado"], row["monto_total"],
+                sorted((p["id"], p["estado"], p["monto"]) for p in self.pagos(booking)),
+                sorted((a["id"], a["estado"]) for a in self.intentos(booking)),
+                sorted((r["id"], r["estado"], r["monto"], r["origen"]) for r in self.reembolsos(booking)))
+
+    def review_author(self, review_id):
+        """Cómo firma la reseña en el panel de la agencia (resenas_agencia, nombre corto)."""
+        status, rows = rpc("resenas_agencia", {"p_limite": 50}, jwt=self.owner["jwt"])
+        self.assertEqual(status, 200, rows)
+        return next(row["nombre_corto"] for row in rows if row["id"] == review_id)
+
+    def test_cuenta_el_viajero_la_elimina_y_su_historial_queda_anonimo(self):
+        user = self.traveler_with_photos("elimina")
+        # Una reserva pagada y cancelada con su reembolso del 100 % aprobado (pago, intento y reembolso).
+        cancelled = self.datos.book(user, self.datos.departure(agency_id=self.owner["agency_id"]))
+        _, _, status, paid = self.pagar(cancelled, usuario=user)
+        self.assertEqual((status, paid["estado_pago"]), (200, "aprobado"), paid)
+        self.assertEqual(self.cancelar(cancelled, user)[1]["reembolso"]["estado"], "aprobado")
+        # Una completada con su reseña.
+        pd = self.datos.departure(agency_id=self.owner["agency_id"])
+        completed = self.datos.book(user, pd)
+        rest("PATCH", f"bookings?id=eq.{completed['id']}", {"estado": "completada"})
+        status, review = rest("POST", "reviews", {"booking_id": completed["id"], "calificacion": 4,
+                                                  "comentario": "Muy bien organizado."})
+        self.assertEqual(status, 201, review)
+        review = review[0]
+        plan_id = sql_get("plan_dates", f"id=eq.{pd}&select=plan_id")[0]["plan_id"]
+        rating = sql_get("plans", f"id=eq.{plan_id}&select=rating_promedio,reviews_count")[0]
+        self.assertEqual(rating["reviews_count"], 1)
+        self.assertNotEqual(self.review_author(review["id"]), "Viajero")
+        footprint = {b["id"]: self.footprint(b) for b in (cancelled, completed)}
+
+        status, body = self.delete_account(user)
+        self.assertEqual((status, body), (200, self.DELETED))
+
+        # La cuenta ya no existe: ni Auth, ni perfil, ni consentimientos, ni fotos (el avatar y la vieja).
+        self.assert_account_gone(user)
+        # El historial sigue, anónimo y con los mismos estados y montos (deber contable).
+        for b in (cancelled, completed):
+            self.assertIsNone(self.booking(b)["viajero_id"])
+            self.assertEqual(self.footprint(b), footprint[b["id"]])
+        self.assertEqual(self.pagos(cancelled)[0]["estado"], "reembolsado")
+        self.assertEqual([x["estado"] for x in self.reembolsos(cancelled)], ["aprobado"])
+        # La reseña sigue publicada, firmada «Viajero», y el promedio del plan no cambia (reseñas i).
+        self.assertEqual(sql_get("reviews", f"id=eq.{review['id']}&select=viajero_id,calificacion,comentario"),
+                         [{"viajero_id": None, "calificacion": 4, "comentario": "Muy bien organizado."}])
+        self.assertEqual(self.review_author(review["id"]), "Viajero")
+        self.assertEqual(sql_get("plans", f"id=eq.{plan_id}&select=rating_promedio,reviews_count")[0], rating)
+        # Con el token viejo ya no hay sesión: GoTrue ya no conoce al usuario.
+        status, again = self.delete_account(user)
+        self.assertEqual((status, again["error"]), (401, "NO_AUTENTICADO"))
+
+    def test_cuenta_es_siempre_la_del_jwt_nunca_la_del_cuerpo(self):
+        user = self.datos.usuario("cuerpo")
+        upload_photo(f"{self.carla['id']}/avatar")
+        others = {key: self.carla["id"] for key in ("user_id", "p_user_id", "id", "viajero_id")}
+        status, body = self.delete_account(user, others)
+        self.assertEqual((status, body), (200, self.DELETED))
+        self.assert_account_gone(user)
+        self.assert_account_intact(self.carla, [f"{self.carla['id']}/avatar"])
+
+    def test_cuenta_con_reservas_activas_o_reembolsos_en_curso_es_409_sin_tocar_nada(self):
+        user = self.traveler_with_photos("pendiente")
+        booking = self.datos.book(user, self.datos.departure(agency_id=self.owner["agency_id"]))
+
+        def assert_blocked(active, refunding):
+            status, body = self.delete_account(user)
+            self.assertEqual((status, body.get("error"), body.get("reservas_activas"), body.get("reembolsos_en_curso")),
+                             (409, "CUENTA_CON_PENDIENTES", active, refunding), body)
+            self.assertTrue(body["mensaje"])
+            # Nada borrado: ni las fotos (se borran después de revisar), ni el usuario, ni sus datos.
+            self.assert_account_intact(user, user["photos"])
+            self.assertEqual(len(self.consents(user)), 2)
+            self.assertEqual(self.booking(booking)["viajero_id"], user["id"])
+
+        # 1. Pendiente de pago con la retención de 30 minutos vigente.
+        assert_blocked([booking["codigo"]], [])
+        # 2. Confirmada (pagada en el Wompi falso) que no ha salido.
+        _, _, status, paid = self.pagar(booking, usuario=user)
+        self.assertEqual((status, paid["estado_pago"]), (200, "aprobado"), paid)
+        assert_blocked([booking["codigo"]], [])
+        # 3. Cancelada con el reembolso en curso (Wompi lo deja pendiente).
+        self.mock.llamar("/_mock/config", {"refund_force": "pending"})
+        status, cancelled = self.cancelar(booking, user)
+        self.assertEqual((status, cancelled["reembolso"]["estado"]), (200, "pendiente"), cancelled)
+        assert_blocked([], [booking["codigo"]])
+        # Cuando Wompi aprueba el reembolso ya no queda nada pendiente: la cuenta se elimina.
+        self.mock.llamar(f"/_mock/refunds/{self.mock.reembolsos()[0]['v2_refund_id']}/status", {"status": "APPROVED"})
+        self.assertEqual(self.cancelar(booking, user)[1]["reembolso"]["estado"], "aprobado")
+        status, body = self.delete_account(user)
+        self.assertEqual((status, body), (200, self.DELETED))
+        self.assert_account_gone(user)
+        self.assertIsNone(self.booking(booking)["viajero_id"])
+
+    def test_cuenta_de_agencia_o_admin_es_403_sin_tocar_nada(self):
+        for user in (self.other_agency, self.admin):
+            with self.subTest(cuenta=user["email"]):
+                upload_photo(f"{user['id']}/avatar")
+                status, body = self.delete_account(user)
+                self.assertEqual((status, body["error"]), (403, "CUENTA_NO_ELIMINABLE"))
+                self.assertTrue(body["mensaje"])
+                self.assert_account_intact(user, [f"{user['id']}/avatar"])
+        self.assertEqual(sql_get("agencies", f"id=eq.{self.other_agency['agency_id']}&select=owner_user_id"),
+                         [{"owner_user_id": self.other_agency["id"]}])
+
+    def test_cuenta_sin_sesion_es_401_y_solo_acepta_post(self):
+        self.assertEqual(funcion("cuenta-eliminar", {})[0], 401)
+        self.assertEqual(funcion("cuenta-eliminar", {}, jwt="x.y.z")[0], 401)
+        # La llave anónima pasa el gateway (es un JWT válido) pero no es una sesión: la función responde su 401.
+        status, body = funcion("cuenta-eliminar", {}, jwt=ANON)
+        self.assertEqual((status, body["error"]), (401, "NO_AUTENTICADO"))
+        status, body = funcion("cuenta-eliminar", jwt=self.carla["jwt"], metodo="GET")
+        self.assertEqual((status, body["error"]), (405, "METODO_NO_PERMITIDO"))
+        self.assertEqual(auth_user_status(self.carla), 200)
+
     # -- el viajero ya no puede saltarse la pasarela ---------------------------------
     def test_el_viajero_no_puede_confirmar_ni_cancelar_por_postgrest(self):
         r = self.reserva()
@@ -1109,6 +1571,8 @@ class TestGuardiaSoloPrueba(unittest.TestCase):
             ("pagos-verificar", {"booking_id": r["id"]}),
             ("pagos-webhook", {"event": "transaction.updated"}),
             ("reservas-cancelar", {"booking_id": r["id"]}),
+            ("salidas-cancelar", {"plan_date_id": r["plan_date_id"], "motivo": "Motivo de prueba de la guardia"}),
+            # cuenta-eliminar no está a propósito: no toca pagos (ver la prueba siguiente).
         ]
         for nombre, cuerpo in llamadas:
             with self.subTest(funcion=nombre):
@@ -1116,9 +1580,18 @@ class TestGuardiaSoloPrueba(unittest.TestCase):
                 self.assertEqual((estado, resp["error"]), (503, "SOLO_MODO_PRUEBA"))
                 texto = json.dumps(resp)
                 self.assertNotIn("FALSA_NO_REAL", texto, "la respuesta no revela el valor de las llaves")
-        # Sin ningún efecto: ni intentos ni cambios en la reserva.
+        # Sin ningún efecto: ni intentos ni cambios en la reserva ni en la fecha.
         self.assertEqual(sql_get("payment_attempts", f"booking_id=eq.{r['id']}&select=id"), [])
         self.assertEqual(sql_get("bookings", f"id=eq.{r['id']}&select=estado")[0]["estado"], "pendiente_pago")
+        self.assertIsNone(sql_get("plan_dates", f"id=eq.{r['plan_date_id']}&select=cancelada_at")[0]["cancelada_at"])
+
+    def test_cuenta_eliminar_no_pasa_por_la_guardia_de_wompi(self):
+        # Eliminar la cuenta no toca pagos ni llama a Wompi (D-g): con las llaves «de producción» sigue funcionando, y
+        # una configuración de pagos mal puesta no le quita a nadie el derecho a eliminar sus datos.
+        user = self.datos.usuario("guardia-cuenta")
+        status, body = funcion("cuenta-eliminar", {}, user["jwt"])
+        self.assertEqual((status, body), (200, {"eliminada": True}))
+        self.assertEqual(auth_user_status(user), 404)
 
 
 def main():

@@ -23,7 +23,17 @@ import {
   type TypeStyle,
 } from '@/ui/theme';
 
-import { bookingStatus, countdown, departureText, refundText, refundTone, travelersText, type BookingStatusLabel } from '../booking-format';
+import {
+  agencyCancellationNotice,
+  bookingStatus,
+  countdown,
+  departureText,
+  refundText,
+  refundTone,
+  travelersText,
+  type BookingStatusLabel,
+} from '../booking-format';
+import { AgencyCancellationNotice } from './AgencyCancellationNotice';
 import { refundColor } from './BookingCard';
 import { BookingPhoto } from './BookingPhoto';
 
@@ -64,22 +74,39 @@ export interface BookingDetailProps {
   onVerify: () => void;
   onReview: () => void;
   onSeePlan: (planId: string) => void;
+  /** Abre la ayuda por WhatsApp con el código escrito (T4); sin él (no hay número) no hay botón. */
+  onHelp?: () => void;
 }
 
 /**
  * Detalle de una reserva (`FinalReservaDetalle`): la foto de 240 con el degradado y «Volver» de vidrio
  * fijo arriba; la hoja que la monta 28 (radio 28) con el estado (su color se funde en 300 ms al
  * cambiar, p. ej. al cancelar), el código, el título, la agencia, la tarjeta de datos (salida con su
- * cuenta regresiva, punto de encuentro, personas y total, pago y reembolso), completar o verificar el
- * pago si sigue pendiente, el itinerario y la política. Debajo del scroll (no encima, para no tapar el
+ * cuenta regresiva, punto de encuentro, personas y total, pago y reembolso, y al final «¿Necesitas
+ * ayuda con esta reserva?» si hay WhatsApp de ayuda), completar o verificar el pago si sigue
+ * pendiente, el itinerario y la política. Debajo del scroll (no encima, para no tapar el
  * final), la barra «Ver plan» + «Cancelar» (o «Reseñar» / «Ya dejaste tu reseña» si ya viajó);
  * cancelada no hay barra.
+ *
+ * Si la agencia canceló la salida (T5, D-f), arriba de la tarjeta de datos va su aviso con el motivo y
+ * la garantía del 100 %; la ayuda por WhatsApp pasa de la tarjeta al aviso (una sola vez).
  *
  * Como la ficha del plan: foto y hoja suben juntas; cuando la hoja llega a «Volver» aparece detrás una
  * barra con el fondo y el título (`PlanTopBar`) y los íconos de la barra de estado pasan de claros a
  * los del tema.
  */
-export function BookingDetail({ booking, canCancel, canReview, onBack, onCancel, onPay, onVerify, onReview, onSeePlan }: BookingDetailProps) {
+export function BookingDetail({
+  booking,
+  canCancel,
+  canReview,
+  onBack,
+  onCancel,
+  onPay,
+  onVerify,
+  onReview,
+  onSeePlan,
+  onHelp,
+}: BookingDetailProps) {
   const theme = useTheme();
   const p = theme.palette;
   const insets = useSafeAreaInsets();
@@ -89,6 +116,7 @@ export function BookingDetail({ booking, canCancel, canReview, onBack, onCancel,
   const agency = plan?.agency?.name ?? null;
   const planId = plan?.id ?? booking.planDate?.planId ?? null;
   const isPending = booking.status === BookingStatus.pendingPayment;
+  const notice = agencyCancellationNotice(booking);
   const [barHeight, setBarHeight] = useState<number | null>(null);
 
   // El scroll se lee en el hilo de UI (como la ficha): React solo se entera al cruzar el umbral.
@@ -144,7 +172,10 @@ export function BookingDetail({ booking, canCancel, canReview, onBack, onCancel,
               </View>
             ) : null}
           </View>
-          <BookingData booking={booking} />
+          {notice !== null ? (
+            <AgencyCancellationNotice notice={notice} size="detail" testID="booking-detail-agency-cancellation" onHelp={onHelp} />
+          ) : null}
+          <BookingData booking={booking} onHelp={notice === null ? onHelp : undefined} />
           {isPending ? (
             <View testID="booking-detail-payment" style={styles.payment}>
               <Button size="medium" label="Completar pago" onPress={onPay} />
@@ -256,10 +287,11 @@ function DetailStatusPill({ status }: { status: BookingStatusLabel }) {
 
 /**
  * La tarjeta de datos (`FinalReservaDetalle`): la salida en 800 con «en 12 días» de la marca, el
- * punto de encuentro, «2 personas, $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso.
- * Las filas que no aplican no se dibujan.
+ * punto de encuentro, «2 personas, $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso
+ * (si la agencia canceló la salida, la garantía va en su aviso y aquí no hay línea: `refundTone` es
+ * null). Las filas que no aplican no se dibujan. Al final, la ayuda por WhatsApp (T4) si hay [onHelp].
  */
-function BookingData({ booking }: { booking: Booking }) {
+function BookingData({ booking, onHelp }: { booking: Booking; onHelp?: () => void }) {
   const p = useTheme().palette;
   const departure = departureText(booking);
   const remaining = countdown(booking);
@@ -291,6 +323,17 @@ function BookingData({ booking }: { booking: Booking }) {
       ) : null}
       {refund !== null && tone !== null ? (
         <Text style={[refundType, styles.indented, { color: refundColor(tone, p) }]}>{refund}</Text>
+      ) : null}
+      {onHelp ? (
+        <Button
+          variant="text"
+          icon="message-circle"
+          label="¿Necesitas ayuda con esta reserva?"
+          accessibilityLabel="¿Necesitas ayuda con esta reserva? Escríbenos por WhatsApp"
+          accessibilityHint="Abre WhatsApp con tu código de reserva"
+          onPress={onHelp}
+          style={styles.help}
+        />
       ) : null}
     </Card>
   );
@@ -329,6 +372,8 @@ const styles = StyleSheet.create({
   departure: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
   shrink: { flex: 1, minWidth: 0 },
   indented: { paddingLeft: ROW_TEXT_INDENT },
+  // El botón de texto trae 12 de relleno a cada lado: así su ícono queda alineado con los de las filas.
+  help: { alignSelf: 'flex-start', marginLeft: -12 },
   payment: { alignItems: 'stretch', gap: 4 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   barButton: { flex: 1, minHeight: 52 },

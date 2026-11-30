@@ -1,11 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import {
   Agency,
   bogotaInstant,
   Booking,
   BookingStatus,
+  CancellationSource,
   ExperienceCategory,
   localDate,
   Payment,
@@ -13,6 +14,8 @@ import {
   PaymentStatus,
   Plan,
   PlanStatus,
+  Refund,
+  RefundStatus,
   SHORT_DAY_NAMES,
   SHORT_MONTH_NAMES,
   todayInBogota,
@@ -550,4 +553,140 @@ test('tocar la tarjeta abre el detalle de esa reserva', async () => {
   await fireEvent.press(screen.getByRole('button', { name: /reserva FUTURA,/ }));
 
   expect(fakeRouter.push).toHaveBeenCalledWith('/reservas/FUTURA');
+});
+
+/**
+ * T5 (D-f): la agencia canceló la salida. La tarjeta dice «Salida cancelada», trae el aviso (rojo
+ * suave, `dangerContainer`) con el motivo y la garantía del 100 %, sigue en «Próximas» hasta la
+ * salida, no ofrece «Cancelar» y, si hay WhatsApp de ayuda, deja escribirle a Diverso.
+ */
+describe('salida cancelada por la agencia (T5)', () => {
+  const NUMBER = '573001234567';
+  const REASON = 'Cierre de la vía por derrumbe';
+
+  function byAgency(code: string, days: number, { paid = true, refund = RefundStatus.pending }: { paid?: boolean; refund?: RefundStatus | null } = {}) {
+    const b = bookingIn(code, days, { status: BookingStatus.cancelled, plan: plan(), paid });
+    return new Booking({
+      ...b,
+      cancellationSource: CancellationSource.departureCancelled,
+      cancellationReason: REASON,
+      refunds:
+        refund === null
+          ? []
+          : [new Refund({ id: `rf-${code}`, bookingId: code, amount: 190000, percentage: 100, status: refund, reason: '', createdAt: new Date() })],
+    });
+  }
+
+  async function renderWith(bookings: Booking[], supportWhatsApp: string | null = null) {
+    await setWindowSize(800, 1400);
+    const repo = stub<Public<BookingRepository>>('BookingRepository', { myBookings: async () => bookings });
+    await renderScreen(<BookingsView />, { dependencies: testDependencies({ bookings: repo, supportWhatsApp }) });
+    await settleScreen();
+  }
+
+  test('pagada con el reembolso pendiente: en «Próximas», «Salida cancelada», aviso con motivo y garantía, sin «Cancelar»', async () => {
+    const b = byAgency('AGE01', 5);
+    await renderWith([b]);
+
+    expect(screen.getByText('Próximas (1)')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('booking-header')).getByText('Salida cancelada')).toBeOnTheScreen();
+    const notice = within(screen.getByTestId('agency-cancellation-AGE01'));
+    expect(notice.getByText('La agencia canceló esta salida')).toBeOnTheScreen();
+    expect(notice.getByText(`Motivo: ${REASON}`)).toBeOnTheScreen();
+    expect(notice.getByText('Te devolvemos el 100 %: $ 190.000 (reembolso de prueba pendiente)')).toBeOnTheScreen();
+    // Sin la línea de reembolso de siempre (la garantía va en el aviso) ni acciones.
+    expect(screen.queryByText(/Reembolso de prueba pendiente/)).toBeNull();
+    for (const action of ['Cancelar', 'Reseñar', 'Completar pago', 'Ya pagué, verificar']) expect(screen.queryByText(action)).toBeNull();
+    // Ya no sale: sin cuenta regresiva.
+    expect(screen.queryByText('en 5 días')).toBeNull();
+  });
+
+  test('el aviso va en el tono `dangerContainer` y el motivo se corta a 3 líneas (entero en el detalle)', async () => {
+    await renderWith([byAgency('AGE01', 5)]);
+
+    const notice = screen.getByTestId('agency-cancellation-AGE01');
+    expect(styleOf(notice).backgroundColor).toBe(lightPalette.dangerContainer);
+    expect(styleOf(within(notice).getByText('La agencia canceló esta salida')).color).toBe(lightPalette.onDangerContainer);
+    expect(within(notice).getByText(`Motivo: ${REASON}`)).toHaveProp('numberOfLines', 3);
+  });
+
+  test('reembolso aprobado: «(reembolso de prueba aprobado)»', async () => {
+    await renderWith([byAgency('AGE02', 5, { refund: RefundStatus.approved })]);
+    expect(screen.getByText('Te devolvemos el 100 %: $ 190.000 (reembolso de prueba aprobado)')).toBeOnTheScreen();
+  });
+
+  test('sin pago (estaba pendiente): «No alcanzaste a pagar: no se hizo ningún cobro.»', async () => {
+    await renderWith([byAgency('AGE03', 5, { paid: false, refund: null })]);
+    expect(screen.getByText('No alcanzaste a pagar: no se hizo ningún cobro.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Te devolvemos/)).toBeNull();
+  });
+
+  test('después de la salida pasa a «Historial» con el mismo aviso', async () => {
+    await renderWith([byAgency('AGE04', -2), bookingIn('FUTURA', 5)]);
+
+    expect(screen.queryByTestId('agency-cancellation-AGE04')).toBeNull();
+    await tap('Historial (1)');
+    expect(screen.getByTestId('agency-cancellation-AGE04')).toBeOnTheScreen();
+  });
+
+  test('una cancelada por el viajero sigue igual: «Cancelada», su línea de reembolso y sin aviso', async () => {
+    const own = new Booking({
+      ...bookingIn('PROPIA', 5, { status: BookingStatus.cancelled, paid: true }),
+      cancellationSource: CancellationSource.traveler,
+      refunds: [new Refund({ id: 'rf', bookingId: 'PROPIA', amount: 95000, percentage: 50, status: RefundStatus.approved, reason: '', createdAt: new Date() })],
+    });
+    await renderWith([own]);
+    await tap('Historial (1)');
+
+    expect(screen.getByText('Cancelada')).toBeOnTheScreen();
+    expect(screen.getByText('Reembolso de prueba aprobado, 50 %, $ 95.000')).toBeOnTheScreen();
+    expect(screen.queryByText('La agencia canceló esta salida')).toBeNull();
+  });
+
+  test('el lector de pantalla oye la cancelación de la agencia en el nombre de la tarjeta', async () => {
+    const b = byAgency('AGE01', 5);
+    await renderWith([b]);
+
+    const card = screen.getByRole('button', { name: /reserva AGE01,/ });
+    expect(card.props.accessibilityLabel).toBe(bookingAccessibilityLabel(b));
+    expect(card.props.accessibilityLabel).toContain('salida cancelada');
+    expect(card.props.accessibilityLabel).toContain(`La agencia canceló esta salida, Motivo: ${REASON}, Te devolvemos el 100`);
+  });
+
+  describe('ayuda por WhatsApp (T4) en la tarjeta', () => {
+    const help = (code: string) => `¿Necesitas ayuda con esta reserva? Escríbenos por WhatsApp sobre la reserva ${code}`;
+
+    test('con número: el botón en el pie, fuera del botón de la tarjeta, y abre WhatsApp con el código', async () => {
+      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+      try {
+        await renderWith([byAgency('AGE01', 5)], NUMBER);
+
+        const button = within(screen.getByTestId('booking-footer-AGE01')).getByRole('button', { name: help('AGE01') });
+        expect(button.props.accessibilityHint).toBe('Abre WhatsApp con tu código de reserva');
+        expect(within(button).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true })).toBeTruthy();
+
+        await fireEvent.press(button);
+        await settleScreen();
+
+        expect(openURL).toHaveBeenCalledTimes(1);
+        const url = openURL.mock.calls[0]![0];
+        expect(url.startsWith(`https://wa.me/${NUMBER}?text=`)).toBe(true);
+        expect(decodeURIComponent(url.slice(url.indexOf('?text=') + 6))).toContain('Necesito ayuda con mi reserva AGE01 (Comuna 13 y memoria');
+        // No abre el detalle.
+        expect(fakeRouter.push).not.toHaveBeenCalled();
+      } finally {
+        openURL.mockRestore();
+      }
+    });
+
+    test('sin número (OK-2 pendiente) no hay botón', async () => {
+      await renderWith([byAgency('AGE01', 5)]);
+      expect(screen.queryByText('¿Necesitas ayuda con esta reserva?')).toBeNull();
+    });
+
+    test('una reserva que no canceló la agencia no lo tiene en la tarjeta (sí en su detalle)', async () => {
+      await renderWith([bookingIn('FUTURA', 5)], NUMBER);
+      expect(screen.queryByText('¿Necesitas ayuda con esta reserva?')).toBeNull();
+    });
+  });
 });

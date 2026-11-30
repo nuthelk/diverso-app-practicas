@@ -19,9 +19,11 @@ export interface Activity {
 /** Salidas y viajeros por día (yyyy-mm-dd); los días sin salidas no están. */
 export type DailyActivity = Map<string, Activity>;
 
-export function activityByDay(departures: { date: string; booked: number }[]): DailyActivity {
+/** Una salida cancelada no es actividad: no va a salir. */
+export function activityByDay(departures: { date: string; booked: number; cancelled?: boolean }[]): DailyActivity {
   const days: DailyActivity = new Map();
   for (const s of departures) {
+    if (s.cancelled) continue;
     const day = days.get(s.date) ?? { departures: 0, travelers: 0 };
     days.set(s.date, { departures: day.departures + 1, travelers: day.travelers + s.booked });
   }

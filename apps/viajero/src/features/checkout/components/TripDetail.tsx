@@ -14,6 +14,10 @@ const totalType = font(20, '800');
 const paymentType = font(13, '600');
 const protectedType = font(12, '700', 18);
 
+/** La política de la agencia y la garantía de la salida cancelada (T5), con «100 %» sin partir. */
+const PROTECTED_PURCHASE =
+  'Compra protegida: reembolso según la política de cancelación, y del 100 % si la agencia cancela la salida.';
+
 /**
  * Detalle de la reserva confirmada (`FinalConfirmacion`): el plan 17/800, la fecha, las personas y el
  * punto de encuentro con íconos de la marca, «Total pagado», «Pagado con Nequi, ref. … (prueba)» y
@@ -50,7 +54,7 @@ export function TripDetail({ booking }: { booking: Booking }) {
       <View style={styles.protected}>
         <Icon name="shield-check" size={15} color={p.brand} style={styles.protectedIcon} />
         <Text height={null} style={[protectedType, styles.flexible, { color: p.brand }]}>
-          Compra protegida: reembolso según la política de cancelación.
+          {PROTECTED_PURCHASE}
         </Text>
       </View>
     </Card>

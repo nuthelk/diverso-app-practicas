@@ -140,7 +140,10 @@ describe('contenido', () => {
       fontSize: 13,
       color: lightPalette.muted,
     });
-    expect(styleOf(within(detail).getByText('Compra protegida: reembolso según la política de cancelación.'))).toMatchObject({
+    // T5: la garantía de la salida cancelada, además de la política.
+    expect(
+      styleOf(within(detail).getByText('Compra protegida: reembolso según la política de cancelación, y del 100 % si la agencia cancela la salida.')),
+    ).toMatchObject({
       fontSize: 12,
       lineHeight: 18,
       fontFamily: 'Manrope_700Bold',

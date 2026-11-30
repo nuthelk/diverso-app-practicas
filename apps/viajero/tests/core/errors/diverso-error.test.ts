@@ -1,3 +1,4 @@
+import { diversoConfig } from '@/core/config/diverso-config';
 import { DiversoError, userMessageFor } from '@/core/errors/diverso-error';
 import { FunctionError } from '@/core/errors/function-error';
 
@@ -29,6 +30,17 @@ describe('DiversoError.fromPostgrest', () => {
     );
     // También cuando llega desde la Edge Function con {error, mensaje}.
     expect(new DiversoError('RESERVA_YA_SALIO').userMessage).toContain('ya salió');
+  });
+
+  test('FECHA_CANCELADA (create_booking sobre una salida que la agencia canceló, 0021) se reconoce y se explica', () => {
+    const e = DiversoError.fromPostgrest(postgrestError('FECHA_CANCELADA', { code: 'P0001' }));
+    expect(e.code).toBe('FECHA_CANCELADA');
+    expect(e.userMessage).toBe('La agencia canceló esta salida. Elige otra fecha.');
+  });
+
+  test('CUENTA_NO_EXISTE (bloqueos_eliminacion_cuenta de una cuenta ya eliminada, 0022) se reconoce', () => {
+    const e = DiversoError.fromPostgrest(postgrestError('CUENTA_NO_EXISTE', { code: 'P0001' }));
+    expect(e.code).toBe('CUENTA_NO_EXISTE');
   });
 
   test('PRESERVE: los códigos de antes se siguen reconociendo', () => {
@@ -86,6 +98,15 @@ describe('DiversoError.fromFunction (orden de Dart)', () => {
     expect(DiversoError.fromFunction(new FunctionError(200, null)).code).toBe('ERROR_FUNCION');
   });
 
+  test('conserva el status HTTP (401 / 404 de cuenta-eliminar: la cuenta ya no existe, L8); creado a mano, null', () => {
+    expect(DiversoError.fromFunction(new FunctionError(409, { error: 'CUENTA_CON_PENDIENTES' })).status).toBe(409);
+    expect(DiversoError.fromFunction(new FunctionError(401, { code: 401, message: 'Invalid JWT' })).status).toBe(401);
+    expect(DiversoError.fromFunction(new FunctionError(0, 'offline')).status).toBe(0);
+    expect(DiversoError.fromFunction(new FunctionError(502, 'Bad gateway')).status).toBe(502);
+    expect(new DiversoError('SIN_CUPO').status).toBeNull();
+    expect(DiversoError.fromPostgrest(postgrestError('SIN_CUPO')).status).toBeNull();
+  });
+
   test('approvedLate solo con estado_pago = aprobado_tarde', () => {
     expect(
       DiversoError.fromFunction(new FunctionError(409, { error: 'RESERVA_VENCIDA', estado_pago: 'aprobado_tarde' }))
@@ -111,6 +132,7 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     ],
     ['FECHA_PASADA', 'Esa fecha ya pasó. Elige una salida próxima.'],
     ['FECHA_YA_SALIO', 'Esta salida ya partió. Elige otra fecha.'],
+    ['FECHA_CANCELADA', 'La agencia canceló esta salida. Elige otra fecha.'],
     ['PLAN_NO_PUBLICADO', 'Este plan ya no está disponible.'],
     [
       'RESERVA_PENDIENTE_EXISTENTE',
@@ -121,10 +143,6 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     ['NO_AUTENTICADO', 'Tu sesión expiró. Inicia sesión de nuevo.'],
     ['RESERVA_VENCIDA', 'Tu reserva venció (los cupos se retienen 30 minutos). Vuelve a reservar.'],
     ['REDIRECT_NO_PERMITIDO', 'Esta dirección de la app no está autorizada para pagos de prueba.'],
-    [
-      'MONTO_NO_COINCIDE',
-      'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. Contacta a soporte con tu referencia.',
-    ],
     ['TRANSACCION_NO_EXISTE', 'No encontramos ese pago. Si ya pagaste, toca «Ya pagué, verificar» en Mis reservas.'],
     ['REFERENCIA_DESCONOCIDA', 'No encontramos ese pago. Si ya pagaste, toca «Ya pagué, verificar» en Mis reservas.'],
     ['WOMPI_NO_DISPONIBLE', 'Wompi no está disponible en este momento. Intenta de nuevo en unos minutos.'],
@@ -136,6 +154,10 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     ['CONFIG_SUPABASE', 'El servidor tuvo un problema. Intenta de nuevo en un momento.'],
     ['SERVICIO_NO_DISPONIBLE', 'El servidor tuvo un problema. Intenta de nuevo en un momento.'],
     ['ERROR_BD', 'Error de conexión. Revisa tu internet e intenta de nuevo.'],
+    // Eliminar la cuenta (T8, L8).
+    ['CUENTA_CON_PENDIENTES', 'Aún no puedes eliminar tu cuenta: tienes reservas activas o reembolsos en curso.'],
+    ['CUENTA_NO_ELIMINABLE', 'Esta cuenta no se puede eliminar desde la app.'],
+    ['CUENTA_NO_EXISTE', 'Esta cuenta ya no existe.'],
     ['OTRO_CODIGO', 'Algo salió mal (OTRO_CODIGO). Intenta de nuevo.'],
   ])('%s', (code, text) => {
     expect(userMessageFor(new DiversoError(code))).toBe(text);
@@ -152,6 +174,26 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     expect(late('rechazado')).toContain('(reembolso de prueba rechazado)');
     expect(late('no_aplica')).toContain('(reembolso de prueba en proceso)');
     expect(late(null)).toContain('(reembolso de prueba en proceso)');
+  });
+
+  describe('MONTO_NO_COINCIDE dice a dónde escribir solo si hay a dónde (T4)', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    test('con el WhatsApp de ayuda configurado, lleva a Perfil › Ayuda', () => {
+      jest.replaceProperty(diversoConfig, 'supportWhatsApp', '573001234567');
+      expect(userMessageFor(new DiversoError('MONTO_NO_COINCIDE'))).toBe(
+        'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. ' +
+          'Escríbenos por WhatsApp (Perfil › Ayuda) con tu referencia.',
+      );
+    });
+
+    test('sin número (OK-2 pendiente) no nombra una sección que no aparece', () => {
+      jest.replaceProperty(diversoConfig, 'supportWhatsApp', null);
+      expect(userMessageFor(new DiversoError('MONTO_NO_COINCIDE'))).toBe(
+        'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. ' +
+          'Contacta a soporte con tu referencia.',
+      );
+    });
   });
 
   test('toString / message conserva el código para los logs', () => {

@@ -1,3 +1,4 @@
+import { diversoConfig } from '../config/diverso-config';
 import type { DiversoError } from './diverso-error';
 import { RefundStatus, refundStatusFromServer } from '../models/refund';
 
@@ -22,6 +23,8 @@ export function userMessageFor(e: DiversoError): string {
       return 'Esa fecha ya pasó. Elige una salida próxima.';
     case 'FECHA_YA_SALIO':
       return 'Esta salida ya partió. Elige otra fecha.';
+    case 'FECHA_CANCELADA':
+      return 'La agencia canceló esta salida. Elige otra fecha.';
     case 'PLAN_NO_PUBLICADO':
       return 'Este plan ya no está disponible.';
     case 'RESERVA_PENDIENTE_EXISTENTE':
@@ -47,9 +50,12 @@ export function userMessageFor(e: DiversoError): string {
     case 'REDIRECT_NO_PERMITIDO':
       return 'Esta dirección de la app no está autorizada para pagos de prueba.';
     case 'MONTO_NO_COINCIDE':
+      // A Perfil › Ayuda solo si la sección existe: sin el número de WhatsApp (OK-2) no se dibuja.
       return (
         'El monto de la transacción no coincide con el de tu reserva, así que no la confirmamos. ' +
-        'Contacta a soporte con tu referencia.'
+        (diversoConfig.supportWhatsApp !== null
+          ? 'Escríbenos por WhatsApp (Perfil › Ayuda) con tu referencia.'
+          : 'Contacta a soporte con tu referencia.')
       );
     case 'TRANSACCION_NO_EXISTE':
     case 'REFERENCIA_DESCONOCIDA':
@@ -69,6 +75,13 @@ export function userMessageFor(e: DiversoError): string {
       return 'El servidor tuvo un problema. Intenta de nuevo en un momento.';
     case 'ERROR_BD':
       return 'Error de conexión. Revisa tu internet e intenta de nuevo.';
+    // Eliminar la cuenta (`cuenta-eliminar`, T8). La hoja tiene sus propios textos; estos son el respaldo.
+    case 'CUENTA_CON_PENDIENTES':
+      return 'Aún no puedes eliminar tu cuenta: tienes reservas activas o reembolsos en curso.';
+    case 'CUENTA_NO_ELIMINABLE':
+      return 'Esta cuenta no se puede eliminar desde la app.';
+    case 'CUENTA_NO_EXISTE':
+      return 'Esta cuenta ya no existe.';
     default:
       return `Algo salió mal (${e.code}). Intenta de nuevo.`;
   }

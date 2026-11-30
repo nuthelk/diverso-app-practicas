@@ -400,6 +400,26 @@ describe('ResumenPage · salidas del período', () => {
     expect(text(rowOf(container, 'l').querySelectorAll('td')[2])).toContain('10/10');
   });
 
+  it('una salida cancelada se marca «Cancelada» (con texto), sin «Salió» ni «Lleno», y no cuenta en las cifras', async () => {
+    const cancelled = { cancelada_at: '2026-11-01T15:00:00+00:00', motivo_cancelacion: 'El río está crecido y no es seguro.' };
+    load({
+      plans: [
+        plan('Con canceladas', [
+          planDate({ id: 'c', fecha: '2026-11-10', cupo_total: 10, cupo_disponible: 10, ...cancelled }),
+          planDate({ id: 'cp', fecha: '2026-11-02', cupo_total: 10, cupo_disponible: 0, ...cancelled }), // ya pasó
+          planDate({ id: 'ok', fecha: '2026-11-12', cupo_total: 10, cupo_disponible: 6 }),
+        ]),
+      ],
+    });
+    const { container } = await renderPage();
+    await fireEvent.click(within(screen.getByRole('group', { name: 'Qué salidas ver' })).getByRole('button', { name: /Todas/ }));
+    expect(ids(container)).toEqual(['cp', 'c', 'ok']);
+    expect([...rowOf(container, 'c').querySelectorAll('.pill')].map(text)).toEqual(['Cancelada']);
+    expect([...rowOf(container, 'cp').querySelectorAll('.pill')].map(text)).toEqual(['Cancelada']);
+    expect(figure(container, 'Salidas')).toEqual({ value: '1', sub: '0 ya salieron · 1 próxima' });
+    expect(figure(container, 'Viajeros')).toEqual({ value: '4', sub: '40 % de 10 cupos' });
+  });
+
   it('muestra 12 a la vez: «Mostrando 12 de 15», «Mostrar más» y el foco en la primera fila nueva', async () => {
     const many = plan(
       'Muchas',

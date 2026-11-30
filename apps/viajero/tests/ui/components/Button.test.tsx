@@ -82,6 +82,8 @@ describe('Button', () => {
     ['text', (p) => ({ background: 'transparent', content: p.brand })],
     // «Cerrar sesión» del consentimiento (`FinalConsentimiento`): de texto, pero apagado.
     ['mutedText', (p) => ({ background: 'transparent', content: p.muted })],
+    // «Eliminar cuenta» del Perfil (T8): de texto y en rojo, discreto pero destructivo.
+    ['dangerText', (p) => ({ background: 'transparent', content: p.danger })],
   ];
 
   describe.each([

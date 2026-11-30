@@ -1,7 +1,9 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { BackHandler, DeviceEventEmitter, Platform, StyleSheet } from 'react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { AccessibilityInfo, BackHandler, DeviceEventEmitter, Platform, StyleSheet } from 'react-native';
 
+import { forgetLoginNotice, leaveLoginNotice, loginNotice } from '@/features/auth/login-notice';
 import { LoginView } from '@/features/auth/views/LoginView';
+import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { FakeAuth } from '../../../support/fake-auth';
 import { testDependencies } from '../../../support/test-dependencies';
@@ -101,6 +103,54 @@ describe('entrar', () => {
 
     expect(screen.getByText('Correo o contraseña incorrectos, o no hay conexión.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+  });
+});
+
+describe('aviso al llegar (T8: «Eliminar cuenta» lo deja antes de cerrar la sesión)', () => {
+  const NOTICE = 'Eliminamos tu cuenta y tus datos personales.';
+  const flatStyle = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) ?? {};
+
+  afterEach(() => {
+    forgetLoginNotice();
+    jest.restoreAllMocks();
+  });
+
+  test('lo muestra al principio de la tarjeta, como alerta, lo anuncia y lo olvida (no vuelve a aparecer)', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    leaveLoginNotice(NOTICE);
+    await renderLogin({ demoAccount: false });
+
+    const notice = screen.getByTestId('login-notice');
+    expect(within(screen.getByTestId('login-card')).getByTestId('login-notice')).toBe(notice);
+    expect(notice.props.accessibilityRole).toBe('alert');
+    expect(notice.props.accessibilityLabel).toBe(NOTICE);
+    expect(within(notice).getByText(NOTICE, { includeHiddenElements: true })).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(NOTICE);
+    expect(loginNotice()).toBeNull();
+    // Entrar sigue igual.
+    expect(screen.getByText('Entrar')).toBeOnTheScreen();
+  });
+
+  test('sin aviso no hay caja ni anuncio', async () => {
+    // El mock de React Native ya es un `jest.fn`: `spyOn` lo devuelve tal cual, con las llamadas de antes.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    await renderLogin({ demoAccount: false });
+    expect(screen.queryByTestId('login-notice')).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['claro', 'light', lightPalette],
+    ['oscuro', 'dark', darkPalette],
+  ] as const)('en %s: caja `tonal` con el check y el texto en `onMint`', async (_name, mode, p) => {
+    leaveLoginNotice(NOTICE);
+    await setWindowSize(420, 1000);
+    await renderScreen(<LoginView showDemoAccount={false} />, { dependencies: testDependencies(), mode });
+    const notice = screen.getByTestId('login-notice');
+    expect(flatStyle(notice)).toMatchObject({ backgroundColor: p.tonal, borderRadius: 18 });
+    expect(flatStyle(within(notice).getByText(NOTICE, { includeHiddenElements: true })).color).toBe(p.onMint);
   });
 });
 

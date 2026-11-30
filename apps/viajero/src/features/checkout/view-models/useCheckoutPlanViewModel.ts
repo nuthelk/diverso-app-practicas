@@ -35,12 +35,11 @@ export function useCheckoutPlanViewModel(
 
   /**
    * La fecha pedida, si sigue reservable. Null con el plan cargado = la fecha ya no está
-   * disponible (no existe en el plan o la salida ya partió); depende del reloj, así que se calcula
-   * en cada lectura (en cada render), nunca se guarda.
+   * disponible (no existe en el plan, la salida ya partió o la agencia la canceló); depende del
+   * reloj, así que se calcula en cada lectura (en cada render), nunca se guarda. Una agotada sí llega:
+   * el servidor dice si quedan cupos.
    */
-  const plan = state.plan;
-  const now = clock();
-  const planDate: PlanDate | null = plan?.dates.find((d) => d.id === dateId && !plan.hasDeparted(d, now)) ?? null;
+  const planDate: PlanDate | null = state.plan?.upcomingDatesAt(clock()).find((d) => d.id === dateId) ?? null;
 
   return { ...state, planDate, load };
 }

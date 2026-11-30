@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { Review, type Plan } from '@/core';
+import { PlanDate, Review, type Plan } from '@/core';
 import { MAX_REVIEWS, usePlanDetailViewModel } from '@/features/plan/view-models/usePlanDetailViewModel';
 
 import { FakeCatalogRepository, testPlanDate, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
@@ -274,6 +274,37 @@ describe('fecha seleccionada', () => {
     await act(() => result.current.load());
 
     expect(result.current.selectedDate!.id).toBe('f-1');
+  });
+});
+
+describe('salida cancelada por la agencia (T5)', () => {
+  /** La cancelación devolvió los cupos: solo `cancelada_at` dice que ya no se vende. */
+  const cancelled = () =>
+    new PlanDate({ ...testPlanDate('f-cancelada', { days: 2 }), cancelledAt: new Date(), cancellationReason: 'Cierre de la vía por derrumbe' });
+
+  beforeEach(() => {
+    catalog.details.set('plan-1', testPlan({ dates: [testPlanDate('f-1'), cancelled(), testPlanDate('f-2', { days: 5 })] }));
+  });
+
+  test('no está en la barra ni en «Elige la fecha», aunque sea la más cercana', async () => {
+    const { result } = await setup();
+    await act(() => result.current.load());
+
+    expect(ids(result.current.dates)).toEqual(['f-1', 'f-2']);
+    expect(result.current.selectedDate!.id).toBe('f-1');
+    expect(result.current.dateGroups.flatMap((g) => g.options.map((o) => o.date.id))).toEqual(['f-1', 'f-2']);
+  });
+
+  test('no se puede elegir ni marcar', async () => {
+    const { result } = await setup();
+    await act(() => result.current.load());
+
+    await act(() => result.current.selectDate(cancelled()));
+    expect(result.current.selectedDate!.id).toBe('f-1');
+
+    await act(() => result.current.openDateSheet());
+    await act(() => result.current.pickDate(cancelled()));
+    expect(result.current.pendingDate!.id).toBe('f-1');
   });
 });
 

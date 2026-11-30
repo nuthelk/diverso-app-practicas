@@ -24,7 +24,7 @@ export interface Usuario {
   email?: string;
 }
 
-/** Identifica al viajero que llama a partir de su JWT. */
+/** Identifica a quien llama (viajero, agencia o admin) a partir de su JWT. */
 export async function usuarioDesdeJwt(env: EntornoSupabase, req: Request): Promise<Usuario> {
   const auth = req.headers.get("Authorization") ?? "";
   if (!/^Bearer\s+\S+/i.test(auth)) throw new ApiError(401, "NO_AUTENTICADO");
@@ -51,6 +51,13 @@ const ERRORES_SQL: Record<string, number> = {
   RESERVA_VENCIDA: 409,
   RESERVA_YA_SALIO: 409,
   REEMBOLSO_NO_EXISTE: 404,
+  // cancelar_salida (0021)
+  NO_AUTORIZADO: 403,
+  FECHA_NO_EXISTE: 404,
+  FECHA_YA_SALIO: 409,
+  MOTIVO_INVALIDO: 400,
+  // bloqueos_eliminacion_cuenta (0022): sin fila en profiles
+  CUENTA_NO_EXISTE: 404,
 };
 
 function cabecerasServicio(env: EntornoSupabase): Record<string, string> {

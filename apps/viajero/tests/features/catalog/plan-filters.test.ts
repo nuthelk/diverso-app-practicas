@@ -106,6 +106,12 @@ describe('matchesPlanQuery', () => {
       expect(matchesPlanQuery(soldOut, query({ date: localDate(2026, 11, 29) }), NOW)).toBe(false);
     });
 
+    test('cancelada por la agencia ese día no pasa, aunque recuperó sus cupos (T5)', () => {
+      const cancelled = new PlanDate({ ...departure(29), cancelledAt: utcDate(2026, 11, 25, 15), cancellationReason: 'Lluvias' });
+      expect(matchesPlanQuery(plan('a', { dates: [cancelled] }), query({ date: localDate(2026, 11, 29) }), NOW)).toBe(false);
+      expect(matchesPlanQuery(plan('a', { dates: [cancelled, departure(30)] }), query({ date: localDate(2026, 11, 30) }), NOW)).toBe(true);
+    });
+
     test('ya salió (hoy a las 07:00 y son las 12:00) no pasa', () => {
       const today = plan('a', { dates: [departure(26)] });
       expect(matchesPlanQuery(today, query({ date: localDate(2026, 11, 26) }), NOW)).toBe(false);

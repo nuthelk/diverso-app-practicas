@@ -16,6 +16,13 @@ export const asStringOr = (v: unknown, fallback: string): string => (v == null ?
 
 export const asStringOrNull = (v: unknown): string | null => (v == null ? null : (v as string));
 
+/** Texto recortado; null si falta o queda en blanco (un motivo escrito a mano, p. ej.). */
+export const asTrimmedOrNull = (v: unknown): string | null => {
+  if (typeof v !== 'string') return null;
+  const text = v.trim();
+  return text === '' ? null : text;
+};
+
 /** `(x as num).toInt()`: trunca hacia cero. */
 export const asInt = (v: unknown): number => Math.trunc(Number(v));
 

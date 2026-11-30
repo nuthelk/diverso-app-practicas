@@ -3,7 +3,7 @@ import { yourPlans } from '@/features/overview/model/your-plans';
 import type { Departure } from '@/features/overview/model/departures';
 
 let n = 0;
-const departure = (planId: string, title: string, booked: number, total = 24): Departure => ({
+const departure = (planId: string, title: string, booked: number, total = 24, cancelled = false): Departure => ({
   id: `s${n++}`,
   planId,
   date: '2026-11-05',
@@ -17,6 +17,7 @@ const departure = (planId: string, title: string, booked: number, total = 24): D
   today: false,
   pending: 0,
   sold: 0,
+  cancelled,
 });
 
 describe('tusPlanes · viajeros por plan en el período', () => {
@@ -52,6 +53,11 @@ describe('tusPlanes · viajeros por plan en el período', () => {
 
   it('con igual número de viajeros ordena por título', () => {
     expect(yourPlans([departure('b', 'Bahía', 4), departure('a', 'Alto', 4)]).map((p) => p.title)).toEqual(['Alto', 'Bahía']);
+  });
+
+  it('una salida cancelada no cuenta en las salidas ni en la ocupación del plan', () => {
+    const plans = yourPlans([departure('rc', 'Río Claro', 6), departure('rc', 'Río Claro', 0, 24, true), departure('x', 'Solo cancelada', 0, 12, true)]);
+    expect(plans).toEqual([{ id: 'rc', title: 'Río Claro', pax: 6, departures: 1, spots: 24, occupancy: 25, width: 100 }]);
   });
 
   it('sin salidas en el período no hay planes', () => {

@@ -12,6 +12,10 @@ export interface PlanDate {
   fecha: string; // yyyy-mm-dd
   cupo_total: number;
   cupo_disponible: number;
+  /** timestamptz: cuándo la agencia (o el admin) canceló la salida; null si sigue en pie. Solo lo escribe `salidas-cancelar`. */
+  cancelada_at: string | null;
+  /** El motivo que ven los viajeros; null si no está cancelada. */
+  motivo_cancelacion: string | null;
 }
 
 export interface Plan {
@@ -156,10 +160,27 @@ export function bogotaDate(now = new Date()): string {
   return new Date(now.getTime() - BOGOTA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** Fechas con cupos que aún no parten (fecha + hora de salida en Bogotá), ordenadas. */
+/** La salida está cancelada: no se vende, no se edita ni se elimina (la guardia de 0021 lo impide). */
+export function isCancelled(planDate: Pick<PlanDate, 'cancelada_at'>): boolean {
+  return planDate.cancelada_at != null;
+}
+
+/**
+ * Se ofrece «Cancelar salida»: no partió, no está cancelada y tiene personas reservadas (cupo total − disponible).
+ * Sin reservas se sigue usando «Eliminar fecha» (OK-3).
+ */
+export function canCancelDeparture(
+  plan: Pick<Plan, 'hora_salida'>,
+  planDate: Pick<PlanDate, 'fecha' | 'cupo_total' | 'cupo_disponible' | 'cancelada_at'>,
+  now = new Date(),
+): boolean {
+  return !isCancelled(planDate) && !hasDeparted(plan, planDate, now) && planDate.cupo_total - planDate.cupo_disponible > 0;
+}
+
+/** Fechas con cupos que aún no parten (fecha + hora de salida en Bogotá) y no están canceladas, ordenadas. */
 export function upcomingDates(plan: Plan, now = new Date()): PlanDate[] {
   return plan.plan_dates
-    .filter((d) => !hasDeparted(plan, d, now) && d.cupo_disponible > 0)
+    .filter((d) => !isCancelled(d) && !hasDeparted(plan, d, now) && d.cupo_disponible > 0)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 

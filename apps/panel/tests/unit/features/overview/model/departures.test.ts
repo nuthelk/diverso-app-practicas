@@ -152,3 +152,25 @@ describe('totales y «mostrando»', () => {
     expect(showingText(0, 0)).toBe('');
   });
 });
+
+describe('salidas canceladas', () => {
+  const cancelled = { cancelada_at: '2026-11-01T15:00:00+00:00', motivo_cancelacion: 'El río está crecido y no es seguro.' };
+  const guatape = {
+    ...plan('Guatapé', [
+      planDate({ id: 'g7', fecha: '2026-11-07', cupo_total: 12, cupo_disponible: 12, ...cancelled }),
+      planDate({ id: 'g14', fecha: '2026-11-14', cupo_total: 12, cupo_disponible: 9 }),
+    ]),
+    id: 'g',
+  };
+
+  it('se listan marcadas como canceladas; las demás no', () => {
+    const list = agencyDepartures([guatape, rio], TUESDAY);
+    expect(list.filter((s) => s.cancelled).map((s) => s.id)).toEqual(['g7']);
+    expect(list.find((s) => s.id === 'g14')!.cancelled).toBe(false);
+  });
+
+  it('los totales de la tabla no las cuentan', () => {
+    const list = agencyDepartures([guatape], TUESDAY);
+    expect(departuresTotals(list)).toEqual({ departures: 1, travelers: 3, pending: 0, sold: 0 });
+  });
+});
