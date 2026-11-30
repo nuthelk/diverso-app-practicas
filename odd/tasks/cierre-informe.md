@@ -231,7 +231,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T0 [x] Integrar `refactor/panel-ingles` en `main` (resolver `legal.ts` con el texto v3) y traer `main` a esta rama — OK-1 — orquestador — 0,5 d — commit: 86c18ca (PR #5, abierto), 76d53e6 (en esta rama); ver L1
 - T1 [x] Migración 0021: salida cancelada, `cancelar_salida`, `vista_previa_cancelar_salida`, `create_booking` con `FECHA_CANCELADA`, guardia + pruebas SQL — D-a, D-b, D-c — dev A — 2 d — commit: baf4b7b; ver L2
 - T2 [x] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: 70e7529; ver L4
-- T3 [ ] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: —
+- T3 [x] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: 474b924, 3ff470c, 81775dc; ver L6
 - T4 [x] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: 27bfa5a, f816571, fd2fef2; ver L3 (el botón no aparece hasta que OK-2 llene `SUPPORT_WHATSAPP`)
 - T5 [x] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: 95e90a0, 33e6587, c8037b3, b592d54; ver L5
 - T6 [ ] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: —
@@ -1211,3 +1211,154 @@ Estimación:
     9. Claro y oscuro: el aviso toma `dangerContainer` y `onDangerContainer`; el botón de ayuda, la marca.
     10. Pasada la salida (o con `salida_at` en el pasado), la reserva se va a «Historial» con el mismo aviso.
   - Pendiente: un texto propio para el reembolso rechazado, si el orquestador lo quiere distinto de la plantilla.
+- L6 (T3, 30 nov; dev B). Panel: «Cancelar salida» en «Fechas y cupos», estado «Cancelada», «Reintentar reembolsos» y
+  las salidas del Resumen (D-e, OK-3 a, OK-4 A, OK-9 A). Pruebas primero: 53 fallaron y 2 archivos no cargaban (los
+  módulos no existían); luego pasaron. Commits 474b924 (API, modelo, errores y doble de `functions.invoke`), 3ff470c
+  (diálogo y fila cancelada) y 81775dc (Resumen). Sin navegador, sin nube y sin `.env`.
+  - Construido (todo en `apps/panel`):
+    - `tests/fake-supabase.ts`: `functions.invoke` graba `[nombre, cuerpo]` en `recorded.invoke` y responde en orden lo
+      que haya en `recorded.invokeResponses`: `functionOk(cuerpo)`, `functionHttpError(estado, cuerpo)` (con el
+      `FunctionsHttpError` real de supabase-js y la `Response` en `context`) y `functionNetworkError()`.
+    - `features/plans/model/plan.ts`: `PlanDate` suma `cancelada_at` y `motivo_cancelacion`; `isCancelled`,
+      `canCancelDeparture(plan, fecha, ahora)` (no partió, no cancelada, `cupo_total − cupo_disponible > 0`).
+      `upcomingDates` ya no cuenta las canceladas: salen de «Próximas salidas» de la tarjeta del plan y del aviso al
+      publicar, aunque sus cupos hayan vuelto.
+    - `features/plans/model/departure-cancellation.ts`, puro: tipos del modelo (`CancellationPreview`,
+      `CancellationResult`, `AffectedTraveler`, `RefundCounts`), `validateReason`, `reasonCounter`,
+      `cancellationSummary`, `advanceNotice`, `refundCounts`, `refundStatusText`, `rejectedRefundsNotice`,
+      `resultToast` y `RESULT_TOAST_MS` (8 s).
+    - `features/plans/api/cancellation-row.ts`: el paso fila ↔ modelo de la RPC y de la función (único lugar con
+      `ya_partio`, `nombre_corto`, `reembolsos.aprobados`…). `plans.api.ts`: `departureCancellationPreview(id)` (`rpc`)
+      y `cancelDeparture(id, motivo | null)` (`functions.invoke('salidas-cancelar')`; con null es el reintento y el
+      cuerpo no lleva `motivo`). `functionError()` lee `{ error }` de `error.context`; un 401 es siempre
+      `NO_AUTENTICADO` (el gateway responde con su propio cuerpo); sin código reconocible, `ERROR_INTERNO`.
+    - `hooks/useDepartureCancellation.ts` (vista previa, motivo, confirmar una sola vez) y `hooks/useCancelledDates.ts`
+      (al abrir «Fechas y cupos» pide la vista previa de cada fecha cancelada para saber el `reembolso_estado` de cada
+      reserva, y «Reintentar reembolsos»).
+    - `components/CancelDepartureDialog.tsx` sobre `shared/ui/Dialog` (`role="alertdialog"`): el foco empieza en
+      «Volver», Escape y «Cerrar» cierran solo este diálogo, `aria-describedby` describe la acción destructiva. Lista
+      «Reservas que se cancelan» (nombre corto, personas, «Pagó $ …» o «Sin pagar»), el resumen, el anticipo con
+      `Notice`, el motivo (`Field` + `textarea` obligatoria, `maxLength` 300, descrita por la ayuda y el contador) y
+      «Cancelar salida» (`btn-urgent`, deshabilitado hasta un motivo válido; con `Spinner` y «Cancelando…» mientras
+      corre). El error del servidor queda en `ErrorAlert` dentro del diálogo.
+    - `components/CancelledDateDetails.tsx` y `DatesModal.tsx`: por fila, «Cancelar salida» (`btn-danger btn-sm`) si
+      `canCancelDeparture`; la cancelada lleva `StatusPill` «Cancelada» (texto, no solo color), cuándo (día de
+      Bogotá), el motivo y sus reembolsos, sin «Eliminar» ni «Cancelar salida»; con pendientes, «Reintentar
+      reembolsos»; con rechazados, el aviso de qué hacer. Al terminar (cancelar o reintentar): toast de 8 s y se cierra
+      «Fechas y cupos» para recargar la lista, como al agregar o eliminar; primero se cierra la vista previa y
+      después «Fechas y cupos», así el foco vuelve al botón «Fechas y cupos» de la tarjeta.
+    - `shared/lib/toast.ts`: `notify(mensaje, duraciónMs = 3200)`.
+    - `shared/api/errors.ts`: los códigos nuevos (abajo).
+    - Resumen: `Departure.cancelled`; `activeDepartures()`. Una cancelada se lista con «Cancelada» en lugar de
+      «Salió», nunca «Lleno», y no cuenta en ninguna cifra: franja del período (salidas, viajeros, ocupación), pie de
+      la tabla, «Tus planes», calendario de actividad y el aviso «No tienes salidas próximas».
+    - `ARQUITECTURA.md` §7.4 «Edge Functions» (cómo se traducen sus errores y el doble).
+  - Textos exactos:
+    - Fila: botón «Cancelar salida», nombre accesible «Cancelar salida del 10 de enero de 2099».
+    - Diálogo: título «Cancelar la salida del 10 de enero de 2099»; descripción «Guatapé · sale a las 06:00. Se
+      cancelan todas sus reservas, se devuelve lo pagado y la fecha deja de venderse. No se puede deshacer.»; carga
+      «Buscando las reservas de esta salida…»; si falla, «No pudimos cargar las reservas de esta salida: {error}» +
+      «Reintentar»; lista «Reservas que se cancelan»; «Pagó $ 400.000» / «Sin pagar»; botones «Volver» y «Cancelar
+      salida» / «Cancelando…».
+    - Resumen: «Se cancelan 3 reservas (7 personas) y se devuelve el 100 % de lo pagado: $ 1.380.000.»; en singular
+      «Se cancela 1 reserva (1 persona) …»; sin pagos «Se cancelan 2 reservas (3 personas). Ninguna estaba pagada: no
+      hay nada que devolver.»; sin reservas «Esta salida ya no tiene reservas activas: no hay nada que devolver.».
+    - Anticipo: «Ya recibiste un anticipo de $ 290.000 por esta salida: se descontará de tu próxima liquidación
+      semanal.».
+    - Motivo: etiqueta «Motivo (lo verán los viajeros)»; ayuda «Lo verán los viajeros en la app, junto a su reembolso.
+      De 10 a 300 caracteres.»; contador «19/300» (recortado); ejemplo «Ej.: el río está crecido y no es seguro
+      navegarlo.»; al salir del campo: «Escribe el motivo: lo verán los viajeros.» / «El motivo debe tener al menos 10
+      caracteres.» / «El motivo puede tener hasta 300 caracteres.».
+    - Vista previa que ya no deja cancelar: «Esta salida ya partió: no se puede cancelar.» / «Esta salida ya está
+      cancelada. Cierra y vuelve a abrir «Fechas y cupos» para ver sus reembolsos.».
+    - Toast: «Salida cancelada. 3 reembolsos de prueba aprobados.»; «Salida cancelada. 2 reembolsos de prueba
+      aprobados. 1 quedó pendiente: reintenta desde Fechas y cupos.»; solo pendientes «Salida cancelada. 2 reembolsos
+      quedaron pendientes: reintenta desde Fechas y cupos.»; rechazados «… 1 fue rechazado por Wompi: revísalo en
+      Fechas y cupos.» / «Salida cancelada. 2 reembolsos fueron rechazados por Wompi: revísalos en Fechas y cupos.»;
+      sin pagos «Salida cancelada. No había pagos que devolver.»; un reintento empieza con «Reintento listo.» y da las
+      cuentas nuevas («Reintento listo. 3 reembolsos de prueba aprobados.»).
+    - Fila cancelada: «Cancelada» (píldora), «Cancelada el 30 de noviembre de 2026», «Motivo: …», «Consultando los
+      reembolsos…», «Reembolsos de prueba: 2 aprobados · 1 pendiente · 1 rechazado» (solo los que hay), sin pagos
+      «Nadie había pagado: no hubo reembolsos.», si falla «No pudimos consultar los reembolsos: {error}»; botón
+      «Reintentar reembolsos» / «Reintentando…» (nombre «Reintentar reembolsos del 1 de febrero de 2099»).
+    - Rechazado: «Wompi rechazó el reembolso de DV-AB12CD34. Reintentar no lo arregla: escríbele al equipo Diverso con
+      ese código para que lo devuelva a mano.»; con varios, «Wompi rechazó los reembolsos de DV-A y DV-B. Reintentar no
+      los arregla: escríbele al equipo Diverso con esos códigos para que los devuelva a mano.».
+    - Errores (`errorMessage`): 400 `SOLICITUD_INVALIDA` «No pudimos procesar la solicitud. Recarga la página e
+      inténtalo de nuevo.»; 400 `MOTIVO_INVALIDO` «El motivo debe tener entre 10 y 300 caracteres.»; 401 «Tu sesión
+      expiró. Vuelve a iniciar sesión e inténtalo de nuevo.»; 403 `NO_AUTORIZADO` el de siempre, «No tienes permiso
+      para esta acción.»; 404 `FECHA_NO_EXISTE` «Esa fecha ya no existe. Recarga la lista.»; 409 `FECHA_YA_SALIO`
+      «Esta salida ya partió: no se puede cancelar.»; 500 `ERROR_INTERNO` (y cualquier no-2xx sin código) «Algo falló
+      en el servidor. Inténtalo de nuevo en un momento: es seguro, nada se duplica.»; 503 `SOLO_MODO_PRUEBA` «Los
+      reembolsos no están disponibles: el servidor de pagos no está en modo de prueba. Avísale al equipo Diverso.»;
+      sin conexión (`FunctionsFetchError`) «No hay conexión con el servidor. Verifica que el backend esté
+      encendido.»; `FECHA_CANCELADA` «Esta salida está cancelada: ya no se puede modificar.»;
+      `bookings_plan_date_id_fkey` «Esta fecha tiene reservas en su historial: no se puede eliminar.»;
+      `plan_dates_plan_id_fecha_key` «Este plan ya tiene una fecha ese día (aunque esté cancelada): elige otro día.».
+    - Resumen: píldora «Cancelada» en «Fecha y hora».
+  - Desvíos del plan:
+    - El nombre accesible del botón de la fila es «Cancelar salida del {fecha}», no «Cancelar la salida del {fecha}»:
+      empieza con el texto visible (WCAG 2.5.3, como en L3).
+    - Al terminar se cierra «Fechas y cupos» (la lista se recarga y el foco vuelve a su botón), como agregar o
+      eliminar; el estado queda en la fila al volver a abrirlo. El toast dura 8 s en vez de 3,2 (parámetro nuevo de
+      `notify`): con 3,2 s no alcanza a leerse. El toast se dibuja debajo del fondo de los diálogos (z-50 contra
+      z-80): por eso se cierran antes de avisar.
+    - Textos que el plan no tenía: el reintento («Reintento listo.»), los rechazados (en el toast y en la fila; nombra
+      los códigos porque la agencia no ve otra cosa), sin pagos, el error del motivo al salir del campo y la vista
+      previa que ya no deja cancelar.
+    - Archivos de más: `api/cancellation-row.ts` (el mapeo), `hooks/useCancelledDates.ts` y
+      `components/CancelledDateDetails.tsx`. Abrir «Fechas y cupos» hace una llamada a la vista previa por cada fecha
+      cancelada del plan (pocas en la práctica).
+    - «Eliminar» sigue en las fechas futuras con reservas, como antes: el servidor responde `FECHA_CON_RESERVAS` y el
+      mensaje se ve en el diálogo. Solo la cancelada lo pierde.
+    - El Resumen saca las canceladas de todas las cifras, no solo de la ocupación y de «por resolver»: también del pie
+      de la tabla, «Tus planes» y el calendario, para que todas digan lo mismo.
+    - `plan_dates_plan_id_fecha_key` (R12) suma un mensaje: volver a crear el día de una salida cancelada.
+    - No hay vista de tarjetas: «Fechas y cupos» es una lista dentro de un diálogo, que en el celular ya es una hoja
+      inferior; las filas se parten (acciones debajo) y la lista de viajeros también.
+    - El `README.md` de la raíz (conteo de pruebas del panel) **no se tocó**: en esta tarea solo se podía tocar
+      `apps/panel` y este plan. Queda para el orquestador.
+  - Gotcha: `features/overview/model/departures.ts` tiene un NUL a propósito (el separador de la clave
+    `${date}\0${title}` de `periodDepartures`). Git lo ve binario y Edit/Write no lo abren: se editó con un script que
+    conserva el byte.
+  - Pruebas: `npx tsc --noEmit` limpio; `npx vitest run` 83 archivos y 1209 pruebas en verde (L1: 80 y 1113). Nuevas o
+    ampliadas: `departure-cancellation.test` (modelo y textos), `plan.test` (`isCancelled`, `canCancelDeparture`,
+    `upcomingDates`), `plans.api.test` (`rpc`, `invoke` con motivo recortado y sin motivo, cada código de error, 401
+    del gateway, 502 sin cuerpo, sin conexión), `errors.test`, `toast.test`, `CancelDepartureDialog.test` (rol,
+    descripción, foco en «Volver», carga, lista, resumen, anticipo, error y reintento de la vista previa, partida y
+    ya cancelada, contador, botón deshabilitado hasta 10 caracteres recortados, error al salir del campo, una sola
+    llamada con doble clic, «Cancelando…», toast, error del servidor y 401), `DatesModal.test` (acciones de una futura
+    con reservas, sin reservas, partida y cancelada; cancelar de punta a punta; «Volver»; fila cancelada con día de
+    Bogotá, consultando, reintentar sin motivo, una sola vez, error del reintento, rechazado, error de la consulta),
+    `PlansPage.test` (la cancelada fuera de «Próximas salidas»; tras cancelar se cierra, recarga y el foco vuelve a
+    «Fechas y cupos»), `departures`, `overview`, `your-plans`, `calendar` y `OverviewPage` (la píldora y las cifras).
+    No hay script de lint ni de formato en el panel.
+  - Para verificar a mano en el navegador, contra el stack local (0021 aplicada y `salidas-cancelar` servida con el
+    Wompi sandbox). Con una salida desechable, nunca una del seed (R14):
+    1. Como la agencia, crear una fecha futura en un plan publicado; desde la app reservarla y pagarla en sandbox, y
+       dejar otra reserva sin pagar.
+    2. Planes › «Fechas y cupos»: esa fila tiene «Cancelar salida» (borde rojo) y la papelera; una fecha sin reservas
+       solo la papelera; una pasada ninguno de los dos.
+    3. «Cancelar salida»: el foco queda en «Volver»; se ven los dos viajeros (nombre corto, personas, «Pagó $ …» /
+       «Sin pagar»), el resumen y, si la reserva ya tenía anticipo, el aviso. El botón rojo sigue apagado hasta 10
+       caracteres y el contador avanza. Escape cierra solo este diálogo.
+    4. Confirmar: «Cancelando…», se cierran los dos diálogos, el toast se lee 8 s y el foco vuelve al botón «Fechas y
+       cupos» de la tarjeta; la fecha ya no está en «Próximas salidas».
+    5. Abrir de nuevo «Fechas y cupos»: «Cancelada», «Cancelada el {hoy}», «Motivo: …», «Reembolsos de prueba: 1
+       aprobado»; sin papelera ni «Cancelar salida». En la red: una POST a `/functions/v1/salidas-cancelar` con
+       `{ plan_date_id, motivo }` y una `vista_previa_cancelar_salida` por fecha cancelada.
+    6. Pendiente: con Wompi sin responder (o si el sandbox lo deja pendiente) la fila ofrece «Reintentar reembolsos»;
+       al pulsarlo, una POST sin `motivo` y el toast «Reintento listo. …». Rechazado (`refund_force` del Wompi falso,
+       si se usa): el aviso con el código y sin botón.
+    7. Resumen: la salida aparece con «Cancelada» y no suma en «Salidas», «Viajeros», «Tus planes» ni el calendario;
+       si era la única próxima, aparece «No tienes salidas próximas».
+    8. Errores: cerrar sesión en otra pestaña y confirmar → «Tu sesión expiró…»; apagar `functions serve` → un
+       mensaje en el diálogo (sin conexión o error interno), sin cerrar nada.
+    9. Volver a agregar el mismo día de la salida cancelada → «Este plan ya tiene una fecha ese día (aunque esté
+       cancelada): elige otro día.».
+    10. A 375 px: los dos diálogos son hojas inferiores; la fila cancelada y la de acciones se parten sin
+        desbordarse. En claro y oscuro: la píldora, el borde rojo, el botón urgente y el aviso de rechazado se leen;
+        revisar a ojo el `Spinner` (verde) dentro del botón urgente mientras dice «Cancelando…».
+    11. En la app, la reserva dice «La agencia canceló esta salida» con el motivo y el reembolso (T5).
+  - Pendiente: OK-9 A (quién del equipo Diverso escribe por WhatsApp a los viajeros) y un canal concreto para «escríbele
+    al equipo Diverso» en el panel, que hoy no tiene.
