@@ -235,7 +235,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T4 [x] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: 27bfa5a, f816571, fd2fef2; ver L3 (el botón no aparece hasta que OK-2 llene `SUPPORT_WHATSAPP`)
 - T5 [x] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: 95e90a0, 33e6587, c8037b3, b592d54; ver L5
 - T6 [x] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: f167a38; ver L7
-- T7 [ ] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: —
+- T7 [x] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: de1d1b4; ver L8
 - T8 [ ] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: —
 - T9 [ ] Textos legales: responsable y canal de atención en la app y el panel, borrador solo en desarrollo, sin subir la versión — D-j, OK-7 — dev B — 0,5 d — commit: —
 - T10 [—] FUERA DE ALCANCE (OK-6 B, 30 nov): recordatorio local de salida con `expo-notifications`; queda para el piloto ampliado — D-i, OK-6 — commit: —
@@ -1494,3 +1494,152 @@ Estimación:
     - Un reembolso `rechazado` no bloquea (el plan dice `pendiente`), pero el dinero queda «en el aire» (R3) y, con la
       cuenta borrada, Diverso pierde el contacto. ¿Bloquear también `rechazado` hasta que una persona lo resuelva?
     - Despliegue (T11): 0022 antes que `cuenta-eliminar` y que la app con T8 (R7).
+- L8 (T7, 30 nov; dev A). Edge Function `supabase/functions/cuenta-eliminar` (D-g, OK-5 A, reseñas i), con el orden y la
+  API SQL de L7. Pruebas primero: las HTTP nuevas fallaron con 404 «Function not found» (6 fallos y 2 errores) y la de
+  Node por el módulo inexistente; luego pasaron todas. Commit de1d1b4. Sin `db reset`, sin nube y sin `.env`.
+  - Construido:
+    - `cuenta-eliminar/index.ts` (código en inglés): `exigirPost` → `supabaseContext()` → `usuarioDesdeJwt` →
+      `deleteAccount` con los pasos reales → 200 `{ eliminada: true }`. El cuerpo **no se lee**: la cuenta es siempre la
+      del JWT (un `user_id`, `p_user_id`, `id` o `viajero_id` ajeno se ignora; probado).
+    - `_shared/account-deletion.ts` (nuevo, sin Deno): `deleteAccount(steps)` con los pasos inyectados (`blockers`,
+      `listPhotos`, `removePhotos`, `deleteUser`), para probar en Node lo que por HTTP no se puede provocar, como
+      `refund-batch.ts` en L4.
+      1. `bloqueos_eliminacion_cuenta`: `rol` distinto de `viajero` → 403 `CUENTA_NO_ELIMINABLE`; `eliminable = false`
+         → 409 `CUENTA_CON_PENDIENTES` con las dos listas. Decide `eliminable`, no las listas: si 0022 suma una regla
+         (p. ej. los reembolsos rechazados de la pregunta de L7), la función la respeta sin cambios.
+      2. Fotos: si listar o borrar falla (respuesta de error o red), 500 `ERROR_INTERNO` y el usuario no se toca. Sin
+         fotos no se llama a borrar (Storage responde 400 a una lista vacía).
+      3. Usuario: si GoTrue falla (500, cualquier otra respuesta o la red), se vuelve a llamar
+         `bloqueos_eliminacion_cuenta`: si ahora hay un bloqueo, 409 (la carrera: la guardia de `profiles` revirtió el
+         borrado); si no, 500 reintentable. Si esa revisión da otro error (`CUENTA_NO_EXISTE`), sale ese. Un 404
+         `user_not_found` de GoTrue (otra llamada simultánea, un doble toque, ya la borró) es un éxito.
+    - `_shared/admin.ts` (nuevo, solo `fetch`, todo con la `service_role`):
+      - `listUserPhotos`: POST `/storage/v1/object/list/profile-photos` con `prefix: <uid>`, de a 100 por `offset`.
+        Entra en las subcarpetas (Storage las lista sin `id`, comprobado contra el Storage local) y tiene un tope de
+        50 páginas por carpeta.
+      - `removePhotos`: DELETE `/storage/v1/object/profile-photos` con `prefixes`, en lotes de 100. Una ruta que ya no
+        existe no es error.
+      - `deleteAuthUser`: DELETE `/auth/v1/admin/users/<uid>` sin `should_soft_delete` (borrado definitivo). Solo el 404
+        con `error_code = user_not_found` cuenta como «ya no existe»: un 404 del gateway (ruta mal configurada) es un
+        fallo. El cuerpo de un 500 no se interpreta (cambia entre versiones de GoTrue).
+    - `_shared/runtime.ts`: `supabaseContext()` lee solo `SUPABASE_*`, sin la guardia de Wompi.
+    - `_shared/db.ts`: `CUENTA_NO_EXISTE` → 404 en `ERRORES_SQL`. `_shared/http.ts`: los mensajes de
+      `CUENTA_NO_ELIMINABLE`, `CUENTA_CON_PENDIENTES` y `CUENTA_NO_EXISTE`. Ninguna otra RPC lanza esos códigos.
+    - `_tests/test_pagos.py`:
+      - `upload_photo`, `storage_list`, `storage_remove` y `auth_user_status`;
+      - `Datos.usuario(…, consent=True)`: se registra aceptando los documentos vigentes, como la app (2 filas en
+        `consents`);
+      - `Datos.limpiar` también borra las reservas que quedaron anónimas (por su fecha, `bookings?plan_date_id=in.(…)`:
+        si no, la FK no dejaba borrar el plan) y las fotos que quedaron.
+    - `README.md`: la fila de la función, la nota de la guardia y los conteos.
+  - Guardia de solo modo prueba: **`cuenta-eliminar` no la usa**, como decía D-g.
+    - La guardia existe para que no se mueva dinero real con llaves que no son de prueba, y la usan todas las
+      funciones que llaman a Wompi.
+    - Esta no llama a Wompi ni toca pagos: solo lee los bloqueos, Storage y Auth.
+    - Eliminar la cuenta es un derecho (Ley 1581) que no puede depender de la configuración de pagos: con una llave mal
+      puesta, las otras cinco responden 503 y esta sigue funcionando.
+    - La regla queda «la guardia protege las llamadas a Wompi», y así es consistente. Probado en la clase de la guardia
+      (llaves «de producción»): 200 y el usuario borrado.
+  - API para T8 (`callEdgeFunction(this.edgeFunctions, 'cuenta-eliminar', {})`):
+    - POST con cuerpo `{}` (se ignora); `functions.invoke` manda el JWT de la sesión.
+    - 200 `{ eliminada: true }`. Después, `signOut({ scope: 'local' })`, como dice T8: auth-js 2.119.2 borra la sesión
+      local antes de llamar a `/logout`, así que no depende de que el usuario exista.
+    - Errores `{ error, mensaje, … }`, siempre con CORS (`mensaje` es informativo; la app usa su propio texto):
+      - 401:
+        - sin cabecera o con un token inválido lo corta el gateway (`verify_jwt`) con su propio cuerpo;
+        - con la llave anónima, `NO_AUTENTICADO`;
+        - con el token de una cuenta ya eliminada, también `NO_AUTENTICADO` (GoTrue responde 403 `user_not_found` a
+          `/user`, probado). Pasa si la respuesta de una eliminación que sí ocurrió se perdió y la app reintenta.
+        - En la app: cerrar la sesión local.
+      - 403 `CUENTA_NO_ELIMINABLE`: agencia o admin. La app no debería ofrecerlo.
+      - 404 `CUENTA_NO_EXISTE`: no hay perfil. No debería pasar (el perfil cae con el usuario); tratarlo como «ya
+        eliminada» y cerrar la sesión local.
+      - 405 `METODO_NO_PERMITIDO`.
+      - 409 `CUENTA_CON_PENDIENTES` + `reservas_activas: string[]` + `reembolsos_en_curso: string[]`:
+        - códigos `DIV-…`, con las mismas reglas que `supabase.rpc('bloqueos_eliminacion_cuenta')`, que la hoja puede
+          pedir antes de confirmar (L7);
+        - las listas pueden venir vacías si el servidor suma una regla nueva: mostrar un texto genérico;
+        - también sale si una reserva aparece mientras se borra (la guardia revierte). Entonces la cuenta queda, pero
+          sus fotos ya se borraron (ver pendientes).
+      - 500 `ERROR_INTERNO`: reintentable («Inténtalo de nuevo»), sin cerrar sesión. Puede quedar a medias (sin fotos y
+        con la cuenta); el reintento termina el trabajo.
+      - Red caída (`FunctionError` con status 0): como el 500.
+    - Tiempo: menos de 1 s en local (un `rpc`, un listado, un borrado de fotos y el de Auth; tope de 15 s por pedido).
+  - Pruebas:
+    - `python -I -B supabase/functions/_tests/test_pagos.py`: 57 en verde (51 + 6). Las nuevas:
+      - el viajero la elimina. Tenía avatar (subido con su sesión y en `foto_path`), una foto vieja
+        `<uid>/1700000000.jpg`, 2 consentimientos, una reserva pagada y cancelada con su reembolso aprobado y una
+        completada con reseña. Resultado:
+        - 200;
+        - sin usuario en Auth (GET admin → 404), sin perfil, sin consentimientos y sin objetos en `<uid>/`;
+        - las 2 reservas con `viajero_id` null y la misma huella (estado, monto, pagos, intentos y reembolsos);
+        - la reseña sigue, con `viajero_id` null, la misma nota y el mismo comentario; la agencia la ve firmada
+          «Viajero» (`resenas_agencia`) y el promedio y el conteo del plan no cambian;
+        - la segunda llamada con el mismo token → 401 `NO_AUTENTICADO`;
+      - un id ajeno en el cuerpo (`user_id`, `p_user_id`, `id`, `viajero_id` de otra viajera con foto): se elimina quien
+        llama y la otra queda intacta;
+      - 409 sin tocar nada (fotos, usuario, perfil, consentimientos y la reserva con su viajero) con una pendiente de
+        pago vigente, después pagada (confirmada que no ha salido) y después cancelada con el reembolso pendiente
+        (`reembolsos_en_curso`). Con el reembolso aprobado por Wompi, la misma cuenta se elimina;
+      - agencia y admin → 403 sin tocar nada (ni su foto ni la agencia);
+      - sin sesión, con un token inválido y con la llave anónima → 401; GET → 405;
+      - ampliadas: el preflight y el CORS de un error (403) desde el origen de la app web, y la clase de la guardia
+        (`cuenta-eliminar` no está en la lista del 503 a propósito: con las llaves «de producción» responde 200).
+    - `node --test supabase/functions/_tests/account_deletion.test.ts`: 18 en verde. Lo que por HTTP no se puede
+      provocar a voluntad:
+      - el orden (revisión → fotos → usuario); sin fotos no se llama a borrar;
+      - 403 y 409 sin tocar nada; `eliminable` manda aunque las listas lleguen vacías; un error de la revisión sale tal
+        cual;
+      - Storage falla al listar (error o red) o al borrar → 500 y el usuario no se borra; el reintento borra lo que
+        quedó y el usuario;
+      - GoTrue falla → 500 tras revisar de nuevo; el reintento ya no tiene fotos que borrar y borra el usuario;
+      - **la carrera**: libre en la primera revisión, GoTrue falla y la segunda encuentra la reserva → 409;
+      - GoTrue no responde (red) → 500; GoTrue 404 `user_not_found` → éxito;
+      - adaptadores con un `fetch` falso: 151 objetos en 2 páginas más una subcarpeta → 151 rutas completas en 3
+        pedidos; sin fotos, un pedido; un error de Storage → 500 (nunca una lista vacía); borrado en lotes de 100;
+        `deleteAuthUser` sin `should_soft_delete` y su traducción (200, 404 de GoTrue, 404 del gateway, 500).
+    - `vectores_wompi.test.ts` (14) y `refund_batch.test.ts` (4) siguen en verde.
+    - `supabase test db` sin reset: 21 archivos (0002–0022) en verde. No se tocó SQL.
+    - Tipos: `tsc --strict` del panel (con `erasableSyntaxOnly` y `Deno` declarado aparte) sobre las 6 funciones y la
+      prueba nueva: limpio.
+    - Al terminar no quedan usuarios, perfiles, planes, agencias, reservas ni reseñas anónimas de prueba, ni carpetas
+      en `profile-photos`.
+    - La carrera no se probó por HTTP. Meter una reserva entre la revisión y el borrado (milisegundos) pide un gancho
+      de prueba en la función o un disparador en la base compartida. La guardia en sí la probó L7 (dos `psql`, y el
+      `DELETE` admin contra GoTrue → 500 sin borrar nada); esta tarea prueba en Node la reacción de la función (500 de
+      GoTrue → nueva revisión → 409).
+  - Para T11:
+    - 0022 en la nube ANTES que la función: sin `bloqueos_eliminacion_cuenta`, PostgREST da 404 y la función responde
+      500 sin tocar nada. Y antes del APK con T8 (R7).
+    - `supabase functions deploy cuenta-eliminar`. `verify_jwt` queda en `true`, el valor por defecto, como
+      `reservas-cancelar`: no lleva entrada en `config.toml`.
+    - Secretos: solo `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que pone la plataforma. No
+      necesita las de Wompi.
+    - Las demás funciones no hace falta redesplegarlas: `_shared` solo suma `supabaseContext`, un código en
+      `ERRORES_SQL` y tres mensajes, que ellas no usan.
+    - El bucket `profile-photos` ya está en la nube (0019).
+    - Probar en la nube con una cuenta desechable con foto, nunca con `viajero@demo.com` (R14): el usuario ya no está
+      en Authentication y su carpeta ya no está en Storage › `profile-photos`.
+  - Desvíos del plan:
+    - `_shared/account-deletion.ts` (el flujo, con los pasos inyectados) además de `_shared/admin.ts`, y su prueba de
+      Node `account_deletion.test.ts`.
+    - La revisión decide con `eliminable`, no solo con las listas.
+    - Si GoTrue falla, se vuelve a revisar y puede salir 409, no solo 500 (pedido del orquestador).
+    - Un 404 `user_not_found` de GoTrue al borrar es un éxito (doble toque).
+    - El cuerpo no se valida, ni siquiera que sea JSON: no se lee.
+    - `test_pagos.py` cambió su limpieza (reservas anónimas por fecha y fotos) y `Datos.usuario` acepta `consent`.
+  - Pendiente / preguntas:
+    - Si la carrera termina en 409, la persona conserva la cuenta, pero ya sin fotos, y `profiles.foto_path` sigue
+      apuntando a `<uid>/avatar`, que ya no existe. La app firma la URL con `createSignedUrl`
+      (`ProfileRepository.photo`): revisar en T8 o T12 que un error ahí muestre las iniciales y no rompa Perfil.
+      Alternativa: poner `foto_path` en null antes de borrar las fotos (una escritura más en `profiles`).
+    - Un JWT sigue valiendo hasta que vence (1 h, `jwt_expiry`) aunque el usuario ya no exista, y Storage no consulta a
+      GoTrue. Con ese token se podría volver a subir `<uid>/avatar` después de eliminar la cuenta, porque la política
+      solo mira `auth.uid()`. La app no lo hace (cierra la sesión); quedaría una foto huérfana que solo esa persona pudo
+      subir. Cerrarlo pide que la política de `profile-photos` exija el perfil: una migración, fuera de esta tarea.
+    - El reembolso `rechazado` sigue sin bloquear (pregunta de L7). Si 0022 lo suma a `bloqueos_eliminacion_cuenta`,
+      la función lo respeta sin cambios, pero el 409 no tendría una lista que lo nombre.
+    - `test_pagos.py` reemplaza el contenedor de funciones del stack local mientras corre y lo deja con el entorno de
+      la última clase (la guardia, con llaves «de producción»): las funciones de pagos responden 503 hasta que alguien
+      vuelva a levantar su `functions serve --env-file supabase/functions/.env`. Ya pasaba antes de esta tarea (el
+      contenedor estaba así cuando empezó).
