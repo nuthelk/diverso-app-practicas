@@ -232,7 +232,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T1 [x] Migración 0021: salida cancelada, `cancelar_salida`, `vista_previa_cancelar_salida`, `create_booking` con `FECHA_CANCELADA`, guardia + pruebas SQL — D-a, D-b, D-c — dev A — 2 d — commit: baf4b7b; ver L2
 - T2 [ ] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: —
 - T3 [ ] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: —
-- T4 [ ] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: —
+- T4 [x] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: 27bfa5a, f816571, fd2fef2; ver L3 (el botón no aparece hasta que OK-2 llene `SUPPORT_WHATSAPP`)
 - T5 [ ] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: —
 - T6 [ ] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: —
 - T7 [ ] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: —
@@ -922,3 +922,81 @@ Estimación:
       tocar la migración, su prueba y este plan, porque otro desarrollador trabajaba en el mismo worktree. Queda para
       el orquestador o para T2.
     - Se usó `supabase db reset` (local) por indicación del orquestador; el plan decía «sin db reset».
+- L3 (T4, 30 nov; dev B). Ayuda por WhatsApp en la app (D-h, OK-2). Pruebas primero: 41 fallaron por lo que faltaba
+  y luego pasaron. Commits 27bfa5a (número y enlace), f816571 (`MONTO_NO_COINCIDE`) y fd2fef2 (Perfil y detalle).
+  - Construido:
+    - `core/config/diverso-config.ts`: la constante `SUPPORT_WHATSAPP`, **`null` hasta que llegue OK-2**, y
+      `whatsAppNumber(raw)`, el único lugar que valida y normaliza. Quita `+`, espacios, guiones, puntos y paréntesis
+      y exige `57` + 10 dígitos de un celular (3…) o un fijo (60…); si no, null. `DiversoConfig.supportWhatsApp` es
+      el número normalizado o null. Una prueba de `diverso-config.test` falla si la constante se escribe mal.
+    - `Dependencies.supportWhatsApp`: en la app sale de `diversoConfig`; `testDependencies` lo deja en null y cada
+      prueba de ayuda pasa un número de prueba. Así ninguna prueba depende del número real: se corrió la suite completa
+      con un número puesto y siguió verde.
+    - `features/support/`:
+      - `support-link.ts`, puro: `whatsAppUrl`, `generalHelpMessage`, `bookingHelpMessage`, `displayPhone` y
+        `chatFailedMessage`;
+      - `open-support-chat.ts`: `Linking.openURL` de `react-native`, sin `canOpenURL`; si rechaza, el snackbar;
+      - `use-support-whatsapp.ts`: la regla de visibilidad (número válido o nada).
+    - `booking-format.ts`: `departureDayText` («mié 2 dic», día de Bogotá); `departureText` lo reutiliza.
+    - Perfil: sección «Ayuda» entre «Confianza» y «Documentos legales». Es una fila en tarjeta interna con tokens que
+      ya existían: el círculo de «Información básica» con `message-circle`, el título 15/700, la línea 12/600
+      `muted`, `external-link` al final (se abre fuera de la app) y 44 de alto como mínimo.
+    - Detalle: botón de texto con `message-circle` al final de la tarjeta de datos, con el ícono alineado con los de
+      las filas. También sale en una reserva cancelada, que no tiene barra.
+    - Íconos nuevos de Feather: `message-circle` y `external-link`.
+    - `apps/viajero/README.md`: «Ayuda por WhatsApp», cómo poner el número.
+  - Textos:
+    - Perfil: «Ayuda», «Escríbenos por WhatsApp» y «Te responde una persona del equipo Diverso».
+    - Detalle: «¿Necesitas ayuda con esta reserva?».
+    - Mensaje general: «Hola, Diverso. Necesito ayuda con la app.».
+    - Mensaje de una reserva: «Hola, Diverso. Necesito ayuda con mi reserva DIV-AB12CD34 (Fin de semana en Guatapé,
+      dom 29 nov).». Si falta el plan o la salida se omite; el código va siempre. Nunca nombre, correo, documento,
+      teléfono, referencia de pago ni agencia.
+    - Si no abre: «No pudimos abrir WhatsApp. Escríbenos al +57 300 123 4567.».
+    - `MONTO_NO_COINCIDE`: con número, «… Escríbenos por WhatsApp (Perfil › Ayuda) con tu referencia.»; sin número
+      sigue «… Contacta a soporte con tu referencia.».
+    - Lector de pantalla, rol `button`:
+      - Perfil: nombre «Escríbenos por WhatsApp, te responde una persona del equipo Diverso» y pista «Abre WhatsApp»;
+      - detalle: nombre «¿Necesitas ayuda con esta reserva? Escríbenos por WhatsApp» y pista «Abre WhatsApp con tu
+        código de reserva».
+  - Desvíos del plan:
+    - `SUPPORT_WHATSAPP` vale `null`, no `''`, mientras no haya número.
+    - El aviso no tiene «Copiar»: el `Snackbar` Niebla no tiene acción y no se inventó una. Da el número completo y
+      dura 3,8 s.
+    - El nombre accesible empieza por el texto visible, en vez de «Escribir a Diverso por WhatsApp» (WCAG 2.5.3: quien
+      usa control por voz dice lo que ve).
+    - El texto se codifica con `encodeURIComponent` más `! ' ( ) *`, con el espacio como `%20` (no `+`).
+    - `MONTO_NO_COINCIDE` nombra Perfil › Ayuda solo si hay número; si no, mandaría a una sección que no se ve.
+    - Solo se aceptan números de Colombia (57). Otro país obliga a cambiar `whatsAppNumber` y `displayPhone`.
+    - El `README.md` de la raíz (la tabla de funciones de la app) **no se tocó**: en esta tarea solo se podía tocar
+      `apps/viajero` y este plan. Queda para el orquestador.
+  - Pruebas:
+    - `npx tsc --noEmit` limpio.
+    - `npx jest` dos veces seguidas: 177 archivos y 2542 pruebas en verde, 6 omitidas (la integración contra Supabase
+      local), sin el aviso de un worker que no termina.
+    - Nuevas o ampliadas:
+      - `support-link.test`: el enlace; tildes, eñes, espacios, paréntesis y signos codificados; sin «+»; sin número
+        → null; los mensajes sin datos de la persona; el número para leer;
+      - `diverso-config.test`: `whatsAppNumber` con números válidos e inválidos, y la constante null o válida;
+      - `booking-format.test`: `departureDayText`;
+      - `diverso-error.test`: `MONTO_NO_COINCIDE` con número y sin número;
+      - Perfil: con número, sin número y con un número sin indicativo; tocar llama `openURL` con la URL; si
+        `openURL` rechaza, el aviso con el número sobre la barra flotante (112);
+      - diseño del Perfil en claro y en oscuro;
+      - detalle: el botón, sin número, tocar con el código en el mensaje, en una cancelada, si `openURL` rechaza y en
+        oscuro;
+      - composición e íconos.
+  - Para verificar en el dispositivo. Hoy no aparece nada: hay que poner un número en `SUPPORT_WHATSAPP` (uno propio
+    de prueba hasta que llegue OK-2), recargar el JS y comprobar:
+    1. Perfil › Ayuda abre WhatsApp, o el navegador si no está instalado, en el chat de ese número con «Hola, Diverso.
+       Necesito ayuda con la app.» escrito.
+    2. En el detalle de una reserva, «¿Necesitas ayuda con esta reserva?» abre el chat con el código, el plan y el día.
+    3. En claro y en oscuro, la fila y el botón toman los colores del tema, y el ícono del botón queda alineado con
+       los de las filas.
+    4. TalkBack lee el nombre y la pista de la fila y del botón.
+    5. En web se abre `wa.me` en una pestaña nueva (WhatsApp Web).
+    6. Sin número, como está hoy, Perfil no tiene «Ayuda» y el detalle no tiene el botón.
+    No hay cambios nativos: el dev build sirve. El APK release sí hay que regenerarlo (T12).
+  - Pendiente:
+    - OK-2: el número real, quién atiende y en qué horario. Cuando llegue es una línea en `SUPPORT_WHATSAPP`.
+    - T5: el botón del aviso «La agencia canceló esta salida» usa `openSupportChat` + `bookingHelpMessage`.
