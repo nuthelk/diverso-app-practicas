@@ -229,7 +229,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 ## Tasks
 
 - T0 [x] Integrar `refactor/panel-ingles` en `main` (resolver `legal.ts` con el texto v3) y traer `main` a esta rama — OK-1 — orquestador — 0,5 d — commit: 86c18ca (PR #5, abierto), 76d53e6 (en esta rama); ver L1
-- T1 [ ] Migración 0021: salida cancelada, `cancelar_salida`, `vista_previa_cancelar_salida`, `create_booking` con `FECHA_CANCELADA`, guardia + pruebas SQL — D-a, D-b, D-c — dev A — 2 d — commit: —
+- T1 [x] Migración 0021: salida cancelada, `cancelar_salida`, `vista_previa_cancelar_salida`, `create_booking` con `FECHA_CANCELADA`, guardia + pruebas SQL — D-a, D-b, D-c — dev A — 2 d — commit: baf4b7b; ver L2
 - T2 [ ] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: —
 - T3 [ ] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: —
 - T4 [ ] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: —
@@ -847,3 +847,78 @@ Estimación:
   pruebas en verde. Merge 86c18ca, pusheado como `refactor/panel-ingles-merge` (cuenta `nuthelk` de `gh` en el mismo
   comando) y PR #5 a `main`; traído a esta rama en 76d53e6. Cuando el PR se mergee, la rama local
   `refactor/panel-ingles` queda atrás: se puede borrar.
+- L2 (T1, 30 nov; dev A). `supabase/migrations/0021_salida_cancelada.sql` + `supabase/tests/0021_salida_cancelada.sql`
+  (pruebas primero: fallaron por la columna inexistente y luego pasaron), commit baf4b7b. Se siguió D-a…D-c tal cual.
+  - Construido:
+    - `plan_dates`: `cancelada_at`, `cancelada_por` (FK a `profiles`, `on delete set null`), `motivo_cancelacion` y el
+      check `plan_dates_cancelacion_completa`. `bookings`: `cancelacion_origen` (check
+      `bookings_cancelacion_origen_check`: `viajero`, `vencimiento`, `salida_cancelada`) y `motivo_cancelacion`.
+    - Guardia `plan_dates_proteger_cancelacion` (disparador `plan_dates_cancelacion_protegida`, before insert or
+      update, security invoker): con `current_user` `authenticated` **o `anon`** lanza `NO_AUTORIZADO` si se ponen,
+      cambian o quitan las 3 columnas (también al insertar) y `FECHA_CANCELADA` en cualquier otro update de una fecha
+      cancelada. Las funciones security definer, `service_role` y el dashboard no pasan por ella.
+    - `cancelar_salida`, `vista_previa_cancelar_salida` y `create_booking` (cuerpo de 0012 + `pd.cancelada_at is null`
+      en el update condicional y `FECHA_CANCELADA` en el diagnóstico, después de `AGENCIA_NO_HABILITADA` y antes de
+      `FECHA_PASADA`). Permisos explícitos: `cancelar_salida` solo `service_role`; la vista previa solo
+      `authenticated` (revocada también a `service_role`, como `quienes_van`: sin sesión no hay a quién autorizar);
+      la guardia sin EXECUTE para la API; `create_booking` como en 0012.
+    - RLS sin cambios: `plan_dates_select_visible` sigue igual a propósito (el viajero con una reserva en la fecha
+      cancelada tiene que seguir viéndola). Ocultar las canceladas del catálogo es de T5 (consulta + modelo).
+  - Contrato para T2 (`salidas-cancelar`):
+    - `rpc('cancelar_salida', { p_plan_date_id, p_actor_id, p_motivo })` → `{ plan_date_id, ya_cancelada, motivo,
+      reservas, personas, total_reembolso, reembolsos: [{ refund_id, booking_codigo, monto, estado }] }`.
+    - Diferencia con el plan: `reembolsos` trae **todos** los reembolsos de la cancelación (origen `cancelacion` de
+      las reservas `salida_cancelada`), en la primera llamada y en los reintentos, con su estado; la función procesa
+      los `pendiente` con `procesarReembolso` y puede contar aprobados/pendientes/rechazados. `reservas`, `personas` y
+      `total_reembolso` (Σ de esos reembolsos, cualquier estado) también se calculan siempre sobre lo que canceló la
+      salida. Se suma `motivo` (el guardado; en un reintento el nuevo se ignora).
+    - Errores (texto exacto de la excepción): `FECHA_NO_EXISTE`, `NO_AUTORIZADO` (actor que no es admin ni dueño, o
+      null), `MOTIVO_INVALIDO` (recortado fuera de 10–300, o null; solo en la primera llamada), `FECHA_YA_SALIO`
+      (fecha + `hora_salida` Bogotá `<= now()` o una reserva viva con `salida_at <= now()`; solo en la primera
+      llamada). Fuera de `service_role`: `permission denied for function cancelar_salida`.
+    - Reintento: con la fecha ya cancelada no valida motivo (acepta null) ni salida: un reintento después de la fecha
+      sigue reanudando reembolsos. Sigue exigiendo admin o dueña.
+    - Reembolso de una pagada: `monto` = `payments.monto` del pago `aprobado`, `porcentaje` 100, `origen`
+      `cancelacion`, referencia `RF-<codigo>`, motivo «La agencia canceló la salida: reembolso del 100 %»; Wompi →
+      `pendiente` (el pago sigue `aprobado` hasta `registrar_resultado_reembolso`); simulado → `aprobado` y pago
+      `reembolsado`. Las pendientes: sin reembolso, intentos `pendiente` → `expirado`. Los reembolsos `pago_tardio`
+      (H7) no vienen en la respuesta: los siguen procesando el webhook y `pagos-verificar`.
+    - Una fecha sin reservas también se cancela (`reservas = 0`, `reembolsos = []`): el servidor no lo impide.
+  - Contrato para T3 (panel):
+    - `rpc('vista_previa_cancelar_salida', { p_plan_date_id })` → `{ plan_date_id, fecha, hora_salida ("HH:MM:SS"),
+      ya_partio, cancelada, cancelada_at, motivo, viajeros: [{ codigo, nombre_corto, pax, estado, monto_pagado,
+      reembolso_estado }], personas, total_reembolso, anticipo_entregado }`. Antes de cancelar lista las reservas
+      vivas; después, las que canceló la salida. `monto_pagado` = pago `aprobado` o `reembolsado` (0 si no pagó);
+      `reembolso_estado` = estado del reembolso `cancelacion` o null; `total_reembolso` = Σ `monto_pagado`.
+      Errores: `FECHA_NO_EXISTE`, `NO_AUTORIZADO`. Se suman `plan_date_id` y `cancelada_at` al shape del plan.
+    - Escrituras directas sobre `plan_dates`: `FECHA_CANCELADA` al editar una fecha cancelada (cupos, fecha…) y
+      `NO_AUTORIZADO` si se tocan las columnas de cancelación. Una fecha cancelada con reservas no se borra (FK
+      `bookings_plan_date_id_fkey`); una cancelada sin reservas sí (la guardia es de insert/update, como en D-a).
+    - Los cupos de la fecha cancelada vuelven (`least(cupo_total, cupo_disponible + Σ pax)`): `cupo_total −
+      cupo_disponible` queda en 0 tras cancelar.
+  - Contrato para T5 (app): columnas `plan_dates.cancelada_at`/`motivo_cancelacion` y
+    `bookings.cancelacion_origen`/`motivo_cancelacion` (legibles con los permisos de siempre); `create_booking` →
+    `FECHA_CANCELADA`. `cancelar_reserva` sobre una reserva que canceló la agencia: pagada → `ya_cancelada` con el
+    mismo reembolso (no duplica); pendiente → `ESTADO_INVALIDO`. Como los cupos vuelven, una app sin T5 mostraría la
+    fecha cancelada como disponible: `create_booking` la rechaza igual (R10).
+  - Pruebas: `supabase/tests/0021_salida_cancelada.sql`, 90 aserciones: estructura y permisos; autorización (dueña,
+    admin, agencia con RNT vencido, otra agencia, agencia pendiente, viajero, actor nulo o inexistente,
+    `authenticated` y `anon` sin EXECUTE); motivo 9/10/300/301 y recortado; salida partida hace 1 min, justo ahora y
+    por `salida_at` congelada, y a 1 min todavía se puede; efectos sobre 2 confirmadas (Wompi y simulado) + 1
+    pendiente + 1 cancelada antes por el viajero (intacta); cupos con tope y sin tope; idempotencia (motivo
+    inválido ignorado, sin filas nuevas, tras aprobar el reembolso, después de la fecha); `create_booking` →
+    `FECHA_CANCELADA` sin efectos y PRESERVE de sus otros errores; guardia (poner, cambiar, quitar, insertar
+    cancelada, editar cupos o fecha de una cancelada) y PRESERVE de las escrituras normales; checks; vista previa
+    (números, nombre corto, sin teléfono/correo/id, `ya_partio`, anticipo sin la liquidación anulada); liquidaciones
+    (`candidatos_semana` da `ajuste` = −anticipo y ninguna retención); H7 (pago tardío → `pago_tardio` del 100 %);
+    PRESERVE de la cancelación del viajero. `supabase db reset` + `supabase test db`: 20 archivos (0002–0021) en
+    verde, sin cambiar las pruebas viejas.
+  - Concurrencia (D-c), probada a mano con dos sesiones de `psql` (no cabe en una prueba de una sola transacción):
+    con `cancelar_salida` sin confirmar, `create_booking` esperó y, tras el commit, dio `FECHA_CANCELADA`; con
+    `create_booking` sin confirmar, `cancelar_salida` esperó la fila de la fecha y su reserva nueva entró en la
+    cancelación (2 reservas, 5 personas, cupos de vuelta a 10). Después se hizo `db reset` para no dejar esos datos.
+  - Desvíos del plan:
+    - El `README.md` (tablas de migraciones y conteo de pruebas) **no se actualizó**: en esta tarea solo se podían
+      tocar la migración, su prueba y este plan, porque otro desarrollador trabajaba en el mismo worktree. Queda para
+      el orquestador o para T2.
+    - Se usó `supabase db reset` (local) por indicación del orquestador; el plan decía «sin db reset».
