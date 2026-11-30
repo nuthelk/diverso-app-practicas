@@ -1,12 +1,15 @@
 import { AuthError } from '@supabase/supabase-js';
 
 import { AuthRepository } from '@/core/data/repositories/auth-repository';
+import { DiversoError } from '@/core/errors/diverso-error';
 import { ArgumentError, StateError } from '@/core/errors/programming-errors';
 import { LEGAL_VERSION } from '@/core/legal/legal-document';
+import { AccountDeletionBlockers } from '@/core/models/account-deletion';
 import { UserRole } from '@/core/models/enums';
 
-import { capture } from '../../../support/errors';
-import { createFakeSupabase, fakeSession, type Responder } from '../../../support/fake-supabase';
+import { capture, httpError, networkError } from '../../../support/errors';
+import { FakeEdgeFunctions } from '../../../support/fake-edge-functions';
+import { createFakeSupabase, fakeSession, postgrestErrorBody, type Responder } from '../../../support/fake-supabase';
 
 /** `AuthRepository` no tiene test en Dart: se prueba contra el Supabase falso (GoTrue + PostgREST). */
 const gotrue: Responder = (p) => {
@@ -23,9 +26,12 @@ const gotrue: Responder = (p) => {
   return { status: 204 };
 };
 
+/** Ninguna prueba de sesión llama a una Edge Function: si alguna lo hiciera, falla. */
+const noFunctions = () => new FakeEdgeFunctions((fn) => new Error(`no se esperaba llamar a ${fn}`));
+
 const setup = () => {
   const { client, requests } = createFakeSupabase(gotrue);
-  return { repo: new AuthRepository({ client }), requests };
+  return { repo: new AuthRepository({ client, edgeFunctions: noFunctions() }), requests };
 };
 
 describe('sesión', () => {
@@ -116,6 +122,119 @@ describe('registro y consentimientos', () => {
 
   test('pendingConsents: si la RPC no devuelve lista, []', async () => {
     const { client } = createFakeSupabase(() => ({ body: { raro: true } }));
-    expect(await new AuthRepository({ client }).pendingConsents()).toEqual([]);
+    expect(await new AuthRepository({ client, edgeFunctions: noFunctions() }).pendingConsents()).toEqual([]);
+  });
+});
+
+/**
+ * Eliminar la cuenta (T8): los bloqueos con la RPC de 0022 (L7) y la Edge Function `cuenta-eliminar`
+ * (L8). El repositorio traduce cada respuesta a un resultado; cerrar la sesión lo hace quien llama
+ * (el view model), después de dejar el aviso del login y olvidar lo guardado en el teléfono.
+ */
+describe('eliminar la cuenta', () => {
+  const BLOCKERS_PATH = '/rest/v1/rpc/bloqueos_eliminacion_cuenta';
+
+  const withBlockers = (response: { status?: number; body?: unknown }) => {
+    const { client, requests } = createFakeSupabase((p) => (p.path === BLOCKERS_PATH ? response : gotrue(p)));
+    return { repo: new AuthRepository({ client, edgeFunctions: noFunctions() }), requests };
+  };
+
+  describe('deletionBlockers (bloqueos_eliminacion_cuenta)', () => {
+    test('sin argumentos (la base usa auth.uid() de la sesión) y con el modelo ya armado', async () => {
+      const { repo, requests } = withBlockers({
+        body: { eliminable: false, rol: 'viajero', reservas_activas: ['DIV-FUT01'], reembolsos_en_curso: ['DIV-CAN01'] },
+      });
+      await repo.signIn({ email: 'ana@diverso.test', password: 'buena' });
+
+      const blockers = await repo.deletionBlockers();
+
+      expect(blockers).toBeInstanceOf(AccountDeletionBlockers);
+      expect(blockers).toMatchObject({ deletable: false, role: UserRole.traveler, activeBookings: ['DIV-FUT01'], refundsInProgress: ['DIV-CAN01'] });
+      const call = requests.find((p) => p.path === BLOCKERS_PATH)!;
+      expect(call.method).toBe('POST');
+      expect(call.body).toStrictEqual({});
+      expect(call.headers['authorization']).toMatch(/^Bearer .+\..+\.firma$/);
+    });
+
+    test.each(['NO_AUTENTICADO', 'CUENTA_NO_EXISTE'])('el error %s de la RPC sale como DiversoError con su código', async (code) => {
+      const { repo } = withBlockers({ status: 400, body: postgrestErrorBody(code) });
+      const e = await capture<DiversoError>(() => repo.deletionBlockers());
+      expect(e).toBeInstanceOf(DiversoError);
+      expect(e.code).toBe(code);
+    });
+
+    test('una respuesta que no es un objeto: DiversoError (nunca un «se puede» inventado)', async () => {
+      const { repo } = withBlockers({ body: [] });
+      const e = await capture<DiversoError>(() => repo.deletionBlockers());
+      expect(e).toBeInstanceOf(DiversoError);
+    });
+  });
+
+  describe('deleteAccount (cuenta-eliminar)', () => {
+    const withFunction = (respond: () => unknown) => {
+      const { client, requests } = createFakeSupabase(gotrue);
+      const edgeFunctions = new FakeEdgeFunctions(respond);
+      return { repo: new AuthRepository({ client, edgeFunctions }), edgeFunctions, requests };
+    };
+
+    test('200: POST {} a cuenta-eliminar → eliminada, y NO cierra la sesión (lo hace el view model)', async () => {
+      const { repo, edgeFunctions, requests } = withFunction(() => ({ eliminada: true }));
+      await repo.signIn({ email: 'ana@diverso.test', password: 'buena' });
+
+      expect(await repo.deleteAccount()).toEqual({ outcome: 'deleted' });
+
+      expect(edgeFunctions.calls).toEqual([['cuenta-eliminar', {}]]);
+      expect(requests.some((p) => p.path === '/auth/v1/logout')).toBe(false);
+      expect(await repo.currentUserId()).toBe('viajero-1');
+    });
+
+    test.each([
+      ['401 NO_AUTENTICADO (la respuesta de una eliminación que sí ocurrió se perdió)', httpError(401, { error: 'NO_AUTENTICADO', mensaje: 'x' })],
+      ['401 del gateway, sin código', httpError(401, { code: 401, message: 'Invalid JWT' })],
+      ['404 CUENTA_NO_EXISTE', httpError(404, { error: 'CUENTA_NO_EXISTE', mensaje: 'x' })],
+    ])('%s: la cuenta ya no existe → eliminada', async (_name, failure) => {
+      const { repo } = withFunction(() => failure);
+      expect(await repo.deleteAccount()).toEqual({ outcome: 'deleted' });
+    });
+
+    test('409 CUENTA_CON_PENDIENTES → bloqueada con las listas del servidor', async () => {
+      const { repo } = withFunction(() =>
+        httpError(409, { error: 'CUENTA_CON_PENDIENTES', mensaje: 'x', reservas_activas: ['DIV-FUT01'], reembolsos_en_curso: [] }),
+      );
+      const result = await repo.deleteAccount();
+      expect(result.outcome).toBe('blocked');
+      expect(result.outcome === 'blocked' && result.blockers).toMatchObject({
+        deletable: false,
+        activeBookings: ['DIV-FUT01'],
+        refundsInProgress: [],
+      });
+    });
+
+    test('409 con las listas vacías (una regla nueva del servidor): bloqueada igual', async () => {
+      const { repo } = withFunction(() => httpError(409, { error: 'CUENTA_CON_PENDIENTES', reservas_activas: [], reembolsos_en_curso: [] }));
+      const result = await repo.deleteAccount();
+      expect(result.outcome === 'blocked' && result.blockers).toMatchObject({ activeBookings: [], refundsInProgress: [] });
+    });
+
+    test('403 CUENTA_NO_ELIMINABLE (agencia o admin) → no permitida', async () => {
+      const { repo } = withFunction(() => httpError(403, { error: 'CUENTA_NO_ELIMINABLE', mensaje: 'x' }));
+      expect(await repo.deleteAccount()).toEqual({ outcome: 'notAllowed' });
+    });
+
+    test.each([
+      ['500 ERROR_INTERNO', httpError(500, { error: 'ERROR_INTERNO', mensaje: 'x' }), 'ERROR_INTERNO'],
+      ['502 sin cuerpo', httpError(502, {}), 'ERROR_SERVIDOR'],
+      ['red caída', networkError(), 'SIN_CONEXION'],
+    ])('%s: lanza el DiversoError (reintentable) y no toca la sesión', async (_name, failure, code) => {
+      const { repo, requests } = withFunction(() => failure);
+      await repo.signIn({ email: 'ana@diverso.test', password: 'buena' });
+
+      const e = await capture<DiversoError>(() => repo.deleteAccount());
+
+      expect(e).toBeInstanceOf(DiversoError);
+      expect(e.code).toBe(code);
+      expect(requests.some((p) => p.path === '/auth/v1/logout')).toBe(false);
+      expect(await repo.currentUserId()).toBe('viajero-1');
+    });
   });
 });

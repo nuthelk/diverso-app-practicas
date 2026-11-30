@@ -26,6 +26,7 @@ export * from './models/refund';
 export * from './models/payment-checkout';
 export * from './models/review';
 export * from './models/catalog-filters';
+export * from './models/account-deletion';
 
 export * from './errors/diverso-error';
 export * from './errors/function-error';

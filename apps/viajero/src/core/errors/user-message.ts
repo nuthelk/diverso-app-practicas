@@ -75,6 +75,13 @@ export function userMessageFor(e: DiversoError): string {
       return 'El servidor tuvo un problema. Intenta de nuevo en un momento.';
     case 'ERROR_BD':
       return 'Error de conexión. Revisa tu internet e intenta de nuevo.';
+    // Eliminar la cuenta (`cuenta-eliminar`, T8). La hoja tiene sus propios textos; estos son el respaldo.
+    case 'CUENTA_CON_PENDIENTES':
+      return 'Aún no puedes eliminar tu cuenta: tienes reservas activas o reembolsos en curso.';
+    case 'CUENTA_NO_ELIMINABLE':
+      return 'Esta cuenta no se puede eliminar desde la app.';
+    case 'CUENTA_NO_EXISTE':
+      return 'Esta cuenta ya no existe.';
     default:
       return `Algo salió mal (${e.code}). Intenta de nuevo.`;
   }

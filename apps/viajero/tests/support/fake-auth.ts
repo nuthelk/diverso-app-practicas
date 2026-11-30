@@ -1,6 +1,17 @@
-import { Profile, UserRole, type AuthRepository, type Public } from '@/core';
+import {
+  AccountDeletionBlockers,
+  Profile,
+  UserRole,
+  type AccountDeletionResult,
+  type AuthRepository,
+  type Public,
+} from '@/core';
 
 import type { Gate } from './gate';
+
+/** Un viajero sin pendientes: se puede eliminar. */
+export const deletableBlockers = (): AccountDeletionBlockers =>
+  new AccountDeletionBlockers({ deletable: true, role: UserRole.traveler, activeBookings: [], refundsInProgress: [] });
 
 /** Respuesta de una consulta de consentimiento: los documentos pendientes o un error que se lanza. */
 export type ConsentResponse = string[] | Error;
@@ -49,6 +60,21 @@ export class FakeAuth implements Public<AuthRepository> {
 
   readonly signIns: { email: string; password: string }[] = [];
   readonly signUps: { name: string; email: string; password: string; acceptsDocuments: boolean }[] = [];
+
+  /** Eliminar la cuenta (T8): lo que dice `deletionBlockers` (o lo que lanza) y cuántas veces se pidió. */
+  blockers: AccountDeletionBlockers = deletableBlockers();
+  blockersFailure: unknown = null;
+  blockersQueries = 0;
+
+  /**
+   * Lo que devuelve `deleteAccount` (o lo que lanza) y cuántas veces se llamó. Como el de verdad, NO
+   * cierra la sesión. Si [deleteGate] no es null, espera a que se complete.
+   */
+  deleteResult: AccountDeletionResult = { outcome: 'deleted' };
+  deleteFailure: unknown = null;
+  deleteGate: Gate | null = null;
+  deleteCalls = 0;
+  signOutCalls = 0;
 
   private readonly listeners = new Set<(userId: string | null) => void>();
 
@@ -124,7 +150,21 @@ export class FakeAuth implements Public<AuthRepository> {
   }
 
   async signOut(): Promise<void> {
+    this.signOutCalls++;
     if (this.signOutFailure != null) throw this.signOutFailure;
     this.changeSession(null);
+  }
+
+  async deletionBlockers(): Promise<AccountDeletionBlockers> {
+    this.blockersQueries++;
+    if (this.blockersFailure != null) throw this.blockersFailure;
+    return this.blockers;
+  }
+
+  async deleteAccount(): Promise<AccountDeletionResult> {
+    this.deleteCalls++;
+    await this.deleteGate?.promise;
+    if (this.deleteFailure != null) throw this.deleteFailure;
+    return this.deleteResult;
   }
 }

@@ -7,6 +7,7 @@ import {
   BookingRepository,
   CatalogRepository,
   diversoConfig,
+  EdgeFunctionsApiSupabase,
   ProfileApiSupabase,
   ProfileRepository,
   ReviewRepository,
@@ -56,6 +57,10 @@ describe('createRealDependencies', () => {
     expect(dependencies.profiles).toBeInstanceOf(ProfileRepository);
     // Desde T19 sobre Supabase de verdad (0019), no sobre el adaptador provisional de solo lectura.
     expect((dependencies.profiles as unknown as { api: unknown }).api).toBeInstanceOf(ProfileApiSupabase);
+    // T8: `cuenta-eliminar` sale por el mismo cliente de Edge Functions que reservas y pagos.
+    const authFunctions = (dependencies.auth as unknown as { edgeFunctions: unknown }).edgeFunctions;
+    expect(authFunctions).toBeInstanceOf(EdgeFunctionsApiSupabase);
+    expect(authFunctions).toBe((dependencies.bookings as unknown as { edgeFunctions: unknown }).edgeFunctions);
     expect(typeof client.from).toBe('function');
     // El WhatsApp de ayuda sale de la configuración (OK-2: null hasta tener el número).
     expect(dependencies.supportWhatsApp).toBe(diversoConfig.supportWhatsApp);

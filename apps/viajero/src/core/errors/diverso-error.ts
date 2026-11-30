@@ -25,6 +25,8 @@ const KNOWN_CODES = [
   'FECHA_YA_SALIO',
   'RESERVA_YA_SALIO',
   'RNT_VENCIDO',
+  // `bloqueos_eliminacion_cuenta` (0022) con la sesión de una cuenta que ya se eliminó.
+  'CUENTA_NO_EXISTE',
 ] as const;
 
 interface PlainPostgrestError {
@@ -59,13 +61,19 @@ export class DiversoError extends Error {
   readonly rawMessage: string | null;
   /** Cuerpo completo del error de una Edge Function (p. ej. `estado_pago`, `reembolso`). */
   readonly details: Row | null;
+  /**
+   * Status HTTP de una Edge Function (0 sin red); null si no vino de una. Lo necesita quien distingue
+   * respuestas sin código propio, como el 401 del gateway (`cuenta-eliminar`, L8).
+   */
+  readonly status: number | null;
 
-  constructor(code: string, rawMessage: string | null = null, details: Row | null = null) {
+  constructor(code: string, rawMessage: string | null = null, details: Row | null = null, status: number | null = null) {
     super(`DiversoError(${code}): ${rawMessage}`);
     this.name = 'DiversoError';
     this.code = code;
     this.rawMessage = rawMessage;
     this.details = details;
+    this.status = status;
   }
 
   /** Pago aprobado por Wompi cuando la reserva ya había vencido: se reembolsa solo. */
@@ -86,11 +94,11 @@ export class DiversoError extends Error {
   static fromFunction(e: FunctionError): DiversoError {
     const d = e.details;
     if (isRow(d) && typeof d['error'] === 'string') {
-      return new DiversoError(d['error'], typeof d['mensaje'] === 'string' ? d['mensaje'] : null, d);
+      return new DiversoError(d['error'], typeof d['mensaje'] === 'string' ? d['mensaje'] : null, d, e.status);
     }
-    if (e.status === 0) return new DiversoError('SIN_CONEXION', asText(d));
-    if (e.status >= 500) return new DiversoError('ERROR_SERVIDOR', asText(d));
-    return new DiversoError('ERROR_FUNCION', asText(d));
+    if (e.status === 0) return new DiversoError('SIN_CONEXION', asText(d), null, e.status);
+    if (e.status >= 500) return new DiversoError('ERROR_SERVIDOR', asText(d), null, e.status);
+    return new DiversoError('ERROR_FUNCION', asText(d), null, e.status);
   }
 
   /**

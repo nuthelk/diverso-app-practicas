@@ -32,7 +32,7 @@ export function createRealDependencies(client: SupabaseClient = createSupabaseCl
   return {
     client,
     dependencies: {
-      auth: new AuthRepository({ client }),
+      auth: new AuthRepository({ client, edgeFunctions }),
       bookings: new BookingRepository({ api: new BookingApiSupabase({ client }), edgeFunctions }),
       catalog: new CatalogRepository({ api: new CatalogApiSupabase({ client }) }),
       reviews: new ReviewRepository({ client }),

@@ -1,13 +1,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { DiversoError } from '../../errors/diverso-error';
 import { ArgumentError, StateError } from '../../errors/programming-errors';
 import { LEGAL_VERSION } from '../../legal/legal-document';
-import type { Row } from '../../models/row';
+import { AccountDeletionBlockers, type AccountDeletionResult } from '../../models/account-deletion';
+import { isRow, type Row } from '../../models/row';
 import { Profile } from '../../models/profile';
+import type { EdgeFunctionsApi } from '../services/edge-functions-api';
+import { callEdgeFunction } from './call-edge-function';
 
 /**
- * Sesión y consentimientos. NO traduce errores: los de GoTrue salen como `AuthError` crudo (como
- * `AuthException` en Dart). supabase-js devuelve `{data, error}`; aquí se lanza el `error`.
+ * Sesión, consentimientos y eliminación de la cuenta. Los errores de GoTrue NO se traducen: salen
+ * como `AuthError` crudo (como `AuthException` en Dart). supabase-js devuelve `{data, error}`; aquí
+ * se lanza el `error`. Lo de eliminar la cuenta (T8) sí sale como `DiversoError`, como las reservas.
  *
  * Diferencias con Dart por supabase-js: `currentUserId` / `currentUserEmail` son asíncronos (no hay
  * `currentUser` síncrono; se lee la sesión guardada, sin red) y `onAuthStateChanged` es un callback
@@ -15,9 +20,11 @@ import { Profile } from '../../models/profile';
  */
 export class AuthRepository {
   private readonly client: SupabaseClient;
+  private readonly edgeFunctions: EdgeFunctionsApi;
 
-  constructor({ client }: { client: SupabaseClient }) {
+  constructor({ client, edgeFunctions }: { client: SupabaseClient; edgeFunctions: EdgeFunctionsApi }) {
     this.client = client;
+    this.edgeFunctions = edgeFunctions;
   }
 
   /** Inicia sesión con email y contraseña. */
@@ -106,5 +113,51 @@ export class AuthRepository {
     if (uid === null) throw new StateError('No hay sesión activa');
     const { data } = await this.client.from('profiles').select().eq('id', uid).single().throwOnError();
     return Profile.fromMap(data as Row);
+  }
+
+  /**
+   * Qué impide eliminar la cuenta con sesión (`bloqueos_eliminacion_cuenta`, 0022), con la misma regla
+   * que aplica `cuenta-eliminar`. Sin argumentos: la base usa `auth.uid()`. Los errores salen como
+   * `DiversoError` (`NO_AUTENTICADO`, `CUENTA_NO_EXISTE` si la cuenta ya se eliminó, `ERROR_BD`…).
+   */
+  async deletionBlockers(): Promise<AccountDeletionBlockers> {
+    let data: unknown;
+    try {
+      ({ data } = await this.client.rpc('bloqueos_eliminacion_cuenta').throwOnError());
+    } catch (e) {
+      throw DiversoError.fromPostgrest(e);
+    }
+    if (!isRow(data)) throw new DiversoError('ERROR_BD', 'bloqueos_eliminacion_cuenta no devolvió un objeto');
+    return AccountDeletionBlockers.fromMap(data);
+  }
+
+  /**
+   * Elimina la cuenta con sesión (`cuenta-eliminar`, L8): sus fotos y su usuario; reservas, pagos y
+   * reseñas quedan anónimos (0022). NO cierra la sesión: eso lo hace quien llama, después de dejar el
+   * aviso del login y olvidar lo guardado en el teléfono (el guard reacciona al cierre).
+   * - 200 → `deleted`. También 401 y 404: la cuenta ya no existe (la respuesta de una eliminación que
+   *   sí ocurrió se perdió y se reintentó, o un doble toque). El 401 puede venir del gateway sin código.
+   * - 409 `CUENTA_CON_PENDIENTES` → `blocked`, con las listas que mandó el servidor (pueden venir vacías).
+   * - 403 `CUENTA_NO_ELIMINABLE` (agencia o admin) → `notAllowed`.
+   * - 500 o sin red: lanza el `DiversoError` (`ERROR_INTERNO`, `SIN_CONEXION`…): se puede reintentar.
+   */
+  async deleteAccount(): Promise<AccountDeletionResult> {
+    try {
+      await callEdgeFunction(this.edgeFunctions, 'cuenta-eliminar', {});
+      return { outcome: 'deleted' };
+    } catch (e) {
+      if (!(e instanceof DiversoError)) throw e;
+      switch (e.status) {
+        case 401:
+        case 404:
+          return { outcome: 'deleted' };
+        case 409:
+          return { outcome: 'blocked', blockers: AccountDeletionBlockers.fromConflict(e.details) };
+        case 403:
+          return { outcome: 'notAllowed' };
+        default:
+          throw e;
+      }
+    }
   }
 }
