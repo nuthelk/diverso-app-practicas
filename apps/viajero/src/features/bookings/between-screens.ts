@@ -34,6 +34,12 @@ export function forgetPreloadedBooking(): void {
   preloaded = null;
 }
 
+/** Olvida todo lo que viaja entre pantallas: la reserva adelantada y los resultados (al eliminar la cuenta, T8). */
+export function forgetBetweenScreens(): void {
+  preloaded = null;
+  results.clear();
+}
+
 /** La pantalla de [route] deja su resultado para quien la abrió (el valor de `pop`). */
 export function returnResult(route: string, value: boolean): void {
   results.set(route, value);

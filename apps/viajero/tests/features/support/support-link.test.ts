@@ -14,6 +14,7 @@ import {
   VerificationStatus,
 } from '@/core';
 import {
+  accountDeletionHelpMessage,
   bookingHelpMessage,
   chatFailedMessage,
   displayPhone,
@@ -137,6 +138,17 @@ describe('mensajes', () => {
     const url = whatsAppUrl(NUMBER, bookingHelpMessage(booking()))!;
     expect(url.startsWith('https://wa.me/573001234567?text=')).toBe(true);
     expect(textOf(url)).toContain('DIV-AB12CD34');
+  });
+
+  test('eliminar la cuenta (T8): sin datos de la persona; con reembolsos rechazados, solo sus códigos', () => {
+    expect(accountDeletionHelpMessage()).toBe('Hola, Diverso. Necesito ayuda para eliminar mi cuenta.');
+    expect(accountDeletionHelpMessage([])).toBe('Hola, Diverso. Necesito ayuda para eliminar mi cuenta.');
+    expect(accountDeletionHelpMessage(['DIV-RECH1'])).toBe(
+      'Hola, Diverso. Quiero eliminar mi cuenta y tengo un reembolso rechazado (DIV-RECH1).',
+    );
+    expect(accountDeletionHelpMessage(['DIV-RECH1', 'DIV-RECH2'])).toBe(
+      'Hola, Diverso. Quiero eliminar mi cuenta y tengo reembolsos rechazados (DIV-RECH1 y DIV-RECH2).',
+    );
   });
 });
 

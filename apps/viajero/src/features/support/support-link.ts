@@ -1,5 +1,5 @@
 import { maskPhone, whatsAppNumber, type Booking } from '@/core';
-import { departureDayText } from '@/features/bookings/booking-format';
+import { departureDayText, joinCodes } from '@/features/bookings/booking-format';
 
 /**
  * Ayuda por WhatsApp (T4, D-h): el enlace `wa.me` al WhatsApp Business de Diverso con el mensaje ya
@@ -39,6 +39,16 @@ export function generalHelpMessage(): string {
 export function bookingHelpMessage(b: Booking): string {
   const context = [b.plan?.title ?? null, departureDayText(b)].filter((part): part is string => !!part).join(', ');
   return `${GREETING} Necesito ayuda con mi reserva ${b.code}${context === '' ? '' : ` (${context})`}.`;
+}
+
+/**
+ * Desde «Eliminar cuenta» (T8). Con reembolsos rechazados, sus códigos: es lo que el equipo necesita
+ * para devolver ese dinero antes de perder el contacto.
+ */
+export function accountDeletionHelpMessage(rejectedRefunds: readonly string[] = []): string {
+  if (rejectedRefunds.length === 0) return `${GREETING} Necesito ayuda para eliminar mi cuenta.`;
+  const refunds = rejectedRefunds.length === 1 ? 'un reembolso rechazado' : 'reembolsos rechazados';
+  return `${GREETING} Quiero eliminar mi cuenta y tengo ${refunds} (${joinCodes(rejectedRefunds)}).`;
 }
 
 /** «+57 300 123 4567», agrupado como el teléfono del perfil; el texto tal cual si no es un número que sirva. */

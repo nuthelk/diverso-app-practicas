@@ -79,6 +79,12 @@ export function travelersText(pax: number): string {
   return pax === 1 ? '1 persona' : `${pax} personas`;
 }
 
+/** Códigos de reserva en una frase: «DIV-A», «DIV-A y DIV-B», «DIV-A, DIV-B y DIV-C». */
+export function joinCodes(codes: readonly string[]): string {
+  if (codes.length <= 1) return codes[0] ?? '';
+  return `${codes.slice(0, -1).join(', ')} y ${codes[codes.length - 1]}`;
+}
+
 /** Cómo se nombra el reembolso de prueba en la garantía; sin reembolso a la vista, «en proceso». */
 const GUARANTEE_REFUND_STATUS: Record<RefundStatus, string> = {
   [RefundStatus.approved]: 'aprobado',
