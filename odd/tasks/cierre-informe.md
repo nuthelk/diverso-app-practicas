@@ -238,7 +238,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T7 [ ] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: —
 - T8 [ ] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: —
 - T9 [ ] Textos legales: responsable y canal de atención en la app y el panel, borrador solo en desarrollo, sin subir la versión — D-j, OK-7 — dev B — 0,5 d — commit: —
-- T10 [ ] (P3) Recordatorio local de salida con `expo-notifications` + rebuild del dev build — D-i, OK-6 — dev A (+ dev B) — 3 d — commit: —
+- T10 [—] FUERA DE ALCANCE (OK-6 B, 30 nov): recordatorio local de salida con `expo-notifications`; queda para el piloto ampliado — D-i, OK-6 — commit: —
 - T11 [ ] 0021–0022 en el Supabase local y, con OK, en la nube; despliegue de `salidas-cancelar` y `cuenta-eliminar` — OK-8 — orquestador — 0,5 d — commit: —
 - T12 [ ] Verificación de punta a punta en el dispositivo y el panel, APK release y guion de la demo — todos — 1 d (2 días-persona) — commit: —
 - T13 [ ] Corregir el informe (Word/PDF): stack real y funciones nuevas — usuario — sin código — commit: —
@@ -659,6 +659,7 @@ Lista para el Word/PDF:
   (b) Hacer T3 sobre el panel en español de `main` y dejar el renombre para después: choques en `features/plans` y
   `overview`, código inglés dentro de archivos en español, y la regla de `CLAUDE.md` que ni siquiera está en `main`.
   → Recomendación: **(a)**. Son 3 conflictos (texto legal v2 ↔ v3) y medio día.
+  → **RESPUESTA (30 nov): (a)**, integrarlo primero.
 - OK-2 **Número de WhatsApp Business** de Diverso (con indicativo, p. ej. 57 300 …), quién lo atiende y en qué horario.
   Va como constante en `diverso-config.ts` (D-h).
   - Si no llega a tiempo, T4 se entrega igual (probada con un número de prueba) y el botón no aparece hasta tenerlo.
@@ -677,6 +678,7 @@ Lista para el Word/PDF:
   - la fecha no se reactiva;
   - sin reservas se sigue usando «Eliminar fecha».
   → Recomendación: **(a)** con esas reglas.
+  → **RESPUESTA (30 nov): (a)** con esas reglas.
 - OK-4 **Anticipo ya entregado cuando la agencia cancela** (devolución del anticipo).
   (A) Compensación automática con lo que ya existe (H5):
   - la siguiente liquidación semanal trae un `ajuste` = −anticipo;
@@ -692,6 +694,7 @@ Lista para el Word/PDF:
   → Recomendación: **(A)**. Cero código nuevo en liquidaciones. Hoy no se mueve dinero real, pero antes de operar con
   dinero real la regla tiene que estar en los términos de agencias (v4, R8), y queda el riesgo de una agencia que no
   vuelve a vender (R5).
+  → **RESPUESTA (30 nov): (A)**, compensación automática sin penalidad.
 - OK-5 **Eliminar la cuenta con reservas próximas, y qué se conserva.**
   (A) Bloquear mientras haya:
   - una confirmada que no ha salido;
@@ -706,6 +709,7 @@ Lista para el Word/PDF:
   - consentimientos: se borran (hoy caen en cascada; R7);
   - reseñas: (i) siguen publicadas como «Viajero», o (ii) se borran y el promedio del plan se recalcula.
   → Recomendación: **(A)** y reseñas **(i)**: no cambian calificaciones ya mostradas; la hoja lo dice antes de confirmar.
+  → **RESPUESTA (30 nov): (A) y reseñas (i).**
 - OK-6 **Recordatorio local de salida (T10).**
   (A) Incluirlo como P3 y decidir el jueves 3 en el punto de control. Costo:
   - 3 días-persona;
@@ -716,6 +720,8 @@ Lista para el Word/PDF:
   esa hora, el recordatorio suena igual (al tocarlo, la app muestra «Salida cancelada»).
   (B) Dejarlo para el piloto extendido, con el push remoto.
   → Recomendación: **(A)** condicionado. Si cualquier P1 se atrasa, se cae primero.
+  → **RESPUESTA (30 nov): (B)**, queda para el piloto ampliado junto con el push remoto. T10 sale del alcance y el
+  calendario pierde sus filas: la estimación queda en **15,5 días-persona** frente a 18 de capacidad.
 - OK-7 **Datos legales.** Hace falta:
   - correo de atención de datos personales;
   - responsable: nombre o razón social, y NIT o cédula si se publica;
