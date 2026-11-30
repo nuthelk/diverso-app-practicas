@@ -233,7 +233,7 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - T2 [x] Edge Function `salidas-cancelar` + pruebas HTTP con el Wompi falso — D-d — dev A — 1,5 d — commit: 70e7529; ver L4
 - T3 [ ] Panel: «Cancelar salida» en «Fechas y cupos» con vista previa y motivo, estado «Cancelada», «Reintentar reembolsos», salidas del Resumen — D-e — dev B — 2 d — commit: —
 - T4 [x] App: ayuda por WhatsApp en Perfil y en el detalle de la reserva — D-h, OK-2 — dev B — 1 d — commit: 27bfa5a, f816571, fd2fef2; ver L3 (el botón no aparece hasta que OK-2 llene `SUPPORT_WHATSAPP`)
-- T5 [ ] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: —
+- T5 [x] App: «La agencia canceló esta salida» con reembolso del 100 %, fechas canceladas fuera del catálogo, garantía en «Compra protegida» — D-f — dev B — 2 d — commit: 95e90a0, 33e6587, c8037b3, b592d54; ver L5
 - T6 [ ] Migración 0022: cuentas eliminables (FKs `set null`, `is distinct from`, bloqueos y guardia) + pruebas SQL — D-g, OK-5 — dev A — 1 d — commit: —
 - T7 [ ] Edge Function `cuenta-eliminar` (fotos por la API de Storage, usuario por la API admin) + pruebas HTTP — D-g — dev A — 1 d — commit: —
 - T8 [ ] App: «Eliminar cuenta» en Perfil (hoja de confirmación, bloqueos, cierre de sesión) — D-g, OK-5 — dev B — 1,5 d — commit: —
@@ -1095,3 +1095,119 @@ Estimación:
     - `procesarReembolso` se traga el 502 de Wompi y devuelve `pendiente`: la respuesta no distingue «Wompi caído»
       de «Wompi lo dejó pendiente». Para el panel es lo mismo (reintentar).
     - T3 necesita un texto para `rechazados > 0`, que el plan no tiene: reintentar no lo arregla (R3).
+- L5 (T5, 30 nov; dev B). La agencia canceló la salida, en la app (D-f, OK-3 a, OK-4 A, OK-9 A). Pruebas primero: las
+  nuevas fallaron por lo que faltaba (modelo y consulta, fechas y checkout, Mis reservas y detalle, textos) y luego
+  pasaron. Commits 95e90a0 (modelo, mapeo, consulta y `FECHA_CANCELADA`), 33e6587 (fechas y checkout), c8037b3 (Mis
+  reservas y detalle) y b592d54 («Compra protegida»).
+  - Construido:
+    - Modelo y mapeo, solo en los `fromMap`:
+      - `core/models/booking.ts`: `CancellationSource` (`traveler: 'viajero'`, `expired: 'vencimiento'`,
+        `departureCancelled: 'salida_cancelada'`); `Booking.cancellationSource`, `cancellationReason` (recortado; en
+        blanco, null) y el getter `cancelledByAgency` (cancelada y con origen `salida_cancelada`).
+      - `core/models/plan.ts`: `PlanDate.cancelledAt`, `cancellationReason` e `isCancelled`. `Plan.upcomingDatesAt(now)`
+        da las salidas ni partidas ni canceladas, con las agotadas; `availableDatesAt(now)` son esas con cupos.
+      - `row.ts`: `asTrimmedOrNull`. Sin las columnas (filas de antes de 0021) todo queda en null o false.
+    - Consultas: `BOOKING_SELECT` ya pedía `*` de la reserva y de la fecha, y `origen` del reembolso: no se tocó.
+      `catalog-api.ts` suma `.is('plan_dates.cancelada_at', null)` en `publishedPlans` (con y sin día; con día, por el
+      `!inner`, un plan cuya única salida de ese día se canceló no llega) y en `plan` (ficha y checkout).
+    - Dónde se ofrecen fechas: la barra de la ficha, el filtro de fecha, Explorar, la página de la agencia y el
+      comparador ya pasaban por `availableDatesAt`; «Elige la fecha» (`dateGroups`) y el checkout
+      (`useCheckoutPlanViewModel`) leían `plan.dates` y ahora usan `upcomingDatesAt`. El checkout de una fecha
+      cancelada muestra el «Fecha no disponible» de siempre.
+    - Carrera en el checkout: `FECHA_CANCELADA` en `KNOWN_CODES` (`diverso-error.ts`) y en `user-message.ts`;
+      `useCheckoutViewModel.dateCancelled` (no se puede volver a pagar). La vista cambia el formulario por «Fecha no
+      disponible» con el mensaje y «Ver fechas del plan», que va con `goTo` a la ficha recargada (la que quedó debajo
+      seguiría ofreciendo la fecha). `checkout/components/CheckoutFrame.tsx` (`CheckoutFrame`, `DateUnavailable`) lo
+      comparte con el «Fecha no disponible» de `CheckoutView`.
+    - Mis reservas y detalle:
+      - `booking-format.ts`: `bookingStatus` da «Salida cancelada» (tono `cancelled`); `agencyCancellationNotice(b)`
+        da `{ title, reason, refund }` o null; `refundText` es la garantía si la canceló la agencia y `refundTone` es
+        null (no hay línea suelta de reembolso); `bookingAccessibilityLabel` lleva el aviso en vez de esa línea.
+      - `useBookingsViewModel`: «Próximas» = las vigentes + `cancelledByAgency && isUpcoming(now)`; después de la
+        salida pasa a «Historial». `canCancel` sigue siendo `isActive` (false): sin «Cancelar», pagar ni reseñar.
+      - `bookings/components/AgencyCancellationNotice.tsx`: caja `dangerContainer`, `alert-circle` y texto
+        `onDangerContainer`, el motivo y la garantía alineados con el título.
+        - Tarjeta (`size="card"`): 13/800, 12/600, 12/700, radio 12, relleno 12; dentro del botón de la tarjeta, en
+          lugar de la línea de reembolso; el motivo se corta a 3 líneas.
+        - Detalle (`size="detail"`): 15/800, 14/600, 14/700, radio 18, relleno 16; arriba de la tarjeta de datos;
+          el texto es UNA parada del lector (`accessible`); el motivo va entero.
+      - Ayuda de T4: en el detalle, dentro del aviso (sale de la tarjeta de datos: un solo botón). En la tarjeta, en
+        el pie, en una fila propia a la derecha (`BookingCard.onHelp`, que `BookingsView` pasa solo a las que canceló
+        la agencia y si hay número).
+    - «Compra protegida»: Perfil (`ProfileView`, la tarjeta de «Confianza») y la confirmación del pago (`TripDetail`).
+  - Textos exactos («$» y «%» pegados a su número con U+00A0):
+    - Píldora: «Salida cancelada».
+    - Aviso: «La agencia canceló esta salida» / «Motivo: {motivo de la agencia}» / «Te devolvemos el 100 %: $ 660.000
+      (reembolso de prueba pendiente)», o «aprobado» o «rechazado»; pagada y sin la fila del reembolso a la vista,
+      «(reembolso de prueba en proceso)». Si no alcanzó a pagar: «No alcanzaste a pagar: no se hizo ningún cobro.».
+    - Lector, tarjeta: «Fin de semana en Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, salida cancelada,
+      salida mié 2 dic, 09:00, La agencia canceló esta salida, Motivo: …, Te devolvemos el 100 %: $ 660.000
+      (reembolso de prueba pendiente), 2 personas, total $ 660.000». A cada parte se le quita el punto final.
+    - Ayuda en la tarjeta: «¿Necesitas ayuda con esta reserva?»; nombre «¿Necesitas ayuda con esta reserva?
+      Escríbenos por WhatsApp sobre la reserva DIV-…» (en la lista hay varias); pista «Abre WhatsApp con tu código
+      de reserva». En el detalle, los de T4.
+    - `FECHA_CANCELADA`: «La agencia canceló esta salida. Elige otra fecha.» En el checkout, bajo el título «Fecha no
+      disponible», con el botón «Ver fechas del plan».
+    - Perfil › Confianza › «Compra protegida», al final: «Si la agencia cancela la salida, te devolvemos el 100 % de
+      lo que pagaste.».
+    - Confirmación: «Compra protegida: reembolso según la política de cancelación, y del 100 % si la agencia cancela
+      la salida.».
+  - Desvíos del plan:
+    - `agencyCancellationText(b)` quedó como `agencyCancellationNotice(b)`, con las tres líneas por separado: la vista
+      las pinta con estilos distintos y la etiqueta accesible las une.
+    - Rechazado usa la plantilla del plan, «(reembolso de prueba rechazado)»: el plan no tenía otro texto. Lo resuelve
+      una persona (R3) y el viajero tiene WhatsApp.
+    - Pagada sin la fila de `refunds` a la vista (no debería pasar: `cancelar_salida` la crea en la misma
+      transacción): el 100 % del pago, «en proceso», como el pago tardío de `RESERVA_VENCIDA`.
+    - En la tarjeta la ayuda va en el pie, no dentro del aviso: el aviso está dentro del botón de la tarjeta y en RN
+      un botón adentro de otro no se enfoca con el lector.
+    - Con `FECHA_CANCELADA` el checkout no vuelve atrás solo: muestra «Fecha no disponible» y «Ver fechas del plan»
+      lleva a la ficha recargada. Un aviso que se va solo dura 3,8 s y el lector no siempre lo alcanza a leer.
+    - La de la agencia se distingue de la que canceló el viajero y de la vencida, pero esas dos siguen diciendo
+      «Cancelada»: nadie escribe todavía `viajero` ni `vencimiento` (D-a).
+    - La garantía no se agregó a la ficha del plan ni al aviso del checkout antes de pagar («Retenemos tus cupos…»):
+      el plan no lo pedía.
+    - El `README.md` no se tocó (solo `apps/viajero` y este plan).
+  - Riesgo para T11/T12: el filtro `.is('plan_dates.cancelada_at', null)` necesita la columna. Contra una base sin
+    0021, PostgREST responde 400 y fallan Explorar, la ficha y el checkout. Un APK con T5 no puede apuntar a la nube
+    antes de que 0021 esté allá (T11 va antes del APK, como en R7). La app de `main` sigue funcionando con 0021 (R10).
+  - Pruebas:
+    - `npx tsc --noEmit` limpio.
+    - `npx jest` dos veces seguidas: 179 archivos y 2613 pruebas en verde, 6 omitidas (la integración contra Supabase
+      local), sin el aviso de un worker que no termina (T4 cerró en 177 y 2542).
+    - Nuevas: `booking-cancellation.test` (mapeo de la reserva: origen, motivo, filas viejas, `withReview`, la fecha
+      embebida) y `plan-date-cancellation.test` (mapeo de la fecha, `availableDatesAt`, `upcomingDatesAt`,
+      `hasDepartureOn`).
+    - Ampliadas: `catalog-api` (el filtro `is` en las tres consultas), `diverso-error` (`FECHA_CANCELADA`),
+      `comparison-row` (cupos y tope del comparador), `date-options`, `plan-detail-view-model` (barra y hoja),
+      `plan-filters` (filtro de fecha), `catalog-sections` (fin de semana), `checkout-plan-view-model`,
+      `checkout-view-model` y `CheckoutView` (la carrera), `booking-format` (estado, aviso, motivo, pendiente,
+      aprobado, rechazado, pago tardío, sin pago, etiqueta accesible), `bookings-view-model` (Próximas hasta la
+      salida, después Historial, sin acciones), `BookingsView` (tarjeta: pendiente, aprobado, sin pago, historial,
+      cancelada por el viajero, lector, ayuda), `booking-detail-design` (detalle: pendiente, aprobado, sin pago,
+      ayuda dentro del aviso, sin número, cancelada por el viajero, oscuro), `ProfileView` y `BookingSuccessView`.
+  - Para verificar en el dispositivo, con 0021 en la base local (sin cambios nativos: el dev build sirve). Usar una
+    salida desechable (R14):
+    1. Antes de cancelar, la salida aparece en «Elige la fecha». Abrir su checkout («Confirmar y pagar») sin pagar y
+       dejarlo abierto.
+    2. Cancelar como `postgres`: `select public.cancelar_salida('<plan_date_id>', '<owner_user_id de la agencia>',
+       'Cierre de la vía por derrumbe');`. Por SQL nadie llama a Wompi: el reembolso de un pago Wompi queda
+       «pendiente»; uno simulado, «aprobado».
+    3. En ese checkout, «Pagar con Wompi» da «Fecha no disponible» + «La agencia canceló esta salida. Elige otra
+       fecha.»; «Ver fechas del plan» abre la ficha sin esa fecha.
+    4. La fecha ya no está en Explorar, la ficha, «Elige la fecha», el filtro de fecha (ese día), el comparador ni la
+       página de la agencia, aunque `cupo_disponible` volvió.
+    5. Mis reservas (tirar para recargar): la reserva sigue en «Próximas», con «Salida cancelada», el aviso rojo suave
+       con el motivo y «Te devolvemos el 100 %: $ … (reembolso de prueba pendiente)», sin «Cancelar» ni cuenta
+       regresiva. Una que estaba pendiente de pago dice «No alcanzaste a pagar: no se hizo ningún cobro.».
+    6. Detalle: el aviso arriba de la tarjeta de datos, el motivo entero y sin barra. Con un número en
+       `SUPPORT_WHATSAPP`, «¿Necesitas ayuda con esta reserva?» va dentro del aviso y abre WhatsApp con el código; en
+       la tarjeta va en el pie.
+    7. Procesar el reembolso con `salidas-cancelar` (T2, la misma fecha) y recargar: «(reembolso de prueba
+       aprobado)». Perfil › Confianza › «Compra protegida» termina con la frase nueva; la confirmación de un pago,
+       con la línea nueva.
+    8. TalkBack: la tarjeta dice «salida cancelada … La agencia canceló esta salida, Motivo: …, Te devolvemos …»; en
+       el detalle, el texto del aviso es una sola parada y el botón de ayuda otra.
+    9. Claro y oscuro: el aviso toma `dangerContainer` y `onDangerContainer`; el botón de ayuda, la marca.
+    10. Pasada la salida (o con `salida_at` en el pasado), la reserva se va a «Historial» con el mismo aviso.
+  - Pendiente: un texto propio para el reembolso rechazado, si el orquestador lo quiere distinto de la plantilla.
