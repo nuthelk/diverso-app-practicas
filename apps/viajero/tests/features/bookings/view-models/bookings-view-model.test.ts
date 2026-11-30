@@ -6,6 +6,7 @@ import {
   DiversoError,
   RefundStatus,
   CancellationResult,
+  CancellationSource,
   type BookingRepository,
   type Public,
 } from '@/core';
@@ -91,6 +92,37 @@ test('historial: canceladas y completadas (aunque su fecha sea futura) y pendien
 
   expect(codes(c.current.upcoming)).toEqual(['PROX']);
   expect(codes(c.current.history)).toEqual(['CAN-FUT', 'PEND-PASADA', 'COMP']);
+});
+
+describe('salida cancelada por la agencia (T5, D-f)', () => {
+  const byAgency = (code: string, departure: Date) =>
+    new Booking({
+      ...bookingAt(code, departure, BookingStatus.cancelled),
+      cancellationSource: CancellationSource.departureCancelled,
+      cancellationReason: 'Cierre de la vía por derrumbe',
+    });
+
+  test('se queda en «Próximas» hasta la salida, en su lugar por fecha, para que el viajero la vea al abrir la app', async () => {
+    const c = await loaded([bookingAt('D28', day(28)), byAgency('AGENCIA', day(27)), bookingAt('CAN-VIAJERO', day(26), BookingStatus.cancelled)]);
+
+    expect(codes(c.current.upcoming)).toEqual(['AGENCIA', 'D28']);
+    expect(codes(c.current.history)).toEqual(['CAN-VIAJERO']);
+  });
+
+  test('después de la salida pasa a «Historial» (1 minuto antes todavía es próxima)', async () => {
+    const c = await loaded([byAgency('PASADA', minutesFromNow(-1)), byAgency('ADELANTE', minutesFromNow(1))]);
+
+    expect(codes(c.current.upcoming)).toEqual(['ADELANTE']);
+    expect(codes(c.current.history)).toEqual(['PASADA']);
+  });
+
+  test('aunque esté en «Próximas» no se puede cancelar, pagar ni reseñar', async () => {
+    const c = await loaded([byAgency('AGENCIA', day(27))]);
+    const b = c.current.upcoming[0]!;
+
+    expect(c.current.canCancel(b)).toBe(false);
+    expect(c.current.canReview(b)).toBe(false);
+  });
 });
 
 test('límite: salida 1 minuto adelante es próxima y 1 minuto atrás es historial', async () => {

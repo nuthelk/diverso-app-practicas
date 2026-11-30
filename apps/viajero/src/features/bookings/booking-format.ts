@@ -79,12 +79,65 @@ export function travelersText(pax: number): string {
   return pax === 1 ? '1 persona' : `${pax} personas`;
 }
 
+/** Cómo se nombra el reembolso de prueba en la garantía; sin reembolso a la vista, «en proceso». */
+const GUARANTEE_REFUND_STATUS: Record<RefundStatus, string> = {
+  [RefundStatus.approved]: 'aprobado',
+  [RefundStatus.pending]: 'pendiente',
+  [RefundStatus.rejected]: 'rechazado',
+  [RefundStatus.notApplicable]: 'en proceso',
+};
+
+/**
+ * La garantía de una reserva cuya salida canceló la agencia (D-f): «Te devolvemos el 100 %:
+ * $ 660.000 (reembolso de prueba pendiente)» con el reembolso más reciente (el de la cancelación o el
+ * de un pago que llegó tarde, ambos del 100 %); pagada y sin la fila a la vista, el 100 % de lo pagado
+ * «en proceso»; si no alcanzó a pagar, que no hubo cobro.
+ */
+function guaranteeText(b: Booking): string {
+  const r = b.refund;
+  if (r !== null && r.status !== RefundStatus.notApplicable) {
+    return noLineBreaks(`Te devolvemos el ${r.percentage} %: ${formatCOP(r.amount)} (reembolso de prueba ${GUARANTEE_REFUND_STATUS[r.status]})`);
+  }
+  const paid = b.payment;
+  if (paid !== null) {
+    return noLineBreaks(
+      `Te devolvemos el 100 %: ${formatCOP(paid.amount)} (reembolso de prueba ${GUARANTEE_REFUND_STATUS[RefundStatus.notApplicable]})`,
+    );
+  }
+  return 'No alcanzaste a pagar: no se hizo ningún cobro.';
+}
+
+/** El aviso de una reserva cuya salida canceló la agencia (D-f), en sus tres líneas. */
+export interface AgencyCancellationNotice {
+  /** «La agencia canceló esta salida». */
+  title: string;
+  /** «Motivo: …», tal como lo escribió la agencia; null si no hay motivo guardado. */
+  reason: string | null;
+  /** La garantía del 100 % o «No alcanzaste a pagar: no se hizo ningún cobro.». */
+  refund: string;
+}
+
+/**
+ * El aviso de la tarjeta y del detalle si la agencia canceló la salida (`Booking.cancelledByAgency`);
+ * null para cualquier otra reserva, también la que canceló el viajero o la que venció.
+ */
+export function agencyCancellationNotice(b: Booking): AgencyCancellationNotice | null {
+  if (!b.cancelledByAgency) return null;
+  return {
+    title: 'La agencia canceló esta salida',
+    reason: b.cancellationReason === null ? null : `Motivo: ${b.cancellationReason}`,
+    refund: guaranteeText(b),
+  };
+}
+
 /**
  * La línea de reembolso de la tarjeta y del detalle: «Reembolso de prueba aprobado, 100 %,
  * $ 330.000» (el más reciente; «%» y «$» pegados a su número) o «Sin reembolso» si se canceló una
  * reserva pagada sin devolución. Null si no aplica (nunca se pagó o no está cancelada y sin reembolso).
+ * Si la agencia canceló la salida es la garantía del aviso (ver [agencyCancellationNotice]).
  */
 export function refundText(b: Booking): string | null {
+  if (b.cancelledByAgency) return guaranteeText(b);
   const r = b.refund;
   if (r !== null) {
     if (r.status === RefundStatus.notApplicable) return LABEL_REFUND_STATUS[RefundStatus.notApplicable];
@@ -97,8 +150,12 @@ export function refundText(b: Booking): string | null {
 /** Color de la línea de reembolso: la marca si se devuelve (aprobado o en curso), rojo si no. */
 export type RefundTone = 'positive' | 'negative';
 
+/**
+ * El color de la línea suelta de reembolso; null si no hay línea. Si la agencia canceló la salida
+ * tampoco hay: la garantía va dentro del aviso, con su color.
+ */
 export function refundTone(b: Booking): RefundTone | null {
-  if (refundText(b) === null) return null;
+  if (b.cancelledByAgency || refundText(b) === null) return null;
   const status = b.refund?.status ?? RefundStatus.notApplicable;
   return status === RefundStatus.approved || status === RefundStatus.pending ? 'positive' : 'negative';
 }
@@ -111,7 +168,8 @@ export interface BookingStatusLabel {
 
 /**
  * Estado que se muestra. Una confirmada que ya salió dice «Realizada» en el tono de «Completada»
- * (solo la etiqueta: el estado no cambia). Se calcula con el reloj [now].
+ * (solo la etiqueta: el estado no cambia); una cancelada porque la agencia canceló la salida dice
+ * «Salida cancelada» (D-f). Se calcula con el reloj [now].
  */
 export function bookingStatus(b: Booking, now: Date = new Date()): BookingStatusLabel {
   switch (b.status) {
@@ -122,7 +180,7 @@ export function bookingStatus(b: Booking, now: Date = new Date()): BookingStatus
     case BookingStatus.pendingPayment:
       return { tone: 'pending', label: 'Pendiente' };
     case BookingStatus.cancelled:
-      return { tone: 'cancelled', label: 'Cancelada' };
+      return { tone: 'cancelled', label: b.cancelledByAgency ? 'Salida cancelada' : 'Cancelada' };
     case BookingStatus.completed:
       return { tone: 'completed', label: 'Completada' };
   }
@@ -133,24 +191,34 @@ export function bookingStatus(b: Booking, now: Date = new Date()): BookingStatus
  * como UN botón y su nombre tapa los textos de adentro, así que resume la tarjeta: «Fin de semana en
  * Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, confirmada, salida mié 2 dic, 09:00 en
  * 5 días, 2 personas, total $ 660.000». La salida y la cuenta regresiva son las de la tarjeta (en hora
- * de Bogotá); si la tarjeta muestra la línea de reembolso, también va. Las personas y el total están
- * en el pie (fuera del botón), pero se repiten para que el botón diga de qué reserva se trata entera.
+ * de Bogotá); si la tarjeta muestra la línea de reembolso, también va. Si la agencia canceló la salida
+ * va su aviso en lugar de esa línea: «La agencia canceló esta salida, Motivo: …, Te devolvemos…» (T5).
+ * Las personas y el total están en el pie (fuera del botón), pero se repiten para que el botón diga de
+ * qué reserva se trata entera.
  */
 export function bookingAccessibilityLabel(b: Booking, now: Date = new Date()): string {
   const departure = departureText(b);
   const remaining = countdown(b, now);
+  const notice = agencyCancellationNotice(b);
+  // Dentro de la lista separada por comas, un punto final cortaría la lectura a destiempo.
+  const noticeParts = notice === null ? [] : [notice.title, notice.reason ?? '', notice.refund].map(withoutFinalPeriod);
   return [
     b.plan?.title ?? 'Plan',
     b.plan?.agency?.name ?? '',
     `reserva ${b.code}`,
     bookingStatus(b, now).label.toLowerCase(),
     departure === null ? '' : `salida ${departure}${remaining === null ? '' : ` ${remaining}`}`,
-    refundText(b) ?? '',
+    ...(notice === null ? [refundText(b) ?? ''] : noticeParts),
     travelersText(b.pax),
     `total ${formatCOP(b.totalAmount)}`,
   ]
     .filter((part) => part !== '')
     .join(', ');
+}
+
+/** «No se hizo ningún cobro.» → «No se hizo ningún cobro» (unos puntos suspensivos «...» se quedan). */
+function withoutFinalPeriod(text: string): string {
+  return text.endsWith('.') && !text.endsWith('..') ? text.slice(0, -1) : text;
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   PlanStatus,
   CancellationResult,
   CancellationPreview,
+  CancellationSource,
   Payment,
   PaymentMethodOption,
   PaymentStatus,
@@ -18,6 +19,7 @@ import {
   localDate,
 } from '@/core';
 import {
+  agencyCancellationNotice,
   bookingAccessibilityLabel,
   bookingStatus,
   bookingTabOptions,
@@ -304,6 +306,161 @@ describe('bookingAccessibilityLabel (nombre accesible de la tarjeta de Mis reser
     expect(bookingAccessibilityLabel(card({ plan: null, departureAt: null, pax: 1, totalAmount: 95000 }), now)).toBe(
       'Plan, reserva DIV-FUT02, confirmada, 1 persona, total $ 95.000',
     );
+  });
+});
+
+/**
+ * La agencia canceló la salida (T5, D-f): la reserva dice «Salida cancelada» y lleva un aviso con el
+ * motivo y la garantía del 100 %, distinto del de una reserva que canceló el viajero o que venció.
+ * «$» y «%» van pegados a su número (U+00A0) para que la línea no los separe al partirse.
+ */
+describe('salida cancelada por la agencia (T5)', () => {
+  const NBSP = ' ';
+  const REASON = 'Cierre de la vía por derrumbe';
+  const paid = new Payment({
+    id: 'pay',
+    bookingId: 'b',
+    method: PaymentMethodOption.nequi,
+    status: PaymentStatus.approved,
+    amount: 660000,
+    reference: 'DIV-FUT02',
+    provider: 'wompi',
+    simulated: false,
+  });
+  const cancellationRefund = (status: RefundStatus) =>
+    new Refund({
+      id: `r-${status}`,
+      bookingId: 'b',
+      amount: 660000,
+      percentage: 100,
+      status,
+      reason: 'La agencia canceló la salida: reembolso del 100 %',
+      createdAt: new Date(2026, 10, 30),
+    });
+  const cancelled = ({
+    source = CancellationSource.departureCancelled,
+    reason = REASON,
+    payments = [paid],
+    refunds = [cancellationRefund(RefundStatus.pending)],
+  }: { source?: CancellationSource | null; reason?: string | null; payments?: Payment[]; refunds?: Refund[] } = {}) =>
+    new Booking({
+      id: 'b',
+      code: 'DIV-FUT02',
+      planDateId: 'pd',
+      travelerId: 'v',
+      pax: 2,
+      totalAmount: 660000,
+      status: BookingStatus.cancelled,
+      createdAt: new Date(2026, 9, 1),
+      departureAt: bogotaInstant(2026, 12, 2, 9, 0),
+      payments,
+      refunds,
+      cancellationSource: source,
+      cancellationReason: reason,
+    });
+
+  test('la píldora dice «Salida cancelada» (tono de cancelada)', () => {
+    expect(bookingStatus(cancelled())).toEqual({ tone: 'cancelled', label: 'Salida cancelada' });
+  });
+
+  test.each([
+    ['el viajero', CancellationSource.traveler],
+    ['el vencimiento', CancellationSource.expired],
+    ['sin origen (antes de 0021)', null],
+  ])('cancelada por %s: «Cancelada», sin aviso de la agencia y con su línea de siempre', (_name, source) => {
+    const b = cancelled({ source, refunds: [refund(RefundStatus.approved, 50, 330000)] });
+    expect(bookingStatus(b)).toEqual({ tone: 'cancelled', label: 'Cancelada' });
+    expect(agencyCancellationNotice(b)).toBeNull();
+    expect(refundText(b)).toBe(`Reembolso de prueba aprobado, 50${NBSP}%, $${NBSP}330.000`);
+  });
+
+  test('aviso con reembolso pendiente: título, motivo y la garantía del 100 %', () => {
+    expect(agencyCancellationNotice(cancelled())).toEqual({
+      title: 'La agencia canceló esta salida',
+      reason: `Motivo: ${REASON}`,
+      refund: `Te devolvemos el 100${NBSP}%: $${NBSP}660.000 (reembolso de prueba pendiente)`,
+    });
+  });
+
+  test('reembolso aprobado y rechazado: el estado del reembolso de prueba', () => {
+    expect(agencyCancellationNotice(cancelled({ refunds: [cancellationRefund(RefundStatus.approved)] }))!.refund).toBe(
+      `Te devolvemos el 100${NBSP}%: $${NBSP}660.000 (reembolso de prueba aprobado)`,
+    );
+    expect(agencyCancellationNotice(cancelled({ refunds: [cancellationRefund(RefundStatus.rejected)] }))!.refund).toBe(
+      `Te devolvemos el 100${NBSP}%: $${NBSP}660.000 (reembolso de prueba rechazado)`,
+    );
+  });
+
+  test('pendiente de pago cuando la agencia canceló: no se hizo ningún cobro', () => {
+    expect(agencyCancellationNotice(cancelled({ payments: [], refunds: [] }))!.refund).toBe(
+      'No alcanzaste a pagar: no se hizo ningún cobro.',
+    );
+  });
+
+  test('un pago que llegó tarde (reembolso `pago_tardio` del 100 %) también se devuelve entero', () => {
+    const late = new Refund({
+      id: 'late',
+      bookingId: 'b',
+      amount: 660000,
+      percentage: 100,
+      status: RefundStatus.approved,
+      reason: 'Pago tardío',
+      createdAt: new Date(2026, 10, 30),
+    });
+    expect(agencyCancellationNotice(cancelled({ payments: [], refunds: [late] }))!.refund).toBe(
+      `Te devolvemos el 100${NBSP}%: $${NBSP}660.000 (reembolso de prueba aprobado)`,
+    );
+  });
+
+  test('pagada y sin la fila del reembolso a la vista: el 100 % de lo pagado, en proceso', () => {
+    expect(agencyCancellationNotice(cancelled({ refunds: [] }))!.refund).toBe(
+      `Te devolvemos el 100${NBSP}%: $${NBSP}660.000 (reembolso de prueba en proceso)`,
+    );
+  });
+
+  test('sin motivo guardado no hay línea de motivo', () => {
+    expect(agencyCancellationNotice(cancelled({ reason: null }))!.reason).toBeNull();
+  });
+
+  test('refundText es la garantía (la línea que antes decía «Reembolso de prueba…») y refundTone no pinta otra línea', () => {
+    const b = cancelled();
+    expect(refundText(b)).toBe(agencyCancellationNotice(b)!.refund);
+    expect(refundText(cancelled({ payments: [], refunds: [] }))).toBe('No alcanzaste a pagar: no se hizo ningún cobro.');
+    expect(refundTone(b)).toBeNull();
+  });
+
+  test('sin cuenta regresiva: ya no sale', () => {
+    expect(countdown(cancelled(), bogotaInstant(2026, 11, 30, 12, 0))).toBeNull();
+  });
+
+  describe('nombre accesible de la tarjeta', () => {
+    const now = bogotaInstant(2026, 11, 30, 12, 0);
+    const guatape = new Plan({
+      id: 'p',
+      agencyId: 'a',
+      title: 'Fin de semana en Guatapé — 2 días',
+      destination: 'Guatapé',
+      category: ExperienceCategory.relax,
+      priceCop: 330000,
+      status: PlanStatus.published,
+      agency: new Agency({ id: 'a', name: 'Café y Montaña Tours', rntNumber: '1', commercialRegistration: '1', verificationStatus: VerificationStatus.verified }),
+    });
+    const withPlan = (b: Booking) => new Booking({ ...b, plan: guatape });
+
+    test('dice que la agencia canceló, el motivo y la garantía (sin el punto final dentro de la lista)', () => {
+      expect(bookingAccessibilityLabel(withPlan(cancelled({ reason: `${REASON}.` })), now)).toBe(
+        'Fin de semana en Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, salida cancelada, salida mié 2 dic, 09:00, ' +
+          `La agencia canceló esta salida, Motivo: ${REASON}, ` +
+          `Te devolvemos el 100${NBSP}%: $${NBSP}660.000 (reembolso de prueba pendiente), 2 personas, total $ 660.000`,
+      );
+    });
+
+    test('sin cobro: «No alcanzaste a pagar…» y sin motivo si no hay', () => {
+      expect(bookingAccessibilityLabel(withPlan(cancelled({ reason: null, payments: [], refunds: [] })), now)).toBe(
+        'Fin de semana en Guatapé — 2 días, Café y Montaña Tours, reserva DIV-FUT02, salida cancelada, salida mié 2 dic, 09:00, ' +
+          'La agencia canceló esta salida, No alcanzaste a pagar: no se hizo ningún cobro, 2 personas, total $ 660.000',
+      );
+    });
   });
 });
 

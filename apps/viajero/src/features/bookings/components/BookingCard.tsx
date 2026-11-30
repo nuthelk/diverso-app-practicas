@@ -19,6 +19,7 @@ import {
 } from '@/ui/theme';
 
 import {
+  agencyCancellationNotice,
   bookingAccessibilityLabel,
   bookingStatus,
   countdown,
@@ -29,6 +30,7 @@ import {
   travelersText,
   type RefundTone,
 } from '../booking-format';
+import { AgencyCancellationNotice } from './AgencyCancellationNotice';
 import { BookingPhoto } from './BookingPhoto';
 
 /** Alto de la foto (`FinalReservas`). */
@@ -65,6 +67,8 @@ export interface BookingCardProps {
   onCancel?: (() => void) | null;
   onPay?: (() => void) | null;
   onVerify?: (() => void) | null;
+  /** Ayuda por WhatsApp (T4): la lista la pasa en una reserva cuya salida canceló la agencia, si hay número. */
+  onHelp?: (() => void) | null;
 }
 
 /**
@@ -78,8 +82,12 @@ export interface BookingCardProps {
  * los textos de adentro). Las acciones quedan FUERA de él: en RN un botón dentro de otro elemento
  * accesible no se puede enfocar con el lector de pantalla. «Cancelar» dice qué reserva cancela
  * («Cancelar la reserva DIV-FUT02»): en la lista hay varios.
+ *
+ * Si la agencia canceló la salida (T5, D-f), en vez de la línea de reembolso va el aviso con el motivo
+ * y la garantía, y en el pie, si hay WhatsApp, «¿Necesitas ayuda con esta reserva?» (con el código en
+ * su nombre accesible, como «Cancelar»).
  */
-export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCancel, onPay, onVerify }: BookingCardProps) {
+export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCancel, onPay, onVerify, onHelp }: BookingCardProps) {
   const theme = useTheme();
   const p = theme.palette;
   const reduceMotion = useReduceMotion();
@@ -96,6 +104,7 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
   const tone = refundTone(booking);
   const status = bookingStatus(booking);
   const box = dateBox(booking);
+  const notice = agencyCancellationNotice(booking);
   const hasPayment = !!onPay || !!onVerify;
 
   return (
@@ -158,7 +167,9 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
               ) : null}
             </View>
           ) : null}
-          {refund !== null && tone !== null ? (
+          {notice !== null ? (
+            <AgencyCancellationNotice notice={notice} size="card" testID={`agency-cancellation-${id}`} />
+          ) : refund !== null && tone !== null ? (
             <Text height={null} style={[refundType, { color: refundColor(tone, p) }]}>
               {refund}
             </Text>
@@ -197,6 +208,19 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
           <View style={styles.paymentRow}>
             {onVerify ? <Button variant="text" size="small" label="Ya pagué, verificar" onPress={onVerify} /> : null}
             {onPay ? <Button size="small" label="Completar pago" onPress={onPay} /> : null}
+          </View>
+        ) : null}
+        {onHelp ? (
+          <View style={styles.paymentRow}>
+            <Button
+              variant="text"
+              size="small"
+              icon="message-circle"
+              label="¿Necesitas ayuda con esta reserva?"
+              accessibilityLabel={`¿Necesitas ayuda con esta reserva? Escríbenos por WhatsApp sobre la reserva ${booking.code}`}
+              accessibilityHint="Abre WhatsApp con tu código de reserva"
+              onPress={onHelp}
+            />
           </View>
         ) : null}
       </View>

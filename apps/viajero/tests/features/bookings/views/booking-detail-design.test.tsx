@@ -5,6 +5,7 @@ import {
   Agency,
   Booking,
   BookingStatus,
+  CancellationSource,
   ExperienceCategory,
   ItineraryStep,
   bogotaInstant,
@@ -386,5 +387,121 @@ describe('ayuda por WhatsApp (T4)', () => {
     const help = card().getByRole('button', { name: HELP });
     expect(styleOf(within(help).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true })).color).toBe(darkPalette.brand);
     expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, darkPalette.brand]]);
+  });
+});
+
+/**
+ * T5 (D-f): la agencia canceló la salida. El estado dice «Salida cancelada» y, arriba de la tarjeta de
+ * datos, el aviso en `dangerContainer`: «La agencia canceló esta salida», el motivo completo y la
+ * garantía (o «No alcanzaste a pagar…»), con la ayuda de T4 dentro. Sin barra de acciones.
+ */
+describe('salida cancelada por la agencia (T5)', () => {
+  const NUMBER = '573001234567';
+  const HELP = '¿Necesitas ayuda con esta reserva? Escríbenos por WhatsApp';
+  const REASON = 'Cierre de la vía Guatapé–El Peñol por un derrumbe; la agencia no puede garantizar el regreso.';
+  const refundOf = (status: RefundStatus) =>
+    new Refund({ id: `r-${status}`, bookingId: 'res-1', amount: 330000, percentage: 100, status, reason: '', createdAt: new Date(2026, 10, 30) });
+  const byAgency = ({ refunds = [refundOf(RefundStatus.pending)], payments = [nequi] }: { refunds?: Refund[]; payments?: Payment[] } = {}) =>
+    new Booking({
+      ...bookingWith({ status: BookingStatus.cancelled, refunds, payments }),
+      cancellationSource: CancellationSource.departureCancelled,
+      cancellationReason: REASON,
+    });
+  const notice = () => within(screen.getByTestId('booking-detail-agency-cancellation'));
+
+  test('reembolso pendiente: «Salida cancelada», el aviso arriba de la tarjeta de datos y sin barra', async () => {
+    await renderDetail(byAgency());
+
+    expect(screen.getByText('Salida cancelada')).toBeOnTheScreen();
+    expect(notice().getByText('La agencia canceló esta salida')).toBeOnTheScreen();
+    expect(notice().getByText(`Motivo: ${REASON}`)).toBeOnTheScreen();
+    expect(notice().getByText('Te devolvemos el 100 %: $ 330.000 (reembolso de prueba pendiente)')).toBeOnTheScreen();
+    // Primero el aviso, después la tarjeta de datos.
+    expect(screen.getAllByTestId(/^booking-detail-(agency-cancellation|data)$/).map((el) => el.props.testID)).toEqual([
+      'booking-detail-agency-cancellation',
+      'booking-detail-data',
+    ]);
+    expect(bar()).toBeNull();
+    expect(screen.queryByText('Cancelar')).toBeNull();
+    // El pago sigue en la tarjeta; la línea de reembolso de siempre no (la garantía va en el aviso).
+    expect(card().getByText('Nequi, ref. SIM-DIV-FUT01 (prueba)')).toBeOnTheScreen();
+    expect(screen.queryByText(/Reembolso de prueba pendiente/)).toBeNull();
+    // Ya no sale: sin cuenta regresiva.
+    expect(screen.queryByText('en 12 días')).toBeNull();
+  });
+
+  test('el aviso: `dangerContainer`, texto `onDangerContainer`, el motivo entero y una sola parada del lector para el texto', async () => {
+    await renderDetail(byAgency());
+
+    const box = screen.getByTestId('booking-detail-agency-cancellation');
+    expect(styleOf(box)).toMatchObject({ backgroundColor: lightPalette.dangerContainer, borderRadius: 18, padding: 16 });
+    expect(styleOf(notice().getByText('La agencia canceló esta salida'))).toMatchObject({
+      fontSize: 15,
+      fontFamily: 'Manrope_800ExtraBold',
+      color: lightPalette.onDangerContainer,
+    });
+    expect(notice().getByText(`Motivo: ${REASON}`).props.numberOfLines).toBeUndefined();
+    expect(styleOf(notice().getByText(`Motivo: ${REASON}`)).color).toBe(lightPalette.onDangerContainer);
+    expect(icons('alert-circle').map((i) => [i.size, i.color])).toEqual([[20, lightPalette.onDangerContainer]]);
+    expect(screen.getByTestId('booking-detail-agency-cancellation-text')).toHaveProp('accessible', true);
+  });
+
+  test('reembolso aprobado: «(reembolso de prueba aprobado)»', async () => {
+    await renderDetail(byAgency({ refunds: [refundOf(RefundStatus.approved)] }));
+    expect(notice().getByText('Te devolvemos el 100 %: $ 330.000 (reembolso de prueba aprobado)')).toBeOnTheScreen();
+  });
+
+  test('sin pago (estaba pendiente): «No alcanzaste a pagar: no se hizo ningún cobro.» y sin línea de pago', async () => {
+    await renderDetail(byAgency({ refunds: [], payments: [] }));
+    expect(notice().getByText('No alcanzaste a pagar: no se hizo ningún cobro.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Te devolvemos/)).toBeNull();
+    expect(screen.queryByText(/ref\./)).toBeNull();
+    // Ya no se ofrece pagar.
+    expect(screen.queryByText('Completar pago')).toBeNull();
+  });
+
+  test('con WhatsApp de ayuda: el botón de T4 va dentro del aviso (uno solo) y lleva el código', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    try {
+      await renderDetail(byAgency(), { supportWhatsApp: NUMBER });
+
+      const help = notice().getByRole('button', { name: HELP });
+      expect(help.props.accessibilityHint).toBe('Abre WhatsApp con tu código de reserva');
+      expect(screen.getAllByRole('button', { name: HELP })).toHaveLength(1);
+      expect(card().queryByRole('button', { name: HELP })).toBeNull();
+
+      await fireEvent.press(help);
+      await settleScreen();
+
+      const url = openURL.mock.calls[0]![0];
+      expect(decodeURIComponent(url.slice(url.indexOf('?text=') + 6))).toBe(
+        'Hola, Diverso. Necesito ayuda con mi reserva DIV-FUT01 (Guatapé y Piedra del Peñol — día completo, mar 8 dic).',
+      );
+    } finally {
+      openURL.mockRestore();
+    }
+  });
+
+  test('sin número (OK-2 pendiente) el aviso va sin botón', async () => {
+    await renderDetail(byAgency());
+    expect(notice().queryByRole('button')).toBeNull();
+  });
+
+  test('una cancelada por el viajero no lleva aviso: «Cancelada» y su línea de reembolso', async () => {
+    await renderDetail(
+      new Booking({
+        ...bookingWith({ status: BookingStatus.cancelled, refunds: [approvedRefund] }),
+        cancellationSource: CancellationSource.traveler,
+      }),
+    );
+    expect(screen.getByText('Cancelada')).toBeOnTheScreen();
+    expect(screen.queryByTestId('booking-detail-agency-cancellation')).toBeNull();
+    expect(card().getByText('Reembolso de prueba aprobado, 100 %, $ 330.000')).toBeOnTheScreen();
+  });
+
+  test('en oscuro, el aviso con la paleta oscura', async () => {
+    await renderDetail(byAgency(), { mode: 'dark' });
+    expect(styleOf(screen.getByTestId('booking-detail-agency-cancellation')).backgroundColor).toBe(darkPalette.dangerContainer);
+    expect(styleOf(notice().getByText('La agencia canceló esta salida')).color).toBe(darkPalette.onDangerContainer);
   });
 });

@@ -9,6 +9,9 @@ import { useOpenPayment } from '@/features/checkout/useOpenPayment';
 import { goTo } from '@/features/checkout/go-to';
 import { SnackbarHost } from '@/features/shared/snackbar';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
+import { openSupportChat } from '@/features/support/open-support-chat';
+import { bookingHelpMessage } from '@/features/support/support-link';
+import { useSupportWhatsApp } from '@/features/support/use-support-whatsapp';
 import { AppRoutes } from '@/router';
 import { Button, StatusMessage, Text } from '@/ui/components';
 import { Appear, SegmentedControl, type AppearFrom } from '@/ui/components/motion';
@@ -49,6 +52,9 @@ export function listEntranceFrom(tab: BookingTab): AppearFrom {
  * «publicada»), y en segundo plano: la lista sigue montada (sin esqueleto) y no pierde el
  * desplazamiento. En Flutter se recargaba siempre al volver de la reseña; esto es deliberado. Ver
  * `between-screens.ts`.
+ *
+ * Una reserva cuya salida canceló la agencia (T5) lleva en su tarjeta la ayuda por WhatsApp (T4), si
+ * hay número: no tiene otra acción y el viajero puede querer preguntarle a Diverso.
  */
 export function BookingsView() {
   const theme = useTheme();
@@ -63,6 +69,7 @@ export function BookingsView() {
   const [tab, setTab] = useState<BookingTab>('upcoming');
   const { load, refresh } = vm;
   const tabBarClearance = useTabBarClearance();
+  const supportWhatsApp = useSupportWhatsApp();
 
   useEffect(() => {
     void load();
@@ -108,6 +115,11 @@ export function BookingsView() {
               onPay={isPending ? () => void completePayment(b) : null}
               onVerify={isPending ? () => goTo(router, AppRoutes.paymentForBooking(b.id)) : null}
               onCancel={vm.canCancel(b) ? () => void cancelWithConfirmation(b) : null}
+              onHelp={
+                b.cancelledByAgency && supportWhatsApp !== null
+                  ? () => void openSupportChat(supportWhatsApp, bookingHelpMessage(b))
+                  : null
+              }
             />
           );
         }}

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 import type { Booking, BookingRepository, Public } from '@/core';
 
-import { useBookingActionsViewModel, type Clock } from './useBookingActionsViewModel';
+import { systemClock, useBookingActionsViewModel, type Clock } from './useBookingActionsViewModel';
 
 interface ListState {
   list: readonly Booking[];
@@ -45,13 +45,20 @@ export function useBookingsViewModel({ bookings, clock }: { bookings: Public<Boo
 
   const actions = useBookingActionsViewModel({ bookings, clock, load });
   const { isActive } = actions;
+  const now = (clock ?? systemClock)();
 
-  /** Próximas: pendientes o confirmadas que aún no salen, la salida más cercana primero. */
-  const upcoming = state.list.filter(isActive).sort((a, b) => a.departure!.getTime() - b.departure!.getTime());
+  /**
+   * Va en «Próximas»: la vigente y, hasta su salida, la que canceló la agencia, para que el viajero la
+   * vea al abrir la app (D-f). Esa no se puede cancelar ni pagar (`isActive` es false).
+   */
+  const isUpcomingInList = (b: Booking) => isActive(b) || (b.cancelledByAgency && b.isUpcoming(now));
+
+  /** Próximas: pendientes o confirmadas que aún no salen (y las de D-f), la salida más cercana primero. */
+  const upcoming = state.list.filter(isUpcomingInList).sort((a, b) => a.departure!.getTime() - b.departure!.getTime());
 
   /** Historial: todo lo demás, la salida más reciente primero (las que no tienen salida, al final). */
   const history = state.list
-    .filter((b) => !isActive(b))
+    .filter((b) => !isUpcomingInList(b))
     .sort((a, b) => {
       const sa = a.departure;
       const sb = b.departure;

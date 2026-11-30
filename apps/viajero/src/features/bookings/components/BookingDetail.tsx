@@ -23,7 +23,17 @@ import {
   type TypeStyle,
 } from '@/ui/theme';
 
-import { bookingStatus, countdown, departureText, refundText, refundTone, travelersText, type BookingStatusLabel } from '../booking-format';
+import {
+  agencyCancellationNotice,
+  bookingStatus,
+  countdown,
+  departureText,
+  refundText,
+  refundTone,
+  travelersText,
+  type BookingStatusLabel,
+} from '../booking-format';
+import { AgencyCancellationNotice } from './AgencyCancellationNotice';
 import { refundColor } from './BookingCard';
 import { BookingPhoto } from './BookingPhoto';
 
@@ -78,6 +88,9 @@ export interface BookingDetailProps {
  * final), la barra «Ver plan» + «Cancelar» (o «Reseñar» / «Ya dejaste tu reseña» si ya viajó);
  * cancelada no hay barra.
  *
+ * Si la agencia canceló la salida (T5, D-f), arriba de la tarjeta de datos va su aviso con el motivo y
+ * la garantía del 100 %; la ayuda por WhatsApp pasa de la tarjeta al aviso (una sola vez).
+ *
  * Como la ficha del plan: foto y hoja suben juntas; cuando la hoja llega a «Volver» aparece detrás una
  * barra con el fondo y el título (`PlanTopBar`) y los íconos de la barra de estado pasan de claros a
  * los del tema.
@@ -103,6 +116,7 @@ export function BookingDetail({
   const agency = plan?.agency?.name ?? null;
   const planId = plan?.id ?? booking.planDate?.planId ?? null;
   const isPending = booking.status === BookingStatus.pendingPayment;
+  const notice = agencyCancellationNotice(booking);
   const [barHeight, setBarHeight] = useState<number | null>(null);
 
   // El scroll se lee en el hilo de UI (como la ficha): React solo se entera al cruzar el umbral.
@@ -158,7 +172,10 @@ export function BookingDetail({
               </View>
             ) : null}
           </View>
-          <BookingData booking={booking} onHelp={onHelp} />
+          {notice !== null ? (
+            <AgencyCancellationNotice notice={notice} size="detail" testID="booking-detail-agency-cancellation" onHelp={onHelp} />
+          ) : null}
+          <BookingData booking={booking} onHelp={notice === null ? onHelp : undefined} />
           {isPending ? (
             <View testID="booking-detail-payment" style={styles.payment}>
               <Button size="medium" label="Completar pago" onPress={onPay} />
@@ -270,8 +287,9 @@ function DetailStatusPill({ status }: { status: BookingStatusLabel }) {
 
 /**
  * La tarjeta de datos (`FinalReservaDetalle`): la salida en 800 con «en 12 días» de la marca, el
- * punto de encuentro, «2 personas, $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso.
- * Las filas que no aplican no se dibujan. Al final, la ayuda por WhatsApp (T4) si hay [onHelp].
+ * punto de encuentro, «2 personas, $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso
+ * (si la agencia canceló la salida, la garantía va en su aviso y aquí no hay línea: `refundTone` es
+ * null). Las filas que no aplican no se dibujan. Al final, la ayuda por WhatsApp (T4) si hay [onHelp].
  */
 function BookingData({ booking, onHelp }: { booking: Booking; onHelp?: () => void }) {
   const p = useTheme().palette;
