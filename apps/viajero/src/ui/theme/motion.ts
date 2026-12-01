@@ -147,6 +147,8 @@ export const Timings = {
   snackbarIn: { duration: 300, easing: 'emphasized' },
   /** …y al irse baja un poco y se apaga (el último 12 %). */
   snackbarOut: { duration: 460, easing: 'emphasized' },
+  /** Un aviso dentro de una tarjeta se va: se recoge y se apaga mientras lo de abajo sube. */
+  noticeCollapse: { duration: 320, easing: 'emphasized' },
   /** Una estrella de la reseña se enciende o se apaga (`color 160ms`). */
   starColor: { duration: 160, easing: 'ease' },
   /** La etiqueta de la calificación («¡Excelente!») entra de abajo (`frLabA 220ms ease-out`). */
