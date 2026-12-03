@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
+import { useLiveRefresh } from '@/shared/lib/useLiveRefresh';
 import { proseDate } from '@/shared/lib/format';
 import { suggestedValidity, type Agency, type VerificationLog } from '@/features/agencies/model/agency';
 import { agencyCounts, filterAgencies, type AgencyFilter } from '@/features/agencies/model/verification';
@@ -45,6 +46,15 @@ export function useAdminAgencies() {
   const lastLoad = useRef(0);
   const mounted = useRef(true);
 
+  /** Muestra la lista traída; si la persona no eligió una cola, abre en la más útil: pendientes, luego RNT por renovar. */
+  const show = useCallback((fresh: Agency[]) => {
+    setAgencies(fresh);
+    if (!filterChosen.current) {
+      const counts = agencyCounts(fresh);
+      setFilter(counts.pending > 0 ? 'pending' : counts.attention > 0 ? 'attention' : 'all');
+    }
+  }, []);
+
   const load = useCallback(async () => {
     const thisLoad = ++lastLoad.current;
     const isCurrent = () => mounted.current && thisLoad === lastLoad.current;
@@ -52,19 +62,13 @@ export function useAdminAgencies() {
     setError('');
     try {
       const fresh = await allAgencies();
-      if (!isCurrent()) return;
-      setAgencies(fresh);
-      if (!filterChosen.current) {
-        // Abre en la cola más útil: pendientes, luego RNT por renovar.
-        const counts = agencyCounts(fresh);
-        setFilter(counts.pending > 0 ? 'pending' : counts.attention > 0 ? 'attention' : 'all');
-      }
+      if (isCurrent()) show(fresh);
     } catch (e) {
       if (isCurrent()) setError(errorMessage(e));
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, []);
+  }, [show]);
 
   useEffect(() => {
     mounted.current = true;
@@ -73,6 +77,18 @@ export function useAdminAgencies() {
       mounted.current = false;
     };
   }, [load]);
+
+  // Al volver a la ventana o con «Actualizar datos»: sin marcadores y sin tocar el formulario ni el historial abiertos.
+  // Si falla, se sigue viendo la lista de antes y la promesa se rechaza; tras un error de carga, traerla lo quita. No
+  // pisa otra carga: si mientras tanto empezó una, se descarta esta respuesta.
+  useLiveRefresh(async () => {
+    if (loading) return;
+    const own = lastLoad.current;
+    const fresh = await allAgencies();
+    if (!mounted.current || own !== lastLoad.current) return;
+    show(fresh);
+    setError('');
+  });
 
   const counts = agencyCounts(agencies);
   const visible = filterAgencies(agencies, filter, search);

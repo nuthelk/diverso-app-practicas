@@ -1,6 +1,7 @@
 import Logo from '@/shared/ui/Logo';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
+import RefreshDataButton from '@/shared/ui/RefreshDataButton';
 import { useAuth } from '@/features/auth/model/auth';
 import AccountMenu from '@/features/auth/components/AccountMenu';
 
@@ -11,7 +12,7 @@ const SECTIONS = [
 
 /**
  * La barra superior de administración, la misma del panel de agencias: marca, pestañas, el «Modo de prueba» (único
- * en las dos pantallas) y el menú de cuenta con el tema y la salida.
+ * en las dos pantallas), «Actualizar datos» y el menú de cuenta con el tema y la salida.
  */
 export default function AdminHeader({ active }: { active: 'agencies' | 'payouts' }) {
   const { email } = useAuth();
@@ -58,8 +59,11 @@ export default function AdminHeader({ active }: { active: 'agencies' | 'payouts'
               Modo de prueba<span className="max-[1180px]:hidden">: los pagos no mueven dinero real</span>
             </span>
           </p>
-          {/* `estado` se pasa siempre: el fragmento conserva esa fila aunque aún no haya correo. */}
-          <AccountMenu title="Administración" status={<>{email}</>} />
+          <div className="flex items-center gap-1">
+            <RefreshDataButton />
+            {/* `estado` se pasa siempre: el fragmento conserva esa fila aunque aún no haya correo. */}
+            <AccountMenu title="Administración" status={<>{email}</>} />
+          </div>
         </div>
       </header>
     </>

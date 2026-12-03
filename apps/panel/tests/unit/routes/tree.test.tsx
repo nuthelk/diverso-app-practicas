@@ -18,6 +18,7 @@ vi.mock('@/features/overview/pages/OverviewPage', async () => (await import('@te
 vi.mock('@/features/plans/pages/PlansPage', async () => (await import('@tests/page-spy')).pageSpy('plans/pages/PlansPage'));
 vi.mock('@/features/plans/pages/PlanFormPage', async () => (await import('@tests/page-spy')).pageSpy('plans/pages/PlanFormPage'));
 vi.mock('@/features/sales/pages/SalesPage', async () => (await import('@tests/page-spy')).pageSpy('sales/pages/SalesPage'));
+vi.mock('@/features/statistics/pages/StatisticsPage', async () => (await import('@tests/page-spy')).pageSpy('statistics/pages/StatisticsPage'));
 vi.mock('@/features/settlements/pages/SettlementsPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/SettlementsPage'));
 vi.mock('@/features/settlements/pages/SettlementDetailPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/SettlementDetailPage'));
 vi.mock('@/features/settlements/pages/PayoutAccountPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/PayoutAccountPage'));
@@ -69,6 +70,7 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/planes/nuevo': { page: 'plans/pages/PlanFormPage', panel: true },
   '/planes/editar/:id?': { page: 'plans/pages/PlanFormPage', panel: true },
   '/ventas': { page: 'sales/pages/SalesPage', panel: true },
+  '/estadisticas': { page: 'statistics/pages/StatisticsPage', panel: true },
   '/liquidaciones': { page: 'settlements/pages/SettlementsPage', panel: true },
   '/liquidaciones/:id': { page: 'settlements/pages/SettlementDetailPage', panel: true },
   '/cuenta-dispersiones': { page: 'settlements/pages/PayoutAccountPage', panel: true },
@@ -78,7 +80,7 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
 const url = (pattern: string) => pattern.replace(':doc?', 'privacidad').replace(':id?', 'p-1').replace(':id', 'liq-1');
 
 describe('árbol de rutas', () => {
-  it('tiene exactamente las rutas de antes de la migración (las de SvelteKit), más / → /starter y el 404', () => {
+  it('tiene exactamente las rutas de antes de la migración (las de SvelteKit), más / → /starter, el 404 y Estadísticas', () => {
     const treePaths = flatten(routes).map((r) => r.path);
     expect(treePaths.filter((r) => r !== '/*').sort()).toEqual(Object.keys(EXPECTED).sort());
     expect(treePaths).toContain('/*');

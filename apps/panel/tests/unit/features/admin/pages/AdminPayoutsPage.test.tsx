@@ -321,3 +321,36 @@ describe('AdminDispersiones', () => {
     expect(screen.queryByText('No pudimos cargar las liquidaciones')).toBeNull();
   });
 });
+
+describe('AdminDispersiones · «Actualizar datos»', () => {
+  /** Abre la página y espera a que termine la primera carga (las tarjetas solo se ven después). */
+  async function openLoaded() {
+    await openPage();
+    await vi.waitFor(() => expect(cards()).toEqual(['EcoAndes', 'Graffiti Tours']));
+  }
+
+  it('trae las liquidaciones nuevas sin marcadores de carga', async () => {
+    await openLoaded();
+    settlementsMock.mockResolvedValue([
+      pending,
+      withoutAccount,
+      paid,
+      settlement({ id: 'l4', agency_id: 'ag-eco', agencies: { nombre: 'Selva Nueva' } }),
+    ]);
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Datos actualizados.'));
+    expect(cards()).toEqual(['EcoAndes', 'Graffiti Tours', 'Selva Nueva']);
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+
+  it('si falla lo avisa y se siguen viendo las de antes', async () => {
+    await openLoaded();
+    settlementsMock.mockRejectedValue(new Error('sin red'));
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
+    await vi.waitFor(() => expect(toast.get().message).toBe('No se pudo actualizar. Revisa tu conexión.'));
+    expect(cards()).toEqual(['EcoAndes', 'Graffiti Tours']);
+    expect(screen.queryByText('No pudimos cargar las liquidaciones')).toBeNull();
+  });
+});

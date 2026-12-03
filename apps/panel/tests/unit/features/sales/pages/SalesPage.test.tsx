@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { agency, text, sale } from '@tests/fixtures';
+import type { SaleRow } from '@/features/sales/model/sales';
 
 vi.mock('@/features/sales/api/sales.api', () => ({
   mySales: vi.fn(),
@@ -8,6 +9,7 @@ vi.mock('@/features/sales/api/sales.api', () => ({
 
 import { mySales } from '@/features/sales/api/sales.api';
 import SalesPage from '@/features/sales/pages/SalesPage';
+import { refreshAll } from '@/shared/lib/useLiveRefresh';
 
 const mySalesMock = vi.mocked(mySales);
 
@@ -85,33 +87,39 @@ describe('Ventas', () => {
     expect(screen.queryByRole('list', { name: 'Ventas' })).toBeNull();
   });
 
-  it('los filtros muestran cuántas ventas tiene cada uno y marcan el elegido con aria-pressed', async () => {
+  it('los filtros son los estados de la reserva, con cuántas ventas tiene cada uno, y marcan el elegido con aria-pressed', async () => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
     render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
     const group = screen.getByRole('group', { name: 'Filtrar ventas' });
     const chips = within(group).getAllByRole('button');
-    expect(chips.map((c) => text(c))).toEqual(['Todas 4', 'Pagadas 2', 'Pendientes de pago 1']);
-    expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(chips.map((c) => text(c))).toEqual(['Todas 4', 'Confirmadas 1', 'Completadas 1', 'Canceladas 1', 'Pendientes de pago 1']);
+    expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false']);
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Pagadas 2' }));
-    expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+    await fireEvent.click(screen.getByRole('button', { name: 'Completadas 1' }));
+    expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false', 'false']);
   });
 
-  it('el filtro «Pagadas» deja confirmadas y completadas', async () => {
+  it.each([
+    ['Confirmadas 1', ['DV-a']],
+    ['Completadas 1', ['DV-b']],
+    ['Canceladas 1', ['DV-d']],
+    ['Pendientes de pago 1', ['DV-c']],
+  ])('el filtro «%s» deja solo las reservas en ese estado', async (chip, expected) => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
     render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Pagadas 2' }));
-    expect(codes()).toEqual(['DV-a', 'DV-b']);
+    await fireEvent.click(screen.getByRole('button', { name: chip }));
+    expect(codes()).toEqual(expected);
   });
 
-  it('el filtro «Pendientes de pago» deja solo pendiente_pago', async () => {
+  it('las cifras de arriba no dependen del filtro: siempre cuentan las pagadas (confirmadas y completadas)', async () => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
-    render(<SalesPage />);
+    const { container } = render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Pendientes de pago 1' }));
-    expect(codes()).toEqual(['DV-c']);
+    expect(text(container)).toContain('Las cifras de arriba cuentan solo las ventas pagadas (confirmadas y completadas).');
+    await fireEvent.click(screen.getByRole('button', { name: 'Canceladas 1' }));
+    expect(text(container)).toContain('Ventas pagadas $ 300.000');
   });
 
   it('un filtro sin resultados no finge que no hay ventas: lo dice y deja volver a ver todas', async () => {
@@ -122,6 +130,9 @@ describe('Ventas', () => {
     expect(screen.getByText('Ninguna venta pendiente de pago')).toBeTruthy();
     expect(screen.queryByText('Sin ventas aquí')).toBeNull();
     expect(screen.getByRole('button', { name: 'Pendientes de pago 0' }).getAttribute('aria-pressed')).toBe('true');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Canceladas 0' }));
+    expect(screen.getByText('Ninguna venta cancelada')).toBeTruthy();
 
     await fireEvent.click(screen.getByRole('button', { name: 'Ver todas' }));
     expect(codes()).toEqual(['DV-a']);
@@ -167,5 +178,192 @@ describe('Ventas · al volver a la ventana', () => {
 
     await vi.waitFor(() => expect(codes()).toEqual(['DV-a', 'DV-b']));
     expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+});
+
+/** Responde según el rango pedido: sin fechas, todas; con fechas, las de `ranged`. */
+function respond(ranged: SaleRow[], all: SaleRow[] = sales) {
+  mySalesMock.mockImplementation(async (options = {}) => ({
+    agency: agency(),
+    plans: [],
+    sales: options.from || options.to ? ranged : all,
+  }));
+}
+
+const fromInput = () => screen.getByLabelText('Desde') as HTMLInputElement;
+const toInput = () => screen.getByLabelText('Hasta') as HTMLInputElement;
+const clearButton = () => screen.queryByRole('button', { name: 'Limpiar fechas' });
+const lastRequest = () => mySalesMock.mock.calls.at(-1)?.[0];
+
+/** Escribe las fechas y espera a que lleguen sus ventas (mientras tanto la página dice «Buscando…»). */
+async function setDates(from: string | null, to: string | null) {
+  await act(async () => {
+    if (from !== null) fireEvent.change(fromInput(), { target: { value: from } });
+    if (to !== null) fireEvent.change(toInput(), { target: { value: to } });
+  });
+  await vi.waitFor(() => expect(screen.queryByText(/Buscando las ventas de esas fechas/)).toBeNull());
+}
+
+describe('Ventas · fechas del viaje', () => {
+  it('ofrece «Desde» y «Hasta» como fechas con su etiqueta; sin fechas pide las ventas como siempre', async () => {
+    respond([]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    expect(screen.getByRole('group', { name: 'Fecha del viaje' })).toBeTruthy();
+    expect(fromInput().type).toBe('date');
+    expect(toInput().type).toBe('date');
+    expect(fromInput().value).toBe('');
+    expect(clearButton()).toBeNull();
+    expect(mySalesMock).toHaveBeenCalledTimes(1);
+    expect(lastRequest()).toEqual({});
+  });
+
+  it('con fechas las pide al servidor por fecha del viaje (sin el tope de las últimas 200) y no vuelve a los marcadores', async () => {
+    respond([sales[1]]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+
+    await setDates('2026-11-01', null);
+    expect(lastRequest()).toStrictEqual({ from: '2026-11-01' });
+    await setDates(null, '2026-11-30');
+    expect(lastRequest()).toStrictEqual({ from: '2026-11-01', to: '2026-11-30' });
+
+    await vi.waitFor(() => expect(codes()).toEqual(['DV-b']));
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+    expect(fromInput().value).toBe('2026-11-01');
+  });
+
+  it('las cifras y los conteos de los filtros cuentan solo las ventas de esas fechas', async () => {
+    respond([sales[1], sales[2]]);
+    const { container } = render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    expect(text(container)).toContain('Ventas pagadas $ 300.000');
+
+    await setDates('2026-11-01', '2026-11-30');
+    await vi.waitFor(() => expect(text(container)).toContain('Ventas pagadas $ 100.000'));
+    expect(text(container)).toContain('Comisión (12%) - $ 12.000');
+    expect(text(container)).toContain('Saldo a recibir $ 88.000');
+    const chips = within(screen.getByRole('group', { name: 'Filtrar ventas' })).getAllByRole('button');
+    expect(chips.map((c) => text(c))).toEqual(['Todas 2', 'Confirmadas 0', 'Completadas 1', 'Canceladas 0', 'Pendientes de pago 1']);
+  });
+
+  it('«Hasta» antes de «Desde» se avisa junto al campo y no se consulta ese rango', async () => {
+    respond([sales[1]]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+
+    await setDates('2026-11-30', '2026-11-01');
+    expect(screen.getByRole('alert').textContent).toContain('La fecha «Hasta» no puede ser anterior a «Desde».');
+    expect(toInput().getAttribute('aria-invalid')).toBe('true');
+    expect(mySalesMock.mock.calls.map(([o]) => o)).not.toContainEqual({ from: '2026-11-30', to: '2026-11-01' });
+
+    await setDates(null, '2026-12-15');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(lastRequest()).toStrictEqual({ from: '2026-11-30', to: '2026-12-15' });
+  });
+
+  it('«Limpiar fechas» aparece con un rango, lo quita, vuelve a pedir sin fechas y deja el foco en «Desde»', async () => {
+    respond([sales[1]]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    await setDates(null, '2026-11-30');
+    expect(clearButton()).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(clearButton()!);
+    });
+    expect(fromInput().value).toBe('');
+    expect(toInput().value).toBe('');
+    expect(clearButton()).toBeNull();
+    expect(document.activeElement).toBe(fromInput());
+    expect(lastRequest()).toEqual({});
+    await vi.waitFor(() => expect(codes()).toEqual(['DV-a', 'DV-b', 'DV-c', 'DV-d']));
+  });
+
+  it('sin ventas en esas fechas lo dice sin sugerir que nunca hubo ventas', async () => {
+    respond([]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    await setDates('2030-01-01', '2030-01-31');
+    expect(await screen.findByText('Ninguna reserva tiene viaje en esas fechas.')).toBeTruthy();
+    expect(screen.queryByText(/Cuando los viajeros reserven/)).toBeNull();
+  });
+
+  it('si fallan las ventas de esas fechas lo avisa en la página y «Reintentar» las vuelve a pedir', async () => {
+    respond([sales[1]]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    mySalesMock.mockRejectedValueOnce(new Error('sin red'));
+    await setDates('2026-11-01', null);
+
+    expect(await screen.findByText(/No pudimos traer las ventas de esas fechas/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Ventas' })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    });
+    await vi.waitFor(() => expect(codes()).toEqual(['DV-b']));
+    expect(lastRequest()).toStrictEqual({ from: '2026-11-01' });
+    expect(screen.queryByText(/No pudimos traer las ventas de esas fechas/)).toBeNull();
+  });
+});
+
+describe('Ventas · «Actualizar datos»', () => {
+  it('vuelve a pedir las ventas con las fechas elegidas, sin marcadores de carga', async () => {
+    respond([sales[1]]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    await setDates('2026-11-01', '2026-11-30');
+    await vi.waitFor(() => expect(codes()).toEqual(['DV-b']));
+    const calls = mySalesMock.mock.calls.length;
+
+    respond([sales[1], sales[0]]);
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(mySalesMock).toHaveBeenCalledTimes(calls + 1);
+    expect(lastRequest()).toStrictEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(codes()).toEqual(['DV-b', 'DV-a']);
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+
+  it('al volver a la ventana también conserva las fechas elegidas', async () => {
+    respond([sales[1]]);
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    await setDates('2026-11-01', null);
+    await vi.waitFor(() => expect(codes()).toEqual(['DV-b']));
+    const calls = mySalesMock.mock.calls.length;
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(mySalesMock).toHaveBeenCalledTimes(calls + 1);
+    expect(lastRequest()).toStrictEqual({ from: '2026-11-01' });
+  });
+
+  it('si falla lo avisa (la recarga se rechaza) y se siguen viendo las ventas de antes', async () => {
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    mySalesMock.mockRejectedValue(new Error('sin red'));
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+    });
+    expect(codes()).toEqual(['DV-a', 'DV-b', 'DV-c', 'DV-d']);
+    expect(screen.queryByText('Sin conexión')).toBeNull();
+  });
+
+  it('tras un error de carga, una recarga que funciona muestra las ventas', async () => {
+    mySalesMock.mockRejectedValueOnce(new Error('sin red'));
+    render(<SalesPage />);
+    expect(await screen.findByText('Sin conexión')).toBeTruthy();
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(screen.queryByText('Sin conexión')).toBeNull();
+    expect(codes()).toEqual(['DV-a', 'DV-b', 'DV-c', 'DV-d']);
   });
 });

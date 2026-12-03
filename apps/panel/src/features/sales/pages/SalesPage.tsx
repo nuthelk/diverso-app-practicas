@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import PageSkeleton from '@/shared/ui/PageSkeleton';
 import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
@@ -9,16 +9,33 @@ import Chips from '@/shared/ui/Chips';
 import DataTable, { type Column } from '@/shared/ui/DataTable';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
+import Field from '@/shared/ui/Field';
+import Spinner from '@/shared/ui/Spinner';
 import { cop, shortDate, plural } from '@/shared/lib/format';
 import type { SaleRow } from '../model/sales';
-import { paidSales, salesTotals, filterSales, type SalesFilter } from '../model/sales';
+import {
+  paidSales,
+  salesTotals,
+  filterSales,
+  hasRange,
+  rangeIssue,
+  NO_RANGE,
+  type SalesFilter,
+  type TripRange,
+} from '../model/sales';
 import { useSales } from '../hooks/useSales';
 
 const FILTERS: { value: SalesFilter; label: string; emptyTitle: string }[] = [
   { value: 'all', label: 'Todas', emptyTitle: 'Sin ventas aquí' },
-  { value: 'paid', label: 'Pagadas', emptyTitle: 'Ninguna venta pagada' },
+  { value: 'confirmed', label: 'Confirmadas', emptyTitle: 'Ninguna venta confirmada' },
+  { value: 'completed', label: 'Completadas', emptyTitle: 'Ninguna venta completada' },
+  { value: 'cancelled', label: 'Canceladas', emptyTitle: 'Ninguna venta cancelada' },
   { value: 'pending', label: 'Pendientes de pago', emptyTitle: 'Ninguna venta pendiente de pago' },
 ];
+
+/** Lo que va al lado de un campo de fecha baja lo que mide su etiqueta (`.field-label`) y queda a la altura del campo. */
+const BESIDE_FIELD = 'sm:mt-[calc(var(--text-detail)*var(--text-detail--line-height)+6px)]';
 
 const COLUMNS: Column[] = [
   { key: 'codigo', title: 'Código', primary: true },
@@ -53,9 +70,25 @@ function cell(v: SaleRow, c: Column) {
 }
 
 export default function SalesPage() {
-  const { loading, error, data } = useSales();
+  // Lo que dicen los campos de fecha y el último rango válido, que es el que se consulta.
+  const [range, setRange] = useState<TripRange>(NO_RANGE);
+  const [applied, setApplied] = useState<TripRange>(NO_RANGE);
+  const { loading, updating, error, updateError, data, reload } = useSales(applied);
   const { sales, commissionPct } = data;
   const [filter, setFilter] = useState<SalesFilter>('all');
+  const fromInput = useRef<HTMLInputElement>(null);
+  const issue = rangeIssue(range);
+
+  function changeRange(next: TripRange) {
+    setRange(next);
+    if (!rangeIssue(next)) setApplied(next);
+  }
+
+  function clearRange() {
+    changeRange(NO_RANGE);
+    // El botón desaparece: el foco sigue en el primer campo de fecha.
+    fromInput.current?.focus();
+  }
 
   if (loading) return <PageSkeleton rows={5} className="h-14" />;
   if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
@@ -81,6 +114,61 @@ export default function SalesPage() {
         }
       />
 
+      <fieldset className="mt-6">
+        {/* Filtran por la fecha del viaje (la columna «Fecha»), no por el día en que se hizo la reserva. */}
+        <legend className="section-label mb-2">Fecha del viaje</legend>
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+          <Field
+            label="Desde"
+            className="w-full sm:w-48"
+            control={(attrs) => (
+              <input
+                {...attrs}
+                ref={fromInput}
+                type="date"
+                className="field"
+                value={range.from}
+                max={range.to || undefined}
+                onChange={(e) => changeRange({ ...range, from: e.target.value })}
+              />
+            )}
+          />
+          <Field
+            label="Hasta"
+            className="w-full sm:w-48"
+            error={issue ?? undefined}
+            control={(attrs) => (
+              <input
+                {...attrs}
+                type="date"
+                className="field"
+                value={range.to}
+                min={range.from || undefined}
+                onChange={(e) => changeRange({ ...range, to: e.target.value })}
+              />
+            )}
+          />
+          {hasRange(range) && (
+            <button type="button" className={`btn btn-text ${BESIDE_FIELD}`} onClick={clearRange}>
+              Limpiar fechas
+            </button>
+          )}
+          {updating && (
+            <p className={`flex min-h-11 items-center gap-2 text-detail text-ink-2 ${BESIDE_FIELD}`} role="status">
+              <Spinner className="size-4 motion-reduce:animate-none" /> Buscando las ventas de esas fechas…
+            </p>
+          )}
+        </div>
+        {updateError && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ErrorAlert>No pudimos traer las ventas de esas fechas: {updateError}</ErrorAlert>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={reload}>
+              Reintentar
+            </button>
+          </div>
+        )}
+      </fieldset>
+
       <div className="mt-6">
         <MetricsStrip columns={3}>
           <Metric
@@ -97,7 +185,7 @@ export default function SalesPage() {
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-5 pt-4 pb-3">
           <div>
             <h2 className="text-section">Detalle por reserva</h2>
-            <p className="text-detail text-ink-2">Las cifras de arriba cuentan solo las ventas pagadas.</p>
+            <p className="text-detail text-ink-2">Las cifras de arriba cuentan solo las ventas pagadas (confirmadas y completadas).</p>
           </div>
           <Chips label="Filtrar ventas" options={options} value={filter} onChange={(v) => setFilter(v as SalesFilter)} />
         </div>
@@ -110,7 +198,15 @@ export default function SalesPage() {
           cell={cell}
           empty={
             sales.length === 0 ? (
-              <Empty icon="receipt" title={emptyTitle} message="Cuando los viajeros reserven tus planes, verás aquí cada venta." />
+              <Empty
+                icon="receipt"
+                title={emptyTitle}
+                message={
+                  hasRange(applied)
+                    ? 'Ninguna reserva tiene viaje en esas fechas.'
+                    : 'Cuando los viajeros reserven tus planes, verás aquí cada venta.'
+                }
+              />
             ) : (
               <Empty icon="receipt" title={emptyTitle} message="Ninguna reserva cumple este filtro.">
                 <button type="button" className="btn btn-secondary" onClick={() => setFilter('all')}>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { mySales, agencySales } from '@/features/sales/api/sales.api';
 import { mySettlements, payoutAccountSummaries } from '@/features/settlements/api/settlements.api';
 import { errorMessage } from '@/shared/api/errors';
-import { useRefreshOnFocus } from '@/shared/lib/useRefreshOnFocus';
+import { useLiveRefresh } from '@/shared/lib/useLiveRefresh';
 import type { Agency } from '@/features/agencies/model/agency';
 import type { Plan } from '@/features/plans/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
@@ -62,57 +62,68 @@ export function useOverview(): OverviewState {
 
   const show = (p: Period) => setShown((m) => ({ period: p, turn: m.turn + 1 }));
 
+  /**
+   * Todo el Resumen del período que se ve: ventas y planes y, con agencia, pagos, cuenta y reseñas (estos tres, si
+   * fallan, quedan en null). Se rechaza si fallan las ventas. `isCurrent` dice si la respuesta todavía vale.
+   */
+  async function loadAll(isCurrent: () => boolean) {
+    // Viajes del período: lo que se vendió y lo que corresponde. Las salidas salen de los planes.
+    const r = await mySales({ from: shown.period.from, to: shown.period.to });
+    if (!isCurrent()) return;
+    setAgency(r.agency);
+    setPlans(r.plans);
+    setSalesList(r.sales);
+    if (r.agency) {
+      const id = r.agency.id;
+      const [settlementList, accounts, latest] = await Promise.all([
+        mySettlements(id).catch(() => null),
+        payoutAccountSummaries().catch(() => null),
+        recentReviews(3).catch(() => null),
+      ]);
+      if (!isCurrent()) return;
+      setSettlements(settlementList);
+      setHasAccount(accounts === null ? null : accounts.some((c) => c.agency_id === id));
+      setReviews(latest);
+    }
+  }
+
   // Carga al montar. Si el efecto se repite (doble montaje de StrictMode) o se desmonta, la respuesta vieja se ignora.
   useEffect(() => {
     let active = true;
-    (async () => {
-      setLoading(true);
-      setError('');
-      try {
-        // Viajes del período inicial: lo que se vendió y lo que corresponde. Las salidas salen de los planes.
-        const r = await mySales({ from: shown.period.from, to: shown.period.to });
-        if (!active) return;
-        setAgency(r.agency);
-        setPlans(r.plans);
-        setSalesList(r.sales);
-        if (r.agency) {
-          const id = r.agency.id;
-          const [settlementList, accounts, latest] = await Promise.all([
-            mySettlements(id).catch(() => null),
-            payoutAccountSummaries().catch(() => null),
-            recentReviews(3).catch(() => null),
-          ]);
-          if (!active) return;
-          setSettlements(settlementList);
-          setHasAccount(accounts === null ? null : accounts.some((c) => c.agency_id === id));
-          setReviews(latest);
-        }
-      } catch (e) {
+    setLoading(true);
+    setError('');
+    loadAll(() => active)
+      .catch((e) => {
         if (active) setError(errorMessage(e));
-      } finally {
+      })
+      .finally(() => {
         if (active) setLoading(false);
-      }
-    })();
+      });
     return () => {
       active = false;
     };
     // Solo al montar: el período inicial es el de `today`, que no cambia.
   }, []);
 
-  // Al volver a la ventana: ventas y salidas del período que se ve, sin marcadores (en la demo, la venta recién hecha
-  // en el celular). No pisa un cambio de período: no toca `request`, y si mientras tanto empezó uno, se descarta.
-  // Si falla, se siguen viendo los datos de antes. Liquidaciones, cuenta y reseñas quedan como al abrir.
-  useRefreshOnFocus(() => {
-    if (loading || loadingPeriod || !agency) return;
+  // Al volver a la ventana o con «Actualizar datos»: ventas y salidas del período que se ve, sin marcadores (en la
+  // demo, la venta recién hecha en el celular). No pisa un cambio de período: no toca `request`, y si mientras tanto
+  // empezó uno, se descarta. Si falla, se siguen viendo los datos de antes y la promesa se rechaza. Liquidaciones,
+  // cuenta y reseñas quedan como al abrir, salvo si la carga había fallado: entonces se trae todo el Resumen.
+  useLiveRefresh(async () => {
+    if (loading || loadingPeriod) return;
     const own = request.current;
-    mySales({ from: shown.period.from, to: shown.period.to })
-      .then((r) => {
-        if (own !== request.current) return;
-        setAgency(r.agency);
-        setPlans(r.plans);
-        setSalesList(r.sales);
-      })
-      .catch(() => {});
+    const isCurrent = () => own === request.current;
+    if (error) {
+      await loadAll(isCurrent);
+      if (isCurrent()) setError('');
+      return;
+    }
+    if (!agency) return;
+    const r = await mySales({ from: shown.period.from, to: shown.period.to });
+    if (!isCurrent()) return;
+    setAgency(r.agency);
+    setPlans(r.plans);
+    setSalesList(r.sales);
   });
 
   /** Trae las ventas de los viajes del período elegido; mientras tanto se siguen viendo las del anterior. */

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { payoutAccountSummaries, settlementDetail } from '@/features/settlements/api/settlements.api';
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
+import { useLiveRefresh } from '@/shared/lib/useLiveRefresh';
 import {
   filterSettlements,
   previousWeek,
@@ -50,23 +51,28 @@ export function useAdminPayouts() {
   const lastLoad = useRef(0);
   const mounted = useRef(true);
 
+  /** Trae y muestra las liquidaciones, las agencias y sus cuentas si `isCurrent()` sigue valiendo al llegar. */
+  const fetchAll = useCallback(async (isCurrent: () => boolean) => {
+    const [settlementList, agencyList, accountList] = await Promise.all([allSettlements(), allAgencies(), payoutAccountSummaries()]);
+    if (!isCurrent()) return;
+    setSettlements(settlementList);
+    setAgencies(agencyList);
+    setAccounts(accountList);
+  }, []);
+
   const load = useCallback(async () => {
     const thisLoad = ++lastLoad.current;
     const isCurrent = () => mounted.current && thisLoad === lastLoad.current;
     setLoading(true);
     setError('');
     try {
-      const [settlementList, agencyList, accountList] = await Promise.all([allSettlements(), allAgencies(), payoutAccountSummaries()]);
-      if (!isCurrent()) return;
-      setSettlements(settlementList);
-      setAgencies(agencyList);
-      setAccounts(accountList);
+      await fetchAll(isCurrent);
     } catch (e) {
       if (isCurrent()) setError(errorMessage(e));
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, []);
+  }, [fetchAll]);
 
   useEffect(() => {
     mounted.current = true;
@@ -75,6 +81,17 @@ export function useAdminPayouts() {
       mounted.current = false;
     };
   }, [load]);
+
+  // Al volver a la ventana o con «Actualizar datos»: sin marcadores y sin cerrar la confirmación ni las reservas
+  // desplegadas. Si falla, se siguen viendo las de antes y la promesa se rechaza; tras un error de carga, traerlas lo
+  // quita. No pisa otra carga: si mientras tanto empezó una, se descarta esta respuesta.
+  useLiveRefresh(async () => {
+    if (loading) return;
+    const own = lastLoad.current;
+    const isCurrent = () => mounted.current && own === lastLoad.current;
+    await fetchAll(isCurrent);
+    if (isCurrent()) setError('');
+  });
 
   const visible = filterSettlements(settlements, filter);
   const counts: Record<SettlementsFilter, number> = {

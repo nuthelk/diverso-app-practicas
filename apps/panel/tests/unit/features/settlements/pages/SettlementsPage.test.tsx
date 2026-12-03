@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { agency, payoutAccountSummary, settlementItem, settlement, text } from '@tests/fixtures';
 
 vi.mock('@/features/agencies/api/agencies.api', () => ({
@@ -21,6 +21,7 @@ import {
 import { myAgency } from '@/features/agencies/api/agencies.api';
 import SettlementsPage from '@/features/settlements/pages/SettlementsPage';
 import SettlementDetailPage from '@/features/settlements/pages/SettlementDetailPage';
+import { refreshAll } from '@/shared/lib/useLiveRefresh';
 
 const myAgencyMock = vi.mocked(myAgency);
 const mySettlementsMock = vi.mocked(mySettlements);
@@ -397,5 +398,74 @@ describe('Detalle · reservas de la liquidación', () => {
     detailMock.mockResolvedValue({ ...weekly, liquidacion_items: [] });
     render(<SettlementDetailPage id="liq-s" />);
     expect(await screen.findByText('Sin reservas')).toBeTruthy();
+  });
+});
+
+describe('Liquidaciones · «Actualizar datos»', () => {
+  it('trae las liquidaciones nuevas sin marcadores de carga', async () => {
+    setup();
+    render(<SettlementsPage />);
+    await screen.findByText('2 feb – 8 feb 2026');
+    mySettlementsMock.mockResolvedValue([weekly, advance, settlement({ id: 'liq-n', periodo_inicio: '2026-02-09', periodo_fin: '2026-02-15' })]);
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(screen.getByText('9 feb – 15 feb 2026')).toBeTruthy();
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+
+  it('si falla lo avisa (la recarga se rechaza) y se siguen viendo las de antes', async () => {
+    setup();
+    render(<SettlementsPage />);
+    await screen.findByText('2 feb – 8 feb 2026');
+    mySettlementsMock.mockRejectedValue(new Error('sin red'));
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+    });
+    expect(screen.getByText('2 feb – 8 feb 2026')).toBeTruthy();
+    expect(screen.queryByText('Sin conexión')).toBeNull();
+  });
+
+  it('tras un error de carga, una recarga que funciona muestra las liquidaciones', async () => {
+    setup();
+    myAgencyMock.mockRejectedValueOnce(new Error('sin red'));
+    render(<SettlementsPage />);
+    await screen.findByText('Sin conexión');
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(screen.getByText('2 feb – 8 feb 2026')).toBeTruthy();
+    expect(screen.queryByText('Sin conexión')).toBeNull();
+  });
+});
+
+describe('LiquidacionDetalle · «Actualizar datos»', () => {
+  it('trae el estado nuevo de la liquidación sin marcadores; si falla, se sigue viendo el de antes', async () => {
+    detailMock.mockResolvedValue({ ...weekly, liquidacion_items: [settlementItem({ id: 'i1' })] });
+    const { container } = render(<SettlementDetailPage id="liq-s" />);
+    await screen.findByText('DV-AAAA');
+    expect(text(container)).not.toContain('PRUEBA-20260210-XYZ');
+
+    detailMock.mockResolvedValue({
+      ...weekly,
+      estado: 'pagada_prueba',
+      referencia_prueba: 'PRUEBA-20260210-XYZ',
+      liquidacion_items: [settlementItem({ id: 'i1' })],
+    });
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(text(container)).toContain('PRUEBA-20260210-XYZ');
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+
+    detailMock.mockRejectedValue(new Error('sin red'));
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+    });
+    expect(text(container)).toContain('PRUEBA-20260210-XYZ');
+    expect(screen.queryByText('Sin conexión')).toBeNull();
   });
 });

@@ -6,9 +6,15 @@ import { notify } from '@/shared/lib/toast';
 import { addPlanDate, deletePlanDate } from '../api/plans.api';
 import type { Plan, PlanDate } from '../model/plan';
 
+/** El motivo por el que no se pudo eliminar una fecha: se muestra en su fila. */
+export interface RemoveError {
+  planDateId: string;
+  message: string;
+}
+
 /**
  * Agregar y quitar fechas (con sus cupos) de un plan. Tras cada cambio pide `onClose` para que la lista se recargue;
- * si la API lo rechaza deja el motivo en `error` y el diálogo sigue abierto.
+ * si la API lo rechaza deja el motivo (al agregar en `error`, al eliminar en `removeError`) y el diálogo sigue abierto.
  */
 export function usePlanDates(
   plan: Plan,
@@ -20,6 +26,7 @@ export function usePlanDates(
   setSpots: Dispatch<SetStateAction<number | null>>;
   saving: boolean;
   error: string;
+  removeError: RemoveError | null;
   add: (e: FormEvent<HTMLFormElement>) => Promise<void>;
   remove: (f: PlanDate) => Promise<void>;
 } {
@@ -27,6 +34,7 @@ export function usePlanDates(
   const [spots, setSpots] = useState<number | null>(12);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [removeError, setRemoveError] = useState<RemoveError | null>(null);
 
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,15 +62,15 @@ export function usePlanDates(
       danger: true,
     });
     if (!proceed) return;
-    setError('');
+    setRemoveError(null);
     try {
       await deletePlanDate(f.id);
       notify('Fecha eliminada y cupos liberados.');
       onClose();
     } catch (e) {
-      setError(errorMessage(e));
+      setRemoveError({ planDateId: f.id, message: errorMessage(e) });
     }
   }
 
-  return { date, setDate, spots, setSpots, saving, error, add, remove };
+  return { date, setDate, spots, setSpots, saving, error, removeError, add, remove };
 }

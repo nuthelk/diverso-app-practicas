@@ -301,3 +301,29 @@ describe('Admin · acciones sobre una agencia', () => {
     expect(within(card('Pendiente Plan')).getByRole('button', { name: 'Verificar agencia' })).toBeTruthy();
   });
 });
+
+describe('Admin · «Actualizar datos»', () => {
+  it('trae las agencias nuevas sin marcadores de carga y no cambia la cola elegida', async () => {
+    allMock.mockResolvedValue(agencies);
+    await openAll();
+    allMock.mockResolvedValue([...agencies, agency({ id: 'n', nombre: 'Nueva Selva', estado_verificacion: 'pendiente', rnt_vigente_hasta: null })]);
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
+    await vi.waitFor(() => expect(toast.get().message).toBe('Datos actualizados.'));
+    expect(names()).toContain('Nueva Selva');
+    expect(screen.getByRole('button', { name: /^Todas/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(buttonText('Por verificar')).toBe('Por verificar 2');
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+
+  it('si falla lo avisa y la lista sigue a la vista, sin pantalla de error', async () => {
+    allMock.mockResolvedValue(agencies);
+    await openAll();
+    allMock.mockRejectedValue(new Error('sin red'));
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
+    await vi.waitFor(() => expect(toast.get().message).toBe('No se pudo actualizar. Revisa tu conexión.'));
+    expect(names()).toHaveLength(agencies.length);
+    expect(screen.queryByText('No pudimos cargar las agencias')).toBeNull();
+  });
+});

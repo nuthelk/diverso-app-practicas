@@ -1,8 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { functionHttpError, functionNetworkError, functionOk, recorded, reset } from '@tests/fake-supabase';
+import {
+  functionHttpError,
+  functionNetworkError,
+  functionOk,
+  recorded,
+  reset,
+  supabase as fakeSupabase,
+} from '@tests/fake-supabase';
 import { cancellationPreview, cancellationResult } from '@tests/fixtures';
 import { emptyDraft } from '@/features/plans/model/plan';
-import { updatePlan, createPlan, cancelDeparture, departureCancellationPreview } from '@/features/plans/api/plans.api';
+import {
+  updatePlan,
+  createPlan,
+  cancelDeparture,
+  departureCancellationPreview,
+  addPlanDates,
+} from '@/features/plans/api/plans.api';
 import { errorMessage } from '@/shared/api/errors';
 
 vi.mock('@/shared/api/supabase', () => import('@tests/fake-supabase'));
@@ -154,5 +167,30 @@ describe('cancelar una salida (Edge Function salidas-cancelar)', () => {
     recorded.invokeResponses = [functionNetworkError()];
     const error = await cancelDeparture('f-1', 'El río está crecido y no es seguro.').catch((e: unknown) => e);
     expect(errorMessage(error)).toBe('No hay conexión con el servidor. Verifica que el backend esté encendido.');
+  });
+});
+
+describe('agregar varias fechas de una vez', () => {
+  it('inserta todas las filas en una sola petición, cada una con su cupo completo disponible', async () => {
+    await addPlanDates('p-1', ['2027-02-12', '2027-02-13'], 16);
+    expect(recorded.table).toBe('plan_dates');
+    expect(recorded.insert).toEqual([
+      { plan_id: 'p-1', fecha: '2027-02-12', cupo_total: 16, cupo_disponible: 16 },
+      { plan_id: 'p-1', fecha: '2027-02-13', cupo_total: 16, cupo_disponible: 16 },
+    ]);
+  });
+
+  it('sin fechas no pide nada', async () => {
+    await addPlanDates('p-1', [], 16);
+    expect(recorded.table).toBe('');
+    expect(recorded.insert).toBeNull();
+  });
+
+  it('si la base rechaza el lote (p. ej. un día repetido) lanza su error: no se agrega ninguna', async () => {
+    vi.spyOn(fakeSupabase, 'from').mockReturnValueOnce({
+      insert: () => Promise.resolve({ error: { message: 'duplicate key value violates unique constraint "plan_dates_plan_id_fecha_key"' } }),
+    } as never);
+    const error = await addPlanDates('p-1', ['2027-02-12'], 16).catch((e: unknown) => e);
+    expect(errorMessage(error)).toBe('Este plan ya tiene una fecha ese día (aunque esté cancelada): elige otro día.');
   });
 });

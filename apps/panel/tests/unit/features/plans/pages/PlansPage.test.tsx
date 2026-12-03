@@ -16,6 +16,7 @@ import { cancelDeparture, departureCancellationPreview, publishPlan } from '@/fe
 import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import { answer } from '@/shared/lib/confirm';
 import PlansPage from '@/features/plans/pages/PlansPage';
+import { refreshAll } from '@/shared/lib/useLiveRefresh';
 import type { Plan } from '@/features/plans/model/plan';
 
 const mySalesMock = vi.mocked(mySales);
@@ -293,5 +294,39 @@ describe('Planes · fechas y cupos', () => {
     await vi.waitFor(() => expect(mySalesMock).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Guatapé' })).toBeTruthy();
+  });
+});
+
+describe('Planes · «Actualizar datos»', () => {
+  it('recarga la lista sin marcadores de carga', async () => {
+    await mount(guatape());
+    withPlans(guatape(), { ...guatape(), id: 'p-2', titulo: 'Jardín' });
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(screen.getByRole('heading', { level: 2, name: 'Jardín' })).toBeTruthy();
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+
+  it('si falla lo avisa (la recarga se rechaza) y la lista sigue a la vista, sin pantalla de error', async () => {
+    await mount(guatape());
+    mySalesMock.mockRejectedValue(new Error('Failed to fetch'));
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+    });
+    expect(screen.getByRole('heading', { level: 2, name: 'Guatapé' })).toBeTruthy();
+    expect(screen.queryByText('No pudimos cargar tus planes')).toBeNull();
+  });
+
+  it('tras un error de carga, una recarga que funciona muestra los planes', async () => {
+    mySalesMock.mockRejectedValueOnce(new Error('Failed to fetch'));
+    render(<PlansPage />);
+    await screen.findByText('No pudimos cargar tus planes');
+    withPlans(guatape());
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(screen.getByRole('heading', { level: 2, name: 'Guatapé' })).toBeTruthy();
+    expect(screen.queryByText('No pudimos cargar tus planes')).toBeNull();
   });
 });

@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { isActive, SECTIONS, currentSection } from '@/features/agencies/model/navigation';
 
 describe('SECCIONES', () => {
-  it('Resumen, Planes, Ventas, Liquidaciones y Cuenta para dispersiones, en ese orden', () => {
+  it('Resumen, Planes, Ventas, Estadísticas, Liquidaciones y Cuenta para dispersiones, en ese orden', () => {
     expect(SECTIONS.map((s) => [s.label, s.path])).toEqual([
       ['Resumen', '/dashboard'],
       ['Planes', '/planes'],
       ['Ventas', '/ventas'],
+      ['Estadísticas', '/estadisticas'],
       ['Liquidaciones', '/liquidaciones'],
       ['Cuenta para dispersiones', '/cuenta-dispersiones'],
     ]);

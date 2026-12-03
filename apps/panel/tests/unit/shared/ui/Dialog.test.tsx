@@ -51,6 +51,16 @@ describe('Dialogo', () => {
     expect(screen.getByRole('heading', { name: 'Fechas y cupos' })).toBeTruthy();
   });
 
+  it('por defecto es angosto; size="wide" lo ensancha para listas con columnas (Fechas y cupos)', () => {
+    const { unmount } = render(<Dialog {...props()} />);
+    expect(screen.getByRole('dialog').classList.contains('max-w-lg')).toBe(true);
+    unmount();
+    render(<Dialog {...props({ size: 'wide' })} />);
+    const wide = screen.getByRole('dialog');
+    expect(wide.classList.contains('max-w-3xl')).toBe(true);
+    expect(wide.classList.contains('max-w-lg')).toBe(false);
+  });
+
   it('puede ser alertdialog (confirmaciones)', () => {
     render(<Dialog {...props({ role: 'alertdialog' })} />);
     expect(screen.getByRole('alertdialog', { name: 'Fechas y cupos' })).toBeTruthy();
