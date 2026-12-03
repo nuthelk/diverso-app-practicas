@@ -34,8 +34,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const SECTIONS = ['Resumen', 'Planes', 'Ventas', 'Liquidaciones', 'Cuenta para dispersiones'];
-const PATHS = ['#/dashboard', '#/planes', '#/ventas', '#/liquidaciones', '#/cuenta-dispersiones'];
+const SECTIONS = ['Resumen', 'Planes', 'Ventas', 'Estadísticas', 'Liquidaciones', 'Cuenta para dispersiones'];
+const PATHS = ['#/dashboard', '#/planes', '#/ventas', '#/estadisticas', '#/liquidaciones', '#/cuenta-dispersiones'];
 
 /** Pinta el marco y espera a que cargue la agencia (el botón de la cuenta toma su nombre). */
 async function renderLoaded(partial = {}, path = '/') {
@@ -47,7 +47,7 @@ async function renderLoaded(partial = {}, path = '/') {
 const sectionsNav = () => screen.getByRole('navigation', { name: 'Secciones del panel' });
 
 describe('Shell · navegación', () => {
-  it('ofrece Resumen, Planes, Ventas, Liquidaciones y Cuenta para dispersiones, en ese orden', async () => {
+  it('ofrece Resumen, Planes, Ventas, Estadísticas, Liquidaciones y Cuenta para dispersiones, en ese orden', async () => {
     await renderLoaded();
     const links = within(sectionsNav()).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('aria-label') ?? text(a))).toEqual(SECTIONS);
@@ -58,6 +58,13 @@ describe('Shell · navegación', () => {
     await renderLoaded();
     const account = within(sectionsNav()).getByRole('link', { name: 'Cuenta para dispersiones' });
     expect(within(account).getByText('Cuenta')).toBeTruthy();
+  });
+
+  it('la etiqueta corta «Cifras» está en el enlace de Estadísticas, que conserva el nombre completo', async () => {
+    await renderLoaded();
+    const statistics = within(sectionsNav()).getByRole('link', { name: 'Estadísticas' });
+    expect(statistics.getAttribute('href')).toBe('#/estadisticas');
+    expect(within(statistics).getByText('Cifras')).toBeTruthy();
   });
 
   it('marca la sección activa también en el detalle de una liquidación', async () => {
@@ -268,10 +275,15 @@ describe('Shell · tema', () => {
 });
 
 describe('Shell · celular', () => {
-  it('sin botón de hamburguesa: las cinco secciones están en una sola barra de navegación', async () => {
+  it('sin botón de hamburguesa: las seis secciones están en una sola barra de navegación', async () => {
     await renderLoaded();
     expect(screen.queryByRole('button', { name: /menú/i })).toBeNull();
     expect(screen.getAllByRole('navigation')).toHaveLength(1);
+  });
+
+  it('la barra inferior tiene una columna por sección', async () => {
+    await renderLoaded();
+    expect(sectionsNav().querySelector('ul')!.getAttribute('class')).toContain('grid-cols-6');
   });
 
   it('las secciones no se duplican en el marcado: cada una tiene un solo enlace', async () => {

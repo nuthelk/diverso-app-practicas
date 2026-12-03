@@ -13,6 +13,13 @@ export interface SaleRow {
   booking_estado: string;
   pago_estado: string | null;
   referencia: string | null;
+  /**
+   * Medio con que se pagó (enum `payment_method`: tarjeta, nequi, pse o daviplata); null si no hay pago. La vista
+   * siempre lo trae; es opcional aquí para que las filas armadas a mano (pruebas) no tengan que repetirlo.
+   */
+  metodo?: string | null;
+  /** timestamptz: cuándo se hizo la reserva (no la fecha del viaje). Siempre viene de la vista; opcional como `metodo`. */
+  created_at?: string;
 }
 
 /** Los chips de Ventas: todas o las de un estado de la reserva. */

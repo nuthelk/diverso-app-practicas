@@ -17,6 +17,7 @@ import OverviewPage from '@/features/overview/pages/OverviewPage';
 import PlansPage from '@/features/plans/pages/PlansPage';
 import PlanFormPage from '@/features/plans/pages/PlanFormPage';
 import SalesPage from '@/features/sales/pages/SalesPage';
+import StatisticsPage from '@/features/statistics/pages/StatisticsPage';
 import SettlementsPage from '@/features/settlements/pages/SettlementsPage';
 import SettlementDetailPage from '@/features/settlements/pages/SettlementDetailPage';
 import PayoutAccountPage from '@/features/settlements/pages/PayoutAccountPage';
@@ -84,6 +85,7 @@ export const routes: RouteObject[] = [
               { path: 'planes/nuevo', element: <PlanFormPage /> },
               { path: 'planes/editar/:id?', element: <EditPlanRoute /> },
               { path: 'ventas', element: <SalesPage /> },
+              { path: 'estadisticas', element: <StatisticsPage /> },
               { path: 'liquidaciones', element: <SettlementsPage /> },
               { path: 'liquidaciones/:id', element: <SettlementDetailRoute /> },
               { path: 'cuenta-dispersiones', element: <PayoutAccountPage /> },

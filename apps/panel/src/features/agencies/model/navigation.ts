@@ -22,6 +22,12 @@ export const SECTIONS: NavSection[] = [
     icon: 'M3 8a2 2 0 000 8v1.5A1.5 1.5 0 004.5 19h15a1.5 1.5 0 001.5-1.5V16a2 2 0 010-8V6.5A1.5 1.5 0 0019.5 5h-15A1.5 1.5 0 003 6.5zM14.5 5.5v13',
   },
   {
+    path: '/estadisticas',
+    label: 'Estadísticas',
+    short: 'Cifras',
+    icon: 'M3 20.5h18M6 17v-5M10.5 17V7M15 17v-7M19.5 17V4',
+  },
+  {
     path: '/liquidaciones',
     label: 'Liquidaciones',
     icon: 'M3 7a6 2.8 0 1012 0 6 2.8 0 10-12 0M3 7v4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8V7M3 11v4c0 1.5 2.7 2.8 6 2.8 1 0 1.9-.1 2.7-.3M13 16.5a4 4 0 108 0 4 4 0 10-8 0',

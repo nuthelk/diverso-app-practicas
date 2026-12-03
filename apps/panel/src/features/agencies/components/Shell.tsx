@@ -42,7 +42,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <Logo size={22} />
           </span>{' '}
           <b className="text-lead">Diverso</b>{' '}
-          <small className="hidden text-detail text-on-forest-2 min-[1340px]:block">Panel de agencias</small>
+          <small className="hidden text-detail text-on-forest-2 min-[1560px]:block">Panel de agencias</small>
         </a>
 
         {/* Pestañas desde `lg`; debajo de `lg` la misma lista es la barra inferior, fija sobre la zona segura del teléfono. */}
@@ -51,7 +51,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line max-lg:bg-surface
       max-lg:pb-[env(safe-area-inset-bottom)] max-lg:text-ink-2 max-lg:[--focus-halo:var(--halo)]"
         >
-          <ul className="grid h-[68px] grid-cols-5 lg:flex lg:h-auto lg:items-center lg:gap-0.5">
+          <ul className="grid h-[68px] grid-cols-6 lg:flex lg:h-auto lg:items-center lg:gap-0.5">
             {SECTIONS.map((s) => {
               const active = isActive(path, s.path);
               return (
@@ -61,10 +61,10 @@ export default function Shell({ children }: { children: ReactNode }) {
                     aria-current={active ? 'page' : undefined}
                     aria-label={s.short ? s.label : undefined}
                     className={`relative flex h-full flex-col items-center gap-[3px] px-0.5 pt-[7px] text-center text-note leading-[1.1] no-underline
-      lg:h-auto lg:min-h-11 lg:flex-row lg:rounded-pill lg:px-3.5 lg:pt-0 lg:text-body lg:text-on-forest lg:transition-colors lg:hover:bg-forest-2
+      lg:h-auto lg:min-h-11 lg:flex-row lg:rounded-pill lg:px-3 lg:pt-0 lg:text-body lg:text-on-forest lg:transition-colors lg:hover:bg-forest-2
       ${
         active
-          ? 'font-extrabold text-ink lg:bg-forest-2 lg:font-bold lg:after:absolute lg:after:inset-x-4 lg:after:bottom-[3px] lg:after:h-[3px] lg:after:rounded-pill lg:after:bg-on-forest'
+          ? 'font-extrabold text-ink lg:bg-forest-2 lg:font-bold lg:after:absolute lg:after:inset-x-3 lg:after:bottom-[3px] lg:after:h-[3px] lg:after:rounded-pill lg:after:bg-on-forest'
           : 'font-semibold'
       }`}
                   >
@@ -73,11 +73,15 @@ export default function Shell({ children }: { children: ReactNode }) {
                     </span>{' '}
                     {s.short ? (
                       <>
-                        {/* La etiqueta completa solo cabe desde 1340 px; el nombre accesible es siempre el completo. */}
-                        <span aria-hidden="true" className="min-[1340px]:hidden">
+                        {/*
+                          Con seis secciones, las etiquetas completas caben desde 1560 px (medido con la fuente real); en
+                          la barra inferior del celular, «Estadísticas» y «Liquidaciones» se pisarían. El nombre accesible
+                          es siempre el completo.
+                        */}
+                        <span aria-hidden="true" className="min-[1560px]:hidden">
                           {s.short}
                         </span>{' '}
-                        <span aria-hidden="true" className="hidden min-[1340px]:inline">
+                        <span aria-hidden="true" className="hidden min-[1560px]:inline">
                           {s.label}
                         </span>
                       </>
@@ -95,7 +99,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <p className="sandbox" role="status">
             <Icon path={ICONS.info} className="size-4 max-[380px]:hidden" />{' '}
             <span>
-              Modo de prueba<span className="max-[1180px]:hidden">: los pagos no mueven dinero real</span>
+              Modo de prueba<span className="max-[1259px]:hidden">: los pagos no mueven dinero real</span>
             </span>
           </p>
           {/* Las dos acciones de la barra van juntas: así ocupan menos en el celular. */}
