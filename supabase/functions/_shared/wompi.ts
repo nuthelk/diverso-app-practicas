@@ -155,6 +155,9 @@ export function estadoReembolso(estadoWompi: string): ReembolsoWompi["estado"] {
   return "pendiente";
 }
 
+/** Cuánto de una respuesta fallida de Wompi va al log: lo justo para el `error`, sin inundarlo. */
+const MAX_LOGGED_DETAIL = 500;
+
 export class WompiClient {
   private cfg: ConfigWompi;
   constructor(cfg: ConfigWompi) {
@@ -173,17 +176,39 @@ export class WompiClient {
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
         signal: AbortSignal.timeout(15_000),
       });
-    } catch {
+    } catch (e) {
+      // Sin respuesta (red, DNS, timeout): distinto de un rechazo, que trae código HTTP (ver `failure`).
+      const reason = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+      console.error(`wompi ${metodo} ${ruta} sin respuesta: ${reason.slice(0, MAX_LOGGED_DETAIL)}`);
       throw new ApiError(502, "WOMPI_NO_DISPONIBLE");
     }
   }
 
+  /**
+   * El ApiError de un pedido que Wompi respondió mal. Antes deja en el log de la función el código HTTP y el
+   * `error` del cuerpo, recortado: sin eso un reembolso «pendiente» no dice por qué. El detalle no va en el
+   * ApiError (su `extra` llega al cliente) y Wompi no devuelve la llave en sus errores.
+   */
+  private async failure(metodo: string, ruta: string, r: Response, code: string): Promise<ApiError> {
+    const text = await r.text().catch(() => "");
+    let detail = text;
+    try {
+      const body = JSON.parse(text);
+      detail = JSON.stringify(body?.error ?? body);
+    } catch {
+      // No es JSON (una página de error, por ejemplo): va el texto tal cual.
+    }
+    console.error(`wompi ${metodo} ${ruta} respondió HTTP ${r.status}: ${detail.slice(0, MAX_LOGGED_DETAIL)}`);
+    return new ApiError(502, code);
+  }
+
   /** Transacción por id, o null si Wompi no la conoce. */
   async obtenerTransaccion(id: string): Promise<TransaccionWompi | null> {
-    const r = await this.llamar("GET", `/transactions/${encodeURIComponent(id)}`);
+    const ruta = `/transactions/${encodeURIComponent(id)}`;
+    const r = await this.llamar("GET", ruta);
     if (r.status === 404) return null;
-    if (r.status === 401 || r.status === 403) throw new ApiError(502, "WOMPI_NO_AUTORIZADO");
-    if (!r.ok) throw new ApiError(502, "WOMPI_NO_DISPONIBLE");
+    if (r.status === 401 || r.status === 403) throw await this.failure("GET", ruta, r, "WOMPI_NO_AUTORIZADO");
+    if (!r.ok) throw await this.failure("GET", ruta, r, "WOMPI_NO_DISPONIBLE");
     const cuerpo = await r.json();
     return normalizarTransaccion((cuerpo.data ?? cuerpo) as Record<string, unknown>);
   }
@@ -219,15 +244,16 @@ export class WompiClient {
       reference: p.referencia,
       test_scenario: "approved",
     });
-    if (r.status === 401 || r.status === 403) throw new ApiError(502, "WOMPI_NO_AUTORIZADO");
+    if (r.status === 401 || r.status === 403) throw await this.failure("POST", "/refunds", r, "WOMPI_NO_AUTORIZADO");
     // 409 = idempotencia: Wompi devuelve el reembolso ya existente.
-    if (!r.ok && r.status !== 409) throw new ApiError(502, "WOMPI_NO_DISPONIBLE");
+    if (!r.ok && r.status !== 409) throw await this.failure("POST", "/refunds", r, "WOMPI_NO_DISPONIBLE");
     return leerReembolso(await r.json());
   }
 
   async obtenerReembolso(id: string): Promise<ReembolsoWompi> {
-    const r = await this.llamar("GET", `/refunds/${encodeURIComponent(id)}`);
-    if (!r.ok) throw new ApiError(502, "WOMPI_NO_DISPONIBLE");
+    const ruta = `/refunds/${encodeURIComponent(id)}`;
+    const r = await this.llamar("GET", ruta);
+    if (!r.ok) throw await this.failure("GET", ruta, r, "WOMPI_NO_DISPONIBLE");
     return leerReembolso(await r.json());
   }
 }
