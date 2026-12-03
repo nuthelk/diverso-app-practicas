@@ -1889,3 +1889,36 @@ Estimación:
   - Sin verificar: que el 17/12 ya no se ofrezca en la app, WhatsApp (sin número), textos legales (T9), eliminar la
     cuenta en la nube, claro/oscuro y lector de pantalla. La nube corre `reservas-cancelar` y `salidas-cancelar` de
     esta rama hasta que se mergee.
+
+- L14 (fuera del plan, pedido del usuario: respuestas de la agencia a las reseñas; 3 dic; orquestador; OK: «Sí, así»
+  para el diseño y «Sí, súbela» para la nube). Pedido: «una agencia debería poder responder a una reseña», «solo una
+  respuesta por reseña». Rama `feat/review-replies`, apilada sobre `feat/panel-refresh-and-sales-filters` (y esta sobre
+  el PR #8).
+  - Base, `0023_respuestas_resenas.sql`: tabla `review_replies` con `review_id` como clave primaria (una respuesta por
+    reseña; `on delete cascade`), `texto` de 2 a 1000 caracteres sin contar los espacios de los bordes y `editada_at`.
+    El trigger `fill_review_reply` fija la `agency_id` de la reseña; `guard_review_reply_update` solo deja cambiar el
+    `texto` y marca `editada_at` solo si cambió. RLS: leen todos los autenticados (el mismo público que
+    `reviews_select_all`); escribe solo la agencia dueña del plan; sin `delete` (se edita, no se borra). RPC
+    `responder_resena` (security invoker, crea o edita). Pruebas SQL: 86 aserciones nuevas; `supabase test db` con 22
+    archivos en PASS.
+  - Panel: «Responder» o «Editar respuesta» en cada reseña de Reseñas, con el formulario dentro de la tarjeta. Si falla
+    la lectura de respuestas, falla la carga de la página: sin eso, «Responder» aparecería en reseñas ya respondidas y
+    publicar pisaría la respuesta anterior. Vitest 101 archivos y 1493 pruebas, `tsc` limpio.
+  - App: «Respuesta de <agencia>» debajo de la reseña en la ficha del plan, con «· editada» si corresponde; el
+    repositorio pide el embed `review_replies(texto, created_at, editada_at)`. Jest 187 suites y 2765 pruebas, `tsc`
+    limpio.
+  - Nube: `db push --remote --dry-run` listó solo la 0023 y `db push --remote --yes` la aplicó. Verificado con
+    consultas de solo lectura: la versión 0023 en `schema_migrations`; las 5 columnas; RLS activo y 0 filas; las 3
+    políticas, todas para `authenticated`; los 2 triggers; las FKs con `on delete cascade` y el check del texto. `anon`
+    no tiene ningún permiso; `authenticated` puede leer, insertar `(review_id, agency_id, texto)` y editar solo `texto`,
+    sin borrar. `responder_resena` e `is_review_agency_owner` solo las ejecuta `authenticated`. `pgrst_ddl_watch` está
+    activo, así que PostgREST recargó su caché y conoce la relación con `reviews`. (`information_schema` no muestra los
+    permisos al rol de solo lectura; se consultaron con `has_table_privilege` y `has_column_privilege`.)
+  - Orden: la 0023 tenía que llegar a la nube antes que el APK. Sin la tabla, el embed falla y la ficha del plan no
+    carga; el APK anterior no la pide, así que siguió funcionando.
+  - APK release desde un commit suelto, 5ee5767 (el árbol de trabajo de la rama, sin rama ni stash; árbol 94cf672). No
+    hubo cambios nativos desde 5e7f536 (`--no-prebuild`, 1 min 49 s, 34 MB, arm64-v8a, URL de la nube, sin clave
+    secreta ni `service_role`). El bundle trae el embed y «Respuesta de ». Sin instalar: el teléfono no estaba conectado.
+  - Sin verificar: la interfaz en pantalla (el panel está detrás del login; la app no está instalada todavía) y una
+    respuesta real en la nube, que crearía datos en producción. Fuera de alcance: la marca «Respondida» en las reseñas
+    recientes del Resumen (la RPC no devuelve el id de la reseña; requiere otro cambio en la base).
