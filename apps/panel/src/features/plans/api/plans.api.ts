@@ -56,6 +56,19 @@ export async function addPlanDate(
   if (error) throw error;
 }
 
+/**
+ * Agrega varias fechas con el mismo cupo en una sola petición (un solo insert de varias filas): o entran todas o
+ * ninguna. La lista ya viene sin las fechas que el plan tiene (`bulkPreview`); si igual choca con
+ * `unique (plan_id, fecha)`, se lanza ese error.
+ */
+export async function addPlanDates(planId: string, dates: string[], totalSpots: number): Promise<void> {
+  if (dates.length === 0) return;
+  const { error } = await supabase.from('plan_dates').insert(
+    dates.map((date) => ({ plan_id: planId, fecha: date, cupo_total: totalSpots, cupo_disponible: totalSpots })),
+  );
+  if (error) throw error;
+}
+
 export async function deletePlanDate(planDateId: string): Promise<void> {
   const { error } = await supabase.from('plan_dates').delete().eq('id', planDateId);
   if (error) throw error;

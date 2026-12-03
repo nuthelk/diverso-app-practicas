@@ -24,6 +24,8 @@ export default function Dialog(props: {
   children?: ReactNode;
   /** Botones de acción, alineados a la derecha bajo el contenido. */
   footer?: ReactNode;
+  /** `wide` para listas con columnas (Fechas y cupos); por defecto, el ancho de un formulario o una pregunta. */
+  size?: 'default' | 'wide';
 }) {
   if (!props.open) return null;
   return createPortal(<OpenDialog {...props} />, document.body);
@@ -36,6 +38,7 @@ function OpenDialog({
   onClose,
   children,
   footer,
+  size = 'default',
 }: Parameters<typeof Dialog>[0]) {
   const uid = useId();
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -107,8 +110,10 @@ function OpenDialog({
         aria-labelledby={`${uid}-title`}
         aria-describedby={description ? `${uid}-description` : undefined}
         tabIndex={-1}
-        className="flex max-h-[min(88vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-t-leaf border border-line bg-surface
-        text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] outline-none [--focus-halo:var(--halo)] sm:rounded-leaf"
+        className={`flex w-full flex-col overflow-hidden rounded-t-leaf border border-line bg-surface ${
+          size === 'wide' ? 'max-h-[min(92vh,840px)] max-w-3xl' : 'max-h-[min(88vh,720px)] max-w-lg'
+        }
+        text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] outline-none [--focus-halo:var(--halo)] sm:rounded-leaf`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 pt-4 pb-3">
           <div className="min-w-0">
