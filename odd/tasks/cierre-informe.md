@@ -1922,3 +1922,37 @@ Estimación:
   - Sin verificar: la interfaz en pantalla (el panel está detrás del login; la app no está instalada todavía) y una
     respuesta real en la nube, que crearía datos en producción. Fuera de alcance: la marca «Respondida» en las reseñas
     recientes del Resumen (la RPC no devuelve el id de la reseña; requiere otro cambio en la base).
+- L15 (fuera del plan, pedido del usuario: reseñas en la pantalla de la agencia; 3 dic; orquestador; OK: «A con lista
+  completa» para el diseño y «Sí, subilas» para la nube). Pedido: «cuando voy a una agencia no puedo ver sus reseñas,
+  me gustaría verlas y que indique a qué plan se le hizo esa reseña». Rama `feat/agency-reviews` sobre `main` (b453133,
+  con los PR #8, #9 y #10 ya mergeados).
+  - Diseño: canvas con tres opciones (A: resumen y las más recientes; B: filtro por plan; C: agrupadas por plan), la
+    lista completa y cinco pantallas para compartir, con los datos reales de Café y Montaña Tours. Se eligió A con la
+    lista completa.
+  - Base, `0024_resenas_publicas.sql`: `resenas_publicas(p_agency_id, p_plan_id, p_limite, p_desde)` y
+    `distribucion_resenas_agencia(p_agency_id)`, security definer y solo `authenticated`, con la visibilidad del
+    catálogo (planes publicados de agencias habilitadas). El autor sale con `nombre_corto_viajero`: antes todas las
+    reseñas ajenas firmaban «Viajero», porque `profiles_select_own` deja el embed `profiles(nombre)` en null. Pruebas
+    SQL: 50 aserciones.
+  - Base, `0025_resenas_edicion_segura.sql`, dos fallas de la 0001 reproducidas en local antes de corregirlas: el
+    promedio del plan no se recalculaba al editar la calificación (el trigger era solo `insert or delete`), y un viajero
+    podía cambiar `plan_id` y `booking_id` de su reseña por la API, es decir, moverla a otro plan o a la reserva de otra
+    persona. Ahora el trigger corre también `after update of calificacion` y `authenticated` solo actualiza
+    `calificacion` y `comentario`. Pruebas SQL: 37 aserciones; `supabase test db` con 24 archivos en PASS.
+  - App: en la agencia, debajo de «Planes publicados», «Reseñas verificadas (N)» con el promedio, las barras de 5 a 1
+    estrellas, las 3 más recientes con «Reseña del plan» (miniatura y título; abre el plan) y «Ver las N reseñas».
+    Pantalla nueva `/agencia/[id]/resenas` con chips por plan, de a 20 con «Cargar más reseñas», estado vacío, error y
+    recarga. La ficha del plan usa el mismo RPC, así que muestra los nombres cortos reales y la fecha. Jest 191 suites y
+    2877 pruebas, `tsc` limpio.
+  - Nube: `db push --remote --dry-run` listó solo la 0024 y la 0025, y `--yes` las aplicó. Verificado con consultas de
+    solo lectura: `anon` no ejecuta ninguno de los dos RPC y `authenticated` sí; `authenticated` actualiza solo
+    `calificacion` y `comentario` de `reviews`; el trigger es `AFTER INSERT OR DELETE OR UPDATE OF calificacion`;
+    `pgrst_ddl_watch` está activo. El rol de solo lectura no puede llamar a los RPC (es lo esperado), así que los datos
+    se verificaron en el teléfono.
+  - APK release desde el commit suelto 26766eb (árbol 2ae76bc, 38 archivos sobre `main`; `--no-prebuild`, 1 min 13 s,
+    34,5 MB, URL de la nube, sin clave secreta ni `service_role`). El bundle trae los RPC nuevos y ya no el embed de
+    `reviews`. Instalado: la pantalla «Reseñas» de Café y Montaña Tours muestra 4.7, las 17 reseñas con nombre y plan, y
+    ningún error en el log. El usuario confirmó: «me funcionó todo bien».
+  - Orden: la 0024 tenía que llegar a la nube antes que el APK, porque la ficha del plan trata un error en las reseñas
+    como error de toda la página. Pendiente: compartir agencias y planes (los diseños están en el mismo canvas); falta
+    decidir el dominio y si el catálogo publicado se puede ver sin iniciar sesión.
