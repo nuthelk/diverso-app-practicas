@@ -9,7 +9,7 @@ import {
   Plan,
   PlanDate,
   PlanStatus,
-  Review,
+  PublicReview,
   ReviewReply,
   utcDate,
   VerificationStatus,
@@ -861,21 +861,20 @@ describe('reseñas al final de la hoja (OK-7)', () => {
       agency,
     });
   const makeReview = (id: string, name: string | null, comment: string | null = null, reply: ReviewReply | null = null) =>
-    new Review({
+    new PublicReview({
       id,
-      bookingId: `b-${id}`,
       planId: 'plan-1',
-      travelerId: `v-${id}`,
+      planTitle: 'Santa Fe termal',
       rating: 5,
       createdAt: new Date(2026, 9, 1),
-      travelerName: name,
+      authorName: name,
       comment,
       reply,
     });
   const avatars = () => screen.getAllByTestId('review-avatar');
   const avatarsWith = (text: string) => avatars().filter((a) => within(a).queryByText(text) !== null);
 
-  async function renderWithReviews(list: Review[], reviewsCount = 4, agency: Agency | null = null) {
+  async function renderWithReviews(list: PublicReview[], reviewsCount = 4, agency: Agency | null = null) {
     await renderPlanDetail(
       new FakeCatalogRepository({ details: { 'plan-1': planWithReviews(reviewsCount, agency) } }),
       new FakeReviews(list),
@@ -966,6 +965,18 @@ describe('reseñas al final de la hoja (OK-7)', () => {
     await renderWithReviews([], 3);
     expect(screen.getByRole('header', { name: 'Reseñas verificadas (3)' })).toBeOnTheScreen();
     expect(screen.getByText('Carga al volver a abrir…')).toBeOnTheScreen();
+  });
+
+  test('cada reseña con su día («1 oct»); sin enlace al plan: ya se está en él', async () => {
+    // 10:00 del 1 de octubre en Bogotá.
+    const review = new PublicReview({ ...makeReview('1', 'Laura V.', 'Muy bien'), createdAt: utcDate(2026, 10, 1, 15) });
+    await renderWithReviews([review]);
+
+    const item = within(screen.getByTestId('review-item'));
+    expect(item.getByTestId('review-date')).toHaveTextContent('1 oct');
+    expect(item.getByText('Laura V.')).toBeOnTheScreen();
+    expect(item.queryByTestId('review-plan-link')).toBeNull();
+    expect(item.queryByText('Reseña del plan')).toBeNull();
   });
 
   test('sin reseñas no hay sección', async () => {

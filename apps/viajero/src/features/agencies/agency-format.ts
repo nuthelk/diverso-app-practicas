@@ -1,6 +1,8 @@
 import { AgencySort, LABEL_AGENCY_SORT, valuesOf, type AgencySummary } from '@/core';
 import type { SegmentOption } from '@/ui/components/motion';
 
+import type { ReviewFilter } from './view-models/useAgencyReviewsViewModel';
+
 /**
  * Textos de la lista y la página de agencias (`FinalAgencias`, `FinalAgencia`). Puros: la vista solo
  * los pinta.
@@ -49,4 +51,29 @@ export function agencyAccessibilityLabel(agency: AgencySummary): string {
   const reviews = `${agency.reviewsTotal} ${agency.reviewsTotal === 1 ? 'reseña' : 'reseñas'}`;
   const score = agency.rating === null ? 'nueva' : `puntaje ${agency.ratingText} con ${reviews}`;
   return [agency.name, 'verificada RNT', score, agency.city, agency.plansText].filter((part) => part !== '').join(', ');
+}
+
+/** «1 reseña» / «20 reseñas». */
+export function reviewCountText(count: number): string {
+  return `${count} ${count === 1 ? 'reseña' : 'reseñas'}`;
+}
+
+/** «1 reseña verificada» / «25 reseñas verificadas» (la cabecera de todas las reseñas). */
+export function verifiedReviewsText(count: number): string {
+  return count === 1 ? '1 reseña verificada' : `${count} reseñas verificadas`;
+}
+
+/** Nombre accesible de la barra de un puntaje: «13 reseñas de 5 estrellas», «2 reseñas de 1 estrella». */
+export function reviewsPerStarLabel(count: number, stars: number): string {
+  return `${reviewCountText(count)} de ${stars} ${stars === 1 ? 'estrella' : 'estrellas'}`;
+}
+
+/** El botón al final de la sección: «Ver las 20 reseñas»; con una sola, «Ver la reseña». */
+export function seeAllReviewsLabel(total: number): string {
+  return total === 1 ? 'Ver la reseña' : `Ver las ${total} reseñas`;
+}
+
+/** Nombre accesible de un filtro de reseñas: «Todas, 25 reseñas», «Malecón y lancha, 1 reseña». */
+export function reviewFilterAccessibilityLabel(filter: ReviewFilter): string {
+  return `${filter.title}, ${reviewCountText(filter.count)}`;
 }

@@ -5,7 +5,12 @@ import {
   agencyCountLabel,
   agencyRatingLabel,
   noAgencyMatchesMessage,
+  reviewCountText,
+  reviewFilterAccessibilityLabel,
+  reviewsPerStarLabel,
+  seeAllReviewsLabel,
   verifiedCountLabel,
+  verifiedReviewsText,
 } from '@/features/agencies/agency-format';
 
 /**
@@ -72,5 +77,37 @@ describe('agencyAccessibilityLabel', () => {
     expect(agencyAccessibilityLabel(eco)).toBe('EcoAndes Viajes, verificada RNT, nueva, 1 plan');
     const one = new AgencySummary({ id: 'a', name: 'Arví', city: 'Medellín', planCount: 2, rating: 4, reviewsTotal: 1 });
     expect(agencyAccessibilityLabel(one)).toBe('Arví, verificada RNT, puntaje 4.0 con 1 reseña, Medellín, 2 planes');
+  });
+});
+
+describe('textos de las reseñas de la agencia', () => {
+  test('reviewCountText: «1 reseña» / «20 reseñas»', () => {
+    expect(reviewCountText(1)).toBe('1 reseña');
+    expect(reviewCountText(0)).toBe('0 reseñas');
+    expect(reviewCountText(20)).toBe('20 reseñas');
+  });
+
+  test('verifiedReviewsText: «1 reseña verificada» / «25 reseñas verificadas»', () => {
+    expect(verifiedReviewsText(1)).toBe('1 reseña verificada');
+    expect(verifiedReviewsText(25)).toBe('25 reseñas verificadas');
+  });
+
+  test('reviewsPerStarLabel (nombre de cada barra): «13 reseñas de 5 estrellas», «1 reseña de 1 estrella»', () => {
+    expect(reviewsPerStarLabel(13, 5)).toBe('13 reseñas de 5 estrellas');
+    expect(reviewsPerStarLabel(1, 3)).toBe('1 reseña de 3 estrellas');
+    expect(reviewsPerStarLabel(2, 1)).toBe('2 reseñas de 1 estrella');
+    expect(reviewsPerStarLabel(1, 1)).toBe('1 reseña de 1 estrella');
+    expect(reviewsPerStarLabel(0, 2)).toBe('0 reseñas de 2 estrellas');
+  });
+
+  test('seeAllReviewsLabel: «Ver las 20 reseñas»; con una sola, «Ver la reseña»', () => {
+    expect(seeAllReviewsLabel(20)).toBe('Ver las 20 reseñas');
+    expect(seeAllReviewsLabel(2)).toBe('Ver las 2 reseñas');
+    expect(seeAllReviewsLabel(1)).toBe('Ver la reseña');
+  });
+
+  test('reviewFilterAccessibilityLabel: el filtro y cuántas tiene', () => {
+    expect(reviewFilterAccessibilityLabel({ planId: null, title: 'Todas', count: 25 })).toBe('Todas, 25 reseñas');
+    expect(reviewFilterAccessibilityLabel({ planId: 'p-2', title: 'Malecón y lancha', count: 1 })).toBe('Malecón y lancha, 1 reseña');
   });
 });

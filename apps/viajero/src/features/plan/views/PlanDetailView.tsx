@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useDependencies } from '@/composition';
-import type { Plan, Review } from '@/core';
+import type { Plan, PublicReview } from '@/core';
 import { toggleCompared, useCompareSelection } from '@/features/catalog/compare-selection';
 import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
 import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';
@@ -288,7 +288,7 @@ function PlanDetailContent({
   stage,
 }: {
   plan: Plan;
-  reviews: readonly Review[];
+  reviews: readonly PublicReview[];
   reviewsLoading: boolean;
   stage: PlanStage;
 }) {
@@ -322,7 +322,7 @@ function PlanFirstScreen({ plan }: { plan: Plan }) {
 }
 
 /** Lo de abajo del primer viewport: itinerario, punto de encuentro, política y las reseñas. */
-function PlanBelowFold({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly Review[]; reviewsLoading: boolean }) {
+function PlanBelowFold({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly PublicReview[]; reviewsLoading: boolean }) {
   const p = useTheme().palette;
   return (
     <>

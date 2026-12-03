@@ -2,7 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { DiversoError } from '../../errors/diverso-error';
 import type { Row } from '../../models/row';
-import { Review } from '../../models/review';
+import { PublicReview, RatingDistribution } from '../../models/review';
+
+/** Cuántas reseñas trae `resenas_publicas` si no se pide otra cantidad (su `p_limite` por defecto). */
+export const DEFAULT_REVIEWS_LIMIT = 20;
 
 export class ReviewRepository {
   private readonly client: SupabaseClient;
@@ -12,19 +15,39 @@ export class ReviewRepository {
   }
 
   /**
-   * Reseñas del plan, más recientes primero, con el nombre del autor (`profiles(nombre)`: llega
-   * null para reseñas AJENAS por RLS; se mantiene igual que en Flutter) y la respuesta de la agencia
-   * (`review_replies`, una por reseña; la lee cualquier usuario con sesión). NO traduce errores.
+   * Reseñas publicadas del plan, más recientes primero (`resenas_publicas` con `p_plan_id`), con el
+   * nombre corto del autor y la respuesta de la agencia. NO traduce errores.
    */
-  async byPlan(planId: string, { limit = 20 }: { limit?: number } = {}): Promise<Review[]> {
-    const { data } = await this.client
-      .from('reviews')
-      .select('*, profiles(nombre), review_replies(texto, created_at, editada_at)')
-      .eq('plan_id', planId)
-      .order('created_at', { ascending: false })
-      .limit(limit)
-      .throwOnError();
-    return (data as unknown as Row[]).map(Review.fromMap);
+  async byPlan(planId: string, { limit = DEFAULT_REVIEWS_LIMIT }: { limit?: number } = {}): Promise<PublicReview[]> {
+    return this.publicReviews({ p_plan_id: planId, p_limite: limit });
+  }
+
+  /**
+   * Reseñas de los planes publicados de una agencia, más recientes primero, cada una con su plan
+   * (`resenas_publicas` con `p_agency_id`). Con [planId], solo las de ese plan. Pagina con [limit]
+   * (1 a 50) y [offset] (`p_desde`). NO traduce errores.
+   */
+  async byAgency(
+    agencyId: string,
+    { planId = null, limit = DEFAULT_REVIEWS_LIMIT, offset = 0 }: { planId?: string | null; limit?: number; offset?: number } = {},
+  ): Promise<PublicReview[]> {
+    return this.publicReviews({
+      p_agency_id: agencyId,
+      ...(planId === null ? null : { p_plan_id: planId }),
+      p_limite: limit,
+      p_desde: offset,
+    });
+  }
+
+  /** Cuántas reseñas de cada puntaje tiene la agencia (`distribucion_resenas_agencia`). NO traduce errores. */
+  async ratingDistribution(agencyId: string): Promise<RatingDistribution> {
+    const { data } = await this.client.rpc('distribucion_resenas_agencia', { p_agency_id: agencyId }).throwOnError();
+    return RatingDistribution.fromRows((data ?? []) as Row[]);
+  }
+
+  private async publicReviews(params: Record<string, unknown>): Promise<PublicReview[]> {
+    const { data } = await this.client.rpc('resenas_publicas', params).throwOnError();
+    return ((data ?? []) as Row[]).map(PublicReview.fromMap);
   }
 
   /**

@@ -3,6 +3,7 @@ import {
   formatShortDate,
   formatLongDate,
   formatDateInText,
+  formatDayMonth,
   noLineBreaks,
 } from '@/core/utils/formatters';
 import { localDate } from '@/core/utils/dates';
@@ -118,5 +119,26 @@ describe('fechas en español (intl es)', () => {
 
   test('el año no se rellena con ceros (patrón y)', () => {
     expect(formatLongDate(localDate(5, 1, 1))).toBe('sábado 1 de enero de 5');
+  });
+});
+
+describe('formatDayMonth (fecha corta de una reseña: «27 nov»)', () => {
+  const today = localDate(2026, 12, 3);
+
+  test.each([
+    [localDate(2026, 11, 27), '27 nov'],
+    [localDate(2026, 1, 1), '1 ene'],
+    [localDate(2026, 9, 5), '5 sept'],
+    [localDate(2026, 12, 3), '3 dic'],
+  ])('del año de hoy, sin el año: %s → %s', (date, text) => {
+    expect(formatDayMonth(date, today)).toBe(text);
+  });
+
+  test.each([
+    [localDate(2025, 11, 27), '27 nov 2025'],
+    [localDate(2025, 12, 31), '31 dic 2025'],
+    [localDate(2027, 1, 2), '2 ene 2027'],
+  ])('de otro año, con el año: %s → %s', (date, text) => {
+    expect(formatDayMonth(date, today)).toBe(text);
   });
 });

@@ -4,7 +4,6 @@ import { StartedCheckout, VerifiedPaymentStatus, VerifiedPayment } from '@/core/
 import { Plan, PlanDate } from '@/core/models/plan';
 import { Agency, Profile } from '@/core/models/profile';
 import { RefundStatus, CancellationResult } from '@/core/models/refund';
-import { Review } from '@/core/models/review';
 import { todayInBogota } from '@/core/utils/bogota-time';
 import { localDate, utcDate } from '@/core/utils/dates';
 
@@ -144,23 +143,6 @@ describe('pagos, cancelación y reseñas', () => {
       reembolso: { aplica: true, porcentaje: 100, monto: 300000, estado: 'pendiente', motivo: 'm' },
     });
     expect(r).toMatchObject({ applies: true, percentage: 100, amount: 300000, status: RefundStatus.pending, reason: 'm' });
-  });
-
-  test('Review: autor desde profiles(nombre) o null (RLS lo oculta para reseñas ajenas)', () => {
-    const base = {
-      id: 'r',
-      booking_id: 'b',
-      plan_id: 'p',
-      viajero_id: 'v',
-      calificacion: 5,
-      comentario: null,
-      created_at: '2026-10-25T10:00:00+00:00',
-    };
-    expect(Review.fromMap({ ...base, profiles: { nombre: 'Ana' } }).travelerName).toBe('Ana');
-    const othersReview = Review.fromMap({ ...base, profiles: null });
-    expect(othersReview.travelerName).toBeNull();
-    expect(othersReview.comment).toBeNull();
-    expect(othersReview.createdAt).toEqual(utcDate(2026, 10, 25, 10));
   });
 
   test('CreatedBooking guarda lo que devuelve create_booking', () => {

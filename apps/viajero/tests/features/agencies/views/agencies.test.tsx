@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus } from '@/core';
 
 import { startApp, settle } from '../../../support/app';
-import { FakeCatalogRepository, FakeReviews } from '../../../support/fake-catalog-repository';
+import { FakeCatalogRepository, FakeReviews, testReview } from '../../../support/fake-catalog-repository';
 import { createGate } from '../../../support/gate';
 import { testDependencies } from '../../../support/test-dependencies';
 import { setWindowSize, restoreWindowSize } from '../../../support/render-screen';
@@ -57,10 +57,10 @@ function testCatalog(list = [rutas, eco, cafe]) {
   });
 }
 
-async function openAt(catalog: FakeCatalogRepository, url = '/agencias') {
+async function openAt(catalog: FakeCatalogRepository, url = '/agencias', reviews = new FakeReviews()) {
   // 600 de ancho: lista de una columna.
   await setWindowSize(600, 1400);
-  return startApp(url, testDependencies({ catalog, reviews: new FakeReviews() as never }));
+  return startApp(url, testDependencies({ catalog, reviews: reviews as never }));
 }
 
 /** Nombres de las agencias de la lista, de arriba abajo (orden en el árbol). */
@@ -208,6 +208,36 @@ describe('página de agencia', () => {
     await fireEvent.press(list.getByRole('button', { name: 'Volver' }));
     await settle();
     expect(r.getPathname()).toBe('/agencia/ag-rutas');
+  });
+
+  test('«Ver todas» abre todas sus reseñas (/agencia/:id/resenas) y «Volver» regresa a la página', async () => {
+    const reviews = new FakeReviews([], {
+      byAgency: { 'ag-rutas': [testReview({ id: 'r1', planId: 'plan-1', planTitle: 'Comuna 13 y memoria', authorName: 'Laura V.' })] },
+    });
+    const r = await openAt(testCatalog(), '/agencia/ag-rutas', reviews);
+    expect(screen.getByRole('header', { name: 'Reseñas verificadas (2)' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver todas las reseñas de Rutas de Antioquia Cultural' }));
+    await settle();
+    expect(r.getPathname()).toBe('/agencia/ag-rutas/resenas');
+    const list = within(screen.getByTestId('screen-AgencyReviewsView'));
+    expect(list.getByRole('header', { name: 'Reseñas' })).toBeOnTheScreen();
+    expect(list.getByText('Laura V.')).toBeOnTheScreen();
+
+    await fireEvent.press(list.getByRole('button', { name: 'Volver' }));
+    await settle();
+    expect(r.getPathname()).toBe('/agencia/ag-rutas');
+  });
+
+  test('el plan de una reseña abre su ficha', async () => {
+    const reviews = new FakeReviews([], {
+      byAgency: { 'ag-rutas': [testReview({ id: 'r1', planId: 'plan-1', planTitle: 'Comuna 13 y memoria' })] },
+    });
+    const r = await openAt(testCatalog(), '/agencia/ag-rutas', reviews);
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Ver el plan Comuna 13 y memoria' }));
+    await settle();
+    expect(r.getPathname()).toBe('/plan/plan-1');
   });
 
   test('una agencia «Nueva» sin planes muestra «Nueva» y no se rompe', async () => {

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { SHEET_OVERLAP } from '@/features/plan/components/PlanGallery';
+import { openPlan } from '@/features/plan/open-plan';
 import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
 import { Radii, useTheme } from '@/ui/theme';
@@ -21,14 +22,15 @@ const FRAME_ROW = 52;
 
 /**
  * Página de una agencia (`/agencia/:id`, `FinalAgencia`): portada, avatar, nombre, puntaje, ciudad,
- * la tarjeta del RNT, la descripción y el carril de sus planes con «Ver todos» → `/agencia/:id/planes`.
+ * la tarjeta del RNT, la descripción, el carril de sus planes con «Ver todos» → `/agencia/:id/planes`
+ * y, si tiene, sus reseñas con «Ver todas» → `/agencia/:id/resenas` (el plan de cada reseña abre su ficha).
  * Carga todo por id: sobrevive a una recarga en web. «Volver» sin historial lleva a la lista de
  * agencias. Mientras carga, con error o si no existe: la fila de «Volver» y el marcador o el aviso.
  */
 export function AgencyView({ agencyId }: AgencyViewProps) {
   const router = useRouter();
-  const { catalog } = useDependencies();
-  const vm = useAgencyViewModel({ catalog, agencyId });
+  const { catalog, reviews } = useDependencies();
+  const vm = useAgencyViewModel({ catalog, reviews, agencyId });
   const { load } = vm;
   const goBack = useSafeBack(AppRoutes.agencies);
 
@@ -46,6 +48,10 @@ export function AgencyView({ agencyId }: AgencyViewProps) {
           onRefresh={load}
           onBack={goBack}
           onSeeAll={() => router.push(AppRoutes.agencyPlans(agencyId) as Href)}
+          reviews={{ latest: vm.latestReviews, distribution: vm.ratingDistribution, error: vm.reviewsError }}
+          onSeeAllReviews={() => router.push(AppRoutes.agencyReviews(agencyId) as Href)}
+          onRetryReviews={() => void vm.retryReviews()}
+          onOpenPlan={(planId) => openPlan(router, planId)}
         />
       </View>
     );

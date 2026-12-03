@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { CatalogRepository, Plan, PlanDate, Public, Review, ReviewRepository } from '@/core';
+import type { CatalogRepository, Plan, PlanDate, Public, PublicReview, ReviewRepository } from '@/core';
 
 import { confirmDateLabel, dateGroups, type DateMonthGroup } from '../date-options';
 
@@ -9,7 +9,7 @@ export const MAX_REVIEWS = 4;
 
 interface PlanDetailState {
   plan: Plan | null;
-  reviews: readonly Review[];
+  reviews: readonly PublicReview[];
   /** No hay nada que mostrar todavía (sin plan) y la carga está en camino. */
   loading: boolean;
   /** Las reseñas están en camino (con el plan de la tarjeta a la vista, la sección espera). */

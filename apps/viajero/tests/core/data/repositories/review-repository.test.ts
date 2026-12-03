@@ -1,98 +1,124 @@
 import { ReviewRepository } from '@/core/data/repositories/review-repository';
 import { DiversoError } from '@/core/errors/diverso-error';
+import { PublicReview, RatingDistribution } from '@/core/models/review';
 import { utcDate } from '@/core/utils/dates';
 
 import { capture } from '../../../support/errors';
 import { createFakeSupabase, postgrestErrorBody } from '../../../support/fake-supabase';
 
 /** `ReviewRepository` no tiene test en Dart: se prueba contra el Supabase falso (HTTP). */
-const row = (id: string, name: string | null) => ({
+const row = (id: string, name: string | null, overrides: Record<string, unknown> = {}) => ({
   id,
-  booking_id: `b-${id}`,
   plan_id: 'p-1',
-  viajero_id: 'v',
+  plan_titulo: 'Guatapé y El Peñol',
+  plan_foto: null,
   calificacion: 4,
   comentario: 'Muy bueno',
+  nombre_corto: name,
   created_at: '2026-10-25T10:00:00+00:00',
-  profiles: name === null ? null : { nombre: name },
+  respuesta_texto: null,
+  respuesta_created_at: null,
+  respuesta_editada_at: null,
+  ...overrides,
 });
 
-describe('byPlan', () => {
-  test('pide las reseñas del plan con el nombre del autor y la respuesta de la agencia, más recientes primero, 20 por defecto', async () => {
-    const { client, requests } = createFakeSupabase(() => ({ body: [row('r1', 'Ana'), row('r2', null)] }));
+describe('byPlan (`resenas_publicas` con `p_plan_id`)', () => {
+  test('pide las reseñas publicadas del plan, 20 por defecto, y lee el nombre corto del autor', async () => {
+    const { client, requests } = createFakeSupabase(() => ({ body: [row('r1', 'Ana M.'), row('r2', 'Viajero')] }));
     const r = await new ReviewRepository({ client }).byPlan('p-1');
-    expect(requests[0]!.path).toBe('/rest/v1/reviews');
-    expect(requests[0]!.params).toEqual({
-      select: ['*,profiles(nombre),review_replies(texto,created_at,editada_at)'],
-      plan_id: ['eq.p-1'],
-      order: ['created_at.desc'],
-      limit: ['20'],
-    });
-    // El autor de reseñas ajenas llega null por RLS de profiles (igual que en Flutter).
-    expect(r.map((x) => [x.id, x.travelerName])).toEqual([
-      ['r1', 'Ana'],
-      ['r2', null],
+
+    expect(requests[0]!.method).toBe('POST');
+    expect(requests[0]!.path).toBe('/rest/v1/rpc/resenas_publicas');
+    expect(requests[0]!.body).toStrictEqual({ p_plan_id: 'p-1', p_limite: 20 });
+    // Ya no por la tabla `reviews` (donde RLS de profiles dejaba el nombre en null).
+    expect(r.every((x) => x instanceof PublicReview)).toBe(true);
+    expect(r.map((x) => [x.id, x.authorName])).toEqual([
+      ['r1', 'Ana M.'],
+      ['r2', 'Viajero'],
     ]);
   });
 
   test('límite configurable y errores crudos (no se traducen, como en Dart)', async () => {
     const { client, requests } = createFakeSupabase(() => ({ status: 401, body: postgrestErrorBody('JWT expired', { code: 'PGRST301' }) }));
-    const e = await capture(() => new ReviewRepository({ client }).byPlan('p-1', { limit: 5 }));
-    expect(requests[0]!.params['limit']).toEqual(['5']);
+    const e = await capture(() => new ReviewRepository({ client }).byPlan('p-1', { limit: 4 }));
+    expect(requests[0]!.body).toStrictEqual({ p_plan_id: 'p-1', p_limite: 4 });
     expect(e).not.toBeInstanceOf(DiversoError);
     expect(e).toMatchObject({ message: 'JWT expired' });
   });
+
+  test('la respuesta de la agencia llega en las columnas `respuesta_*`', async () => {
+    const { client } = createFakeSupabase(() => ({
+      body: [
+        row('r1', 'Ana M.', { respuesta_texto: 'Gracias, Ana.', respuesta_created_at: '2026-10-26T15:30:00+00:00' }),
+        row('r2', 'Luis P.'),
+      ],
+    }));
+    const [answered, plain] = await new ReviewRepository({ client }).byPlan('p-1');
+    expect(answered!.reply).toEqual({ text: 'Gracias, Ana.', createdAt: utcDate(2026, 10, 26, 15, 30), editedAt: null });
+    expect(plain!.reply).toBeNull();
+  });
 });
 
-/**
- * `review_replies` embebido: `review_id` es su PK (y FK a `reviews`), así que hay una respuesta por
- * reseña y PostgREST la detecta uno a uno; según cómo la detecte supabase-js llega como objeto o como
- * lista de uno. Se aceptan las cuatro formas: null, [], objeto y [objeto].
- */
-describe('byPlan: respuesta de la agencia', () => {
-  const reply = { texto: 'Gracias por venir, Ana. ¡Los esperamos!', created_at: '2026-10-26T15:30:00+00:00', editada_at: null };
+describe('byAgency (`resenas_publicas` con `p_agency_id`)', () => {
+  test('por defecto: las 20 más recientes desde el principio (p_desde 0), sin filtrar por plan', async () => {
+    const { client, requests } = createFakeSupabase(() => ({ body: [row('r1', 'Ana M.', { plan_id: 'p-7', plan_titulo: 'Jardín' })] }));
+    const [review] = await new ReviewRepository({ client }).byAgency('ag-1');
 
-  async function reviewWith(embedded: unknown) {
-    const { client } = createFakeSupabase(() => ({ body: [{ ...row('r1', 'Ana'), review_replies: embedded }] }));
-    const [review] = await new ReviewRepository({ client }).byPlan('p-1');
-    return review!;
-  }
-
-  test.each([
-    ['null', null],
-    ['lista vacía', []],
-    ['ausente', undefined],
-  ])('sin respuesta (%s): reply es null', async (_shape, embedded) => {
-    expect((await reviewWith(embedded)).reply).toBeNull();
+    expect(requests[0]!.path).toBe('/rest/v1/rpc/resenas_publicas');
+    expect(requests[0]!.body).toStrictEqual({ p_agency_id: 'ag-1', p_limite: 20, p_desde: 0 });
+    expect(review).toBeInstanceOf(PublicReview);
+    expect(review).toMatchObject({ id: 'r1', planId: 'p-7', planTitle: 'Jardín' });
   });
 
-  test.each([
-    ['objeto (uno a uno)', reply],
-    ['lista de un elemento', [reply]],
-  ])('con respuesta como %s: texto y fecha, sin marca de edición', async (_shape, embedded) => {
-    expect((await reviewWith(embedded)).reply).toEqual({
-      text: 'Gracias por venir, Ana. ¡Los esperamos!',
-      createdAt: utcDate(2026, 10, 26, 15, 30),
-      editedAt: null,
-    });
+  test('con plan, límite y desplazamiento (paginación)', async () => {
+    const { client, requests } = createFakeSupabase();
+    await new ReviewRepository({ client }).byAgency('ag-1', { planId: 'p-2', limit: 3, offset: 40 });
+    expect(requests[0]!.body).toStrictEqual({ p_agency_id: 'ag-1', p_plan_id: 'p-2', p_limite: 3, p_desde: 40 });
   });
 
-  test('editada: editedAt con la fecha de la edición (objeto y lista)', async () => {
-    const edited = { ...reply, editada_at: '2026-10-28T09:00:00+00:00' };
-    expect((await reviewWith(edited)).reply?.editedAt).toEqual(utcDate(2026, 10, 28, 9));
-    expect((await reviewWith([edited])).reply?.editedAt).toEqual(utcDate(2026, 10, 28, 9));
+  test('planId null es «todas» (no manda p_plan_id)', async () => {
+    const { client, requests } = createFakeSupabase();
+    await new ReviewRepository({ client }).byAgency('ag-1', { planId: null });
+    expect(requests[0]!.body).toStrictEqual({ p_agency_id: 'ag-1', p_limite: 20, p_desde: 0 });
   });
 
-  test('el texto llega recortado; vacío o en blanco no es una respuesta que mostrar', async () => {
-    expect((await reviewWith({ ...reply, texto: '  Gracias  ' })).reply?.text).toBe('Gracias');
-    expect((await reviewWith({ ...reply, texto: '   ' })).reply).toBeNull();
-    expect((await reviewWith([{ ...reply, texto: null }])).reply).toBeNull();
+  test('sin reseñas: lista vacía; los errores salen crudos', async () => {
+    const empty = createFakeSupabase(() => ({ body: [] }));
+    expect(await new ReviewRepository({ client: empty.client }).byAgency('ag-1')).toEqual([]);
+
+    const failing = createFakeSupabase(() => ({ status: 400, body: postgrestErrorBody('boom', { code: '22023' }) }));
+    const e = await capture(() => new ReviewRepository({ client: failing.client }).byAgency('ag-1'));
+    expect(e).not.toBeInstanceOf(DiversoError);
+    expect(e).toMatchObject({ message: 'boom' });
+  });
+});
+
+describe('ratingDistribution (`distribucion_resenas_agencia`)', () => {
+  test('pide la distribución de la agencia y la lee de 5 a 1 con el total', async () => {
+    const { client, requests } = createFakeSupabase(() => ({
+      body: [
+        { calificacion: 5, total: 13 },
+        { calificacion: 4, total: 4 },
+        { calificacion: 3, total: 1 },
+        { calificacion: 2, total: 0 },
+        { calificacion: 1, total: 2 },
+      ],
+    }));
+    const d = await new ReviewRepository({ client }).ratingDistribution('ag-1');
+
+    expect(requests[0]!.method).toBe('POST');
+    expect(requests[0]!.path).toBe('/rest/v1/rpc/distribucion_resenas_agencia');
+    expect(requests[0]!.body).toStrictEqual({ p_agency_id: 'ag-1' });
+    expect(d).toBeInstanceOf(RatingDistribution);
+    expect(d.buckets.map((b) => b.count)).toEqual([13, 4, 1, 0, 2]);
+    expect(d.total).toBe(20);
   });
 
-  test('una respuesta larga (1000 caracteres) llega entera, con sus saltos de línea', async () => {
-    const long = `${'a'.repeat(500)}\n${'b'.repeat(499)}`;
-    expect(long).toHaveLength(1000);
-    expect((await reviewWith({ ...reply, texto: long })).reply?.text).toBe(long);
+  test('errores crudos', async () => {
+    const { client } = createFakeSupabase(() => ({ status: 401, body: postgrestErrorBody('JWT expired', { code: 'PGRST301' }) }));
+    const e = await capture(() => new ReviewRepository({ client }).ratingDistribution('ag-1'));
+    expect(e).not.toBeInstanceOf(DiversoError);
+    expect(e).toMatchObject({ message: 'JWT expired' });
   });
 });
 

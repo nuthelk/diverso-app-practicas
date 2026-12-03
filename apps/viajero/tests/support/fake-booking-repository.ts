@@ -9,7 +9,8 @@ import {
   type BookingRepository,
   type Plan,
   type Public,
-  type Review,
+  type PublicReview,
+  RatingDistribution,
   type ReviewRepository,
 } from '@/core';
 
@@ -116,8 +117,16 @@ export class FakeReviewPublisher implements Public<ReviewRepository> {
 
   readonly createdReviews: { bookingId: string; rating: number; comment: string | null }[] = [];
 
-  async byPlan(_planId: string): Promise<Review[]> {
+  async byPlan(_planId: string): Promise<PublicReview[]> {
     return [];
+  }
+
+  async byAgency(_agencyId: string): Promise<PublicReview[]> {
+    return [];
+  }
+
+  async ratingDistribution(_agencyId: string): Promise<RatingDistribution> {
+    return new RatingDistribution({});
   }
 
   async create({
