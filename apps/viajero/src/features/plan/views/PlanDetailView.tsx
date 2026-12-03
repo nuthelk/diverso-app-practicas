@@ -340,7 +340,7 @@ function PlanBelowFold({ plan, reviews, reviewsLoading }: { plan: Plan; reviews:
       {plan.reviewsCount > 0 ? (
         <DetailSection title={`Reseñas verificadas (${plan.reviewsCount})`} gap={10}>
           {reviews.length > 0 ? (
-            reviews.map((r) => <ReviewItem key={r.id} review={r} />)
+            reviews.map((r) => <ReviewItem key={r.id} review={r} agencyName={plan.agency?.name ?? null} />)
           ) : reviewsLoading ? (
             <ReviewsSkeleton count={plan.reviewsCount} />
           ) : (

@@ -10,6 +10,7 @@ import {
   PlanDate,
   PlanStatus,
   Review,
+  ReviewReply,
   utcDate,
   VerificationStatus,
 } from '@/core';
@@ -845,7 +846,7 @@ describe('tarjeta de la agencia (detalle_agencia_test)', () => {
 });
 
 describe('reseñas al final de la hoja (OK-7)', () => {
-  const planWithReviews = (reviewsCount = 4) =>
+  const planWithReviews = (reviewsCount = 4, agency: Agency | null = null) =>
     new Plan({
       id: 'plan-1',
       agencyId: 'ag-1',
@@ -857,8 +858,9 @@ describe('reseñas al final de la hoja (OK-7)', () => {
       reviewsCount,
       averageRating: 4.5,
       cancellationPolicy: 'Cancelación gratuita hasta 48 horas antes.',
+      agency,
     });
-  const makeReview = (id: string, name: string | null, comment: string | null = null) =>
+  const makeReview = (id: string, name: string | null, comment: string | null = null, reply: ReviewReply | null = null) =>
     new Review({
       id,
       bookingId: `b-${id}`,
@@ -868,13 +870,51 @@ describe('reseñas al final de la hoja (OK-7)', () => {
       createdAt: new Date(2026, 9, 1),
       travelerName: name,
       comment,
+      reply,
     });
   const avatars = () => screen.getAllByTestId('review-avatar');
   const avatarsWith = (text: string) => avatars().filter((a) => within(a).queryByText(text) !== null);
 
-  async function renderWithReviews(list: Review[], reviewsCount = 4) {
-    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithReviews(reviewsCount) } }), new FakeReviews(list));
+  async function renderWithReviews(list: Review[], reviewsCount = 4, agency: Agency | null = null) {
+    await renderPlanDetail(
+      new FakeCatalogRepository({ details: { 'plan-1': planWithReviews(reviewsCount, agency) } }),
+      new FakeReviews(list),
+    );
   }
+
+  describe('respuesta de la agencia', () => {
+    const thermalAgency = new Agency({
+      id: 'ag-1',
+      name: 'Termales de Occidente',
+      rntNumber: '1',
+      commercialRegistration: '1',
+      verificationStatus: VerificationStatus.pending,
+    });
+    const thanks = new ReviewReply({ text: 'Gracias, Ana. ¡Vuelve pronto!', createdAt: utcDate(2026, 10, 2, 15) });
+
+    test('va debajo de la reseña que responde, con el nombre de la agencia del plan', async () => {
+      await renderWithReviews([makeReview('1', 'ana', 'Muy bien', thanks), makeReview('2', 'luis', 'Bien')], 4, thermalAgency);
+
+      const [answered, plain] = screen.getAllByTestId('review-item');
+      expect(within(answered!).getByText('Respuesta de Termales de Occidente')).toBeOnTheScreen();
+      expect(within(answered!).getByText('Gracias, Ana. ¡Vuelve pronto!')).toBeOnTheScreen();
+      expect(within(answered!).getByText('2 de octubre de 2026')).toBeOnTheScreen();
+      expect(within(plain!).queryByTestId('review-reply')).toBeNull();
+    });
+
+    test('si el plan no trae la agencia: «Respuesta de la agencia»', async () => {
+      await renderWithReviews([makeReview('1', 'ana', 'Muy bien', thanks)]);
+
+      expect(within(screen.getByTestId('review-reply')).getByText('Respuesta de la agencia')).toBeOnTheScreen();
+    });
+
+    test('no hay cómo responder desde la app (el viajero solo la lee)', async () => {
+      await renderWithReviews([makeReview('1', 'ana', 'Muy bien', thanks)], 4, thermalAgency);
+
+      expect(within(screen.getByTestId('review-item')).queryAllByRole('button')).toHaveLength(0);
+      expect(screen.queryByText(/Responder/)).toBeNull();
+    });
+  });
 
   test('nombre vacío: no lanza y muestra «V» y «Viajero»', async () => {
     await renderWithReviews([makeReview('1', '', 'Muy bien')]);

@@ -13,12 +13,13 @@ export class ReviewRepository {
 
   /**
    * Reseñas del plan, más recientes primero, con el nombre del autor (`profiles(nombre)`: llega
-   * null para reseñas AJENAS por RLS; se mantiene igual que en Flutter). NO traduce errores.
+   * null para reseñas AJENAS por RLS; se mantiene igual que en Flutter) y la respuesta de la agencia
+   * (`review_replies`, una por reseña; la lee cualquier usuario con sesión). NO traduce errores.
    */
   async byPlan(planId: string, { limit = 20 }: { limit?: number } = {}): Promise<Review[]> {
     const { data } = await this.client
       .from('reviews')
-      .select('*, profiles(nombre)')
+      .select('*, profiles(nombre), review_replies(texto, created_at, editada_at)')
       .eq('plan_id', planId)
       .order('created_at', { ascending: false })
       .limit(limit)
