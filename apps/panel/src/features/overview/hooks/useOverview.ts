@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { mySales, agencySales } from '@/features/sales/api/sales.api';
 import { mySettlements, payoutAccountSummaries } from '@/features/settlements/api/settlements.api';
 import { errorMessage } from '@/shared/api/errors';
+import { useRefreshOnFocus } from '@/shared/lib/useRefreshOnFocus';
 import type { Agency } from '@/features/agencies/model/agency';
 import type { Plan } from '@/features/plans/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
@@ -97,6 +98,22 @@ export function useOverview(): OverviewState {
     };
     // Solo al montar: el período inicial es el de `today`, que no cambia.
   }, []);
+
+  // Al volver a la ventana: ventas y salidas del período que se ve, sin marcadores (en la demo, la venta recién hecha
+  // en el celular). No pisa un cambio de período: no toca `request`, y si mientras tanto empezó uno, se descarta.
+  // Si falla, se siguen viendo los datos de antes. Liquidaciones, cuenta y reseñas quedan como al abrir.
+  useRefreshOnFocus(() => {
+    if (loading || loadingPeriod || !agency) return;
+    const own = request.current;
+    mySales({ from: shown.period.from, to: shown.period.to })
+      .then((r) => {
+        if (own !== request.current) return;
+        setAgency(r.agency);
+        setPlans(r.plans);
+        setSalesList(r.sales);
+      })
+      .catch(() => {});
+  });
 
   /** Trae las ventas de los viajes del período elegido; mientras tanto se siguen viendo las del anterior. */
   async function loadPeriod(p: Period) {

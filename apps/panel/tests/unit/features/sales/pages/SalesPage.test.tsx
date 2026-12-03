@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { agency, text, sale } from '@tests/fixtures';
 
 vi.mock('@/features/sales/api/sales.api', () => ({
@@ -150,5 +150,22 @@ describe('Ventas', () => {
     mySalesMock.mockRejectedValue(new Error('sin red'));
     render(<SalesPage />);
     expect(await screen.findByText('Sin conexión')).toBeTruthy();
+  });
+});
+
+describe('Ventas · al volver a la ventana', () => {
+  it('trae las ventas nuevas sin volver a los marcadores de carga', async () => {
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales: sales.slice(0, 1) });
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    expect(codes()).toEqual(['DV-a']);
+
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales: sales.slice(0, 2) });
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    await vi.waitFor(() => expect(codes()).toEqual(['DV-a', 'DV-b']));
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
   });
 });

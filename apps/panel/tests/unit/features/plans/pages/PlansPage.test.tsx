@@ -258,6 +258,33 @@ describe('Planes · fechas y cupos', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('al volver a la ventana recarga sin marcadores: una reserva nueva hace aparecer «Cancelar salida» en el diálogo abierto', async () => {
+    await mount(guatape());
+    await fireEvent.click(within(card('Guatapé')).getByRole('button', { name: 'Fechas y cupos' }));
+    const cancelButtons = () =>
+      within(screen.getByRole('dialog', { name: 'Fechas y cupos' })).queryAllByRole('button', { name: /^Cancelar salida del/ });
+    await screen.findByRole('dialog', { name: 'Fechas y cupos' });
+    // Solo la del 10 tiene reservas; la del 17 está vacía y únicamente se puede eliminar.
+    expect(cancelButtons()).toHaveLength(1);
+
+    // Mientras tanto, una viajera reservó en el celular la salida del 17.
+    withPlans(
+      guatape({
+        plan_dates: [
+          planDate({ fecha: '2099-01-10', cupo_total: 12, cupo_disponible: 5 }),
+          planDate({ fecha: '2099-01-17', cupo_total: 10, cupo_disponible: 9 }),
+        ],
+      }),
+    );
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    await vi.waitFor(() => expect(cancelButtons()).toHaveLength(2));
+    expect(mySalesMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+
   it('al cerrar el diálogo recarga la lista sin volver a los marcadores de carga', async () => {
     await mount(guatape());
     await fireEvent.click(within(card('Guatapé')).getByRole('button', { name: 'Fechas y cupos' }));

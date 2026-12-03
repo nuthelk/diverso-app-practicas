@@ -16,7 +16,9 @@ const VISIBLE_DEPARTURES = 3;
 
 export default function PlansPage() {
   const { loading, error, data: plans, reload, retry, togglePublished } = usePlans();
-  const [datesFor, setDatesFor] = useState<Plan | null>(null);
+  // Por id: al recargar la lista (por ejemplo al volver a la ventana) el diálogo abierto ve las fechas nuevas.
+  const [datesForId, setDatesForId] = useState<string | null>(null);
+  const datesFor = plans.find((p) => p.id === datesForId) ?? null;
 
   return (
     <>
@@ -141,13 +143,13 @@ export default function PlansPage() {
                           <button type="button" className="btn btn-text whitespace-nowrap" onClick={() => togglePublished(p)}>
                             Despublicar
                           </button>
-                          <button type="button" className="btn btn-primary ml-auto whitespace-nowrap" onClick={() => setDatesFor(p)}>
+                          <button type="button" className="btn btn-primary ml-auto whitespace-nowrap" onClick={() => setDatesForId(p.id)}>
                             Fechas y cupos
                           </button>
                         </>
                       ) : (
                         <>
-                          <button type="button" className="btn btn-text whitespace-nowrap" onClick={() => setDatesFor(p)}>
+                          <button type="button" className="btn btn-text whitespace-nowrap" onClick={() => setDatesForId(p.id)}>
                             Fechas y cupos
                           </button>
                           <button type="button" className="btn btn-primary ml-auto whitespace-nowrap" onClick={() => togglePublished(p)}>
@@ -168,7 +170,7 @@ export default function PlansPage() {
         <DatesModal
           plan={datesFor}
           onClose={() => {
-            setDatesFor(null);
+            setDatesForId(null);
             reload();
           }}
         />

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
+import { useRefreshOnFocus } from '@/shared/lib/useRefreshOnFocus';
 import { mySales } from '../api/sales.api';
 import type { SaleRow } from '../model/sales';
 
@@ -23,7 +24,7 @@ export function useSales(): { loading: boolean; error: string; data: SalesData; 
     setError('');
     mySales()
       .then((r) => {
-        if (active) setData({ sales: r.sales, commissionPct: r.agency?.comision_pct ?? 12 });
+        if (active) setData(toSalesData(r));
       })
       .catch((e) => {
         if (active) setError(errorMessage(e));
@@ -36,5 +37,21 @@ export function useSales(): { loading: boolean; error: string; data: SalesData; 
     };
   }, [attempt]);
 
+  // Al volver a la ventana: las ventas nuevas sin volver a los marcadores. Si falla, se siguen viendo las de antes.
+  const refreshing = useRef(0);
+  useRefreshOnFocus(() => {
+    if (loading || error) return;
+    const own = ++refreshing.current;
+    mySales()
+      .then((r) => {
+        if (own === refreshing.current) setData(toSalesData(r));
+      })
+      .catch(() => {});
+  });
+
   return { loading, error, data, reload: () => setAttempt((n) => n + 1) };
+}
+
+function toSalesData(r: Awaited<ReturnType<typeof mySales>>): SalesData {
+  return { sales: r.sales, commissionPct: r.agency?.comision_pct ?? 12 };
 }
