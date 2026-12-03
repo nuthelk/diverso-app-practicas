@@ -1,5 +1,6 @@
 import { ReviewRepository } from '@/core/data/repositories/review-repository';
 import { DiversoError } from '@/core/errors/diverso-error';
+import { utcDate } from '@/core/utils/dates';
 
 import { capture } from '../../../support/errors';
 import { createFakeSupabase, postgrestErrorBody } from '../../../support/fake-supabase';
@@ -17,12 +18,12 @@ const row = (id: string, name: string | null) => ({
 });
 
 describe('byPlan', () => {
-  test('pide las reseñas del plan con el nombre del autor, más recientes primero, 20 por defecto', async () => {
+  test('pide las reseñas del plan con el nombre del autor y la respuesta de la agencia, más recientes primero, 20 por defecto', async () => {
     const { client, requests } = createFakeSupabase(() => ({ body: [row('r1', 'Ana'), row('r2', null)] }));
     const r = await new ReviewRepository({ client }).byPlan('p-1');
     expect(requests[0]!.path).toBe('/rest/v1/reviews');
     expect(requests[0]!.params).toEqual({
-      select: ['*,profiles(nombre)'],
+      select: ['*,profiles(nombre),review_replies(texto,created_at,editada_at)'],
       plan_id: ['eq.p-1'],
       order: ['created_at.desc'],
       limit: ['20'],
@@ -40,6 +41,58 @@ describe('byPlan', () => {
     expect(requests[0]!.params['limit']).toEqual(['5']);
     expect(e).not.toBeInstanceOf(DiversoError);
     expect(e).toMatchObject({ message: 'JWT expired' });
+  });
+});
+
+/**
+ * `review_replies` embebido: `review_id` es su PK (y FK a `reviews`), así que hay una respuesta por
+ * reseña y PostgREST la detecta uno a uno; según cómo la detecte supabase-js llega como objeto o como
+ * lista de uno. Se aceptan las cuatro formas: null, [], objeto y [objeto].
+ */
+describe('byPlan: respuesta de la agencia', () => {
+  const reply = { texto: 'Gracias por venir, Ana. ¡Los esperamos!', created_at: '2026-10-26T15:30:00+00:00', editada_at: null };
+
+  async function reviewWith(embedded: unknown) {
+    const { client } = createFakeSupabase(() => ({ body: [{ ...row('r1', 'Ana'), review_replies: embedded }] }));
+    const [review] = await new ReviewRepository({ client }).byPlan('p-1');
+    return review!;
+  }
+
+  test.each([
+    ['null', null],
+    ['lista vacía', []],
+    ['ausente', undefined],
+  ])('sin respuesta (%s): reply es null', async (_shape, embedded) => {
+    expect((await reviewWith(embedded)).reply).toBeNull();
+  });
+
+  test.each([
+    ['objeto (uno a uno)', reply],
+    ['lista de un elemento', [reply]],
+  ])('con respuesta como %s: texto y fecha, sin marca de edición', async (_shape, embedded) => {
+    expect((await reviewWith(embedded)).reply).toEqual({
+      text: 'Gracias por venir, Ana. ¡Los esperamos!',
+      createdAt: utcDate(2026, 10, 26, 15, 30),
+      editedAt: null,
+    });
+  });
+
+  test('editada: editedAt con la fecha de la edición (objeto y lista)', async () => {
+    const edited = { ...reply, editada_at: '2026-10-28T09:00:00+00:00' };
+    expect((await reviewWith(edited)).reply?.editedAt).toEqual(utcDate(2026, 10, 28, 9));
+    expect((await reviewWith([edited])).reply?.editedAt).toEqual(utcDate(2026, 10, 28, 9));
+  });
+
+  test('el texto llega recortado; vacío o en blanco no es una respuesta que mostrar', async () => {
+    expect((await reviewWith({ ...reply, texto: '  Gracias  ' })).reply?.text).toBe('Gracias');
+    expect((await reviewWith({ ...reply, texto: '   ' })).reply).toBeNull();
+    expect((await reviewWith([{ ...reply, texto: null }])).reply).toBeNull();
+  });
+
+  test('una respuesta larga (1000 caracteres) llega entera, con sus saltos de línea', async () => {
+    const long = `${'a'.repeat(500)}\n${'b'.repeat(499)}`;
+    expect(long).toHaveLength(1000);
+    expect((await reviewWith({ ...reply, texto: long })).reply?.text).toBe(long);
   });
 });
 

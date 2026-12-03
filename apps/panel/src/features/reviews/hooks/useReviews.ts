@@ -3,16 +3,28 @@ import { errorMessage } from '@/shared/api/errors';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { useLiveRefresh } from '@/shared/lib/useLiveRefresh';
 import { agencyReviews } from '../api/reviews.api';
+import { replyToReview, reviewReplies } from '../api/replies.api';
 import { PAGE_SIZE, type AgencyReview } from '../model/reviews';
+import { withReplies, type ReviewWithReply } from '../model/replies';
 
 /**
- * Todas las reseñas de los planes de la agencia, la más nueva primero, de a 20 con «Cargar más».
- * Devuelve también la `list` (ref del `<ul>`): tras «Cargar más» el foco va a la primera reseña nueva.
+ * Una página de reseñas con la respuesta de cada una (una consulta más, por ids). Si cualquiera de las dos falla, falla
+ * la página: sin las respuestas se ofrecería «Responder» en una reseña que quizá ya tiene respuesta.
+ */
+async function pageWithReplies(offset: number): Promise<ReviewWithReply[]> {
+  const page = await agencyReviews({ limit: PAGE_SIZE, offset });
+  return withReplies(page, await reviewReplies(page.map((r) => r.id)));
+}
+
+/**
+ * Todas las reseñas de los planes de la agencia, la más nueva primero, de a 20 con «Cargar más», cada una con la
+ * respuesta de la agencia (o null). Devuelve también la `list` (ref del `<ul>`): tras «Cargar más» el foco va a la
+ * primera reseña nueva.
  */
 export function useReviews() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [reviews, setReviews] = useState<AgencyReview[]>([]);
+  const [reviews, setReviews] = useState<ReviewWithReply[]>([]);
   /** Una página corta es la última: no hay más que pedir. */
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -32,7 +44,7 @@ export function useReviews() {
     loads.current++;
     setLoading(true);
     setError('');
-    agencyReviews({ limit: PAGE_SIZE, offset: 0 })
+    pageWithReplies(0)
       .then((page) => {
         if (!active) return;
         setReviews(page);
@@ -52,8 +64,9 @@ export function useReviews() {
   }, [attempt]);
 
   // Al volver a la ventana o con «Actualizar datos»: vuelve a pedir la primera página y pone arriba las reseñas nuevas,
-  // sin marcadores ni perder lo ya cargado (el servidor topa cada página en 50: no se puede pedir todo de nuevo). Si
-  // falla, la lista sigue igual y la promesa se rechaza. No corre a la par de «Cargar más».
+  // sin marcadores ni perder lo ya cargado (el servidor topa cada página en 50: no se puede pedir todo de nuevo). Luego
+  // las respuestas de todo lo que quedará en pantalla (pudo responderse desde otra pestaña). Si algo falla, la lista
+  // sigue igual y la promesa se rechaza. No corre a la par de «Cargar más».
   useLiveRefresh(async () => {
     if (loading || busy.current) return;
     busy.current = true;
@@ -64,15 +77,19 @@ export function useReviews() {
       const byId = new Map(first.map((r) => [r.id, r]));
       const seen = new Set(reviews.map((r) => r.id));
       const fresh = first.filter((r) => !seen.has(r.id));
-      if (error || fresh.length === first.length) {
-        // Nada en común con lo que se ve (un error de carga, o llegaron 20 o más): se empieza de nuevo desde ahí.
-        setReviews(first);
+      // Nada en común con lo que se ve (un error de carga, o llegaron 20 o más): se empieza de nuevo desde ahí. Si no,
+      // llegaron `fresh.length` nuevas: todo se corrió esas filas, también desde dónde pide la página siguiente.
+      const restart = Boolean(error) || fresh.length === first.length;
+      const next: AgencyReview[] = restart ? first : [...fresh, ...reviews.map((r) => byId.get(r.id) ?? r)];
+      const replies = await reviewReplies(next.map((r) => r.id));
+      if (own !== loads.current) return;
+      // Con lo que se ve en este momento: una respuesta publicada mientras tanto no se pierde.
+      setReviews((current) => withReplies(next, replies, current));
+      if (restart) {
         fetched.current = first.length;
         setHasMore(first.length === PAGE_SIZE);
         setError('');
       } else {
-        // Llegaron `fresh.length` nuevas: todo se corrió esas filas, también desde dónde pide la página siguiente.
-        setReviews([...fresh, ...reviews.map((r) => byId.get(r.id) ?? r)]);
         fetched.current += fresh.length;
       }
     } finally {
@@ -99,11 +116,14 @@ export function useReviews() {
     setLoadingMore(true);
     setLoadMoreError('');
     try {
-      const page = await agencyReviews({ limit: PAGE_SIZE, offset: fetched.current });
-      // Si llegó una reseña nueva entre dos páginas, todo se corre una fila: la última de antes vuelve a venir.
-      const seen = new Set(reviews.map((r) => r.id));
+      const page = await pageWithReplies(fetched.current);
       const before = reviews.length;
-      setReviews([...reviews, ...page.filter((r) => !seen.has(r.id))]);
+      // Si llegó una reseña nueva entre dos páginas, todo se corre una fila: la última de antes vuelve a venir. Sobre lo
+      // que se ve en este momento: una respuesta publicada mientras llegaba la página no se pierde.
+      setReviews((current) => {
+        const seen = new Set(current.map((r) => r.id));
+        return [...current, ...page.filter((r) => !seen.has(r.id))];
+      });
       fetched.current += page.length;
       setHasMore(page.length === PAGE_SIZE);
       afterRender(() => focusFrom(before));
@@ -113,6 +133,15 @@ export function useReviews() {
       busy.current = false;
       setLoadingMore(false);
     }
+  }
+
+  /**
+   * Publica la respuesta a la reseña o cambia su texto, y la pone en su tarjeta sin recargar nada. Si el servidor la
+   * rechaza, la promesa se rechaza con su error y la lista sigue igual.
+   */
+  async function saveReply(reviewId: string, text: string): Promise<void> {
+    const reply = await replyToReview(reviewId, text);
+    setReviews((current) => current.map((r) => (r.id === reviewId ? { ...r, reply } : r)));
   }
 
   return {
@@ -125,5 +154,6 @@ export function useReviews() {
     list,
     reload: () => setAttempt((n) => n + 1),
     loadMore,
+    saveReply,
   };
 }

@@ -137,6 +137,7 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
 | `0020_foto_perfil_unica.sql` | Una sola foto por viajero: en `profile-photos` solo se sube (y se pisa) `<uid>/avatar`, sin extensión (`es_avatar_de_mi_perfil`), que es la cuota por usuario; las fotos de 0019 (`<uid>/<archivo>.<ext>`) se siguen leyendo y borrando, pero no se crean ni se pisan; un `foto_path` nuevo solo puede ser `<id>/avatar` si existe (`FOTO_PATH_INVALIDO`). Limpiar fotos va por la API de Storage: `storage.protect_delete()` bloquea el `delete` directo en SQL |
 | `0021_salida_cancelada.sql` | La agencia cancela una salida: `plan_dates.cancelada_at`/`cancelada_por`/`motivo_cancelacion` (motivo de 10 a 300 caracteres) y `bookings.cancelacion_origen`/`motivo_cancelacion`, con la guardia `plan_dates_proteger_cancelacion` (por la API nadie pone, cambia ni quita la cancelación, y una fecha cancelada no se edita: `NO_AUTORIZADO`, `FECHA_CANCELADA`); `cancelar_salida` (solo `service_role`, la llama `salidas-cancelar`): la dueña o el admin cancela todas las reservas vivas, con un reembolso del 100 % de origen `cancelacion` por cada pago aprobado (el motor de liquidaciones ya descuenta el anticipo), devuelve los cupos y es idempotente; `vista_previa_cancelar_salida` (dueña o admin) para el diálogo del panel; `create_booking` rechaza una fecha cancelada (`FECHA_CANCELADA`) |
 | `0022_cuenta_eliminable.sql` | La cuenta del viajero se puede eliminar (OK-5 A, reseñas i): `bookings.viajero_id` y `reviews.viajero_id` aceptan null con FK `on delete set null`, así que borrar el usuario de Auth anonimiza reservas y reseñas en la misma transacción (pagos, intentos, reembolsos y liquidaciones quedan iguales; `consents` cae en cascada; la reseña sigue publicada y la agencia la ve firmada «Viajero»); `cancelar_reserva`, `crear_intento_pago` y `vista_previa_cancelacion` dan `NO_ES_DUENO` a una reserva sin viajero o a un viajero nulo; `bloqueos_eliminacion_cuenta` (service_role o la propia sesión) dice si se puede; la guardia `profiles_proteger_eliminacion` impide borrar un perfil con una confirmada que no ha salido, una pendiente de pago vigente o un reembolso pendiente, también en cascada desde `auth.users` o desde el dashboard (`CUENTA_CON_RESERVAS_ACTIVAS`, `CUENTA_CON_REEMBOLSOS_EN_CURSO`) |
+| `0023_respuestas_resenas.sql` | La agencia responde las reseñas de sus planes: tabla `review_replies` con **una** respuesta por reseña (llave primaria `review_id`, cae en cascada si el viajero borra su reseña; sigue si la cuenta del viajero se elimina), `agency_id` derivado del plan reseñado por el disparador `fill_review_reply` (lo que mande el cliente se ignora), `texto` recortado de 2 a 1000 caracteres y `editada_at` (null hasta que el texto cambia); `review_id`, `agency_id` y `created_at` no cambian (`RESPUESTA_INMUTABLE`). RLS: leen todos los autenticados, crea y edita solo la dueña de la agencia del plan (por la API solo se actualiza `texto`), nadie borra salvo `service_role`, anon nada; RPC `responder_resena` |
 
 ### RPC y tareas programadas
 
@@ -171,6 +172,11 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
   JWT. No es eliminable un rol distinto de `viajero`, una confirmada que no ha salido, una pendiente de pago vigente
   (30 min) ni un reembolso `pendiente`. La guardia `profiles_proteger_eliminacion` aplica las mismas reglas (menos el
   rol) dentro de cualquier borrado del perfil.
+- `responder_resena(p_review_id uuid, p_texto text)`: la agencia responde una reseña de sus planes; si ya tenía
+  respuesta, reemplaza el texto (marca `editada_at` solo si cambió) y devuelve la fila de `review_replies`.
+  `security invoker` (aplica el RLS de quien llama), solo `authenticated`. Errores: `NO_AUTENTICADO`,
+  `RESENA_NO_EXISTE`, `NO_ES_TU_RESENA` (no es la dueña de la agencia del plan), `RESPUESTA_INVALIDA` (fuera de 2–1000
+  caracteres, recortado). Las respuestas se leen directo de `review_replies` (o embebidas en `reviews`).
 - Solo `service_role` (las llama el servidor, no la app): `crear_intento_pago` (si el viaje de la
   reserva ya salió responde `RESERVA_YA_SALIO`, HTTP 409 en `pagos-iniciar`; el checkout vence a
   más tardar en la salida),
@@ -398,6 +404,7 @@ Desde la raíz del repo, con `supabase start` corriendo. Conteos de la última c
 | SQL 0019 (datos del viajero, fotos de perfil y versión legal) | ver «Pruebas SQL» | 87 |
 | SQL 0021 (la agencia cancela una salida) | ver «Pruebas SQL» | 90 |
 | SQL 0022 (cuentas eliminables: historial anónimo, bloqueos y guardia) | ver «Pruebas SQL» | 74 |
+| SQL 0023 (la agencia responde reseñas: una por reseña, RLS y `responder_resena`) | ver «Pruebas SQL» | 86 |
 | Edge Functions, HTTP de punta a punta (mock de Wompi; incluye `salidas-cancelar` y `cuenta-eliminar`) | `python -I -B supabase/functions/_tests/test_pagos.py` | 57 |
 | Vectores de Wompi (firmas, checksum, guardia, URL de retorno) | `node --test supabase/functions/_tests/vectores_wompi.test.ts` | 14 |
 | Reembolsos de una salida cancelada (de a 3, presupuesto de tiempo, uno que falla) | `node --test supabase/functions/_tests/refund_batch.test.ts` | 4 |
@@ -418,7 +425,7 @@ Los archivos de `supabase/tests/` crean y modifican datos. **Nunca los ejecutes 
 
 Cambia el nombre del archivo para las demás (`0002_verificacion_cumplimiento`,
 `0004_dispersiones`, `0005_endurecimiento_pagos`, `0006_politica_notas`,
-`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`, `0019_datos_viajero`, `0021_salida_cancelada`, `0022_cuenta_eliminable`). Si una aserción
+`0007_notas_sin_politica`, `0008_cancelar_antes_de_salir`, `0012_reservar_antes_de_salir`, `0013_checkout_vence_en_la_salida`, `0014_rls_resena_ajena`, `0015_quienes_van`, `0016_nombre_corto_seguro`, `0017_editar_datos_agencia`, `0018_resenas_agencia`, `0019_datos_viajero`, `0021_salida_cancelada`, `0022_cuenta_eliminable`, `0023_respuestas_resenas`). Si una aserción
 falla, `psql` se detiene con `FALLA: …` y el código de salida es distinto de 0; si pasan todas,
 sale con 0 (los avisos «already a transaction in progress» de los archivos que traen su
 propio `begin` son normales).

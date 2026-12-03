@@ -6,11 +6,15 @@ import Empty from '@/shared/ui/Empty';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import ReviewItem from '@/features/overview/components/ReviewItem';
 import { reviewsForDisplay } from '@/features/overview/model/reviews';
+import ReplySection from '../components/ReplySection';
 import { useReviews } from '../hooks/useReviews';
 
-/** Todas las reseñas de los planes de la agencia, la más nueva primero, de a 20 con «Cargar más». */
+/**
+ * Todas las reseñas de los planes de la agencia, la más nueva primero, de a 20 con «Cargar más». Debajo de cada una,
+ * la respuesta pública de la agencia o «Responder».
+ */
 export default function ReviewsPage() {
-  const { loading, error, reviews, hasMore, loadingMore, loadMoreError, list, reload, loadMore } = useReviews();
+  const { loading, error, reviews, hasMore, loadingMore, loadMoreError, list, reload, loadMore, saveReply } = useReviews();
 
   if (loading) return <PageSkeleton width={820} rows={4} className="h-24" />;
 
@@ -40,8 +44,10 @@ export default function ReviewsPage() {
           <div className="mt-6">
             <Card label="Todas las reseñas">
               <ul className="grid gap-3" aria-busy={loadingMore} ref={list}>
-                {shown.map((r) => (
-                  <ReviewItem key={r.id} review={r} />
+                {reviews.map((review, i) => (
+                  <ReviewItem key={review.id} review={shown[i]}>
+                    <ReplySection reviewId={review.id} travelerName={shown[i].name} reply={review.reply} onSave={saveReply} />
+                  </ReviewItem>
                 ))}
               </ul>
             </Card>

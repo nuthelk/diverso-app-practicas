@@ -1,10 +1,14 @@
+import type { ReactNode } from 'react';
 import { proseDate } from '@/shared/lib/format';
 import type { DisplayedReview } from '../model/reviews';
 
 const STARS = [1, 2, 3, 4, 5];
 
-/** Una reseña: estrellas, lo que escribió el viajero (si escribió), quién, qué plan y hace cuánto. La usan el Resumen y la página de reseñas. */
-export default function ReviewItem({ review: r }: { review: DisplayedReview }) {
+/**
+ * Una reseña: estrellas, lo que escribió el viajero (si escribió), quién, qué plan y hace cuánto. La usan el Resumen y
+ * la página de reseñas; `children` va debajo de la reseña, en el mismo ítem (la respuesta de la agencia).
+ */
+export default function ReviewItem({ review: r, children }: { review: DisplayedReview; children?: ReactNode }) {
   return (
     <li className="border-t border-line pt-3 first:border-t-0 first:pt-0">
       <figure data-review="">
@@ -23,6 +27,7 @@ export default function ReviewItem({ review: r }: { review: DisplayedReview }) {
           </time>
         </figcaption>
       </figure>
+      {children}
     </li>
   );
 }

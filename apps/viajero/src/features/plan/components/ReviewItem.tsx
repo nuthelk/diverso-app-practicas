@@ -4,6 +4,8 @@ import type { Review } from '@/core';
 import { Icon, Text } from '@/ui/components';
 import { manropeFamily, Radii, useTheme, type TypeStyle } from '@/ui/theme';
 
+import { AgencyReply } from './AgencyReply';
+
 const initialType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('800'), letterSpacing: 0 };
 const nameType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), letterSpacing: 0 };
 const commentType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('500'), lineHeight: 21, letterSpacing: 0 };
@@ -22,9 +24,10 @@ function firstCharacter(text: string): string {
  * Una reseña verificada al final de la ficha (OK-7; el mockup no la dibuja: tarjeta blanca como la de
  * la agencia): avatar menta con la inicial, nombre, estrellas de la marca, escudo de reseña
  * verificada y comentario. Nombre vacío o en blanco → «V» y «Viajero» (el nombre de reseñas ajenas
- * llega null por RLS: se mantiene, S5).
+ * llega null por RLS: se mantiene, S5). Si la agencia respondió, su respuesta va debajo
+ * ([AgencyReply]); [agencyName] es el de la agencia del plan (sin él, «Respuesta de la agencia»).
  */
-export function ReviewItem({ review }: { review: Review }) {
+export function ReviewItem({ review, agencyName }: { review: Review; agencyName?: string | null }) {
   const p = useTheme().palette;
   const name = review.travelerName?.trim() ?? '';
   const comment = review.comment ?? '';
@@ -49,6 +52,7 @@ export function ReviewItem({ review }: { review: Review }) {
         </View>
       </View>
       {comment !== '' ? <Text style={[commentType, styles.comment, { color: p.body }]}>{comment}</Text> : null}
+      {review.reply !== null ? <AgencyReply reply={review.reply} agencyName={agencyName} /> : null}
     </View>
   );
 }
