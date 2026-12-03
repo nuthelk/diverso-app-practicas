@@ -3,14 +3,14 @@ import { mySales } from '@/features/sales/api/sales.api';
 import { errorMessage } from '@/shared/api/errors';
 import { confirm } from '@/shared/lib/confirm';
 import { notify } from '@/shared/lib/toast';
-import { useRefreshOnFocus } from '@/shared/lib/useRefreshOnFocus';
+import { useLiveRefresh } from '@/shared/lib/useLiveRefresh';
 import { publishPlan } from '../api/plans.api';
 import { upcomingDates, type Plan } from '../model/plan';
 
 /**
  * La lista de planes de la agencia y la acción de publicarlos o despublicarlos (con confirmación).
- * Solo la primera carga y `reintentar` muestran los marcadores (`cargando`); `recargar` tras un cambio no parpadea, y
- * tampoco al volver a la ventana.
+ * Solo la primera carga y `retry` muestran los marcadores (`loading`); `reload` tras un cambio no parpadea, y tampoco
+ * la recarga al volver a la ventana o con «Actualizar datos».
  */
 export function usePlans(): {
   loading: boolean;
@@ -46,8 +46,18 @@ export function usePlans(): {
     };
   }, [reload]);
 
-  // Una reserva hecha en la app mientras la lista estaba abierta (sin esto, «Cancelar salida» no aparecía).
-  useRefreshOnFocus(() => void reload());
+  // Una reserva hecha en la app mientras la lista estaba abierta (sin esto, «Cancelar salida» no aparecía). Sin
+  // marcadores; si falla se sigue viendo la lista de antes y la promesa se rechaza (para «Actualizar datos»). Si la
+  // pantalla mostraba un error de carga, traer la lista lo quita. No pisa otra carga: si mientras tanto empezó una, se
+  // descarta esta respuesta.
+  useLiveRefresh(async () => {
+    if (loading) return;
+    const own = latest.current;
+    const r = await mySales();
+    if (own !== latest.current) return;
+    setPlans(r.plans);
+    setError('');
+  });
 
   function retry() {
     setLoading(true);

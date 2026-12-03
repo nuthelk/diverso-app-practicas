@@ -13,4 +13,11 @@ describe('Avatar', () => {
     expect(avatar.className).toContain('bg-fern');
     expect(avatar.className).toContain('rounded-bud');
   });
+
+  it('redondo (round) es un círculo: para el avatar del botón de la cuenta', () => {
+    const { container } = render(<Avatar initials="Río y Selva Colombia" round />);
+    const avatar = container.firstElementChild as HTMLElement;
+    expect(avatar.className).toContain('rounded-full');
+    expect(avatar.className).not.toContain('rounded-bud');
+  });
 });

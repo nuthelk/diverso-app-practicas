@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
+import { useLiveRefresh } from '@/shared/lib/useLiveRefresh';
 import { agencyReviews } from '../api/reviews.api';
 import { PAGE_SIZE, type AgencyReview } from '../model/reviews';
 
@@ -22,10 +23,13 @@ export function useReviews() {
   const busy = useRef(false);
   const list = useRef<HTMLUListElement>(null);
   const [attempt, setAttempt] = useState(0);
+  /** Cuenta las cargas de la primera página: una recarga en silencio que llega después de otra (Reintentar) se descarta. */
+  const loads = useRef(0);
 
   useEffect(() => {
     // Si el efecto se repite (Reintentar o el doble montaje de StrictMode) la respuesta vieja se ignora.
     let active = true;
+    loads.current++;
     setLoading(true);
     setError('');
     agencyReviews({ limit: PAGE_SIZE, offset: 0 })
@@ -43,8 +47,38 @@ export function useReviews() {
       });
     return () => {
       active = false;
+      loads.current++;
     };
   }, [attempt]);
+
+  // Al volver a la ventana o con «Actualizar datos»: vuelve a pedir la primera página y pone arriba las reseñas nuevas,
+  // sin marcadores ni perder lo ya cargado (el servidor topa cada página en 50: no se puede pedir todo de nuevo). Si
+  // falla, la lista sigue igual y la promesa se rechaza. No corre a la par de «Cargar más».
+  useLiveRefresh(async () => {
+    if (loading || busy.current) return;
+    busy.current = true;
+    const own = loads.current;
+    try {
+      const first = await agencyReviews({ limit: PAGE_SIZE, offset: 0 });
+      if (own !== loads.current) return;
+      const byId = new Map(first.map((r) => [r.id, r]));
+      const seen = new Set(reviews.map((r) => r.id));
+      const fresh = first.filter((r) => !seen.has(r.id));
+      if (error || fresh.length === first.length) {
+        // Nada en común con lo que se ve (un error de carga, o llegaron 20 o más): se empieza de nuevo desde ahí.
+        setReviews(first);
+        fetched.current = first.length;
+        setHasMore(first.length === PAGE_SIZE);
+        setError('');
+      } else {
+        // Llegaron `fresh.length` nuevas: todo se corrió esas filas, también desde dónde pide la página siguiente.
+        setReviews([...fresh, ...reviews.map((r) => byId.get(r.id) ?? r)]);
+        fetched.current += fresh.length;
+      }
+    } finally {
+      busy.current = false;
+    }
+  });
 
   const afterRender = useAfterRender();
 

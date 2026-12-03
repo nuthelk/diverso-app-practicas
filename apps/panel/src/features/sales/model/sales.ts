@@ -15,7 +15,16 @@ export interface SaleRow {
   referencia: string | null;
 }
 
-export type SalesFilter = 'all' | 'paid' | 'pending';
+/** Los chips de Ventas: todas o las de un estado de la reserva. */
+export type SalesFilter = 'all' | 'confirmed' | 'completed' | 'cancelled' | 'pending';
+
+/** El estado de la reserva en la base (`booking_estado`) que deja cada chip. */
+const STATUS_BY_FILTER: Record<Exclude<SalesFilter, 'all'>, string> = {
+  confirmed: 'confirmada',
+  completed: 'completada',
+  cancelled: 'cancelada',
+  pending: 'pendiente_pago',
+};
 
 /** Ventas efectivas: reservas pagadas, ya sea por viajar (confirmada) o realizadas (completada). */
 export function paidSales(sales: SaleRow[]): SaleRow[] {
@@ -32,9 +41,27 @@ export function salesTotals(sales: SaleRow[]): { total: number; commission: numb
 }
 
 export function filterSales(sales: SaleRow[], filter: SalesFilter): SaleRow[] {
-  return filter === 'paid'
-    ? paidSales(sales)
-    : filter === 'pending'
-      ? sales.filter((v) => v.booking_estado === 'pendiente_pago')
-      : sales;
+  if (filter === 'all') return sales;
+  const status = STATUS_BY_FILTER[filter];
+  return sales.filter((v) => v.booking_estado === status);
+}
+
+/** Fechas del viaje (yyyy-mm-dd) que acotan las ventas; vacía, ese lado queda abierto. */
+export interface TripRange {
+  from: string;
+  to: string;
+}
+
+export const NO_RANGE: TripRange = { from: '', to: '' };
+
+export const hasRange = (range: TripRange): boolean => Boolean(range.from || range.to);
+
+/** Lo que está mal en el rango (para decirlo junto a «Hasta»), o null si se puede consultar. */
+export function rangeIssue({ from, to }: TripRange): string | null {
+  return from && to && from > to ? 'La fecha «Hasta» no puede ser anterior a «Desde».' : null;
+}
+
+/** Los extremos del rango para `mySales`: solo los que tienen fecha. */
+export function tripRangeQuery({ from, to }: TripRange): { from?: string; to?: string } {
+  return { ...(from ? { from } : {}), ...(to ? { to } : {}) };
 }

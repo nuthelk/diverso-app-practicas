@@ -52,6 +52,13 @@ describe('AdminCabecera', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 
+  it('«Actualizar datos» va en la barra, justo antes del menú de la cuenta', () => {
+    renderHeader('agencies');
+    const refresh = screen.getByRole('button', { name: 'Actualizar datos' });
+    expect(refresh.getAttribute('title')).toBe('Actualizar datos');
+    expect(refresh.nextElementSibling?.contains(accountButton())).toBe(true);
+  });
+
   it('el menú de cuenta trae el correo del admin y el tema (Sistema / Claro / Oscuro) que antes no tenía', async () => {
     renderHeader('agencies');
     expect(accountButton().getAttribute('aria-expanded')).toBe('false');

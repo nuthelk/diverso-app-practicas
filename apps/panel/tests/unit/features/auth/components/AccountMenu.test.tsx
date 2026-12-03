@@ -129,6 +129,36 @@ describe('MenuCuenta', () => {
   });
 });
 
+describe('MenuCuenta · botón', () => {
+  const classes = () => button().className.split(/\s+/);
+
+  it('no lleva borde, ni sobre el fondo claro ni sobre el monte, y conserva el hover; nada le quita el anillo de foco', () => {
+    renderMenu();
+    expect(classes()).not.toContain('border');
+    expect(classes().filter((c) => /(^|:)border-/.test(c))).toEqual([]);
+    expect(classes()).toContain('hover:bg-fog-2');
+    expect(classes()).toContain('in-[.canopy]:hover:bg-forest-2');
+    expect(classes().filter((c) => /outline-none|outline-0|focus:outline/.test(c))).toEqual([]);
+  });
+
+  it('las iniciales del botón van en un círculo; las del panel conservan la esquina brote', async () => {
+    renderMenu();
+    const avatar = button().querySelector('.bg-fern')!;
+    expect(avatar.className).toContain('rounded-full');
+    expect(avatar.className).not.toContain('rounded-bud');
+    await fireEvent.click(button());
+    expect(panel().querySelector('.bg-fern')!.className).toContain('rounded-bud');
+  });
+
+  it('un avatar propio se pide redondo para el botón (32 px) y con su forma para el panel (42 px)', () => {
+    const avatar = vi.fn((size: number, { round }: { round: boolean }) => <span data-size={size} data-round={round} />);
+    renderMenu({ avatar });
+    expect(avatar).toHaveBeenCalledWith(32, { round: true });
+    expect(avatar).toHaveBeenCalledWith(42, { round: false });
+    expect(button().querySelector('[data-size="32"]')!.getAttribute('data-round')).toBe('true');
+  });
+});
+
 describe('MenuCuenta · enlaces propios', () => {
   const PROFILE_LINKS = [{ path: '/perfil', text: 'Perfil de la agencia', icon: 'M3 21h18' }];
   const links = () => within(panel()).getAllByRole('link').map((a) => a.getAttribute('href'));

@@ -20,7 +20,8 @@ const ITEM_CLASS =
  * El menú de la cuenta, único en todo el panel: quién eres (título y estado), Términos y privacidad, el tema
  * (Sistema / Claro / Oscuro, el ÚNICO control de tema) y Cerrar sesión. No lista las secciones del panel; solo los
  * `links` propios de la cuenta que le pase quien lo usa (el perfil de la agencia).
- * Se adapta al fondo: sobre el monte (`.canopy`) el botón es de contorno claro.
+ * El botón es una píldora sin borde con el avatar en un círculo; se adapta al fondo: sobre el monte (`.canopy`) es
+ * transparente y de tinta clara.
  */
 export default function AccountMenu({
   title,
@@ -32,8 +33,11 @@ export default function AccountMenu({
   title: string;
   /** Ciudad, verificación… bajo el título dentro del menú. */
   status?: ReactNode;
-  /** Imagen de la cuenta en el tamaño (px) que pida; por defecto las iniciales del título. */
-  avatar?: (size: number) => ReactNode;
+  /**
+   * Imagen de la cuenta en el tamaño (px) que pida; por defecto las iniciales del título. `round`: el botón la pide en
+   * un círculo; el panel, con su forma de siempre.
+   */
+  avatar?: (size: number, options: { round: boolean }) => ReactNode;
   /** Páginas de la cuenta (`path` del panel, sin `#`) que van arriba de Términos; la ruta actual lleva `aria-current`. */
   links?: { path: string; text: string; icon: string }[];
 }) {
@@ -101,9 +105,8 @@ export default function AccountMenu({
       <button
         type="button"
         ref={button}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-edge bg-surface py-1 pr-2.5 pl-1.5 text-ink
-      transition-colors hover:bg-fog-2 in-[.canopy]:border-on-forest-2 in-[.canopy]:bg-transparent in-[.canopy]:text-on-forest
-      in-[.canopy]:hover:bg-forest-2"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface py-1 pr-2.5 pl-1.5 text-ink transition-colors
+      hover:bg-fog-2 in-[.canopy]:bg-transparent in-[.canopy]:text-on-forest in-[.canopy]:hover:bg-forest-2"
         aria-label={title ? `Cuenta de ${title}` : 'Cuenta'}
         aria-expanded={open}
         aria-controls={panelId}
@@ -115,7 +118,7 @@ export default function AccountMenu({
           }
         }}
       >
-        {avatar ? avatar(32) : <Avatar initials={title} size={32} />}
+        {avatar ? avatar(32, { round: true }) : <Avatar initials={title} size={32} round />}
         <Icon path={ICONS.chevron} className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
@@ -129,7 +132,7 @@ export default function AccountMenu({
       bg-surface p-2 text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] [--focus-halo:var(--halo)]"
       >
         <div className="mb-1.5 flex items-center gap-3 border-b border-line px-2 pt-2 pb-3">
-          {avatar ? avatar(42) : <Avatar initials={title} size={42} />}
+          {avatar ? avatar(42, { round: false }) : <Avatar initials={title} size={42} />}
           <div className="min-w-0">
             <p className="font-bold leading-tight [overflow-wrap:anywhere]">{title}</p>
             {status != null && status !== false && (

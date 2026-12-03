@@ -5,6 +5,7 @@ import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
 import Avatar from '@/shared/ui/Avatar';
 import StatusPill from '@/shared/ui/StatusPill';
+import RefreshDataButton from '@/shared/ui/RefreshDataButton';
 import { NOTICE_TONES } from '@/shared/ui/tones';
 import AccountMenu from '@/features/auth/components/AccountMenu';
 import { verificationNotice } from '../model/verification';
@@ -18,7 +19,7 @@ const ACCOUNT_LINKS = [{ path: '/perfil', text: 'Perfil de la agencia', icon: IC
 
 /**
  * El marco del panel («Tablero operativo»): una barra superior sobre el monte con la marca, las secciones, el
- * «Modo de prueba» y el menú de cuenta. La misma barra de secciones es la de pestañas en pantallas anchas y la
+ * «Modo de prueba», «Actualizar datos» y el menú de cuenta. La misma barra de secciones es la de pestañas en pantallas anchas y la
  * barra inferior en el celular (un solo marcado, sin repetir las secciones).
  */
 export default function Shell({ children }: { children: ReactNode }) {
@@ -97,35 +98,39 @@ export default function Shell({ children }: { children: ReactNode }) {
               Modo de prueba<span className="max-[1180px]:hidden">: los pagos no mueven dinero real</span>
             </span>
           </p>
-          <AccountMenu
-            title={agency?.nombre ?? ''}
-            links={ACCOUNT_LINKS}
-            avatar={(size) =>
-              agency?.logo_url ? (
-                <AgencyAvatar agency={agency} size={size} decorative />
-              ) : (
-                <Avatar initials={agency?.nombre ?? ''} size={size} />
-              )
-            }
-            // Siempre un nodo, aunque no dibuje nada: el renglón del estado se
-            // dibuja también mientras carga la agencia.
-            status={
-              <>
-                {agency && (
-                  <>
-                    {agency.ciudad}{' '}
-                    <StatusPill status={agency.estado_verificacion} />
-                    {agency.estado_verificacion === 'verificado' && rntValidity(agency) !== 'valid' && (
-                      <>
-                        {' '}
-                        <StatusPill status={rntValidity(agency)} />
-                      </>
-                    )}
-                  </>
-                )}
-              </>
-            }
-          />
+          {/* Las dos acciones de la barra van juntas: así ocupan menos en el celular. */}
+          <div className="flex items-center gap-1">
+            <RefreshDataButton />
+            <AccountMenu
+              title={agency?.nombre ?? ''}
+              links={ACCOUNT_LINKS}
+              avatar={(size, { round }) =>
+                agency?.logo_url ? (
+                  <AgencyAvatar agency={agency} size={size} round={round} decorative />
+                ) : (
+                  <Avatar initials={agency?.nombre ?? ''} size={size} round={round} />
+                )
+              }
+              // Siempre un nodo, aunque no dibuje nada: el renglón del estado se
+              // dibuja también mientras carga la agencia.
+              status={
+                <>
+                  {agency && (
+                    <>
+                      {agency.ciudad}{' '}
+                      <StatusPill status={agency.estado_verificacion} />
+                      {agency.estado_verificacion === 'verificado' && rntValidity(agency) !== 'valid' && (
+                        <>
+                          {' '}
+                          <StatusPill status={rntValidity(agency)} />
+                        </>
+                      )}
+                    </>
+                  )}
+                </>
+              }
+            />
+          </div>
         </div>
       </header>
 

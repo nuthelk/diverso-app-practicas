@@ -52,7 +52,7 @@ describe('ventas de la agencia', () => {
     expect(rec.calls.some(([m]) => m === 'lte')).toBe(false);
   });
 
-  it('con «desde» y «hasta»: los viajes del rango (extremos incluidos), sin tope (período del Resumen)', async () => {
+  it('con «desde» y «hasta»: los viajes del rango (extremos incluidos), sin tope (período del Resumen, fechas de Ventas)', async () => {
     await agencySales('ag-1', '2026-11-01', '2026-11-30');
     expect(rec.calls).toEqual([
       ['from', 'agency_sales'],
@@ -60,6 +60,7 @@ describe('ventas de la agencia', () => {
       ['eq', 'agency_id', 'ag-1'],
       ['lte', 'fecha', '2026-11-30'],
       ['gte', 'fecha', '2026-11-01'],
+      ['order', 'created_at', { ascending: false }],
     ]);
   });
 

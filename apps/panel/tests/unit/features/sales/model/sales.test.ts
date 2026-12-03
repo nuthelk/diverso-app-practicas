@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterSales, salesTotals, paidSales } from '@/features/sales/model/sales';
+import { filterSales, salesTotals, paidSales, hasRange, rangeIssue, tripRangeQuery, NO_RANGE } from '@/features/sales/model/sales';
 import { sale } from '@tests/fixtures';
 
 const list = [
@@ -40,11 +40,37 @@ describe('filtrarVentas', () => {
     expect(ids(filterSales(list, 'all'))).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  it('«confirmadas» equivale a las pagadas', () => {
-    expect(ids(filterSales(list, 'paid'))).toEqual(['a', 'b']);
+  it('cada estado deja solo las reservas en ese estado', () => {
+    expect(ids(filterSales(list, 'confirmed'))).toEqual(['a']);
+    expect(ids(filterSales(list, 'completed'))).toEqual(['b']);
+    expect(ids(filterSales(list, 'cancelled'))).toEqual(['d']);
+    expect(ids(filterSales(list, 'pending'))).toEqual(['c']);
   });
 
-  it('«pendientes» deja solo pendiente_pago', () => {
-    expect(ids(filterSales(list, 'pending'))).toEqual(['c']);
+  it('un estado sin reservas devuelve lista vacía', () => {
+    expect(filterSales([list[0]], 'cancelled')).toEqual([]);
+  });
+});
+
+describe('rango de fechas del viaje', () => {
+  it('sin fechas no hay rango; con una sola ya lo hay', () => {
+    expect(hasRange(NO_RANGE)).toBe(false);
+    expect(hasRange({ from: '2026-11-01', to: '' })).toBe(true);
+    expect(hasRange({ from: '', to: '2026-11-30' })).toBe(true);
+  });
+
+  it('«Desde» después de «Hasta» es un error; el mismo día o un lado abierto, no', () => {
+    expect(rangeIssue({ from: '2026-11-30', to: '2026-11-01' })).toBe('La fecha «Hasta» no puede ser anterior a «Desde».');
+    expect(rangeIssue({ from: '2026-11-01', to: '2026-11-01' })).toBeNull();
+    expect(rangeIssue({ from: '2026-11-01', to: '' })).toBeNull();
+    expect(rangeIssue({ from: '', to: '2026-11-01' })).toBeNull();
+    expect(rangeIssue(NO_RANGE)).toBeNull();
+  });
+
+  it('la consulta lleva solo los lados que tienen fecha', () => {
+    expect(tripRangeQuery(NO_RANGE)).toEqual({});
+    expect(tripRangeQuery({ from: '2026-11-01', to: '' })).toStrictEqual({ from: '2026-11-01' });
+    expect(tripRangeQuery({ from: '', to: '2026-11-30' })).toStrictEqual({ to: '2026-11-30' });
+    expect(tripRangeQuery({ from: '2026-11-01', to: '2026-11-30' })).toStrictEqual({ from: '2026-11-01', to: '2026-11-30' });
   });
 });

@@ -13,6 +13,7 @@ import { myAgency } from '@/features/agencies/api/agencies.api';
 import { theme } from '@/shared/lib/theme';
 import Shell from '@/features/agencies/components/Shell';
 import { notifyAgencyChange } from '@/features/agencies/model/agency-changes';
+import { toast } from '@/shared/lib/toast';
 
 const children = <p>contenido de la página</p>;
 
@@ -127,6 +128,15 @@ describe('Shell · barra superior', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it('«Actualizar datos» es un botón de la barra superior, justo antes del menú de la cuenta', async () => {
+    const { container } = await renderLoaded();
+    const header = container.querySelector('header')!;
+    const refresh = within(header).getByRole('button', { name: 'Actualizar datos' });
+    const account = within(header).getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
+    expect(refresh.getAttribute('title')).toBe('Actualizar datos');
+    expect(refresh.nextElementSibling?.contains(account)).toBe(true);
+  });
+
   it('un solo «Modo de prueba»: ni en la franja ni en el contenido se repite', async () => {
     const { container } = await renderLoaded();
     expect(container.querySelectorAll('.sandbox')).toHaveLength(1);
@@ -218,6 +228,25 @@ describe('Shell · cuenta', () => {
   });
 });
 
+describe('Shell · avatar de la cuenta', () => {
+  it('en el botón, el logo de la agencia va en un círculo; dentro del menú conserva su forma', async () => {
+    const logo = 'https://cdn.diverso.app/agency-logos/ag-1/logo.png';
+    await renderLoaded({ logo_url: logo });
+    const button = screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
+    const [inButton, inPanel] = [...document.querySelectorAll<HTMLImageElement>(`img[src="${logo}"]`)];
+    expect(button.contains(inButton)).toBe(true);
+    expect(inButton.className).toContain('rounded-full');
+    expect(inButton.className).not.toContain('rounded-bud');
+    expect(inPanel.className).toContain('rounded-bud');
+  });
+
+  it('sin logo, las iniciales del botón también van en un círculo', async () => {
+    await renderLoaded();
+    const button = screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
+    expect(button.querySelector('div')!.className).toContain('rounded-full');
+  });
+});
+
 describe('Shell · tema', () => {
   it('hay UN solo control de tema (Sistema / Claro / Oscuro) en todo el marco, dentro del menú de cuenta', async () => {
     const { container } = await renderLoaded();
@@ -304,5 +333,31 @@ describe('lecturas de la agencia que se cruzan', () => {
     });
     expect(document.querySelector(`img[src="${old}"]`)).toBeNull();
     expect(document.querySelector(`img[src="${fresh}"]`)).not.toBeNull();
+  });
+});
+
+describe('Shell · «Actualizar datos»', () => {
+  afterEach(() => toast.set({ message: '' }));
+
+  it('vuelve a leer la agencia del marco: una verificación aprobada mientras tanto quita el aviso, sin navegar', async () => {
+    await renderLoaded({ estado_verificacion: 'pendiente' }, '/planes');
+    expect(screen.getByText(/Tu agencia está en verificación/)).toBeTruthy();
+
+    vi.mocked(myAgency).mockResolvedValue(agency({ nombre: 'Comuna 13 Graffiti Tours', estado_verificacion: 'verificado' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
+    });
+    await vi.waitFor(() => expect(toast.get().message).toBe('Datos actualizados.'));
+    expect(screen.queryByText(/Tu agencia está en verificación/)).toBeNull();
+  });
+
+  it('si no se pudo leer la agencia lo avisa y el marco sigue como estaba', async () => {
+    await renderLoaded();
+    vi.mocked(myAgency).mockRejectedValue(new Error('Failed to fetch'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
+    });
+    await vi.waitFor(() => expect(toast.get().message).toBe('No se pudo actualizar. Revisa tu conexión.'));
+    expect(screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' })).toBeTruthy();
   });
 });

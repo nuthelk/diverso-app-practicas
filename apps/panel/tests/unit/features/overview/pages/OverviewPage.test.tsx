@@ -23,6 +23,7 @@ import { RNT_RENEWAL_URL } from '@/features/overview/model/overview';
 import type { Attendee, RecentReview } from '@/features/overview/model/attendees';
 import type { SaleRow } from '@/features/sales/model/sales';
 import { cop } from '@/shared/lib/format';
+import { refreshAll } from '@/shared/lib/useLiveRefresh';
 
 const mySalesMock = vi.mocked(mySales);
 const agencySalesMock = vi.mocked(agencySales);
@@ -1008,6 +1009,38 @@ describe('ResumenPage · al volver a la ventana', () => {
     await waitFor(() => expect(yourPlans()[0]).toMatch(/^Río Claro 2 días con hospedaje 14 /));
     expect(mySalesMock).toHaveBeenCalledTimes(2);
     expect(mySalesMock.mock.calls[1][0]).toEqual(firstRequest);
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+  });
+});
+
+describe('ResumenPage · «Actualizar datos»', () => {
+  it('si falla lo avisa (la recarga se rechaza) y el Resumen sigue mostrando lo de antes', async () => {
+    load();
+    const { container } = await renderPage();
+    const yourPlans = () => [...(container.querySelector('[data-your-plans]') as HTMLElement).querySelectorAll('li')].map((li) => text(li));
+    const before = yourPlans();
+
+    mySalesMock.mockRejectedValue(new Error('sin red'));
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+    });
+    expect(yourPlans()).toEqual(before);
+    expect(screen.queryByText('Sin conexión')).toBeNull();
+  });
+
+  it('tras un error de carga, una recarga que funciona trae todo el Resumen (también pagos y reseñas)', async () => {
+    mySalesMock.mockRejectedValueOnce(new Error('sin red'));
+    load({}, { reviews: [review()] });
+    render(<OverviewPage />);
+    expect(await screen.findByText('Sin conexión')).toBeTruthy();
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(screen.queryByText('Sin conexión')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
+    expect(settlementsMock).toHaveBeenCalledTimes(1);
+    expect(reviewsMock).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
   });
 });

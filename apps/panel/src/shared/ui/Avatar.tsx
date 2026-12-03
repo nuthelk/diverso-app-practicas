@@ -1,4 +1,8 @@
-export default function Avatar({ initials, size = 34 }: { initials: string; size?: number }) {
+/**
+ * Las iniciales de una cuenta sobre helecho, con la esquina «brote»; `round` la vuelve un círculo (el botón de la
+ * cuenta en la barra superior).
+ */
+export default function Avatar({ initials, size = 34, round = false }: { initials: string; size?: number; round?: boolean }) {
   const letters =
     initials
       .split(' ')
@@ -9,7 +13,7 @@ export default function Avatar({ initials, size = 34 }: { initials: string; size
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-bud bg-fern font-bold text-on-fern"
+      className={`flex shrink-0 items-center justify-center ${round ? 'rounded-full' : 'rounded-bud'} bg-fern font-bold text-on-fern`}
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {letters}

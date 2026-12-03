@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { text } from '@tests/fixtures';
 
 vi.mock('@/features/reviews/api/reviews.api', () => ({ agencyReviews: vi.fn() }));
 
 import { agencyReviews } from '@/features/reviews/api/reviews.api';
 import ReviewsPage from '@/features/reviews/pages/ReviewsPage';
+import { refreshAll } from '@/shared/lib/useLiveRefresh';
 import type { AgencyReview } from '@/features/reviews/model/reviews';
 
 const mock = vi.mocked(agencyReviews);
@@ -176,3 +177,52 @@ describe('ResenasPage · cargar más', () => {
   });
 });
 
+describe('ResenasPage · «Actualizar datos»', () => {
+  const newest: AgencyReview = { ...page(1, 99)[0], id: 'r-new', comentario: 'Recién escrita' };
+  const comments = (c: ParentNode) => items(c).map((i) => text(i.querySelector('blockquote')));
+
+  it('pone arriba las reseñas nuevas sin perder lo ya cargado, y «Cargar más» sigue desde donde debe', async () => {
+    mock.mockResolvedValueOnce(page(20));
+    const { container } = await renderPage();
+    mock.mockResolvedValueOnce([newest, ...page(19)]);
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(mock).toHaveBeenNthCalledWith(2, { limit: 20, offset: 0 });
+    expect(items(container)).toHaveLength(21);
+    expect(comments(container)[0]).toBe('Recién escrita');
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+
+    // Todo se corrió una fila: la página siguiente empieza en 21.
+    mock.mockResolvedValueOnce(page(3, 20));
+    await fireEvent.click(loadMoreButton()!);
+    await waitFor(() => expect(items(container)).toHaveLength(24));
+    expect(mock).toHaveBeenNthCalledWith(3, { limit: 20, offset: 21 });
+  });
+
+  it('si falla lo avisa (la recarga se rechaza) y la lista sigue igual', async () => {
+    mock.mockResolvedValueOnce(page(3));
+    const { container } = await renderPage();
+    mock.mockRejectedValueOnce(new Error('sin red'));
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+    });
+    expect(items(container)).toHaveLength(3);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('tras un error de carga, una recarga que funciona muestra las reseñas', async () => {
+    mock.mockRejectedValueOnce(new Error('sin red'));
+    const { container } = await renderPage();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    mock.mockResolvedValueOnce(page(3));
+
+    await act(async () => {
+      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+    });
+    expect(items(container)).toHaveLength(3);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
