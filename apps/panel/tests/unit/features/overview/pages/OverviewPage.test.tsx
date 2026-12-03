@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { agency, payoutAccountSummary, planDate, settlement, plan, text, sale } from '@tests/fixtures';
 
 vi.mock('@/features/sales/api/sales.api', () => ({
@@ -984,5 +984,30 @@ describe('ResumenPage · estados de carga', () => {
     render(<OverviewPage />);
     expect(await screen.findByText('Sin conexión')).toBeTruthy();
     expect(screen.getByText('sin red')).toBeTruthy();
+  });
+});
+
+describe('ResumenPage · al volver a la ventana', () => {
+  it('vuelve a pedir las ventas del período que se ve, sin marcadores de carga, y muestra lo nuevo', async () => {
+    load();
+    const { container } = await renderPage();
+    const yourPlans = () => [...(container.querySelector('[data-your-plans]') as HTMLElement).querySelectorAll('li')].map((li) => text(li));
+    expect(yourPlans()[0]).toMatch(/^Río Claro 2 días con hospedaje 12 /);
+    const firstRequest = mySalesMock.mock.calls[0][0];
+
+    // Mientras la agencia miraba el celular, dos viajeros más reservaron la salida del 5.
+    const rioWithSale = {
+      ...rio,
+      plan_dates: rio.plan_dates.map((d) => (d.id === 'rc5' ? { ...d, cupo_disponible: d.cupo_disponible - 2 } : d)),
+    };
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [rioWithSale, san], sales: [] });
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    await waitFor(() => expect(yourPlans()[0]).toMatch(/^Río Claro 2 días con hospedaje 14 /));
+    expect(mySalesMock).toHaveBeenCalledTimes(2);
+    expect(mySalesMock.mock.calls[1][0]).toEqual(firstRequest);
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
   });
 });

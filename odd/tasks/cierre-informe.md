@@ -1854,3 +1854,38 @@ Estimación:
   ya corre código de `feat/cierre-informe`, que todavía no está en `main` (PR #5 abierto debajo); hay que abrir el PR de
   esta rama y mergearla para que el repo y la nube coincidan. La app instalada en el teléfono (`main` ba051e9) sigue
   funcionando: los cambios son aditivos y en la nube no hay fechas canceladas todavía.
+
+- L13 (T12, ensayo en la nube, 3 dic; orquestador con el usuario; OK: «Dale, lo conecto» y «Dale, con deploy»). APK
+  release desde `main` 5e7f536 (PR #1–#7; sin cambios nativos desde ba051e9, `--no-prebuild`, 1 min 27 s, 34 MB,
+  arm64-v8a, URL de la nube; el chequeo del bundle ahora busca una clave secreta real: el texto `sb_secret_` solo es el
+  prefijo que revisa `supabase-js`) instalado por USB en el teléfono. Panel de `main` en la laptop contra la nube
+  (Vite en 5181, clave publicable leída del CLI). El usuario manejó el teléfono y el panel; las comprobaciones fueron
+  consultas de solo lectura y los logs de las funciones (`supabase logs --remote`).
+  - Recorrido: fecha desechable 17/12 en «Guatapé y Piedra del Peñol — día completo» (cupo 10); reserva y pago con
+    tarjeta en el **sandbox real de Wompi** (aprobado, `simulated = false`); con el panel recargado, «Cancelar salida»
+    a las 10:49:32 sobre DIV-28ABB16C: la fecha queda con `cancelada_at`, actor y motivo, la reserva con
+    `cancelacion_origen = 'salida_cancelada'` y un reembolso del 100 % ($165.000). Primera ejecución de
+    `salidas-cancelar` en producción. En el teléfono, «Mis reservas»: «Salida cancelada», «La agencia canceló esta
+    salida», el motivo y «Te devolvemos el 100 %: $ 165.000 (reembolso de prueba pendiente)».
+  - Hallazgo 1, **los reembolsos reales no salen**: Wompi responde a `POST /v1/refunds` con HTTP 422 «V1 refund API is
+    not supported in sandbox environment. Please use V2 API for sandbox testing. Contact support for V2 migration
+    guidance.». El pedido coincide con el contrato «Refunds V2 (Sandbox)» de docs.wompi.co (V1 es
+    `POST /v1/transactions/:id/refunds`; la documentación no muestra otro selector de versión): lo más probable es que
+    el comercio de sandbox necesite que Wompi le habilite V2. Para verlo, el cliente de Wompi ahora deja en el log el
+    código HTTP y el `error` del cuerpo, o el fallo de red, sin pasarlo al cliente (7a27930; desplegadas
+    `reservas-cancelar` v3 y `salidas-cancelar` v2, `verify_jwt = true`, 401 sin usuario). Quedan pendientes 7
+    reembolsos de prueba (DIV-8BFA9B7A, 47774B50, 2B856A38, 322C76B7, E61B00A1, 9981B161 y 28ABB16C): se reintentan
+    cuando Wompi habilite V2 (los de `salida_cancelada`, con «Reintentar reembolsos» del panel). La app ya dice la
+    verdad: «reembolso de prueba pendiente».
+  - Hallazgo 2, **el panel no se actualizaba**: Resumen, Planes y Ventas cargaban solo al montarse; con el panel abierto,
+    una reserva hecha en la app no aparecía y «Fechas y cupos» no ofrecía «Cancelar salida» hasta apretar F5. Arreglo
+    (e6043c1): `useRefreshOnFocus` recarga en silencio al volver a la ventana o a la pestaña, y «Fechas y cupos» se
+    abre por id para ver las fechas nuevas. Vitest 84 archivos y 1218 pruebas, `tsc` limpio. No se vio en el navegador
+    (las páginas están detrás del login de la agencia).
+  - Por diseño: «Cancelar salida» solo aparece si la fecha tiene cupos ocupados; una vacía solo se elimina.
+  - R14: no se canceló ninguna salida del seed. El ensayo usó una cuenta de viajero propia del usuario (no `@demo.com`)
+    en lugar de una nueva; varias reservas suyas se cancelaron desde la app durante el ensayo. La fecha 17/12 queda
+    cancelada en la nube (una cancelada no se elimina).
+  - Sin verificar: que el 17/12 ya no se ofrezca en la app, WhatsApp (sin número), textos legales (T9), eliminar la
+    cuenta en la nube, claro/oscuro y lector de pantalla. La nube corre `reservas-cancelar` y `salidas-cancelar` de
+    esta rama hasta que se mergee.

@@ -3,12 +3,14 @@ import { mySales } from '@/features/sales/api/sales.api';
 import { errorMessage } from '@/shared/api/errors';
 import { confirm } from '@/shared/lib/confirm';
 import { notify } from '@/shared/lib/toast';
+import { useRefreshOnFocus } from '@/shared/lib/useRefreshOnFocus';
 import { publishPlan } from '../api/plans.api';
 import { upcomingDates, type Plan } from '../model/plan';
 
 /**
  * La lista de planes de la agencia y la acción de publicarlos o despublicarlos (con confirmación).
- * Solo la primera carga y `reintentar` muestran los marcadores (`cargando`); `recargar` tras un cambio no parpadea.
+ * Solo la primera carga y `reintentar` muestran los marcadores (`cargando`); `recargar` tras un cambio no parpadea, y
+ * tampoco al volver a la ventana.
  */
 export function usePlans(): {
   loading: boolean;
@@ -43,6 +45,9 @@ export function usePlans(): {
       latest.current++;
     };
   }, [reload]);
+
+  // Una reserva hecha en la app mientras la lista estaba abierta (sin esto, «Cancelar salida» no aparecía).
+  useRefreshOnFocus(() => void reload());
 
   function retry() {
     setLoading(true);
