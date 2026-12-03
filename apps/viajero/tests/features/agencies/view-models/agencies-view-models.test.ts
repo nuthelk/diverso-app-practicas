@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { Agency, AgencySummary, AgencySort, ExperienceCategory, Plan, PlanStatus, VerificationStatus } from '@/core';
-import { useAgencyViewModel } from '@/features/agencies/view-models/useAgencyViewModel';
+import { Agency, AgencySummary, AgencySort, ExperienceCategory, Plan, PlanStatus, RatingDistribution, VerificationStatus, type PublicReview } from '@/core';
+import { LATEST_REVIEWS, useAgencyViewModel } from '@/features/agencies/view-models/useAgencyViewModel';
 import { useAgenciesViewModel } from '@/features/agencies/view-models/useAgenciesViewModel';
 
-import { FakeCatalogRepository, testPlan } from '../../../support/fake-catalog-repository';
-import { createGate } from '../../../support/gate';
+import { FakeCatalogRepository, FakeReviews, testPlan, testReview } from '../../../support/fake-catalog-repository';
+import { createGate, flushMicrotasks } from '../../../support/gate';
 
 /**
  * View models de la pestaña «Agencias» y de la página de una agencia con un catálogo falso:
@@ -312,10 +312,25 @@ describe('AgenciesViewModel', () => {
 });
 
 describe('AgencyViewModel', () => {
+  let reviews: FakeReviews;
+  beforeEach(() => {
+    reviews = new FakeReviews([], {
+      byAgency: {
+        'ag-rutas': [
+          testReview({ id: 'r1', planId: 'plan-1', rating: 5 }),
+          testReview({ id: 'r2', planId: 'plan-2', rating: 4 }),
+          testReview({ id: 'r3', planId: 'plan-1', rating: 5 }),
+          testReview({ id: 'r4', planId: 'plan-2', rating: 1 }),
+        ],
+      },
+      distributions: { 'ag-rutas': new RatingDistribution({ 5: 2, 4: 1, 1: 1 }) },
+    });
+  });
+
   async function setup(agencyId = 'ag-rutas') {
     const loadingStates: boolean[] = [];
     const r = await renderHook(() => {
-      const vm = useAgencyViewModel({ catalog, agencyId });
+      const vm = useAgencyViewModel({ catalog, reviews, agencyId });
       if (loadingStates[loadingStates.length - 1] !== vm.loading) loadingStates.push(vm.loading);
       return vm;
     });
@@ -478,5 +493,121 @@ describe('AgencyViewModel', () => {
     await unmount();
     gate.resolve();
     await expect(pending).resolves.toBeUndefined();
+  });
+
+  describe('reseñas de la agencia', () => {
+    const reviewIds = (xs: readonly PublicReview[]) => xs.map((x) => x.id);
+
+    test('antes de cargar: sin reseñas ni distribución, y nada pedido', async () => {
+      const { result } = await setup();
+      expect(result.current.latestReviews).toEqual([]);
+      expect(result.current.ratingDistribution).toBeNull();
+      expect(result.current.reviewsError).toBe(false);
+      expect(reviews.agencyQueries).toEqual([]);
+      expect(reviews.distributionQueries).toEqual([]);
+    });
+
+    test(`con reseñas: las ${LATEST_REVIEWS} más recientes (de todos sus planes) y la distribución, de esa agencia`, async () => {
+      expect(LATEST_REVIEWS).toBe(3);
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(reviews.agencyQueries).toEqual([{ agencyId: 'ag-rutas', planId: null, limit: 3, offset: 0 }]);
+      expect(reviews.distributionQueries).toEqual(['ag-rutas']);
+      expect(reviewIds(result.current.latestReviews)).toEqual(['r1', 'r2', 'r3']);
+      expect(result.current.ratingDistribution?.buckets.map((b) => b.count)).toEqual([2, 1, 0, 0, 1]);
+      expect(result.current.reviewsLoading).toBe(false);
+      expect(result.current.reviewsError).toBe(false);
+    });
+
+    test('la cabecera no espera a las reseñas: la agencia se muestra y las reseñas siguen en camino', async () => {
+      const { result } = await setup();
+      const gate = (reviews.gate = createGate());
+      let pending!: Promise<void>;
+      await act(async () => {
+        pending = result.current.load();
+        await flushMicrotasks();
+      });
+
+      expect(result.current.agency?.id).toBe('ag-rutas');
+      expect(result.current.loading).toBe(false);
+      expect(result.current.reviewsLoading).toBe(true);
+      expect(result.current.latestReviews).toEqual([]);
+
+      await act(async () => {
+        gate.resolve();
+        await pending;
+      });
+      expect(result.current.reviewsLoading).toBe(false);
+      expect(reviewIds(result.current.latestReviews)).toEqual(['r1', 'r2', 'r3']);
+    });
+
+    test('una agencia sin reseñas no las pide', async () => {
+      const { result } = await setup('ag-eco');
+      await act(() => result.current.load());
+
+      expect(result.current.agency?.id).toBe('ag-eco');
+      expect(reviews.agencyQueries).toEqual([]);
+      expect(reviews.distributionQueries).toEqual([]);
+      expect(result.current.reviewsLoading).toBe(false);
+      expect(result.current.reviewsError).toBe(false);
+    });
+
+    test('si fallan las reseñas, la agencia queda igual (sin error general) y la sección marca su error', async () => {
+      reviews.failure = new Error('sin red');
+      const { result } = await setup();
+      await act(() => result.current.load());
+
+      expect(result.current.agency?.id).toBe('ag-rutas');
+      expect(result.current.error).toBeNull();
+      expect(result.current.reviewsError).toBe(true);
+      expect(result.current.reviewsLoading).toBe(false);
+      expect(result.current.latestReviews).toEqual([]);
+      expect(result.current.ratingDistribution).toBeNull();
+    });
+
+    test('`retryReviews` vuelve a pedir solo las reseñas y limpia el error', async () => {
+      reviews.failure = new Error('sin red');
+      const { result } = await setup();
+      await act(() => result.current.load());
+      reviews.failure = null;
+      await act(() => result.current.retryReviews());
+
+      expect(catalog.requestedAgencyIds).toEqual(['ag-rutas']);
+      expect(reviews.agencyQueries).toHaveLength(2);
+      expect(result.current.reviewsError).toBe(false);
+      expect(reviewIds(result.current.latestReviews)).toEqual(['r1', 'r2', 'r3']);
+    });
+
+    test('recargar vuelve a pedirlas; si la recarga falla, se quedan las ya cargadas', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      reviews.failure = new Error('sin red');
+      await act(() => result.current.load());
+
+      expect(reviews.agencyQueries).toHaveLength(2);
+      expect(reviewIds(result.current.latestReviews)).toEqual(['r1', 'r2', 'r3']);
+      expect(result.current.ratingDistribution).not.toBeNull();
+      expect(result.current.reviewsError).toBe(false);
+    });
+
+    test('la lista expuesta es de solo lectura', async () => {
+      const { result } = await setup();
+      await act(() => result.current.load());
+      expect(() => (result.current.latestReviews as PublicReview[]).push(testReview())).toThrow();
+    });
+
+    test('unas reseñas que llegan después de desmontar no lanzan', async () => {
+      const { result, unmount } = await setup();
+      const gate = (reviews.gate = createGate());
+      let pending!: Promise<void>;
+      await act(async () => {
+        pending = result.current.load();
+        await flushMicrotasks();
+      });
+      await unmount();
+      gate.resolve();
+      await expect(pending).resolves.toBeUndefined();
+    });
   });
 });

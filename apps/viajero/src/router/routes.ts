@@ -79,6 +79,7 @@ export const AppRoutes = {
   legalPattern: '/legal/:doc',
   agencyPattern: '/agencia/:id',
   agencyPlansPattern: '/agencia/:id/planes',
+  agencyReviewsPattern: '/agencia/:id/resenas',
   planPattern: '/plan/:id',
   planSectionPattern: '/planes/:seccion',
   checkoutPattern: '/checkout/:planId/:fechaId',
@@ -92,6 +93,9 @@ export const AppRoutes = {
 
   /** Todos los planes publicados de una agencia («Ver todos» de su página). */
   agencyPlans: (id: string) => `/agencia/${id}/planes`,
+
+  /** Todas las reseñas de una agencia, filtrables por plan («Ver todas» de su página). */
+  agencyReviews: (id: string) => `/agencia/${id}/resenas`,
 
   plan: (id: string) => `/plan/${id}`,
 

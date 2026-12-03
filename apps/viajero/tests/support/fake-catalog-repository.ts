@@ -7,7 +7,8 @@ import {
   type CatalogRepository,
   type CatalogFilters,
   type Public,
-  type Review,
+  PublicReview,
+  RatingDistribution,
   type ReviewRepository,
 } from '@/core';
 
@@ -96,26 +97,91 @@ export class FakeCatalogRepository implements Public<CatalogRepository> {
   }
 }
 
-/** `ReviewRepository` sin Supabase: devuelve las reseñas dadas (o lanza `failure`). */
-export class FakeReviews implements Pick<Public<ReviewRepository>, 'byPlan'> {
-  reviews: Review[];
+/** Una consulta de `byAgency` tal como llegó al doble. */
+export interface AgencyReviewsQuery {
+  agencyId: string;
+  planId: string | null;
+  limit: number;
+  offset: number;
+}
+
+/**
+ * `ReviewRepository` sin Supabase: `byPlan` devuelve las reseñas dadas; `byAgency` filtra por plan y
+ * pagina (`offset`/`limit`) las de cada agencia, como `resenas_publicas`; `ratingDistribution`
+ * devuelve la dada o la cuenta de las reseñas de la agencia. Registra cada consulta y puede fallar
+ * (`failure`) o quedar en espera (`gate`).
+ */
+export class FakeReviews implements Pick<Public<ReviewRepository>, 'byPlan' | 'byAgency' | 'ratingDistribution'> {
+  reviews: PublicReview[];
+  /** Las reseñas de cada agencia, más recientes primero. */
+  readonly agencyReviews: Map<string, PublicReview[]>;
+  readonly distributions: Map<string, RatingDistribution>;
   failure: unknown = null;
   /** Si no es null, la consulta espera a que se complete (respuesta tardía). */
   gate: Gate | null = null;
   readonly requestedPlanIds: string[] = [];
   readonly limits: number[] = [];
+  readonly agencyQueries: AgencyReviewsQuery[] = [];
+  readonly distributionQueries: string[] = [];
 
-  constructor(reviews: Review[] = []) {
+  constructor(
+    reviews: PublicReview[] = [],
+    {
+      byAgency = {},
+      distributions = {},
+    }: { byAgency?: Record<string, PublicReview[]>; distributions?: Record<string, RatingDistribution> } = {},
+  ) {
     this.reviews = reviews;
+    this.agencyReviews = new Map(Object.entries(byAgency));
+    this.distributions = new Map(Object.entries(distributions));
   }
 
-  async byPlan(planId: string, { limit = 20 }: { limit?: number } = {}): Promise<Review[]> {
-    this.requestedPlanIds.push(planId);
-    this.limits.push(limit);
+  private async awaitGate(): Promise<void> {
     if (this.gate) await this.gate.promise;
     if (this.failure !== null) throw this.failure;
+  }
+
+  async byPlan(planId: string, { limit = 20 }: { limit?: number } = {}): Promise<PublicReview[]> {
+    this.requestedPlanIds.push(planId);
+    this.limits.push(limit);
+    await this.awaitGate();
     return this.reviews;
   }
+
+  async byAgency(
+    agencyId: string,
+    { planId = null, limit = 20, offset = 0 }: { planId?: string | null; limit?: number; offset?: number } = {},
+  ): Promise<PublicReview[]> {
+    this.agencyQueries.push({ agencyId, planId, limit, offset });
+    await this.awaitGate();
+    const all = this.agencyReviews.get(agencyId) ?? [];
+    return all.filter((r) => planId === null || r.planId === planId).slice(offset, offset + limit);
+  }
+
+  async ratingDistribution(agencyId: string): Promise<RatingDistribution> {
+    this.distributionQueries.push(agencyId);
+    await this.awaitGate();
+    const given = this.distributions.get(agencyId);
+    if (given) return given;
+    const counts: Record<number, number> = {};
+    for (const r of this.agencyReviews.get(agencyId) ?? []) counts[r.rating] = (counts[r.rating] ?? 0) + 1;
+    return new RatingDistribution(counts);
+  }
+}
+
+/** Una reseña publicada de prueba (`resenas_publicas`): solo se pasa lo que importa en cada prueba. */
+export function testReview({
+  id = 'r-1',
+  planId = 'plan-1',
+  planTitle = 'Santa Fe termal',
+  planPhotoUrl = null,
+  rating = 5,
+  comment = null,
+  authorName = 'Laura V.',
+  createdAt = new Date(2026, 9, 1),
+  reply = null,
+}: Partial<ConstructorParameters<typeof PublicReview>[0]> = {}): PublicReview {
+  return new PublicReview({ id, planId, planTitle, planPhotoUrl, rating, comment, authorName, createdAt, reply });
 }
 
 /** Fecha de hoy + [days] a medianoche local (como `DateTime.now().add(days)` en los tests Dart). */

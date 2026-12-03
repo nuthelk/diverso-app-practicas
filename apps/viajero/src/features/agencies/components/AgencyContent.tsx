@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, StyleSheet, View, type ViewStyle } from 'rea
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { AgencySummary, Plan } from '@/core';
+import type { AgencySummary, Plan, PublicReview, RatingDistribution } from '@/core';
 import { SECTION_RAIL_LIMIT } from '@/features/catalog/catalog-sections';
 import { SHEET_OVERLAP } from '@/features/plan/components/PlanGallery';
 import { GLASS_INSET, GLASS_SIZE, PlanTopBar } from '@/features/plan/components/PlanTopBar';
@@ -15,6 +15,7 @@ import { PLAN_RAIL_CARD_WIDTH, PlanRailCard } from '@/ui/components/plan';
 import { manropeFamily, Radii, touchSlop, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { AgencyAvatarRing, AgencyCover, AgencyMeta } from './AgencyParts';
+import { AgencyReviewsSection } from './AgencyReviews';
 
 /** Portada de la página (`FinalAgencia`). */
 export const AGENCY_HERO_HEIGHT = 220;
@@ -44,6 +45,20 @@ export interface AgencyContentProps {
   onBack: () => void;
   /** «Ver todos» → `/agencia/{id}/planes` (la lista de T8). */
   onSeeAll: () => void;
+  /** Lo de la sección de reseñas (solo se pinta si la agencia tiene alguna). */
+  reviews: AgencyReviewsData;
+  /** «Ver todas» / «Ver las N reseñas» → `/agencia/{id}/resenas`. */
+  onSeeAllReviews: () => void;
+  onRetryReviews: () => void;
+  /** El enlace al plan de una reseña: abre su ficha. */
+  onOpenPlan: (planId: string) => void;
+}
+
+/** Lo que el VM sabe de las reseñas de la agencia. */
+export interface AgencyReviewsData {
+  latest: readonly PublicReview[];
+  distribution: RatingDistribution | null;
+  error: boolean;
 }
 
 /**
@@ -52,14 +67,26 @@ export interface AgencyContentProps {
  * subido 26 sobre la portada, el nombre 26/800, la meta «★ 4.6 (14) · Guatapé · 3 planes», la tarjeta
  * «Agencia verificada · Registro Nacional de Turismo {rnt}», la descripción y «Planes publicados (N)»
  * con «Ver todos»; debajo el carril de `PlanRailCard` de agencia (220 × 240), que abre la ficha desde
- * la foto (container transform, T10).
+ * la foto (container transform, T10). Si la agencia tiene reseñas, al final «Reseñas verificadas»
+ * (`AgencyReviewsSection`).
  *
  * Como la ficha y el detalle de la reserva: portada y hoja suben juntas; cuando la hoja llega a
  * «Volver» aparece detrás la barra con el nombre (`PlanTopBar`) y los íconos de la barra de estado
  * pasan de claros a los del tema. El avatar queda ENCIMA de la portada: la hoja va después de ella en
  * el árbol y con `zIndex: 1` (en el canvas la portada lo tapaba hasta el `z-index: 1`).
  */
-export function AgencyContent({ agency, plans, rntNumber, onRefresh, onBack, onSeeAll }: AgencyContentProps) {
+export function AgencyContent({
+  agency,
+  plans,
+  rntNumber,
+  onRefresh,
+  onBack,
+  onSeeAll,
+  reviews,
+  onSeeAllReviews,
+  onRetryReviews,
+  onOpenPlan,
+}: AgencyContentProps) {
   const p = useTheme().palette;
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -154,6 +181,17 @@ export function AgencyContent({ agency, plans, rntNumber, onRefresh, onBack, onS
                 style={styles.rail}
               />
             )}
+            {agency.reviewsTotal > 0 ? (
+              <AgencyReviewsSection
+                agency={agency}
+                latest={reviews.latest}
+                distribution={reviews.distribution}
+                error={reviews.error}
+                onSeeAll={onSeeAllReviews}
+                onRetry={onRetryReviews}
+                onOpenPlan={onOpenPlan}
+              />
+            ) : null}
           </View>
         </View>
       </Animated.ScrollView>

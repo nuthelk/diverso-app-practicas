@@ -1,14 +1,20 @@
-import { StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { Review } from '@/core';
+import { bogotaDay, formatDayMonth, todayInBogota, type PublicReview } from '@/core';
 import { Icon, Text } from '@/ui/components';
-import { manropeFamily, Radii, useTheme, type TypeStyle } from '@/ui/theme';
+import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { AgencyReply } from './AgencyReply';
 
 const initialType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('800'), letterSpacing: 0 };
 const nameType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), letterSpacing: 0 };
 const commentType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('500'), lineHeight: 21, letterSpacing: 0 };
+const planTitleType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), letterSpacing: 0 };
+
+/** Miniatura del plan en el enlace: 40 × 40 con radio 10. */
+const THUMBNAIL = 40;
 
 /** Primer grafema completo (no parte emojis); sin `Intl.Segmenter`, el primer punto de código. */
 function firstCharacter(text: string): string {
@@ -21,15 +27,34 @@ function firstCharacter(text: string): string {
 }
 
 /**
- * Una reseña verificada al final de la ficha (OK-7; el mockup no la dibuja: tarjeta blanca como la de
- * la agencia): avatar menta con la inicial, nombre, estrellas de la marca, escudo de reseña
- * verificada y comentario. Nombre vacío o en blanco → «V» y «Viajero» (el nombre de reseñas ajenas
- * llega null por RLS: se mantiene, S5). Si la agencia respondió, su respuesta va debajo
- * ([AgencyReply]); [agencyName] es el de la agencia del plan (sin él, «Respuesta de la agencia»).
+ * El día de la reseña en el reloj de Bogotá, corto: «27 nov»; con el año si no es el de hoy (en
+ * Bogotá): «27 nov 2025». [now] se inyecta en pruebas.
  */
-export function ReviewItem({ review, agencyName }: { review: Review; agencyName?: string | null }) {
+export function reviewDateText(createdAt: Date, now: Date = new Date()): string {
+  return formatDayMonth(bogotaDay(createdAt), todayInBogota(now));
+}
+
+export interface ReviewItemProps {
+  review: PublicReview;
+  /** El de la agencia que responde (sin él, «Respuesta de la agencia»). */
+  agencyName?: string | null;
+  /**
+   * Abre el plan de la reseña. Solo donde las reseñas son de varios planes (la agencia): con él, la
+   * tarjeta muestra el enlace «Reseña del plan»; en la ficha del plan no va (ya se está ahí).
+   */
+  onOpenPlan?: (planId: string) => void;
+}
+
+/**
+ * Una reseña verificada (OK-7; el mockup no la dibuja: tarjeta blanca como la de la agencia): avatar
+ * menta con la inicial, nombre corto y el día debajo, estrellas de la marca, escudo de reseña
+ * verificada y comentario. Nombre vacío o en blanco → «V» y «Viajero». Con [onOpenPlan], el enlace al
+ * plan de la reseña ([ReviewPlanLink]). Si la agencia respondió, su respuesta va al final
+ * ([AgencyReply]).
+ */
+export function ReviewItem({ review, agencyName, onOpenPlan }: ReviewItemProps) {
   const p = useTheme().palette;
-  const name = review.travelerName?.trim() ?? '';
+  const name = review.authorName?.trim() ?? '';
   const comment = review.comment ?? '';
   return (
     <View testID="review-item" style={[styles.card, { backgroundColor: p.surface, borderColor: p.border }]}>
@@ -39,9 +64,14 @@ export function ReviewItem({ review, agencyName }: { review: Review; agencyName?
             {name === '' ? 'V' : firstCharacter(name).toUpperCase()}
           </Text>
         </View>
-        <Text height={null} numberOfLines={1} style={[nameType, styles.flex, { color: p.ink }]}>
-          {name === '' ? 'Viajero' : review.travelerName}
-        </Text>
+        <View style={styles.author}>
+          <Text height={null} numberOfLines={1} style={[nameType, { color: p.ink }]}>
+            {name === '' ? 'Viajero' : name}
+          </Text>
+          <Text testID="review-date" height={null} style={[TypeScale.caption, { color: p.muted }]}>
+            {reviewDateText(review.createdAt)}
+          </Text>
+        </View>
         <View accessible accessibilityLabel={`${review.rating} de 5 estrellas`} style={styles.stars}>
           {[1, 2, 3, 4, 5].map((i) => (
             <Icon key={i} name="star" size={14} color={i <= review.rating ? p.brand : p.starOff} />
@@ -52,7 +82,66 @@ export function ReviewItem({ review, agencyName }: { review: Review; agencyName?
         </View>
       </View>
       {comment !== '' ? <Text style={[commentType, styles.comment, { color: p.body }]}>{comment}</Text> : null}
+      {onOpenPlan ? <ReviewPlanLink review={review} onPress={() => onOpenPlan(review.planId)} /> : null}
       {review.reply !== null ? <AgencyReply reply={review.reply} agencyName={agencyName} /> : null}
+    </View>
+  );
+}
+
+/**
+ * «Reseña del plan» + el título (una línea) con su miniatura y un chevron: un solo enlace («Ver el
+ * plan {título}») que abre la ficha. Borde de 1 `border` y no el fondo `background` de la respuesta:
+ * que no se confundan.
+ */
+function ReviewPlanLink({ review, onPress }: { review: PublicReview; onPress: () => void }) {
+  const p = useTheme().palette;
+  return (
+    <Pressable
+      testID="review-plan-link"
+      accessibilityRole="link"
+      accessibilityLabel={`Ver el plan ${review.planTitle}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.planLink, { borderColor: p.border, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <PlanThumbnail uri={review.planPhotoUrl} recyclingKey={review.planId} />
+      <View style={styles.planTexts}>
+        <Text height={null} style={[TypeScale.caption, { color: p.muted }]}>
+          Reseña del plan
+        </Text>
+        <Text height={null} numberOfLines={1} ellipsizeMode="tail" style={[planTitleType, { color: p.ink }]}>
+          {review.planTitle}
+        </Text>
+      </View>
+      <Icon name="chevron-right" size={18} color={p.muted} />
+    </Pressable>
+  );
+}
+
+/**
+ * La primera foto del plan en 40 × 40. Sin foto, o si no carga, la menta con el ícono de imagen
+ * (`resenas_publicas` no trae la categoría, así que no hay emoji como en `PlanPhoto`). El fallo se
+ * recuerda por URL, como `PlanPhoto`.
+ */
+function PlanThumbnail({ uri, recyclingKey }: { uri: string | null; recyclingKey: string }) {
+  const p = useTheme().palette;
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  return (
+    <View testID="review-plan-thumbnail" style={[styles.thumbnail, { backgroundColor: p.mint }]}>
+      {uri === null || failedUri === uri ? (
+        <View testID="review-plan-photo-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.mint }]}>
+          <Icon name="image" size={18} color={p.onMint} />
+        </View>
+      ) : (
+        <Image
+          testID="review-plan-photo"
+          source={{ uri }}
+          contentFit="cover"
+          recyclingKey={recyclingKey}
+          style={StyleSheet.absoluteFill}
+          onError={() => setFailedUri(uri)}
+          accessible={false}
+        />
+      )}
     </View>
   );
 }
@@ -60,8 +149,20 @@ export function ReviewItem({ review, agencyName }: { review: Review; agencyName?
 const styles = StyleSheet.create({
   card: { padding: 14, borderRadius: Radii.photo, borderWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  flex: { flex: 1 },
+  author: { flex: 1, minWidth: 0 },
   avatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   stars: { flexDirection: 'row', gap: 1 },
   comment: { marginTop: 10 },
+  planLink: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  planTexts: { flex: 1, minWidth: 0 },
+  thumbnail: { width: THUMBNAIL, height: THUMBNAIL, borderRadius: 10, overflow: 'hidden' },
+  center: { alignItems: 'center', justifyContent: 'center' },
 });

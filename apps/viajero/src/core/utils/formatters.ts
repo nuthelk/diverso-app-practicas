@@ -69,6 +69,16 @@ export function formatShortDate(date: Date): string {
   return `${SHORT_DAY_NAMES[date.getDay()]}, ${date.getDate()} ${SHORT_MONTH_NAMES[date.getMonth()]}`;
 }
 
+/**
+ * Fecha corta sin día de la semana: "27 nov" (patrón `d MMM`), con el año si no es el de [today]:
+ * "27 nov 2025" (`d MMM y`). Compara y formatea los campos LOCALES: pasar días de calendario
+ * (`bogotaDay(...)`, `todayInBogota()`).
+ */
+export function formatDayMonth(date: Date, today: Date): string {
+  const dayMonth = `${date.getDate()} ${SHORT_MONTH_NAMES[date.getMonth()]}`;
+  return date.getFullYear() === today.getFullYear() ? dayMonth : `${dayMonth} ${date.getFullYear()}`;
+}
+
 /** Fecha de plan larga: "sábado 3 de octubre de 2026". Patrón Dart `EEEE d 'de' MMMM 'de' y`. */
 export function formatLongDate(date: Date): string {
   return `${LONG_DAY_NAMES[date.getDay()]} ${formatDateInText(date)}`;

@@ -56,6 +56,7 @@ describe('en frío (enlace directo, sin historial) el back de Android va a la ra
   test.each([
     ['la agencia', AppRoutes.agency('a1'), '/agencias'],
     ['los planes de la agencia', AppRoutes.agencyPlans('a1'), '/agencia/a1'],
+    ['las reseñas de la agencia', AppRoutes.agencyReviews('a1'), '/agencia/a1'],
     ['los planes de una sección', AppRoutes.planSection('weekend'), '/'],
     ['el comparador', AppRoutes.comparePlans(['p1', 'p2']), '/'],
     ['el checkout', AppRoutes.checkout('p1', 'd1'), '/plan/p1'],
@@ -88,6 +89,7 @@ describe('con historial el back de Android lo atiende el navegador: vuelve a la 
   test.each([
     ['la agencia', AppRoutes.agency('a1')],
     ['los planes de la agencia', AppRoutes.agencyPlans('a1')],
+    ['las reseñas de la agencia', AppRoutes.agencyReviews('a1')],
     ['los planes de una sección', AppRoutes.planSection('weekend')],
     ['el comparador', AppRoutes.comparePlans(['p1', 'p2'])],
     ['el checkout', AppRoutes.checkout('p1', 'd1')],

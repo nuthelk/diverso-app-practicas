@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { PlanDate, Review, type Plan } from '@/core';
+import { PlanDate, type Plan } from '@/core';
 import { MAX_REVIEWS, usePlanDetailViewModel } from '@/features/plan/view-models/usePlanDetailViewModel';
 
-import { FakeCatalogRepository, testPlanDate, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
+import { FakeCatalogRepository, testPlanDate, testPlan, FakeReviews, testReview } from '../../../support/fake-catalog-repository';
 import { createGate } from '../../../support/gate';
 
 /**
@@ -13,8 +13,7 @@ import { createGate } from '../../../support/gate';
  * además, el plan que ya tenía la tarjeta se pinta de una y se refresca en segundo plano.
  */
 
-const makeReview = (id: string) =>
-  new Review({ id, bookingId: `b-${id}`, planId: 'plan-1', travelerId: `v-${id}`, rating: 5, createdAt: new Date(2026, 9, 1) });
+const makeReview = (id: string) => testReview({ id, planId: 'plan-1', rating: 5, createdAt: new Date(2026, 9, 1) });
 
 let catalog: FakeCatalogRepository;
 let reviews: FakeReviews;

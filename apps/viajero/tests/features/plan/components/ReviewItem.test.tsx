@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { Review, ReviewReply, utcDate } from '@/core';
-import { ReviewItem } from '@/features/plan/components/ReviewItem';
+import { PublicReview, ReviewReply, utcDate } from '@/core';
+import { ReviewItem, reviewDateText } from '@/features/plan/components/ReviewItem';
 import { contrastRatio, darkPalette, lightPalette } from '@/ui/theme';
 
 import { renderWithTheme } from '../../../ui/support/render-with-theme';
@@ -19,14 +19,13 @@ const REPLY_TEXT = 'Gracias por venir, Ana. ¡Los esperamos en la próxima salid
 const REPLIED_AT = utcDate(2026, 10, 27, 3, 30);
 
 function reviewWith(reply: ReviewReply | null, comment: string | null = 'Muy bueno el guía') {
-  return new Review({
+  return new PublicReview({
     id: 'r1',
-    bookingId: 'b-r1',
     planId: 'plan-1',
-    travelerId: 'v-1',
+    planTitle: 'Guatapé y El Peñol',
     rating: 5,
     createdAt: utcDate(2026, 10, 25, 15),
-    travelerName: 'Ana',
+    authorName: 'Ana',
     comment,
     reply,
   });
@@ -155,5 +154,125 @@ describe('respuesta de la agencia en la reseña', () => {
 
     expect(within(replyBox()).queryByTestId('icon-storefront')).toBeNull();
     expect(within(replyBox()).getByTestId('icon-storefront', { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
+/** 3 de diciembre de 2026 al mediodía en Bogotá (el reloj de la suite). */
+const NOW = utcDate(2026, 12, 3, 17);
+
+const review = (overrides: Partial<ConstructorParameters<typeof PublicReview>[0]> = {}) =>
+  new PublicReview({
+    id: 'r1',
+    planId: 'plan-7',
+    planTitle: 'Guatapé y El Peñol en un día, con almuerzo típico y paseo en lancha',
+    planPhotoUrl: 'https://fotos.test/penol.jpg',
+    rating: 4,
+    createdAt: utcDate(2026, 11, 27, 15),
+    authorName: 'Laura V.',
+    comment: 'El guía fue lo mejor.',
+    ...overrides,
+  });
+
+describe('fecha de la reseña', () => {
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+  afterEach(() => jest.useRealTimers());
+
+  test('del año en curso: «27 nov», bajo el nombre del autor, en `muted`', async () => {
+    await renderWithTheme(<ReviewItem review={review()} />);
+
+    const date = screen.getByTestId('review-date');
+    expect(date).toHaveTextContent('27 nov');
+    expect(styleOf(date)).toMatchObject({ fontSize: 12, color: lightPalette.muted });
+    expect(screen.getByText('Laura V.')).toBeOnTheScreen();
+  });
+
+  test('de otro año, con el año: «27 nov 2025»', async () => {
+    await renderWithTheme(<ReviewItem review={review({ createdAt: utcDate(2025, 11, 27, 15) })} />);
+
+    expect(screen.getByTestId('review-date')).toHaveTextContent('27 nov 2025');
+  });
+
+  test('el día es el de Bogotá, no el del teléfono (22:00 del 27 en Bogotá es el 28 en Tokio)', async () => {
+    await renderWithTheme(<ReviewItem review={review({ createdAt: utcDate(2026, 11, 28, 3) })} />);
+
+    expect(screen.getByTestId('review-date')).toHaveTextContent('27 nov');
+  });
+
+  test('reviewDateText: el año se decide con el día de hoy en Bogotá', () => {
+    // 31 dic 2026 a las 22:00 en Bogotá: en UTC ya es 2027, pero en Bogotá sigue siendo 2026.
+    const lateOnNewYearsEve = utcDate(2027, 1, 1, 3);
+    expect(reviewDateText(utcDate(2026, 3, 9, 15), lateOnNewYearsEve)).toBe('9 mar');
+    expect(reviewDateText(utcDate(2026, 3, 9, 15), utcDate(2027, 1, 1, 6))).toBe('9 mar 2026');
+  });
+});
+
+describe('enlace al plan de la reseña', () => {
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+  afterEach(() => jest.useRealTimers());
+
+  test('sin `onOpenPlan` (la ficha del plan) no hay enlace: ya se está en ese plan', async () => {
+    await renderWithTheme(<ReviewItem review={review()} />);
+
+    expect(screen.queryByTestId('review-plan-link')).toBeNull();
+    expect(screen.queryByText('Reseña del plan')).toBeNull();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  test('con `onOpenPlan`: «Reseña del plan» y el título en una línea, como enlace «Ver el plan {título}»', async () => {
+    await renderWithTheme(<ReviewItem review={review()} onOpenPlan={() => {}} />);
+
+    const link = screen.getByRole('link', { name: 'Ver el plan Guatapé y El Peñol en un día, con almuerzo típico y paseo en lancha' });
+    expect(link).toBe(screen.getByTestId('review-plan-link'));
+    expect(within(link).getByText('Reseña del plan', { includeHiddenElements: true })).toBeTruthy();
+    const title = within(link).getByText('Guatapé y El Peñol en un día, con almuerzo típico y paseo en lancha', { includeHiddenElements: true });
+    expect(title.props.numberOfLines).toBe(1);
+    expect(title.props.ellipsizeMode ?? 'tail').toBe('tail');
+    expect(within(link).getByTestId('icon-chevron-right', { includeHiddenElements: true })).toBeTruthy();
+    // Va dentro de la tarjeta de la reseña.
+    expect(within(screen.getByTestId('review-item')).getByTestId('review-plan-link')).toBeOnTheScreen();
+  });
+
+  test('tocarlo abre ese plan', async () => {
+    const onOpenPlan = jest.fn();
+    await renderWithTheme(<ReviewItem review={review()} onOpenPlan={onOpenPlan} />);
+
+    await fireEvent.press(screen.getByRole('link', { name: /^Ver el plan / }));
+    expect(onOpenPlan).toHaveBeenCalledWith('plan-7');
+  });
+
+  test('la miniatura de 40 × 40 redondeada con la foto del plan', async () => {
+    await renderWithTheme(<ReviewItem review={review()} onOpenPlan={() => {}} />);
+
+    const thumb = screen.getByTestId('review-plan-thumbnail', { includeHiddenElements: true });
+    expect(styleOf(thumb)).toMatchObject({ width: 40, height: 40, borderRadius: 10, overflow: 'hidden' });
+    expect(within(thumb).getByTestId('review-plan-photo', { includeHiddenElements: true }).props.source).toEqual([
+      { uri: 'https://fotos.test/penol.jpg' },
+    ]);
+  });
+
+  test('sin foto del plan: el reemplazo menta con un ícono (no un hueco)', async () => {
+    await renderWithTheme(<ReviewItem review={review({ planPhotoUrl: null })} onOpenPlan={() => {}} />);
+
+    const thumb = screen.getByTestId('review-plan-thumbnail', { includeHiddenElements: true });
+    expect(within(thumb).queryByTestId('review-plan-photo', { includeHiddenElements: true })).toBeNull();
+    const fallback = within(thumb).getByTestId('review-plan-photo-fallback', { includeHiddenElements: true });
+    expect(styleOf(fallback).backgroundColor).toBe(lightPalette.mint);
+  });
+
+  test('si la foto no carga, también el reemplazo', async () => {
+    await renderWithTheme(<ReviewItem review={review()} onOpenPlan={() => {}} />);
+
+    await fireEvent(screen.getByTestId('review-plan-photo', { includeHiddenElements: true }), 'error', { nativeEvent: { error: 'HTTP 404' } });
+    expect(screen.getByTestId('review-plan-photo-fallback', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  test('con respuesta de la agencia, el enlace va antes que la respuesta', async () => {
+    const reply = new ReviewReply({ text: 'Gracias, Laura.', createdAt: utcDate(2026, 11, 28, 15) });
+    await renderWithTheme(<ReviewItem review={review({ reply })} agencyName="Rutas" onOpenPlan={() => {}} />);
+
+    const ids = screen
+      .getAllByTestId(/^review-(plan-link|reply)$/)
+      .map((el) => el.props.testID as string);
+    expect(ids).toEqual(['review-plan-link', 'review-reply']);
   });
 });
