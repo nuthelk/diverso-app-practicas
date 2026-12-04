@@ -114,7 +114,7 @@ function PlanSummary({ booking }: { booking: Booking }) {
   return (
     <Card testID="review-plan" variant="inner" style={styles.summary}>
       <View testID="review-plan-photo" style={styles.photo}>
-        <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
+        <PlanPhoto uri={plan.mainPhoto} category={plan.category} size="card" recyclingKey={plan.id} />
       </View>
       <View style={styles.summaryTexts}>
         <Text height={null} style={[planTitleType, { color: p.ink }]}>

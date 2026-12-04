@@ -22,6 +22,7 @@ export {
 export { PLAN_COMPACT_CARD_HEIGHT, PLAN_COMPACT_CARD_WIDTH, PlanCompactCard } from './PlanCompactCard';
 export { PlanListCard, type PlanListCardProps } from './PlanListCard';
 export { PlanPhoto, type PlanPhotoProps } from './PlanPhoto';
+export { planPhotoSizeFor, usePlanPhotoSource, type PlanPhotoSize } from './plan-photo-source';
 export {
   AGENCY_RAIL_PHOTO_HEIGHT,
   PLAN_RAIL_CARD_WIDTH,

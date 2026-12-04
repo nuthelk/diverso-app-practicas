@@ -107,7 +107,16 @@ export function PlanGallery({
               accessibilityLabel={total > 1 ? `Foto ${i + 1} de ${total}` : undefined}
               style={{ width, height: HERO_HEIGHT }}
             >
-              <PlanPhoto uri={url} category={plan.category} onDisplay={i === 0 ? onHeroDisplay : undefined} />
+              {/*
+                La principal (a todo el ancho). La primera es la que crece desde la tarjeta, que bajó la
+                copia liviana: esa copia la tapa mientras llega la principal (sin ella crecía vacía).
+              */}
+              <PlanPhoto
+                uri={url}
+                category={plan.category}
+                cardPlaceholder={i === 0}
+                onDisplay={i === 0 ? onHeroDisplay : undefined}
+              />
             </View>
           ))}
         </Animated.ScrollView>

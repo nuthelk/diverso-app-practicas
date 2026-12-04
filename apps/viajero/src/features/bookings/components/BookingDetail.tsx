@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingStatus, formatCOP, noLineBreaks, type Booking } from '@/core';
 import { ConfirmedItinerary } from '@/features/checkout/components/ConfirmedItinerary';
+import { itineraryPreview } from '@/features/checkout/confirmation-text';
 import { CancellationPolicyCard } from '@/features/plan/components/PlanDetailParts';
 import { GLASS_INSET, GLASS_SIZE, PlanTopBar } from '@/features/plan/components/PlanTopBar';
 import { useHeroTopBar } from '@/features/plan/use-hero-top-bar';
+import { DirectionsButton } from '@/features/shared/DirectionsButton';
 import { SnackbarHost } from '@/features/shared/snackbar';
 import { BottomActionBar, Button, Card, Icon, IconButton, statusPillColors, Text, type IconName } from '@/ui/components';
 import { mixColor } from '@/ui/components/motion';
@@ -182,7 +184,10 @@ export function BookingDetail({
               <Button variant="text" label="Ya pagué, verificar" onPress={onVerify} />
             </View>
           ) : null}
-          {plan !== null && plan.itinerary.length > 0 ? <ConfirmedItinerary preview={{ steps: plan.itinerary, moreLabel: null }} /> : null}
+          {plan !== null && plan.itinerary.length > 0 ? (
+            // Todo el itinerario (sin «+ N pasos más»), por día y hora.
+            <ConfirmedItinerary preview={itineraryPreview(plan.itinerary, plan.itinerary.length)} />
+          ) : null}
           {plan !== null && plan.cancellationPolicy.length > 0 ? <CancellationPolicyCard text={plan.cancellationPolicy} /> : null}
         </View>
       </Animated.ScrollView>
@@ -287,7 +292,8 @@ function DetailStatusPill({ status }: { status: BookingStatusLabel }) {
 
 /**
  * La tarjeta de datos (`FinalReservaDetalle`): la salida en 800 con «en 12 días» de la marca, el
- * punto de encuentro, «2 personas, $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso
+ * punto de encuentro (con «Cómo llegar» debajo si el plan tiene coordenadas), «2 personas,
+ * $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso
  * (si la agencia canceló la salida, la garantía va en su aviso y aquí no hay línea: `refundTone` es
  * null). Las filas que no aplican no se dibujan. Al final, la ayuda por WhatsApp (T4) si hay [onHelp].
  */
@@ -296,6 +302,7 @@ function BookingData({ booking, onHelp }: { booking: Booking; onHelp?: () => voi
   const departure = departureText(booking);
   const remaining = countdown(booking);
   const meetingPoint = booking.plan?.meetingPoint ?? '';
+  const coordinates = booking.plan?.meetingPointCoordinates ?? null;
   const payment = booking.payment;
   const refund = refundText(booking);
   const tone = refundTone(booking);
@@ -313,6 +320,7 @@ function BookingData({ booking, onHelp }: { booking: Booking; onHelp?: () => voi
       {meetingPoint.length > 0 ? (
         <DataRow icon="map-pin">
           <Text style={[rowType, { color: p.body }]}>{meetingPoint}</Text>
+          {coordinates !== null ? <DirectionsButton coordinates={coordinates} style={styles.directions} /> : null}
         </DataRow>
       ) : null}
       <DataRow icon="user">
@@ -374,6 +382,8 @@ const styles = StyleSheet.create({
   indented: { paddingLeft: ROW_TEXT_INDENT },
   // El botón de texto trae 12 de relleno a cada lado: así su ícono queda alineado con los de las filas.
   help: { alignSelf: 'flex-start', marginLeft: -12 },
+  // «Cómo llegar» bajo la dirección: su ícono alineado con el texto (el botón trae 12 de relleno).
+  directions: { alignSelf: 'flex-start', marginLeft: -12 },
   payment: { alignItems: 'stretch', gap: 4 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   barButton: { flex: 1, minHeight: 52 },

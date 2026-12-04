@@ -30,6 +30,7 @@ import { advanceTime, getAnimatedStyle } from '../../../support/reanimated';
 import { renderScreen, restoreWindowSize, setWindowSize } from '../../../support/render-screen';
 import { testDependencies } from '../../../support/test-dependencies';
 import { icons } from '../../../ui/support/render-with-theme';
+import { rawText } from '../../../support/raw-text';
 import { settleScreen } from '../support';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
@@ -87,7 +88,8 @@ function bookingWith({
   refunds = [],
   hasReview = false,
   payments = [nequi],
-}: { status?: BookingStatus; departureAt?: Date; refunds?: Refund[]; hasReview?: boolean; payments?: Payment[] } = {}) {
+  withPlan = plan,
+}: { status?: BookingStatus; departureAt?: Date; refunds?: Refund[]; hasReview?: boolean; payments?: Payment[]; withPlan?: Plan } = {}) {
   return new Booking({
     id: 'res-1',
     code: 'DIV-FUT01',
@@ -98,7 +100,7 @@ function bookingWith({
     status,
     createdAt: new Date(2026, 10, 1),
     departureAt,
-    plan,
+    plan: withPlan,
     payments,
     refunds,
     hasReview,
@@ -207,6 +209,74 @@ test('el itinerario y la política van en sus tarjetas', async () => {
   expect(itinerary.getByText('07:00')).toBeOnTheScreen();
   expect(itinerary.getByText('Llegada y subida a la Piedra del Peñol')).toBeOnTheScreen();
   expect(within(screen.getByTestId('cancellation-card')).getByText('Cancelación gratuita hasta 48 horas antes.')).toBeOnTheScreen();
+});
+
+test('itinerario de varios días: «Día 1», «Día 2» sobre sus pasos, ordenados y todos (sin cortar)', async () => {
+  const itinerary = [
+    new ItineraryStep({ day: 2, time: '13:00', activity: 'Regreso' }),
+    new ItineraryStep({ day: 1, time: '07:30', activity: 'Salida' }),
+    new ItineraryStep({ day: 1, time: '11:00', activity: 'Peñol' }),
+    new ItineraryStep({ day: 1, time: '15:00', activity: 'Lancha' }),
+    new ItineraryStep({ day: 1, time: '18:00', activity: 'Cena' }),
+    new ItineraryStep({ day: 2, time: '06:30', activity: 'Amanecer' }),
+  ];
+  await renderDetail(bookingWith({ withPlan: new Plan({ ...plan, itinerary }) }));
+
+  const card = within(screen.getByTestId('confirmed-itinerary'));
+  expect(card.getAllByRole('header').map((h) => rawText(h as never))).toEqual(['Itinerario', 'Día 1', 'Día 2']);
+  expect(card.getAllByText(/^\d\d:\d\d$/).map((t) => rawText(t as never))).toEqual([
+    '07:30',
+    '11:00',
+    '15:00',
+    '18:00',
+    '06:30',
+    '13:00',
+  ]);
+  expect(card.queryByText(/pasos? más en la app/)).toBeNull();
+});
+
+describe('«Cómo llegar» al punto de encuentro', () => {
+  const DIRECTIONS = 'Cómo llegar al punto de encuentro';
+  const withCoordinates = () =>
+    bookingWith({ withPlan: new Plan({ ...plan, meetingPointCoordinates: { latitude: 6.2087, longitude: -75.5676 } }) });
+
+  // `Linking.openURL` ya es un `jest.fn` del preset (`spyOn` devuelve ese mismo): sus llamadas
+  // sobreviven a `restoreAllMocks`, así que se limpian para no contarlas en otras pruebas.
+  afterEach(() => jest.spyOn(Linking, 'openURL').mockClear());
+
+  test('con coordenadas: botón de texto en la fila del punto de encuentro', async () => {
+    await renderDetail(withCoordinates());
+
+    const button = card().getByRole('button', { name: DIRECTIONS });
+    expect(button.props.accessibilityHint).toBe('Abre Google Maps con la ruta');
+    expect(styleOf(within(button).getByText('Cómo llegar', { includeHiddenElements: true })).color).toBe(lightPalette.brand);
+  });
+
+  test('tocarlo abre las rutas de Google Maps hasta el punto', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined);
+    await renderDetail(withCoordinates());
+
+    await fireEvent.press(card().getByRole('button', { name: DIRECTIONS }));
+    await settleScreen();
+
+    expect(openURL).toHaveBeenCalledWith('https://www.google.com/maps/dir/?api=1&destination=6.208700%2C-75.567600');
+  });
+
+  test('si no se puede abrir, lo avisa', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('No Activity found to handle Intent'));
+    await renderDetail(withCoordinates());
+
+    await fireEvent.press(card().getByRole('button', { name: DIRECTIONS }));
+    await settleScreen();
+
+    expect(screen.getByText('No pudimos abrir Google Maps. Busca el punto de encuentro en tu app de mapas.')).toBeOnTheScreen();
+  });
+
+  test('sin coordenadas: solo la dirección', async () => {
+    await renderDetail();
+    expect(card().getByText('Parque El Poblado, entrada principal')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: DIRECTIONS })).toBeNull();
+  });
 });
 
 test('barra: «Ver plan» contorneado y «Cancelar» con contorno rojo, de 52, mitad y mitad', async () => {

@@ -13,6 +13,7 @@ import { darkPalette, lightPalette } from '@/ui/theme';
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { getAnimatedStyle } from '../../../support/reanimated';
 import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
@@ -289,4 +290,20 @@ test('quitar el único plan con su ✕ también cierra la bandeja', async () => 
   await runAnimation();
 
   expect(tray()).toBeNull();
+});
+
+test('las miniaturas (52 de alto, un tercio de la bandeja) bajan la copia liviana de la foto', async () => {
+  const withBucketPhoto = new Plan({
+    id: 'plan-1',
+    agencyId: 'ag',
+    title: 'Plan 1',
+    destination: 'Guatapé',
+    category: ExperienceCategory.culture,
+    priceCop: 100001,
+    status: PlanStatus.published,
+    photos: [BUCKET_PHOTO],
+  });
+  await renderWithTheme(<CompareTray selection={[withBucketPhoto]} max={3} onRemove={jest.fn()} onClear={jest.fn()} onCompare={jest.fn()} />);
+
+  expect(within(screen.getByTestId('thumbnail-photo')).getByTestId('plan-photo-image').props.source).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
 });

@@ -9,6 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useDependencies } from '@/composition';
 import type { Plan, PublicReview } from '@/core';
 import { toggleCompared, useCompareSelection } from '@/features/catalog/compare-selection';
+import { DirectionsButton } from '@/features/shared/DirectionsButton';
 import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
 import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';
 import { Button, IconButton, StatusMessage, Text } from '@/ui/components';
@@ -321,7 +322,10 @@ function PlanFirstScreen({ plan }: { plan: Plan }) {
   );
 }
 
-/** Lo de abajo del primer viewport: itinerario, punto de encuentro, política y las reseñas. */
+/**
+ * Lo de abajo del primer viewport: itinerario (por día y hora), punto de encuentro (con «Cómo llegar»
+ * si la agencia lo marcó en el mapa), política y las reseñas.
+ */
 function PlanBelowFold({ plan, reviews, reviewsLoading }: { plan: Plan; reviews: readonly PublicReview[]; reviewsLoading: boolean }) {
   const p = useTheme().palette;
   return (
@@ -334,6 +338,9 @@ function PlanBelowFold({ plan, reviews, reviewsLoading }: { plan: Plan; reviews:
       {plan.meetingPoint !== '' ? (
         <DetailSection title="Punto de encuentro" gap={6}>
           <Paragraph>{plan.meetingPoint}</Paragraph>
+          {plan.meetingPointCoordinates !== null ? (
+            <DirectionsButton coordinates={plan.meetingPointCoordinates} style={styles.directions} />
+          ) : null}
         </DetailSection>
       ) : null}
       {plan.cancellationPolicy !== '' ? <CancellationPolicyCard text={plan.cancellationPolicy} /> : null}
@@ -371,6 +378,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radii.sheet,
     borderTopRightRadius: Radii.sheet,
   },
+  // «Cómo llegar» bajo la dirección: su ícono alineado con el texto (el botón trae 12 de relleno).
+  directions: { alignSelf: 'flex-start', marginLeft: -12 },
   // En pantallas anchas (web) una columna de lectura centrada: sin esto las líneas cruzaban toda la
   // ventana. La foto sigue a todo el ancho; en el celular el tope no se nota.
   column: {

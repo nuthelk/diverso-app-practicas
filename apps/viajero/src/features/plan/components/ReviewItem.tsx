@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { bogotaDay, formatDayMonth, todayInBogota, type PublicReview } from '@/core';
 import { Icon, Text } from '@/ui/components';
+import { usePlanPhotoSource } from '@/ui/components/plan';
 import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { AgencyReply } from './AgencyReply';
@@ -118,27 +118,28 @@ function ReviewPlanLink({ review, onPress }: { review: PublicReview; onPress: ()
 }
 
 /**
- * La primera foto del plan en 40 × 40. Sin foto, o si no carga, la menta con el ícono de imagen
+ * La primera foto del plan en 40 × 40, en su copia liviana (y la principal si la copia no carga, como
+ * `PlanPhoto` con `size="card"`). Sin foto, o si tampoco carga, la menta con el ícono de imagen
  * (`resenas_publicas` no trae la categoría, así que no hay emoji como en `PlanPhoto`). El fallo se
  * recuerda por URL, como `PlanPhoto`.
  */
 function PlanThumbnail({ uri, recyclingKey }: { uri: string | null; recyclingKey: string }) {
   const p = useTheme().palette;
-  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const { source, onError } = usePlanPhotoSource(uri, 'card');
   return (
     <View testID="review-plan-thumbnail" style={[styles.thumbnail, { backgroundColor: p.mint }]}>
-      {uri === null || failedUri === uri ? (
+      {source === null ? (
         <View testID="review-plan-photo-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.mint }]}>
           <Icon name="image" size={18} color={p.onMint} />
         </View>
       ) : (
         <Image
           testID="review-plan-photo"
-          source={{ uri }}
+          source={{ uri: source }}
           contentFit="cover"
           recyclingKey={recyclingKey}
           style={StyleSheet.absoluteFill}
-          onError={() => setFailedUri(uri)}
+          onError={onError}
           accessible={false}
         />
       )}

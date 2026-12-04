@@ -6,6 +6,7 @@ import { availableSpotsLabel } from '@/features/checkout/components/TravelersPic
 import { CheckoutView } from '@/features/checkout/views/CheckoutView';
 import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
 
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { testDependencies, stub } from '../../../support/test-dependencies';
 import { resetFakeRouter } from '../../../support/fake-expo-router';
 import { renderScreen } from '../../../support/render-screen';
@@ -91,6 +92,12 @@ describe('cabecera y resumen del plan', () => {
     expect(styleOf(when)).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
     expect(within(card).getByText('Parque El Poblado, entrada principal')).toBeOnTheScreen();
     expect(icon('map-pin')).toMatchObject({ size: 14, color: lightPalette.muted });
+  });
+
+  test('la foto de 84 baja la copia liviana (640 px) de la foto del plan', async () => {
+    await openCheckout({ photos: [BUCKET_PHOTO] });
+    const image = within(screen.getByTestId('checkout-plan-summary')).getByTestId('plan-photo-image');
+    expect(image.props.source).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
   });
 
   test('sin foto, el emoji de la categoría; sin punto de encuentro, sin esa línea', async () => {

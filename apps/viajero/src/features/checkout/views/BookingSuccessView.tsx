@@ -75,7 +75,7 @@ export function BookingSuccessView({ booking }: { booking: Booking }) {
           <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.detail}>
             <TripDetail booking={booking} />
           </Appear>
-          {itinerary.steps.length > 0 ? (
+          {itinerary.days.length > 0 ? (
             <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.itinerary}>
               <ConfirmedItinerary preview={itinerary} />
             </Appear>

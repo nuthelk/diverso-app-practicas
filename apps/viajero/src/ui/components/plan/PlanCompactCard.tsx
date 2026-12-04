@@ -41,7 +41,7 @@ export const PlanCompactCard = memo(function PlanCompactCard({ plan }: { plan: P
     >
       <Card testID={testID} style={styles.card}>
         <View ref={photoRef} collapsable={false} testID={`${testID}-photo`} style={styles.photo}>
-          <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
+          <PlanPhoto uri={plan.mainPhoto} category={plan.category} size="card" recyclingKey={plan.id} />
         </View>
         <View style={styles.text}>
           <Text numberOfLines={2} style={[titleType, { color: p.ink }]}>

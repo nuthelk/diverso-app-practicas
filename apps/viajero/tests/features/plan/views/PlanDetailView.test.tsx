@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import {
   Agency,
@@ -22,6 +22,7 @@ import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { FakeCatalogRepository, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
 import { createGate } from '../../../support/gate';
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
 import { advanceTime, getAnimatedStyle } from '../../../support/reanimated';
@@ -355,6 +356,19 @@ describe('foto y botones de vidrio (FinalPlan)', () => {
     );
   });
 
+  test('la galería (a todo el ancho) baja las principales; la primera muestra la copia de la tarjeta mientras llega', async () => {
+    const second = BUCKET_PHOTO.replace('6f1c8f2e', '0a0b0c0d');
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': photoPlan([BUCKET_PHOTO, second]) } }));
+
+    const [first, other] = within(screen.getByTestId('plan-gallery')).getAllByTestId('plan-photo-image', { includeHiddenElements: true });
+    expect(first!.props.source).toEqual([{ uri: BUCKET_PHOTO }]);
+    expect(first!.props.placeholder).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+    expect(first!.props.placeholderContentFit).toBe('cover');
+    // Las demás no las mostró ninguna tarjeta: no se baja su copia.
+    expect(other!.props.source).toEqual([{ uri: second }]);
+    expect(other!.props.placeholder).toEqual([]);
+  });
+
   describe('indicador de páginas de la galería', () => {
     const THREE = ['https://f.test/1.jpg', 'https://f.test/2.jpg', 'https://f.test/3.jpg'];
     const dot = (i: number) => screen.getByTestId(`gallery-dot-${i}`, { includeHiddenElements: true });
@@ -662,7 +676,7 @@ describe('contenido de la hoja (FinalPlan)', () => {
       description: 'Dos días con hospedaje frente al embalse.',
       includes: ['Transporte ida y vuelta', '1 noche frente al embalse'],
       includesTransport: true,
-      itinerary: [new ItineraryStep({ time: 'Día 1 - 08:00', activity: 'Salida' }), new ItineraryStep({ time: 'Día 2 - 14:00', activity: 'Regreso' })],
+      itinerary: [new ItineraryStep({ day: 1, time: '08:00', activity: 'Salida' }), new ItineraryStep({ day: 2, time: '14:00', activity: 'Regreso' })],
       meetingPoint: 'Parque El Poblado, entrada principal',
       cancellationPolicy: policy,
       dates: mockupDates(),
@@ -704,6 +718,9 @@ describe('contenido de la hoja (FinalPlan)', () => {
       'La experiencia',
       'Incluye',
       'Itinerario',
+      // Un plan de dos días: cada día con su encabezado dentro del itinerario.
+      'Día 1',
+      'Día 2',
       'Punto de encuentro',
       'Política de cancelación',
       // Las reseñas al final (OK-7: el mockup no las dibuja).
@@ -738,9 +755,128 @@ describe('contenido de la hoja (FinalPlan)', () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
 
     const card = within(screen.getByTestId('itinerary-card'));
-    expect(card.getByText('Día 1 - 08:00')).toBeOnTheScreen();
+    expect(card.getByText('08:00')).toBeOnTheScreen();
     expect(card.getByText('Salida')).toBeOnTheScreen();
     expect(styleOf(screen.getByTestId('itinerary-card'))).toMatchObject({ borderRadius: 20, backgroundColor: lightPalette.surface });
+  });
+
+  describe('itinerario por días', () => {
+    const cardTexts = () =>
+      within(screen.getByTestId('itinerary-card'))
+        .getAllByText(/./)
+        .map(textOf);
+
+    test('varios días: «Día 1», «Día 2» como encabezados y cada día ordenado por hora', async () => {
+      const itinerary = [
+        new ItineraryStep({ day: 2, time: '13:00', activity: 'Regreso' }),
+        new ItineraryStep({ day: 1, time: '11:00', activity: 'Piedra del Peñol' }),
+        new ItineraryStep({ day: 2, time: '06:30', activity: 'Amanecer en el embalse' }),
+        new ItineraryStep({ day: 1, time: '07:30', activity: 'Salida desde Medellín' }),
+      ];
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan({ itinerary }) } }));
+
+      expect(cardTexts()).toEqual([
+        'Día 1',
+        '07:30',
+        'Salida desde Medellín',
+        '11:00',
+        'Piedra del Peñol',
+        'Día 2',
+        '06:30',
+        'Amanecer en el embalse',
+        '13:00',
+        'Regreso',
+      ]);
+      const card = within(screen.getByTestId('itinerary-card'));
+      expect(card.getByRole('header', { name: 'Día 1' })).toBeOnTheScreen();
+      expect(styleOf(card.getByText('Día 2'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
+      // La línea de tiempo une los pasos de cada día: termina en el último de cada uno.
+      expect(screen.getAllByTestId('itinerary-line')).toHaveLength(2);
+    });
+
+    test('desde las filas viejas («Día 1 - 07:30»): el día va al encabezado y la hora sale limpia', async () => {
+      const plan = Plan.fromMap({
+        id: 'plan-1',
+        agency_id: 'ag-1',
+        titulo: 'Fin de semana en Guatapé',
+        destino: 'Guatapé',
+        precio_cop: 475000,
+        estado: 'publicado',
+        itinerario: [
+          { hora: 'Día 1 - 07:30', actividad: 'Salida' },
+          { hora: 'Dia 2 – 13:00', actividad: 'Regreso' },
+        ],
+      });
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': new Plan({ ...plan, dates: mockupDates() }) } }));
+
+      expect(cardTexts()).toEqual(['Día 1', '07:30', 'Salida', 'Día 2', '13:00', 'Regreso']);
+    });
+
+    test('un plan de un día: sin encabezados de día, ordenado por hora, como siempre', async () => {
+      const itinerary = [
+        new ItineraryStep({ time: '09:00', activity: 'Desayuno' }),
+        new ItineraryStep({ time: '06:00', activity: 'Salida' }),
+      ];
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan({ itinerary }) } }));
+
+      expect(cardTexts()).toEqual(['06:00', 'Salida', '09:00', 'Desayuno']);
+      expect(within(screen.getByTestId('itinerary-card')).queryAllByRole('header')).toEqual([]);
+      expect(screen.getAllByTestId('itinerary-line')).toHaveLength(1);
+    });
+  });
+
+  describe('«Cómo llegar» al punto de encuentro', () => {
+    const DIRECTIONS = 'Cómo llegar al punto de encuentro';
+    const URL = 'https://www.google.com/maps/dir/?api=1&destination=6.208700%2C-75.567600';
+    const withCoordinates = () => fullPlan({ meetingPointCoordinates: { latitude: 6.2087, longitude: -75.5676 } });
+
+    afterEach(async () => {
+      await act(() => hideSnackbar());
+    });
+    // `Linking.openURL` ya es un `jest.fn` del preset (`spyOn` devuelve ese mismo): sus llamadas
+    // sobreviven a `restoreAllMocks`, así que se limpian para no contarlas en otras pruebas.
+    afterEach(() => jest.spyOn(Linking, 'openURL').mockClear());
+
+    test('con coordenadas: botón de texto «Cómo llegar» bajo la dirección, con lo que hace para el lector', async () => {
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': withCoordinates() } }));
+
+      const button = column().getByRole('button', { name: DIRECTIONS });
+      expect(button.props.accessibilityHint).toBe('Abre Google Maps con la ruta');
+      expect(within(button).getByText('Cómo llegar', { includeHiddenElements: true })).toBeTruthy();
+      expect(styleOf(within(button).getByText('Cómo llegar', { includeHiddenElements: true }))).toMatchObject({
+        fontFamily: 'Manrope_700Bold',
+        color: lightPalette.brand,
+      });
+      expect(within(button).getByTestId('icon-navigation', { includeHiddenElements: true })).toBeTruthy();
+    });
+
+    test('tocarlo abre las rutas de Google Maps hasta el punto', async () => {
+      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined);
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': withCoordinates() } }));
+
+      await fireEvent.press(column().getByRole('button', { name: DIRECTIONS }));
+
+      expect(openURL).toHaveBeenCalledTimes(1);
+      expect(openURL).toHaveBeenCalledWith(URL);
+    });
+
+    test('si no se puede abrir, lo avisa', async () => {
+      jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('No Activity found to handle Intent'));
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': withCoordinates() } }));
+
+      await fireEvent.press(column().getByRole('button', { name: DIRECTIONS }));
+      await act(async () => {});
+
+      expect(screen.getByText('No pudimos abrir Google Maps. Busca el punto de encuentro en tu app de mapas.')).toBeOnTheScreen();
+    });
+
+    test('sin coordenadas: solo la dirección, como siempre', async () => {
+      await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
+
+      expect(column().getByText('Parque El Poblado, entrada principal')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: DIRECTIONS })).toBeNull();
+      expect(screen.queryByText('Cómo llegar')).toBeNull();
+    });
   });
 
   test('política de cancelación en la tarjeta tonal', async () => {

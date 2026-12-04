@@ -21,7 +21,7 @@ export function PlanSummary({ plan, planDate }: { plan: Plan; planDate: PlanDate
   return (
     <Card testID="checkout-plan-summary" variant="inner" style={styles.card}>
       <View testID="checkout-plan-photo" style={styles.photo}>
-        <PlanPhoto uri={plan.mainPhoto} category={plan.category} />
+        <PlanPhoto uri={plan.mainPhoto} category={plan.category} size="card" />
       </View>
       <View style={styles.texts}>
         <Text height={null} numberOfLines={2} style={[titleType, { color: p.ink }]}>
