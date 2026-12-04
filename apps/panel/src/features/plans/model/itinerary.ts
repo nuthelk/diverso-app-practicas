@@ -112,8 +112,12 @@ export function isSorted(steps: ItineraryStep[]): boolean {
  */
 export function addStep(steps: ItineraryStep[], dayCount: number, key = newStepKey()): { steps: ItineraryStep[]; key: string } {
   const lastDay = steps.reduce((max, s) => Math.max(max, s.day), 1);
-  const step: ItineraryStep = { key, day: Math.min(lastDay, Math.max(dayCount, 1)), time: '', activity: '' };
-  return { steps: sortSteps([...steps, step]), key };
+  return { steps: addStepOnDay(steps, Math.min(lastDay, Math.max(dayCount, 1)), key), key };
+}
+
+/** «Paso en el día N»: un paso vacío al final de ese día (ordena también lo que estuviera pendiente de ordenar). */
+export function addStepOnDay(steps: ItineraryStep[], day: number, key: string): ItineraryStep[] {
+  return sortSteps([...steps, { key, day, time: '', activity: '' }]);
 }
 
 /** El paso con una hora nueva: elegirla resuelve el aviso de hora ilegible. */
@@ -179,13 +183,20 @@ export function itineraryBlockedReason(steps: ItineraryStep[], dayCount: number)
   return reasons.join(' ');
 }
 
-/** Los pasos (ya ordenados) agrupados por día, con su número de corrido en todo el itinerario. */
-export function groupByDay(steps: ItineraryStep[]): { day: number; steps: { step: ItineraryStep; position: number }[] }[] {
-  const groups: { day: number; steps: { step: ItineraryStep; position: number }[] }[] = [];
+/**
+ * Los pasos (ya ordenados) agrupados por día, con su número de corrido en todo el itinerario. Con `dayCount`, cada
+ * día del plan tiene su grupo aunque no tenga pasos; un día que el plan ya no tiene aparece solo si tiene pasos.
+ */
+export function groupByDay(
+  steps: ItineraryStep[],
+  dayCount = 0,
+): { day: number; steps: { step: ItineraryStep; position: number }[] }[] {
+  const byDay = new Map<number, { step: ItineraryStep; position: number }[]>();
+  for (let day = 1; day <= dayCount; day++) byDay.set(day, []);
   steps.forEach((step, i) => {
-    const last = groups.at(-1);
-    if (last?.day === step.day) last.steps.push({ step, position: i + 1 });
-    else groups.push({ day: step.day, steps: [{ step, position: i + 1 }] });
+    const group = byDay.get(step.day) ?? [];
+    group.push({ step, position: i + 1 });
+    byDay.set(step.day, group);
   });
-  return groups;
+  return [...byDay.entries()].sort(([a], [b]) => a - b).map(([day, steps]) => ({ day, steps }));
 }

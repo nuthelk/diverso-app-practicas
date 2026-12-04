@@ -365,7 +365,11 @@ body {
   text-underline-offset: 4px;
 }
 
-/* Filtro en forma de píldora (Ventas, Admin, salidas del Resumen); `aria-pressed` marca el elegido. */
+/*
+ * Filtro en forma de píldora (Ventas, Admin, salidas del Resumen); `aria-pressed` marca el elegido. También sirve de
+ * opción de un grupo de radios (la categoría del plan): el `<label class="chip">` lleva dentro el radio nativo oculto,
+ * y el chip muestra el elegido y el anillo de foco del radio.
+ */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -384,10 +388,15 @@ body {
 .chip:hover {
   background: var(--fog-2);
 }
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip:has(> input:checked) {
   border-color: var(--fern);
   background: var(--fern);
   color: var(--on-fern);
+}
+.chip:has(> input:focus-visible) {
+  outline: 3px solid var(--focus-halo, var(--halo));
+  outline-offset: 3px;
 }
 
 /* Título de sección (el h2 ya trae la familia y el peso de los títulos). */

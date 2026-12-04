@@ -9,12 +9,14 @@ import {
   PHOTO_LIMIT_MESSAGE,
   PLAN_PHOTOS_BUCKET,
   WEBP_ENCODING,
+  addPhotosHint,
   cardUrl,
   moveItem,
   ownPhotoPaths,
   photoCounter,
   photoPaths,
   photoSlots,
+  trailingSpan,
   validatePhotoFile,
   variantSizes,
 } from '@/features/plans/model/photos';
@@ -179,6 +181,28 @@ describe('photoCounter', () => {
   it('cuenta sobre el tope', () => {
     expect(photoCounter(0)).toBe('0 de 5 fotos');
     expect(photoCounter(3)).toBe('3 de 5 fotos');
+  });
+});
+
+describe('addPhotosHint (la pista de «Agregar fotos»)', () => {
+  it('cuántas más caben, o el tope si ya no cabe ninguna', () => {
+    expect(addPhotosHint(0)).toBe('Arrástralas aquí. Puedes sumar 5 más.');
+    expect(addPhotosHint(4)).toBe('Arrástralas aquí. Puedes sumar 1 más.');
+    expect(addPhotosHint(5)).toBe(PHOTO_LIMIT_HINT);
+  });
+});
+
+describe('trailingSpan (las columnas libres de la última fila, para la zona de agregar)', () => {
+  it.each([
+    [0, 5, 5],
+    [1, 5, 4],
+    [4, 5, 1],
+    [5, 5, 5],
+    [2, 3, 1],
+    [3, 3, 3],
+    [1, 2, 1],
+  ])('%i fotos en %i columnas → ocupa %i', (count, columns, span) => {
+    expect(trailingSpan(count, columns)).toBe(span);
   });
 });
 

@@ -8,6 +8,7 @@ import TimeField from '@/shared/ui/TimeField';
 import type { PlanDraft } from '../../model/plan';
 import {
   addStep,
+  addStepOnDay,
   dayOptions,
   groupByDay,
   isSorted,
@@ -29,7 +30,8 @@ type RowControl = 'day' | 'time' | 'activity' | 'remove';
  * Los pasos del itinerario, siempre en orden cronológico: se reordenan al terminar de editar una hora (al elegir los
  * minutos en la lista o al salir del campo, no mientras se escribe), al cambiar el día y al agregar un paso; el foco
  * sigue en el paso que se editaba.
- * Con más de un día (`dayCount`), cada paso elige su día y se agrupan bajo «Día 1», «Día 2»…
+ * Con más de un día (`dayCount`), cada paso elige su día y se agrupan bajo «Día 1», «Día 2»…: cada día del plan tiene
+ * su grupo (aunque esté vacío) con su «Paso en el día N». Con un solo día, «Agregar paso» va al final.
  */
 export default function ItinerarySection({
   d,
@@ -46,13 +48,14 @@ export default function ItinerarySection({
 }) {
   const uid = useId();
   const listRef = useRef<HTMLDivElement>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
   const afterRender = useAfterRender();
 
   const steps = d.itinerary;
   // Agrupa si el plan tiene varios días o si quedó un paso en un día que el plan ya no tiene (hay que verlo).
   const byDay = dayCount > 1 || steps.some((s) => s.day > 1);
-  const groups = byDay ? groupByDay(steps) : [{ day: 0, steps: steps.map((step, i) => ({ step, position: i + 1 })) }];
+  const groups = byDay
+    ? groupByDay(steps, dayCount)
+    : [{ day: 1, steps: steps.map((step, i) => ({ step, position: i + 1 })) }];
 
   /** Tras dibujar, enfoca el control del paso (la fila pudo moverse o volver a crearse en otro grupo). */
   function focusControl(key: string, control: RowControl) {
@@ -86,19 +89,27 @@ export default function ItinerarySection({
     if (key && control) focusControl(key, control);
   }
 
-  function add() {
+  /** Agrega un paso (en `day`, o con un solo día en el último usado) y le pasa el foco a su hora. */
+  function add(day?: number) {
     const key = newStepKey();
-    setD((d) => ({ ...d, itinerary: addStep(d.itinerary, dayCount, key).steps }));
+    setD((d) => ({
+      ...d,
+      itinerary: day === undefined ? addStep(d.itinerary, dayCount, key).steps : addStepOnDay(d.itinerary, day, key),
+    }));
     focusControl(key, 'time');
   }
 
-  function remove(key: string) {
+  /** La fila desaparece: el foco pasa al botón de agregar de su día (o al primero, si ese día ya no se muestra). */
+  function remove(key: string, day: number) {
     setD((d) => ({ ...d, itinerary: d.itinerary.filter((s) => s.key !== key) }));
-    afterRender(() => addButton.current?.focus());
+    afterRender(() => {
+      const buttons = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[data-add-step-day]') ?? []);
+      (buttons.find((b) => b.dataset.addStepDay === String(day)) ?? buttons[0])?.focus();
+    });
   }
 
   return (
-    <Section title="Itinerario">
+    <Section section="itinerary">
       <p className="mb-3 text-detail text-ink-2">
         Cada paso con su hora (24 h). Se ordenan solos por {byDay ? 'día y hora' : 'hora'}.
       </p>
@@ -122,7 +133,7 @@ export default function ItinerarySection({
                   onTime={(time) => update(step.key, (s) => withTime(s, time))}
                   onTimeCommit={commitOrder}
                   onActivity={(activity) => update(step.key, (s) => ({ ...s, activity }))}
-                  onRemove={() => remove(step.key)}
+                  onRemove={() => remove(step.key, step.day)}
                 />
               ))}
             </div>
@@ -133,16 +144,31 @@ export default function ItinerarySection({
                 Día {group.day}
               </h3>
               {rows}
+              {/* Un día que el plan ya no tiene no ofrece agregar: sus pasos solo se pueden mover o quitar. */}
+              {group.day <= dayCount && (
+                <button
+                  type="button"
+                  data-add-step-day={group.day}
+                  className={`btn btn-text -ml-3 text-fern ${group.steps.length > 0 ? 'mt-1' : ''}`}
+                  aria-label={`Agregar paso en el día ${group.day}`}
+                  onClick={() => add(group.day)}
+                >
+                  <Icon path={ICONS.plus} className="size-4" />
+                  Paso en el día {group.day}
+                </button>
+              )}
             </div>
           ) : (
             <div key="all">{rows}</div>
           );
         })}
+        {!byDay && (
+          <button type="button" data-add-step-day={1} className="btn btn-text -ml-3 text-fern" onClick={() => add()}>
+            <Icon path={ICONS.plus} className="size-4" />
+            Agregar paso
+          </button>
+        )}
       </div>
-      <button ref={addButton} type="button" className="btn btn-text -ml-3 mt-3 text-fern" onClick={add}>
-        <Icon path={ICONS.plus} className="size-4" />
-        Agregar paso
-      </button>
     </Section>
   );
 }
