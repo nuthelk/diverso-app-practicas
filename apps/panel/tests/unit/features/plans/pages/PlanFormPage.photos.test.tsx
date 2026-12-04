@@ -85,6 +85,7 @@ const tile = (n: number) => screen.getByRole('group', { name: `Foto ${n}` });
 const tiles = () => screen.queryAllByRole('group', { name: /^Foto \d+$/ });
 const tileImage = (n: number) => tile(n).querySelector('img')?.getAttribute('src');
 const section = () => text(screen.getByRole('region', { name: 'Fotos' }));
+const dropZone = () => addButton().closest('[data-drop-zone]')!;
 
 async function choose(...files: File[]) {
   await act(async () => {
@@ -100,11 +101,15 @@ async function fillBasics(container: HTMLElement) {
 }
 
 describe('Fotos del plan · agregar', () => {
-  it('ofrece agregar fotos o arrastrarlas, con el contador; ya no hay campo de URL', () => {
+  it('ofrece agregar fotos o arrastrarlas, con el contador en la cabecera; ya no hay campo de URL', () => {
     renderForm();
     expect(addButton().disabled).toBe(false);
-    expect(section()).toContain('Arrastra tus fotos aquí');
-    expect(section()).toContain('0 de 5 fotos');
+    const hint = document.getElementById(addButton().getAttribute('aria-describedby')!)!;
+    expect(text(hint)).toBe('Arrástralas aquí. Puedes sumar 5 más.');
+    expect(dropZone().contains(hint)).toBe(true);
+    const header = screen.getByRole('heading', { level: 2, name: 'Fotos' }).parentElement!;
+    expect(text(header)).toContain('0 de 5 fotos');
+    expect(section()).toContain('JPG, PNG o WebP. Las optimizamos antes de subirlas; la primera es la portada.');
     expect(fileInput().multiple).toBe(true);
     expect(fileInput().accept).toContain('image/jpeg');
     expect(screen.queryByLabelText('URL de una foto del plan')).toBeNull();
@@ -135,9 +140,17 @@ describe('Fotos del plan · agregar', () => {
     expect(section()).toContain('1 de 5 fotos');
   });
 
+  it('la zona de agregar va detrás de las fotos, en la misma cuadrícula, y dice cuántas más caben', async () => {
+    await renderEdit([ours(1), ours(2)]);
+    const items = [...screen.getByRole('group', { name: 'Foto 1' }).closest('ul')!.children];
+    expect(items).toHaveLength(3);
+    expect(items[2]!.contains(dropZone())).toBe(true);
+    expect(text(document.getElementById(addButton().getAttribute('aria-describedby')!))).toBe('Arrástralas aquí. Puedes sumar 3 más.');
+  });
+
   it('se pueden soltar fotos en la zona de arrastre', async () => {
     renderForm();
-    const zone = screen.getByText('Arrastra tus fotos aquí').closest('[data-drop-zone]')!;
+    const zone = dropZone();
     await act(async () => {
       fireEvent.dragOver(zone, { dataTransfer: { types: ['Files'] } });
       fireEvent.drop(zone, { dataTransfer: { files: [jpg('a.jpg'), jpg('b.jpg')], types: ['Files'] } });

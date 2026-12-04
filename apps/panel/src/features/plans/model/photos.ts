@@ -135,6 +135,20 @@ export function photoCounter(count: number): string {
   return `${count} de ${MAX_PLAN_PHOTOS} fotos`;
 }
 
+/** La pista de la zona «Agregar fotos»: cuántas más caben, o el tope si ya no cabe ninguna. */
+export function addPhotosHint(count: number): string {
+  const room = MAX_PLAN_PHOTOS - count;
+  return room > 0 ? `Arrástralas aquí. Puedes sumar ${room} más.` : PHOTO_LIMIT_HINT;
+}
+
+/**
+ * Cuántas columnas ocupa la zona de agregar detrás de `count` fotos en una cuadrícula de `columns`: las que quedan
+ * libres en la última fila, o una fila entera si esa fila está llena (o no hay fotos).
+ */
+export function trailingSpan(count: number, columns: number): number {
+  return columns - (count % columns);
+}
+
 /** La lista con el elemento `from` en la posición `to`; fuera de rango, la misma lista. */
 export function moveItem<T>(list: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;

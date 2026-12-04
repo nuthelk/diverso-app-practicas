@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   OUT_OF_PLAN_DAY_MESSAGE,
   addStep,
+  addStepOnDay,
   dayOptions,
   groupByDay,
   isSorted,
@@ -252,6 +253,45 @@ describe('groupByDay · los pasos bajo «Día 1», «Día 2»…', () => {
     expect(groups.map((g) => [g.day, g.steps.map((s) => [s.step.key, s.position])])).toEqual([
       [1, [['a', 1], ['b', 2]]],
       [3, [['c', 3]]],
+    ]);
+  });
+
+  it('con los días del plan, cada día tiene su grupo aunque no tenga pasos (ahí se agrega su primer paso)', () => {
+    const groups = groupByDay([step('a', 2, '07:00'), step('b', 2, '09:00')], 3);
+    expect(groups.map((g) => [g.day, g.steps.map((s) => [s.step.key, s.position])])).toEqual([
+      [1, []],
+      [2, [['a', 1], ['b', 2]]],
+      [3, []],
+    ]);
+  });
+
+  it('un día que el plan ya no tiene solo aparece si tiene pasos (para poder sacarlos de ahí)', () => {
+    const groups = groupByDay([step('a', 1, '07:00'), step('b', 4, '08:00')], 2);
+    expect(groups.map((g) => [g.day, g.steps.length])).toEqual([
+      [1, 1],
+      [2, 0],
+      [4, 1],
+    ]);
+  });
+});
+
+describe('addStepOnDay · «Paso en el día N»', () => {
+  it('agrega un paso vacío al final de ese día, ordenado, con la clave pedida', () => {
+    const steps = [step('a', 1, '07:00'), step('b', 2, '08:00'), step('c', 3, '06:00')];
+    const next = addStepOnDay(steps, 2, 'new-key');
+    expect(next.map((s) => [s.key, s.day])).toEqual([
+      ['a', 1],
+      ['b', 2],
+      ['new-key', 2],
+      ['c', 3],
+    ]);
+    expect(next[2]).toEqual({ key: 'new-key', day: 2, time: '', activity: '' });
+  });
+
+  it('en un día sin pasos queda como su primer paso', () => {
+    expect(addStepOnDay([step('a', 1, '07:00')], 3, 'k').map((s) => [s.key, s.day])).toEqual([
+      ['a', 1],
+      ['k', 3],
     ]);
   });
 });
