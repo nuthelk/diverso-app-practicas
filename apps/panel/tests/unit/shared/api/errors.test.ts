@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { errorMessage } from '@/shared/api/errors';
 
+describe('mensajeError · el pin del punto de encuentro (0027)', () => {
+  it.each(['plans_punto_encuentro_coordenadas_completas', 'plans_punto_encuentro_lat_rango', 'plans_punto_encuentro_lng_rango'])(
+    'cualquiera de sus checks (%s) pide volver a marcarlo',
+    (constraint) => {
+      const message = `new row for relation "plans" violates check constraint "${constraint}"`;
+      expect(errorMessage(new Error(message))).toBe('La ubicación del punto de encuentro no es válida. Vuelve a marcarla en el mapa.');
+    },
+  );
+});
+
 describe('mensajeError', () => {
   it.each([
     ['NO_AUTORIZADO', /permiso/],

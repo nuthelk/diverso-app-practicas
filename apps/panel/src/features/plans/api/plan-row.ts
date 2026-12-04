@@ -1,10 +1,15 @@
 /**
  * La traducción entre la fila de `plans` y el borrador del formulario (`PlanDraft`): leer un plan para editarlo y
- * escribir el borrador como columnas. El itinerario se guarda como jsonb con las claves `hora` y `actividad` (las lee
- * también la app del viajero).
+ * escribir el borrador como columnas.
+ *
+ * El itinerario se guarda como jsonb con las claves `dia`, `hora` y `actividad` (las lee también la app del viajero):
+ * `{ "dia": 2, "hora": "07:30", "actividad": "…" }`, sin `dia` en los planes de un solo día, y en orden cronológico.
+ * El pin del mapa va en `punto_encuentro_lat` / `punto_encuentro_lng` (0027), las dos o ninguna, con 6 decimales.
  */
 
 import { shortTime } from '../model/policy';
+import { itineraryDayCount, sortSteps, stepFromStored } from '../model/itinerary';
+import { coordinatesFromPair, roundCoordinate } from '../model/meeting-point';
 import type { CategoryValue, Plan, PlanDraft } from '../model/plan';
 
 /** La fila de un plan guardado como borrador del formulario (copia las listas para poder editarlas). */
@@ -19,11 +24,12 @@ export function planToDraft(p: Plan): PlanDraft {
     description: p.descripcion,
     durationText: p.duracion_texto,
     meetingPoint: p.punto_encuentro,
+    meetingPointCoordinates: coordinatesFromPair(p.punto_encuentro_lat, p.punto_encuentro_lng),
     includes: [...p.incluye],
     includesTransport: p.incluye_transporte,
     includesFood: p.incluye_comida,
     includesLodging: p.incluye_hospedaje,
-    itinerary: p.itinerario.map((i) => ({ time: i.hora, activity: i.actividad })),
+    itinerary: sortSteps((p.itinerario ?? []).map((i) => stepFromStored({ day: i.dia, time: i.hora, activity: i.actividad }))),
     cancellationPolicy: p.politica_cancelacion,
     policyNotes: p.politica_notas ?? '',
     freeCancellationHours: p.horas_cancelacion_gratuita,
@@ -45,6 +51,8 @@ function durationHours(text: string): number {
 }
 
 export function draftToRow(d: PlanDraft) {
+  const multiDay = itineraryDayCount(d.durationText) > 1;
+  const pin = d.meetingPointCoordinates;
   return {
     titulo: d.title,
     destino: d.destination,
@@ -55,11 +63,15 @@ export function draftToRow(d: PlanDraft) {
     duracion_texto: d.durationText,
     duracion_horas: durationHours(d.durationText),
     punto_encuentro: d.meetingPoint,
+    punto_encuentro_lat: pin ? roundCoordinate(pin.latitude) : null,
+    punto_encuentro_lng: pin ? roundCoordinate(pin.longitude) : null,
     incluye: d.includes,
     incluye_transporte: d.includesTransport,
     incluye_comida: d.includesFood,
     incluye_hospedaje: d.includesLodging,
-    itinerario: d.itinerary.map((i) => ({ hora: i.time, actividad: i.activity })),
+    itinerario: sortSteps(d.itinerary).map((s) =>
+      multiDay ? { dia: s.day, hora: s.time, actividad: s.activity.trim() } : { hora: s.time, actividad: s.activity.trim() },
+    ),
     politica_cancelacion: d.cancellationPolicy,
     politica_notas: d.policyNotes ?? '',
     horas_cancelacion_gratuita: d.freeCancellationHours,

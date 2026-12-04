@@ -88,6 +88,19 @@ describe('Planes · lista', () => {
     expect(t).toContain('4,5 de 5 · 3 reseñas');
   });
 
+  it('la miniatura de la lista usa la copia de tarjeta (640 px) de la portada', async () => {
+    const main = 'http://127.0.0.1:54331/storage/v1/object/public/plan-photos/ag-1/00000000-0000-4000-8000-000000000001.webp';
+    await mount(guatape({ fotos: [main, 'https://picsum.photos/seed/b/800/600'] }));
+    expect(card('Guatapé').querySelector('img')?.getAttribute('src')).toBe(
+      'http://127.0.0.1:54331/storage/v1/object/public/plan-photos/ag-1/00000000-0000-4000-8000-000000000001-640.webp',
+    );
+  });
+
+  it('una portada externa (de la semilla) se muestra tal cual', async () => {
+    await mount(guatape({ fotos: ['https://picsum.photos/seed/guatape/1200/800'] }));
+    expect(card('Guatapé').querySelector('img')?.getAttribute('src')).toBe('https://picsum.photos/seed/guatape/1200/800');
+  });
+
   it('un plan sin reseñas lo dice en vez de mostrar un 0,0', async () => {
     await mount(guatape({ rating_promedio: 0, reviews_count: 0 }));
     expect(text(card('Guatapé'))).toContain('Sin reseñas todavía');

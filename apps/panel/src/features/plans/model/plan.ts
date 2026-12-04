@@ -2,6 +2,8 @@
 
 import type { Agency } from '@/features/agencies/model/agency';
 import { plural } from '@/shared/lib/format';
+import type { ItineraryStep } from './itinerary';
+import type { Coordinates } from './meeting-point';
 import { shortTime } from './policy';
 
 export type PlanStatus = 'borrador' | 'publicado';
@@ -28,12 +30,17 @@ export interface Plan {
   descripcion: string;
   duracion_texto: string;
   punto_encuentro: string;
+  /** numeric(8,6), con `punto_encuentro_lng`: el pin del mapa (0027). Null (las dos) si el plan no tiene pin. */
+  punto_encuentro_lat: number | null;
+  /** numeric(9,6), con `punto_encuentro_lat`. */
+  punto_encuentro_lng: number | null;
   precio_cop: number;
   incluye: string[];
   incluye_transporte: boolean;
   incluye_comida: boolean;
   incluye_hospedaje: boolean;
-  itinerario: { hora: string; actividad: string }[];
+  /** jsonb; `dia` solo en planes de varios días. Los datos viejos traen el día dentro de `hora` («Día 1 - 07:30»). */
+  itinerario: { dia?: number; hora: string; actividad: string }[];
   politica_cancelacion: string;
   /** Frases del plan que no son política (el texto de arriba = política de los números + estas notas). */
   politica_notas: string;
@@ -66,11 +73,6 @@ export function categoryLabel(value: string): string {
   return CATEGORIES.find((c) => c.value === value)?.label ?? value;
 }
 
-export interface ItineraryStep {
-  time: string;
-  activity: string;
-}
-
 export interface PlanDraft {
   id: string | null;
   title: string;
@@ -81,10 +83,13 @@ export interface PlanDraft {
   description: string;
   durationText: string;
   meetingPoint: string;
+  /** El pin del mapa (opcional e independiente de la dirección escrita). */
+  meetingPointCoordinates: Coordinates | null;
   includes: string[];
   includesTransport: boolean;
   includesFood: boolean;
   includesLodging: boolean;
+  /** En orden cronológico (día, hora); ver `model/itinerary.ts`. */
   itinerary: ItineraryStep[];
   /** Texto derivado de los números de abajo y de las notas (lo genera withGeneratedPolicy al guardar). */
   cancellationPolicy: string;
@@ -109,6 +114,7 @@ export function emptyDraft(): PlanDraft {
     description: '',
     durationText: '1 día',
     meetingPoint: '',
+    meetingPointCoordinates: null,
     includes: [],
     includesTransport: true,
     includesFood: false,
@@ -128,12 +134,6 @@ export function emptyDraft(): PlanDraft {
 export function addInclude(includes: string[], text: string): string[] | null {
   const v = text.trim();
   return v && !includes.includes(v) ? [...includes, v] : null;
-}
-
-/** La lista con la URL nueva, o null si no es http(s) o ya estaba. */
-export function addPhoto(photos: string[], url: string): string[] | null {
-  const v = url.trim();
-  return v.startsWith('http') && !photos.includes(v) ? [...photos, v] : null;
 }
 
 /** Bogotá no tiene horario de verano: UTC−5 todo el año (el servidor usa 'America/Bogota'). */

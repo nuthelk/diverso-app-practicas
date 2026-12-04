@@ -8,6 +8,7 @@ import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
 import { cop, decimal1, shortDate, plural } from '@/shared/lib/format';
 import { categoryLabel, upcomingDates, plansSummary, type Plan } from '../model/plan';
+import { cardUrl } from '../model/photos';
 import { usePlans } from '../hooks/usePlans';
 import DatesModal from '../components/DatesModal';
 
@@ -73,7 +74,7 @@ export default function PlansPage() {
                   <li key={p.id} className="card flex flex-col overflow-hidden">
                     <div className="flex items-start gap-4 px-5 pt-4">
                       {p.fotos[0] && (
-                        <img src={p.fotos[0]} alt="" className="size-16 shrink-0 rounded-leaf-sm object-cover" loading="lazy" />
+                        <img src={cardUrl(p.fotos[0])} alt="" className="size-16 shrink-0 rounded-leaf-sm object-cover" loading="lazy" />
                       )}
                       <div className="min-w-0 flex-1">
                         <h2 className="line-clamp-2 text-section">{p.titulo}</h2>
