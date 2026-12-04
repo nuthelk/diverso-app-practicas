@@ -5,11 +5,12 @@ import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { myPlans, createPlan, updatePlan } from '../api/plans.api';
-import { emptyDraft, priceError, type PlanDraft } from '../model/plan';
+import { emptyDraft, priceError, type PlanDraft, type PlanStatus } from '../model/plan';
 import { planToDraft } from '../api/plan-row';
 import { parseDuration, type DurationUnit } from '../model/duration';
 import { itineraryBlockedReason, itineraryDayCount, itineraryIssues } from '../model/itinerary';
 import { COORDINATES_ERROR, MEETING_POINT_MAP_FIELD, isValidCoordinates } from '../model/meeting-point';
+import { sectionStatuses, type SectionStatus } from '../model/plan-form-sections';
 import { fullPolicyText, validatePolicy, type PolicyErrors } from '../model/policy';
 import { usePlanPhotos, type PlanPhotosController } from './usePlanPhotos';
 
@@ -35,6 +36,8 @@ export function usePlanForm(planId?: string): {
   setDurationUnit: Dispatch<SetStateAction<DurationUnit>>;
   loading: boolean;
   saving: boolean;
+  /** El estado del plan: «borrador» si es nuevo; el guardado si se edita. */
+  status: PlanStatus;
   /** No se pudo abrir el plan a editar: no se muestra el formulario (guardarlo vacío crearía otro plan). */
   loadError: string;
   /** El servidor rechazó el guardado; lo escrito sigue en el formulario. */
@@ -49,6 +52,8 @@ export function usePlanForm(planId?: string): {
   itineraryDays: number;
   /** Por qué no se puede guardar todavía (fotos, itinerario); '' si se puede. */
   saveBlockedReason: string;
+  /** Qué tan lista está cada sección, para el índice (en el orden del formulario). */
+  sections: SectionStatus[];
   summaryRef: RefObject<HTMLDivElement | null>;
   formRef: RefObject<HTMLFormElement | null>;
   goToField: (field: string) => void;
@@ -59,6 +64,7 @@ export function usePlanForm(planId?: string): {
   const [d, setD] = useState<PlanDraft>(emptyDraft);
   const [loading, setLoading] = useState(!!planId);
   const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<PlanStatus>('borrador');
   const [loadError, setLoadError] = useState('');
   const [serverError, setServerError] = useState('');
   const [attempted, setAttempted] = useState(false);
@@ -88,6 +94,7 @@ export function usePlanForm(planId?: string): {
         const p = plans.find((x) => x.id === planId);
         if (p) {
           setD(planToDraft(p));
+          setStatus(p.estado);
           setSavedPhotos(p.fotos, p.agency_id);
           const { amount, unit } = parseDuration(p.duracion_texto);
           setDurationAmount(amount);
@@ -117,18 +124,24 @@ export function usePlanForm(planId?: string): {
 
   const itineraryDays = itineraryDayCount(d.durationText);
   const saveBlockedReason = [photos.blockedReason, itineraryBlockedReason(d.itinerary, itineraryDays)].filter(Boolean).join(' ');
+  const sections = sectionStatuses({ draft: d, photosBlockedReason: photos.blockedReason, dayCount: itineraryDays });
 
-  /** Lo que se revisa al intentar guardar, en el orden del formulario (sin mirar `attempted`). */
+  /**
+   * Lo que se revisa al intentar guardar, en el orden del formulario (sin mirar `attempted`): precio y hora de salida
+   * («Lo esencial»), pasos del itinerario, el pin del mapa y la política de cancelación.
+   */
   function issues(): PendingIssue[] {
     const list: PendingIssue[] = [];
     const price = priceError(d.priceCop);
     if (price) list.push({ field: 'price', message: price });
+    const { departureTime, ...policy } = policyErrors;
+    if (departureTime) list.push({ field: 'departureTime', message: departureTime });
     list.push(...itineraryIssues(d.itinerary));
     // El mapa ya entrega puntos válidos; esto evita mandar a la base un pin que sus checks rechazarían.
     if (d.meetingPointCoordinates && !isValidCoordinates(d.meetingPointCoordinates)) {
       list.push({ field: MEETING_POINT_MAP_FIELD, message: COORDINATES_ERROR });
     }
-    for (const [field, message] of Object.entries(policyErrors)) list.push({ field, message });
+    for (const [field, message] of Object.entries(policy)) list.push({ field, message });
     return list;
   }
 
@@ -183,6 +196,7 @@ export function usePlanForm(planId?: string): {
     setDurationUnit,
     loading,
     saving,
+    status,
     loadError,
     serverError,
     attempted,
@@ -193,6 +207,7 @@ export function usePlanForm(planId?: string): {
     photos,
     itineraryDays,
     saveBlockedReason,
+    sections,
     summaryRef,
     formRef,
     goToField,

@@ -73,13 +73,15 @@ function fillBasics(container: HTMLElement) {
   fireEvent.input(required[2], { target: { value: '150000' } });
 }
 
-const section = () => screen.getByRole('region', { name: 'Encuentro, cancelación y fotos' });
-const meetingPoint = () => screen.getByLabelText('Punto de encuentro') as HTMLInputElement;
+const section = () => screen.getByRole('region', { name: 'Punto de encuentro' });
+const meetingPoint = () => screen.getByLabelText('Dirección o referencia') as HTMLInputElement;
+const mapArea = () => within(section()).getByRole('group', { name: 'Mapa del punto de encuentro' });
 const saveButton = () => screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
 
-async function openMap(name: RegExp = /^(Ubicar|Cambiar) en el mapa$/) {
+/** Un plan sin pin muestra el recuadro con «Ubicar en el mapa»: lo monta en su lugar. */
+async function openMap() {
   await act(async () => {
-    fireEvent.click(within(section()).getByRole('button', { name }));
+    fireEvent.click(within(section()).getByRole('button', { name: 'Ubicar en el mapa' }));
   });
   return screen.findByTestId('fake-map');
 }
@@ -89,55 +91,6 @@ async function clickMap(name: string) {
     fireEvent.click(screen.getByRole('button', { name }));
   });
 }
-
-describe('Encuentro · hora de salida', () => {
-  const departure = () => screen.getByLabelText('Hora de salida *') as HTMLInputElement;
-
-  it('la etiqueta es «Hora de salida *» y «Hora de Colombia» va como ayuda bajo el campo', () => {
-    renderForm();
-    const input = departure();
-    expect(input.type).toBe('text'); // el campo propio, no el selector nativo
-    expect(input.className).toContain('figure');
-    expect(within(section()).getByRole('button', { name: 'Elegir hora' })).toBeTruthy();
-    const help = document.getElementById(input.getAttribute('aria-describedby')!.split(' ')[0])!;
-    expect(text(help)).toBe('Hora de Colombia');
-    expect(text(section())).not.toContain('(hora de Colombia)');
-  });
-
-  it('se elige con la lista del panel (hora y minutos) y se guarda', async () => {
-    const { container } = renderForm();
-    fillBasics(container);
-    fireEvent.click(within(section()).getByRole('button', { name: 'Elegir hora' }));
-    fireEvent.click(within(screen.getByRole('listbox', { name: 'Hora' })).getByRole('option', { name: '07' }));
-    fireEvent.click(within(screen.getByRole('listbox', { name: 'Minutos' })).getByRole('option', { name: '45' }));
-    expect(departure().value).toBe('07:45');
-    expect(document.activeElement).toBe(departure());
-    await act(async () => {
-      fireEvent.submit(container.querySelector('form')!);
-    });
-    await vi.waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
-    expect(createMock.mock.calls[0][1]).toMatchObject({ departureTime: '07:45' });
-  });
-
-  it('una hora mal escrita avisa junto al campo y no deja guardar; el resumen lleva al campo', async () => {
-    const { container } = renderForm();
-    fillBasics(container);
-    await act(async () => departure().focus());
-    fireEvent.change(departure(), { target: { value: '25:99' } });
-    await act(async () => meetingPoint().focus());
-    expect(text(section())).toContain('Escribe una hora válida (HH:MM).');
-    expect(departure().getAttribute('aria-invalid')).toBe('true');
-
-    await act(async () => {
-      fireEvent.submit(container.querySelector('form')!);
-    });
-    const group = await vi.waitFor(() => screen.getByRole('group', { name: 'Revisa estos puntos para poder guardar' }));
-    const item = within(group).getByRole('button', { name: 'Indica la hora de salida en formato HH:MM (hora de Colombia).' });
-    expect(createMock).not.toHaveBeenCalled();
-    fireEvent.click(item);
-    expect(document.activeElement).toBe(departure());
-  });
-});
 
 describe('Encuentro · el mapa se carga solo al pedirlo', () => {
   const sources = import.meta.glob('/src/features/plans/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<
@@ -153,25 +106,38 @@ describe('Encuentro · el mapa se carga solo al pedirlo', () => {
     expect(Object.values(sources).some((s) => s.includes("import('./MeetingPointMap')"))).toBe(true);
   });
 
-  it('el formulario abre sin mapa; «Ubicar en el mapa» lo muestra con la atribución de OpenStreetMap', async () => {
+  it('sin pin el formulario abre sin mapa: «Ubicar en el mapa» lo monta en su lugar, con la atribución de OpenStreetMap', async () => {
     renderForm();
     expect(screen.queryByTestId('fake-map')).toBeNull();
     expect(text(section())).toContain('Sin ubicación en el mapa.');
-    await openMap(/^Ubicar en el mapa$/);
+    const button = within(mapArea()).getByRole('button', { name: 'Ubicar en el mapa' });
+    expect(text(document.getElementById(button.getAttribute('aria-describedby')!))).toBe('Sin ubicación en el mapa.');
+    const map = await openMap();
+    expect(mapArea().contains(map)).toBe(true);
+    expect(map.getAttribute('data-coordinates')).toBe('');
+    // El botón desaparece: el foco queda en la zona del mapa, no se pierde.
+    await vi.waitFor(() => expect(document.activeElement).toBe(mapArea()));
     const credit = within(section()).getByRole('link', { name: 'OpenStreetMap contributors' });
     expect(credit.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
     expect(text(credit.parentElement)).toContain('© OpenStreetMap contributors');
-    await act(async () => {
-      fireEvent.click(within(section()).getByRole('button', { name: 'Cerrar el mapa' }));
-    });
-    expect(screen.queryByTestId('fake-map')).toBeNull();
+    expect(within(section()).queryByRole('button', { name: /en el mapa$/ })).toBeNull();
   });
 
-  it('sin pin el mapa arranca sin coordenadas; con pin guardado, en el pin', async () => {
+  it('con un pin guardado el mapa se monta de una, centrado en el pin', async () => {
     await renderEdit({ punto_encuentro_lat: 6.233841, punto_encuentro_lng: -75.159812 });
     expect(text(section())).toContain('Ubicación en el mapa: 6.23384, -75.15981');
-    const map = await openMap(/^Cambiar en el mapa$/);
+    const map = await screen.findByTestId('fake-map');
     expect(map.getAttribute('data-coordinates')).toBe('6.233841,-75.159812');
+    expect(within(section()).queryByRole('button', { name: 'Ubicar en el mapa' })).toBeNull();
+  });
+
+  it('el mapa va a la izquierda y la dirección, lo marcado y «Quitar ubicación» a la derecha', async () => {
+    await renderEdit({ punto_encuentro: 'Parque', punto_encuentro_lat: 6.233841, punto_encuentro_lng: -75.159812 });
+    const area = mapArea();
+    const remove = within(section()).getByRole('button', { name: 'Quitar ubicación' });
+    expect(area.contains(meetingPoint())).toBe(false);
+    expect(area.contains(remove)).toBe(false);
+    expect(area.compareDocumentPosition(meetingPoint()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -260,12 +226,13 @@ describe('Encuentro · marcar el punto', () => {
     expect(meetingPoint().value).toBe(PENOL_ADDRESS);
   });
 
-  it('«Quitar ubicación» borra las dos coordenadas y se guarda sin pin', async () => {
+  it('«Quitar ubicación» borra las dos coordenadas y se guarda sin pin; el mapa sigue ahí para volver a marcar', async () => {
     const { container } = await renderEdit({ punto_encuentro: 'Parque', punto_encuentro_lat: 6.233841, punto_encuentro_lng: -75.159812 });
     await act(async () => {
       fireEvent.click(within(section()).getByRole('button', { name: 'Quitar ubicación' }));
     });
     expect(text(section())).toContain('Sin ubicación en el mapa.');
+    expect(screen.getByTestId('fake-map').getAttribute('data-coordinates')).toBe('');
     expect(meetingPoint().value).toBe('Parque'); // la dirección escrita se queda
     await act(async () => {
       fireEvent.submit(container.querySelector('form')!);
@@ -286,6 +253,6 @@ describe('Encuentro · marcar el punto', () => {
     const item = within(group).getByRole('button', { name: 'La ubicación del mapa no es válida. Vuelve a marcarla.' });
     expect(createMock).not.toHaveBeenCalled();
     fireEvent.click(item);
-    expect(document.activeElement).toBe(within(section()).getByRole('button', { name: 'Cerrar el mapa' }));
+    expect(document.activeElement).toBe(mapArea());
   });
 });

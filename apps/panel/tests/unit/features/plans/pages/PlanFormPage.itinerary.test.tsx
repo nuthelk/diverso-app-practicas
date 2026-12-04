@@ -51,6 +51,8 @@ const dayButton = (n: number) => screen.getByRole('button', { name: new RegExp(`
 const dayHeadings = () => within(itinerary()).queryAllByRole('heading', { level: 3 }).map((h) => text(h));
 const saveButton = () => screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
 const addStepButton = () => screen.getByRole('button', { name: 'Agregar paso' });
+/** «Paso en el día N» (planes de varios días): su nombre accesible dice qué hace. */
+const dayAddButton = (day: number) => screen.getByRole('button', { name: `Agregar paso en el día ${day}` });
 const steps = () =>
   [...itinerary().querySelectorAll<HTMLInputElement>('input[data-step-control="time"]')].map((time, i) => [
     time.value,
@@ -79,10 +81,10 @@ async function chooseDay(n: number, day: number) {
   });
 }
 
-/** Agrega un paso y lo llena: la hora, luego la actividad (el foco pasa de una a la otra). */
-async function addFilledStep(time: string, activity: string) {
+/** Agrega un paso (con «Agregar paso» o con el botón de un día) y lo llena: la hora, luego la actividad. */
+async function addFilledStep(time: string, activity: string, button: () => HTMLElement = addStepButton) {
   await act(async () => {
-    fireEvent.click(addStepButton());
+    fireEvent.click(button());
   });
   const input = document.activeElement as HTMLInputElement; // el foco queda en la hora del paso nuevo
   fireEvent.change(input, { target: { value: time } });
@@ -251,16 +253,53 @@ describe('Itinerario · planes de varios días', () => {
 
     setDays(2);
     expect(text(dayButton(1))).toContain('Día 1');
-    expect(dayHeadings()).toEqual(['Día 1']);
+    expect(dayHeadings()).toEqual(['Día 1', 'Día 2']); // cada día del plan tiene su grupo, aunque esté vacío
     fireEvent.click(dayButton(1));
     expect(screen.getAllByRole('option').map((o) => text(o))).toEqual(['Día 1', 'Día 2']);
+  });
+
+  it('con varios días, cada día tiene su «Paso en el día N» en vez de «Agregar paso»', () => {
+    renderForm();
+    expect(addStepButton()).toBeTruthy();
+    setDays(3);
+    expect(screen.queryByRole('button', { name: 'Agregar paso' })).toBeNull();
+    for (const day of [1, 2, 3]) {
+      const button = dayAddButton(day);
+      expect(text(button)).toBe(`Paso en el día ${day}`);
+      const group = within(itinerary()).getByRole('group', { name: `Día ${day}` });
+      expect(group.contains(button)).toBe(true);
+    }
+  });
+
+  it('«Paso en el día N» agrega el paso en ese día y le pasa el foco a su hora', async () => {
+    renderForm();
+    setDays(3);
+    await addFilledStep('07:00', 'Salida', () => dayAddButton(1));
+    await act(async () => {
+      fireEvent.click(dayAddButton(3));
+    });
+    expect(dayHeadings()).toEqual(['Día 1', 'Día 2', 'Día 3']);
+    expect(text(dayButton(2))).toContain('Día 3');
+    const dayThree = within(itinerary()).getByRole('group', { name: 'Día 3' });
+    expect(dayThree.contains(timeInput(2))).toBe(true);
+    expect(document.activeElement).toBe(timeInput(2));
+  });
+
+  it('con varios días, quitar un paso deja el foco en el «Paso en el día N» de su día', async () => {
+    renderForm();
+    setDays(2);
+    await addFilledStep('07:00', 'Salida', () => dayAddButton(2));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Quitar paso 1' }));
+    });
+    await vi.waitFor(() => expect(document.activeElement).toBe(dayAddButton(2)));
   });
 
   it('cambiar el día mueve el paso a su grupo, en orden, y el foco queda en su selector de día', async () => {
     renderForm();
     setDays(2);
-    await addFilledStep('07:00', 'Salida');
-    await addFilledStep('08:00', 'Desayuno');
+    await addFilledStep('07:00', 'Salida', () => dayAddButton(1));
+    await addFilledStep('08:00', 'Desayuno', () => dayAddButton(1));
     await chooseDay(1, 2);
     expect(dayHeadings()).toEqual(['Día 1', 'Día 2']);
     expect(steps()).toEqual([
@@ -271,27 +310,17 @@ describe('Itinerario · planes de varios días', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(dayButton(2)));
   });
 
-  it('«Agregar paso» usa el último día usado', async () => {
-    renderForm();
-    setDays(3);
-    await addFilledStep('07:00', 'Salida');
-    await chooseDay(1, 2);
-    await act(async () => {
-      fireEvent.click(addStepButton());
-    });
-    expect(text(dayButton(2))).toContain('Día 2');
-  });
-
   it('si la duración baja, los pasos de días que ya no existen se marcan y no se puede guardar hasta moverlos', async () => {
     const { container } = renderForm();
     fillBasics(container);
     setDays(2);
-    await addFilledStep('07:00', 'Salida');
+    await addFilledStep('07:00', 'Salida', () => dayAddButton(1));
     await chooseDay(1, 2);
     expect(saveButton().disabled).toBe(false);
 
     setDays(1);
     expect(text(itinerary())).toContain('Este paso está en un día que el plan ya no tiene.');
+    expect(screen.queryByRole('button', { name: 'Agregar paso en el día 2' })).toBeNull(); // a ese día ya no se agrega
     expect(saveButton().disabled).toBe(true);
     const reason = document.getElementById(saveButton().getAttribute('aria-describedby')!)!;
     expect(text(reason)).toBe('Hay pasos del itinerario en días que el plan ya no tiene.');
@@ -312,8 +341,8 @@ describe('Itinerario · planes de varios días', () => {
     const { container } = renderForm();
     fillBasics(container);
     setDays(2);
-    await addFilledStep('18:00', 'Fogata');
-    await addFilledStep('07:00', 'Salida');
+    await addFilledStep('18:00', 'Fogata', () => dayAddButton(1));
+    await addFilledStep('07:00', 'Salida', () => dayAddButton(1));
     await chooseDay(2, 2); // «Fogata» pasa al día 2
     await act(async () => {
       fireEvent.submit(container.querySelector('form')!);

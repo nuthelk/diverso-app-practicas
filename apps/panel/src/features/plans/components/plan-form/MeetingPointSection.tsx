@@ -1,36 +1,31 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useId, type Dispatch, type SetStateAction } from 'react';
+import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Field from '@/shared/ui/Field';
-import TimeField from '@/shared/ui/TimeField';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
+import { useMeetingPointLocation, type AddressLookup } from '../../hooks/useMeetingPointLocation';
+import { coordinatesText } from '../../model/meeting-point';
 import type { PlanDraft } from '../../model/plan';
-import type { PolicyErrors } from '../../model/policy';
-import type { PlanPhotosController } from '../../hooks/usePlanPhotos';
-import PlanPhotos from './PlanPhotos';
-import CancellationPolicy from './CancellationPolicy';
 import MeetingPointLocation from './MeetingPointLocation';
 import Section from './Section';
 
-export default function MeetingPointSection({
-  d,
-  setD,
-  errors,
-  attempted,
-  previewText,
-  photos,
-}: {
-  d: PlanDraft;
-  setD: Dispatch<SetStateAction<PlanDraft>>;
-  errors: PolicyErrors;
-  attempted: boolean;
-  previewText: string;
-  photos: PlanPhotosController;
-}) {
+/**
+ * Dónde se encuentra el grupo: a la izquierda el mapa de OpenStreetMap con el pin (opcional) y a la derecha la
+ * dirección escrita, qué hay marcado en el mapa, «Quitar ubicación» y en qué va la dirección que busca el mapa. La
+ * dirección escrita y el pin son independientes: el mapa solo la sugiere (`useMeetingPointLocation`).
+ */
+export default function MeetingPointSection({ d, setD }: { d: PlanDraft; setD: Dispatch<SetStateAction<PlanDraft>> }) {
+  const uid = useId();
+  const { coordinates, lookup, pick, clear, applySuggestion } = useMeetingPointLocation(d, setD);
+
   return (
-    <Section title="Encuentro, cancelación y fotos">
-      <div className="space-y-3">
-        {/* Etiquetas de una línea: los dos campos quedan a la misma altura; la aclaración va como ayuda debajo. */}
-        <div className="grid items-start gap-3 min-[640px]:grid-cols-[1fr_180px]">
+    <Section section="meetingPoint">
+      <div className="grid items-start gap-5 @xl:grid-cols-[7fr_5fr]">
+        <MeetingPointLocation coordinates={coordinates} onPick={pick} describedBy={`${uid}-state`} />
+        <div className="min-w-0 space-y-3">
           <Field
-            label="Punto de encuentro"
+            label="Dirección o referencia"
+            help="Como la buscaría el viajero: calle, parque, local o un punto conocido."
             control={(attrs) => (
               <input
                 {...attrs}
@@ -43,25 +38,45 @@ export default function MeetingPointSection({
               />
             )}
           />
-          <Field
-            label="Hora de salida *"
-            help="Hora de Colombia"
-            error={attempted ? errors.departureTime : undefined}
-            control={(attrs) => (
-              <TimeField
-                {...attrs}
-                data-field="departureTime"
-                required
-                value={d.departureTime}
-                onChange={(departureTime) => setD((d) => ({ ...d, departureTime }))}
-              />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p id={`${uid}-state`} className="flex min-w-0 flex-1 basis-[200px] items-center gap-2 text-detail text-ink-2">
+              <Icon path={ICONS.map} className="size-4 shrink-0" />
+              {coordinates ? `Ubicación en el mapa: ${coordinatesText(coordinates)}` : 'Sin ubicación en el mapa.'}
+            </p>
+            {coordinates && (
+              <button type="button" className="btn btn-text btn-sm" onClick={clear}>
+                Quitar ubicación
+              </button>
             )}
-          />
+          </div>
+          <LookupStatus lookup={lookup} onApply={applySuggestion} />
         </div>
-        <MeetingPointLocation d={d} setD={setD} />
-        <CancellationPolicy d={d} setD={setD} errors={errors} attempted={attempted} previewText={previewText} />
-        <PlanPhotos controller={photos} />
       </div>
     </Section>
+  );
+}
+
+/** En qué va la dirección del último punto: se anuncia sin mover el foco y nunca bloquea el guardado. */
+function LookupStatus({ lookup, onApply }: { lookup: AddressLookup; onApply: () => void }) {
+  return (
+    <>
+      <div role="status" className="text-detail">
+        {lookup.status === 'loading' && <p className="text-ink-2">Buscando la dirección de este punto…</p>}
+        {lookup.status === 'filled' && (
+          <p className="text-ink-2">Revisa la dirección que puso el mapa y ajústala si hace falta.</p>
+        )}
+        {lookup.status === 'suggested' && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="min-w-0 flex-1 text-ink-2">El mapa encontró: {lookup.address}</p>
+            <button type="button" className="btn btn-text btn-sm text-fern" onClick={onApply}>
+              Usar esta dirección
+            </button>
+          </div>
+        )}
+      </div>
+      {lookup.status === 'failed' && (
+        <ErrorAlert className="text-detail">No pudimos obtener la dirección. Escríbela a mano.</ErrorAlert>
+      )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { agency, plan, text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
@@ -37,7 +37,10 @@ const FREE_HOURS = /^Cancelación gratuita hasta/;
 const PARTIAL_HOURS = /^Reembolso parcial hasta/;
 const PARTIAL_PERCENT = /^Porcentaje de reembolso parcial/;
 
+/** El texto de la política que verá el viajero (va en su recuadro, junto a los campos). */
 const travelerText = () => text(screen.getByTestId('policy-text'));
+const essentials = () => screen.getByRole('region', { name: 'Lo esencial' });
+const departure = () => screen.getByLabelText('Hora de salida *') as HTMLInputElement;
 
 async function fillBasics(container: HTMLElement) {
   const required = [...container.querySelectorAll('input[required]')] as HTMLInputElement[];
@@ -54,9 +57,10 @@ describe('PlanForm · política de cancelación', () => {
     expect((screen.getByLabelText(PARTIAL_HOURS) as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText(PARTIAL_PERCENT) as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText(/^Hora de salida/) as HTMLInputElement).value).toBe('06:00');
-    expect(travelerText()).toBe(
-      'Lo que verá el viajero: Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.',
-    );
+    expect(travelerText()).toBe('Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.');
+    const preview = screen.getByRole('group', { name: 'Lo que verá el viajero' });
+    expect(preview.contains(screen.getByTestId('policy-text'))).toBe(true);
+    expect(screen.getByRole('region', { name: 'Cancelación y reembolsos' }).contains(preview)).toBe(true);
     expect(screen.queryByLabelText('Política de cancelación', { selector: 'textarea' })).toBeNull(); // ya no se escribe a mano
   });
 
@@ -65,7 +69,7 @@ describe('PlanForm · política de cancelación', () => {
     await fireEvent.input(screen.getByLabelText(PARTIAL_HOURS), { target: { value: '24' } });
     await fireEvent.input(screen.getByLabelText(PARTIAL_PERCENT), { target: { value: '50' } });
     expect(travelerText()).toBe(
-      'Lo que verá el viajero: Cancelación gratuita hasta 48 horas antes. Entre 48 y 24 horas: reembolso del 50 %. Menos de 24 horas: sin reembolso.',
+      'Cancelación gratuita hasta 48 horas antes. Entre 48 y 24 horas: reembolso del 50 %. Menos de 24 horas: sin reembolso.',
     );
     await fireEvent.input(screen.getByLabelText(FREE_HOURS), { target: { value: '72' } });
     expect(travelerText()).toContain('Cancelación gratuita hasta 72 horas antes. Entre 72 y 24 horas');
@@ -188,12 +192,10 @@ describe('PlanForm · política de cancelación', () => {
     expect(notesInput.value).toBe('');
     await fireEvent.input(notesInput, { target: { value: 'Avisar restricciones alimentarias.' } });
     expect(travelerText()).toBe(
-      'Lo que verá el viajero: Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso. Avisar restricciones alimentarias.',
+      'Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso. Avisar restricciones alimentarias.',
     );
     await fireEvent.input(notesInput, { target: { value: '' } });
-    expect(travelerText()).toBe(
-      'Lo que verá el viajero: Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.',
-    );
+    expect(travelerText()).toBe('Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.');
   });
 
   it('un plan existente carga sus notas y las guarda sin perderlas', async () => {
@@ -233,6 +235,61 @@ describe('PlanForm · política de cancelación', () => {
     const d = updateMock.mock.calls[0][0];
     expect(d.partialRefundHours ?? null).toBeNull();
     expect(d.partialRefundPercent ?? null).toBeNull();
+  });
+});
+
+describe('Lo esencial · hora de salida', () => {
+  it('está en «Lo esencial» junto al precio y la duración, con «Hora de Colombia.» como ayuda bajo el campo', () => {
+    renderForm();
+    const input = departure();
+    expect(essentials().contains(input)).toBe(true);
+    expect(input.type).toBe('text'); // el campo propio, no el selector nativo
+    expect(input.className).toContain('figure');
+    expect(within(essentials()).getByRole('button', { name: 'Elegir hora' })).toBeTruthy();
+    const help = document.getElementById(input.getAttribute('aria-describedby')!.split(' ')[0])!;
+    expect(text(help)).toBe('Hora de Colombia.');
+    expect(screen.queryByRole('region', { name: 'Punto de encuentro' })!.contains(input)).toBe(false);
+  });
+
+  it('se elige con la lista del panel (hora y minutos) y se guarda', async () => {
+    myAgencyMock.mockResolvedValue(agency({ id: 'ag-7' }));
+    createMock.mockResolvedValue('plan-1');
+    const { container } = renderForm();
+    await fillBasics(container);
+    fireEvent.click(within(essentials()).getByRole('button', { name: 'Elegir hora' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Hora' })).getByRole('option', { name: '07' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Minutos' })).getByRole('option', { name: '45' }));
+    expect(departure().value).toBe('07:45');
+    expect(document.activeElement).toBe(departure());
+    await act(async () => {
+      fireEvent.submit(container.querySelector('form')!);
+    });
+    await vi.waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    expect(createMock.mock.calls[0][1]).toMatchObject({ departureTime: '07:45' });
+  });
+
+  it('una hora mal escrita avisa junto al campo y no deja guardar; el resumen la lista después del precio y lleva al campo', async () => {
+    const { container } = renderForm();
+    await act(async () => departure().focus());
+    fireEvent.change(departure(), { target: { value: '25:99' } });
+    await act(async () => screen.getByLabelText(/^Precio final/).focus());
+    expect(text(essentials())).toContain('Escribe una hora válida (HH:MM).');
+    expect(departure().getAttribute('aria-invalid')).toBe('true');
+    fireEvent.input(screen.getByLabelText(PARTIAL_HOURS), { target: { value: '48' } });
+    fireEvent.input(screen.getByLabelText(PARTIAL_PERCENT), { target: { value: '50' } });
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector('form')!);
+    });
+    const group = await vi.waitFor(() => screen.getByRole('group', { name: 'Revisa estos puntos para poder guardar' }));
+    expect(within(group).getAllByRole('button').map((b) => text(b))).toEqual([
+      'El precio debe ser mayor a 0.',
+      'Indica la hora de salida en formato HH:MM (hora de Colombia).',
+      'La ventana parcial debe ser menor que la de cancelación gratuita.',
+    ]);
+    expect(createMock).not.toHaveBeenCalled();
+    fireEvent.click(within(group).getByRole('button', { name: 'Indica la hora de salida en formato HH:MM (hora de Colombia).' }));
+    expect(document.activeElement).toBe(departure());
   });
 });
 
@@ -319,13 +376,37 @@ describe('PlanForm · lenguaje y accesibilidad de los campos', () => {
     expect(text(help)).toBe('Es el precio final: lo que ve el viajero es lo que paga, sin cargos ocultos.');
   });
 
-  it('las categorías se eligen por su nombre, sin emojis, y el selector tiene nombre accesible', async () => {
+  it('las categorías son chips de un grupo de radios con nombre, por su nombre y sin emojis', () => {
     renderForm();
-    const button = screen.getByRole('button', { name: /^Categoría/ });
-    expect(text(button)).toContain('Aventura');
-    await fireEvent.click(button);
-    const options = screen.getAllByRole('option').map((o) => text(o));
-    expect(options).toEqual(['Aventura', 'Naturaleza', 'Cultura', 'Gastronomía', 'Relax', 'Urbano']);
+    const group = within(essentials()).getByRole('group', { name: 'Categoría' });
+    const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
+    expect(radios.map((r) => text(r.closest('label')))).toEqual(['Aventura', 'Naturaleza', 'Cultura', 'Gastronomía', 'Relax', 'Urbano']);
+    expect(radios.every((r) => r.closest('label')!.classList.contains('chip'))).toBe(true);
+    // Radios nativos con el mismo nombre: el navegador los recorre con las flechas y el grupo es una sola parada del Tab.
+    expect(new Set(radios.map((r) => r.name)).size).toBe(1);
+    expect(radios.filter((r) => r.checked).map((r) => r.value)).toEqual(['aventura']);
+    expect(screen.queryByRole('button', { name: /^Categoría/ })).toBeNull(); // ya no es una lista desplegable
+  });
+
+  it('elegir otra categoría la marca y se guarda', async () => {
+    myAgencyMock.mockResolvedValue(agency({ id: 'ag-7' }));
+    createMock.mockResolvedValue('plan-1');
+    const { container } = renderForm();
+    await fillBasics(container);
+    fireEvent.click(screen.getByRole('radio', { name: 'Cultura' }));
+    expect((screen.getByRole('radio', { name: 'Cultura' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: 'Aventura' }) as HTMLInputElement).checked).toBe(false);
+    await fireEvent.submit(container.querySelector('form')!);
+    await vi.waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    expect(createMock.mock.calls[0][1]).toMatchObject({ category: 'cultura' });
+  });
+
+  it('un plan existente abre con su categoría marcada', async () => {
+    myAgencyMock.mockResolvedValue(agency());
+    myPlansMock.mockResolvedValue([{ ...plan('Guatapé', []), id: 'p-1', categoria: 'gastronomia' }]);
+    renderForm('p-1');
+    await screen.findByText('Editar plan');
+    expect((screen.getByRole('radio', { name: 'Gastronomía' }) as HTMLInputElement).checked).toBe(true);
   });
 
   it('la duración tiene cantidad y unidad con nombre accesible', () => {
