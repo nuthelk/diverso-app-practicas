@@ -1985,3 +1985,24 @@ Estimación:
     restricciones y las dos columnas; el bucket estaba vacío y el plan con más fotos tenía 3, así que nada se rompió.
   - Sin verificar: Safari y Firefox, la rotación por EXIF y las fotos HEIC; la app en el teléfono (falta el APK). Los
     planes del seed no tienen coordenadas, así que «Cómo llegar» aparece cuando una agencia ubica su plan en el mapa.
+  - Después, en la misma rama: un selector de hora propio (`TimeField`) con el diseño del panel, porque el nativo de
+    Chrome no se puede estilizar. APK release desde 20044d5 instalado en el teléfono: «Jericó 2 días» muestra el
+    itinerario agrupado en «Día 1» y «Día 2», leído del formato viejo «Día 1 - 07:00».
+- L17 (fuera del plan, pedido del usuario: rediseñar la creación de planes; 3 dic; orquestador; OK: «B, índice
+  lateral»). Pedido: «siento que está muy mal hecha, poco estructurada y se pierde espacio en los laterales». Rama
+  `feat/plan-form-layout`, apilada sobre `feat/plan-photo-upload` (PR #12, abierto).
+  - Medición previa en Chrome a 1440 px: el formulario usaba 820 px (el 57 % del ancho), con unos 305 px vacíos a cada
+    lado; medía 2740 px de alto; «Encuentro, cancelación y fotos» ocupaba 1042 px y las fotos quedaban al final;
+    «Guardar» se iba con el scroll.
+  - Diseño: canvas con cuatro opciones que mantienen el sistema visual del panel (A: editor con vista previa del
+    viajero; B: índice lateral con progreso; C: asistente por pasos; D: resumen con panel lateral). Se eligió B.
+  - Panel: índice fijo con «N de 6 listas» y el estado de cada sección (lista, falta algo u opcional), que lleva a la
+    sección y marca la que está a la vista; «Guardar» con su motivo de bloqueo en el índice. Seis secciones anchas: Lo
+    esencial (categorías como botones y la hora de salida), Fotos, La experiencia (a dos columnas), Itinerario (un
+    «Paso en el día N» por día), Punto de encuentro (el mapa al lado de la dirección, abierto si el plan ya tiene
+    ubicación) y Cancelación y reembolsos (los campos al lado de lo que verá el viajero). En pantallas angostas el
+    índice va arriba y una barra fija mantiene «Guardar» a mano. Vitest 118 archivos y 1906 pruebas, `tsc` limpio.
+  - Verificado en Chrome contra la base local: a 1440 px el contenido mide 1066 px y, con el índice, usa cerca del
+    92 % del ancho; el índice baja a la sección sin cambiar la ruta; a 375 px no hay desborde y «Guardar» sigue
+    visible. Sin verificar: el tema claro, arrastrar fotos en cada ancho y pantallas de 360 px. Posible ajuste: en el
+    celular el índice ocupa casi una pantalla antes del formulario.
