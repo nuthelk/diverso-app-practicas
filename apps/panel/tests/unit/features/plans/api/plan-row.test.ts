@@ -73,7 +73,7 @@ describe('draftDesdePlan', () => {
       includesTransport: true,
       includesFood: false,
       includesLodging: false,
-      itinerary: [{ time: '07:00', activity: 'Salida' }],
+      itinerary: [{ key: expect.any(String), day: 1, time: '07:00', activity: 'Salida' }],
       cancellationPolicy: '',
       policyNotes: '',
       freeCancellationHours: 48,
@@ -81,6 +81,7 @@ describe('draftDesdePlan', () => {
       partialRefundPercent: 50,
       departureTime: '07:30',
       photos: ['https://x.co/a.jpg'],
+      meetingPointCoordinates: null,
     });
   });
 
@@ -97,10 +98,78 @@ describe('draftDesdePlan', () => {
 });
 
 describe('itinerario (columna jsonb)', () => {
+  const step = (day: number, time: string, activity: string) => ({ key: `k-${day}-${time}`, day, time, activity });
+
   it('se guarda con las claves de la columna (hora, actividad) y se lee con las del borrador', () => {
-    const row = draftToRow({ ...emptyDraft(), itinerary: [{ time: '07:00', activity: 'Salida' }] });
+    const row = draftToRow({ ...emptyDraft(), itinerary: [step(1, '07:00', 'Salida')] });
     expect(row.itinerario).toEqual([{ hora: '07:00', actividad: 'Salida' }]);
     const d = planToDraft({ ...plan('Guatapé', []), itinerario: [{ hora: '08:00', actividad: 'Desayuno' }] });
-    expect(d.itinerary).toEqual([{ time: '08:00', activity: 'Desayuno' }]);
+    expect(d.itinerary).toEqual([{ key: expect.any(String), day: 1, time: '08:00', activity: 'Desayuno' }]);
+  });
+
+  it('un plan de varios días guarda el día de cada paso (`dia`); uno de un día no lo lleva', () => {
+    const itinerary = [step(1, '07:00', 'Salida'), step(2, '06:30', 'Amanecer')];
+    expect(draftToRow({ ...emptyDraft(), durationText: '2 días', itinerary }).itinerario).toEqual([
+      { dia: 1, hora: '07:00', actividad: 'Salida' },
+      { dia: 2, hora: '06:30', actividad: 'Amanecer' },
+    ]);
+    for (const durationText of ['1 día', '6 horas', '90 minutos']) {
+      expect(draftToRow({ ...emptyDraft(), durationText, itinerary: [step(1, '07:00', 'Salida')] }).itinerario).toEqual([
+        { hora: '07:00', actividad: 'Salida' },
+      ]);
+    }
+  });
+
+  it('se guarda en orden cronológico y sin espacios sobrantes en la actividad', () => {
+    const itinerary = [step(2, '06:30', 'Amanecer'), step(1, '09:00', ' Malecón '), step(1, '07:00', 'Salida')];
+    expect(draftToRow({ ...emptyDraft(), durationText: '2 días', itinerary }).itinerario).toEqual([
+      { dia: 1, hora: '07:00', actividad: 'Salida' },
+      { dia: 1, hora: '09:00', actividad: 'Malecón' },
+      { dia: 2, hora: '06:30', actividad: 'Amanecer' },
+    ]);
+  });
+
+  it('lee el formato nuevo con `dia` y el viejo con el día dentro de la hora, y los deja en orden', () => {
+    const d = planToDraft({
+      ...plan('Guatapé', []),
+      duracion_texto: '2 días / 1 noche',
+      itinerario: [
+        { hora: 'Día 2 - 06:30', actividad: 'Amanecer en la Piedra' },
+        { hora: 'Día 1 - 07:30', actividad: 'Salida de Medellín' },
+        { dia: 1, hora: '11:00', actividad: 'Malecón' },
+      ],
+    });
+    expect(d.itinerary.map(({ day, time, activity }) => [day, time, activity])).toEqual([
+      [1, '07:30', 'Salida de Medellín'],
+      [1, '11:00', 'Malecón'],
+      [2, '06:30', 'Amanecer en la Piedra'],
+    ]);
+  });
+
+  it('una hora que no se entiende queda vacía y se recuerda el texto para avisarlo', () => {
+    const d = planToDraft({ ...plan('Guatapé', []), itinerario: [{ hora: '8', actividad: 'Desayuno' }] });
+    expect(d.itinerary[0]).toMatchObject({ day: 1, time: '', activity: 'Desayuno', unreadableTime: '8' });
+  });
+});
+
+describe('punto de encuentro en el mapa (punto_encuentro_lat / punto_encuentro_lng)', () => {
+  it('se leen como coordenadas del borrador; sin pin (o a medias), null', () => {
+    const withPin = planToDraft({ ...plan('Guatapé', []), punto_encuentro_lat: 6.233835, punto_encuentro_lng: -75.159812 });
+    expect(withPin.meetingPointCoordinates).toEqual({ latitude: 6.233835, longitude: -75.159812 });
+    expect(planToDraft(plan('Guatapé', [])).meetingPointCoordinates).toBeNull();
+    expect(planToDraft({ ...plan('Guatapé', []), punto_encuentro_lat: 6.2, punto_encuentro_lng: null }).meetingPointCoordinates).toBeNull();
+  });
+
+  it('un numeric que llega como texto también se lee', () => {
+    const p = { ...plan('Guatapé', []), punto_encuentro_lat: '6.233835', punto_encuentro_lng: '-75.159812' } as unknown as Parameters<
+      typeof planToDraft
+    >[0];
+    expect(planToDraft(p).meetingPointCoordinates).toEqual({ latitude: 6.233835, longitude: -75.159812 });
+  });
+
+  it('se guardan redondeadas a 6 decimales, o las dos en null', () => {
+    const row = draftToRow({ ...emptyDraft(), meetingPointCoordinates: { latitude: 6.2338349876, longitude: -75.1598123456 } });
+    expect(row).toMatchObject({ punto_encuentro_lat: 6.233835, punto_encuentro_lng: -75.159812 });
+    expect(draftToRow(emptyDraft())).toMatchObject({ punto_encuentro_lat: null, punto_encuentro_lng: null });
   });
 });

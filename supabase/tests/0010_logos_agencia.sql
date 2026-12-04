@@ -63,8 +63,10 @@ select pg_temp.ok((select allowed_mime_types::text[] @> array['image/png', 'imag
                   'el bucket agency-logos solo admite image/png, image/jpeg e image/webp');
 select pg_temp.ok((select public from storage.buckets where id = 'agency-logos'),
                   'el bucket sigue siendo público (la app muestra el logo por URL)');
-select pg_temp.ok((select file_size_limit is null and allowed_mime_types is null from storage.buckets where id = 'plan-photos'),
-                  'PRESERVE: plan-photos no cambia (sin límites, como antes)');
+select pg_temp.ok((select allowed_mime_types::text[] is distinct from (select allowed_mime_types::text[] from storage.buckets
+                                                                            where id = 'agency-logos')
+                       from storage.buckets where id = 'plan-photos'),
+                  'PRESERVE: plan-photos no toma los límites de agency-logos (los suyos los fija 0026)');
 
 -- 2. La dueña escribe en su carpeta ------------------------------------------------------------------
 select pg_temp.como('ecoandes@demo.com');

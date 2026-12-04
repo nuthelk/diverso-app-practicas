@@ -76,7 +76,7 @@ export const PlanRailCard = memo(function PlanRailCard({ plan, variant = 'catalo
         testID={`${testID}-photo`}
         style={[styles.photo, { height: isCatalog ? PLAN_RAIL_PHOTO_HEIGHT : AGENCY_RAIL_PHOTO_HEIGHT }]}
       >
-        <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
+        <PlanPhoto uri={plan.mainPhoto} category={plan.category} size="card" recyclingKey={plan.id} />
         {spots !== null ? <SpotsBadge label={spots} style={styles.spots} /> : null}
       </View>
       <View style={styles.text}>

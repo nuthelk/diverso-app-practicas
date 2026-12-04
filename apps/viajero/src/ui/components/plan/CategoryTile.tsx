@@ -47,7 +47,7 @@ export const CategoryTile = memo(function CategoryTile({ category, photo, onPres
       onPress={() => onPress(category)}
       style={styles.tile}
     >
-      <PlanPhoto uri={photo} category={category} />
+      <PlanPhoto uri={photo} category={category} size="card" />
       <View testID="category-tile-scrim" style={[StyleSheet.absoluteFill, styles.noTouch, { backgroundImage: categoryScrim(p.photoBadge) }]} />
       <Text height={null} numberOfLines={1} style={[labelType, styles.label]}>
         {label}

@@ -13,23 +13,34 @@ import {
   asStrings,
   asTrimmedOrNull,
 } from './row';
+import { ItineraryStep } from './itinerary';
 import { Agency } from './profile';
 import { isSameDay, parseDate } from '../utils/dates';
 import { bogotaInstant } from '../utils/bogota-time';
 
-/** Elemento del `jsonb` `plans.itinerario`. */
-export class ItineraryStep {
-  readonly time: string;
-  readonly activity: string;
+/** Un punto del mapa en grados decimales (WGS 84). */
+export interface Coordinates {
+  readonly latitude: number;
+  readonly longitude: number;
+}
 
-  constructor(d: { time: string; activity: string }) {
-    this.time = d.time;
-    this.activity = d.activity;
-  }
+/** Un grado que llegó como número o como texto (`numeric` de Postgres); null si no es un número finito. */
+function degreesOf(value: unknown): number | null {
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const degrees = typeof value === 'number' || typeof value === 'string' ? Number(value) : Number.NaN;
+  return Number.isFinite(degrees) ? degrees : null;
+}
 
-  static fromMap(map: Row): ItineraryStep {
-    return new ItineraryStep({ time: asStringOr(map['hora'], ''), activity: asStringOr(map['actividad'], '') });
-  }
+/**
+ * `plans.punto_encuentro_lat` / `punto_encuentro_lng` → las coordenadas; van juntas o no van: con una
+ * sola, o fuera de rango, no hay coordenadas (sin «Cómo llegar»).
+ */
+function coordinatesFromPostgres(lat: unknown, lng: unknown): Coordinates | null {
+  const latitude = degreesOf(lat);
+  const longitude = degreesOf(lng);
+  if (latitude === null || longitude === null) return null;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return { latitude, longitude };
 }
 
 /** 06:00, el default de la columna `plans.hora_salida`. */
@@ -120,6 +131,8 @@ export interface PlanData {
   durationText?: string;
   durationHours?: number;
   meetingPoint?: string;
+  /** Dónde queda el punto de encuentro, si la agencia lo marcó en el mapa. */
+  meetingPointCoordinates?: Coordinates | null;
   /** Minutos desde la medianoche (hora de Bogotá). 06:00 = 360. */
   departureMinutes?: number;
   includes?: readonly string[];
@@ -147,6 +160,8 @@ export class Plan {
   readonly durationText: string;
   readonly durationHours: number;
   readonly meetingPoint: string;
+  /** Las coordenadas del punto de encuentro (`punto_encuentro_lat`/`_lng`); null si no las hay. */
+  readonly meetingPointCoordinates: Coordinates | null;
   /**
    * Hora de salida (hora de Bogotá) de todas las fechas del plan, `plans.hora_salida`, en minutos
    * desde la medianoche (en Dart era un `Duration`).
@@ -177,6 +192,7 @@ export class Plan {
     this.durationText = d.durationText ?? '1 día';
     this.durationHours = d.durationHours ?? 12;
     this.meetingPoint = d.meetingPoint ?? '';
+    this.meetingPointCoordinates = d.meetingPointCoordinates ?? null;
     this.departureMinutes = d.departureMinutes ?? DEFAULT_DEPARTURE_MINUTES;
     this.priceCop = d.priceCop;
     this.includes = d.includes ?? [];
@@ -259,6 +275,7 @@ export class Plan {
       durationText: asStringOr(map['duracion_texto'], '1 día'),
       durationHours: asDoubleOr(map['duracion_horas'], 12),
       meetingPoint: asStringOr(map['punto_encuentro'], ''),
+      meetingPointCoordinates: coordinatesFromPostgres(map['punto_encuentro_lat'], map['punto_encuentro_lng']),
       departureMinutes: departureMinutesFromPostgres(map['hora_salida'] as string | null | undefined),
       priceCop: asDouble(map['precio_cop']),
       includes: asStrings(map['incluye']),

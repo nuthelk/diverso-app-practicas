@@ -33,6 +33,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   NOTAS_CON_POLITICA: NOTES_WITH_POLICY_MESSAGE,
   plans_politica_parcial_coherente:
     'La ventana parcial debe ser menor que la de cancelación gratuita y llevar su porcentaje.',
+  // Los tres checks del pin (0027): completas, rango de latitud y de longitud. Cualquiera que llegue, el mismo mensaje.
+  plans_punto_encuentro_: 'La ubicación del punto de encuentro no es válida. Vuelve a marcarla en el mapa.',
   // Salida cancelada (0021 y la Edge Function salidas-cancelar).
   FECHA_CANCELADA: 'Esta salida está cancelada: ya no se puede modificar.',
   FECHA_YA_SALIO: 'Esta salida ya partió: no se puede cancelar.',

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatCOP, formatLongDate, noLineBreaks, type Booking } from '@/core';
+import { DirectionsButton } from '@/features/shared/DirectionsButton';
 import { Card, Icon, Text, type IconName } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -20,8 +21,8 @@ const PROTECTED_PURCHASE =
 
 /**
  * Detalle de la reserva confirmada (`FinalConfirmacion`): el plan 17/800, la fecha, las personas y el
- * punto de encuentro con íconos de la marca, «Total pagado», «Pagado con Nequi, ref. … (prueba)» y
- * «Compra protegida…» con el escudo.
+ * punto de encuentro con íconos de la marca (con «Cómo llegar» debajo si el plan tiene coordenadas),
+ * «Total pagado», «Pagado con Nequi, ref. … (prueba)» y «Compra protegida…» con el escudo.
  */
 export function TripDetail({ booking }: { booking: Booking }) {
   const p = useTheme().palette;
@@ -29,6 +30,7 @@ export function TripDetail({ booking }: { booking: Booking }) {
   const date = booking.planDate?.date ?? null;
   const payment = booking.payment;
   const meetingPoint = plan?.meetingPoint ?? '';
+  const coordinates = plan?.meetingPointCoordinates ?? null;
   return (
     <Card testID="trip-detail" variant="inner" style={styles.card}>
       <Text height={null} style={[titleType, { color: p.ink }]}>
@@ -37,6 +39,7 @@ export function TripDetail({ booking }: { booking: Booking }) {
       {date !== null ? <Row icon="calendar" text={formatLongDate(date)} /> : null}
       <Row icon="users" text={travelersLabel(booking.pax)} />
       {meetingPoint !== '' ? <Row icon="map-pin" text={meetingPoint} /> : null}
+      {meetingPoint !== '' && coordinates !== null ? <DirectionsButton coordinates={coordinates} style={styles.directions} /> : null}
       <View style={[styles.divider, { backgroundColor: p.divider }]} />
       <View style={styles.total}>
         <Text height={null} style={[totalLabelType, { color: p.ink }]}>
@@ -77,6 +80,9 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flexible: { flex: 1, minWidth: 0 },
+  // «Cómo llegar» bajo el punto de encuentro, alineado con su texto (ícono 17 + 8, menos los 12 de
+  // relleno del botón); la tarjeta separa las filas 10, así que sube un poco para quedar con la dirección.
+  directions: { alignSelf: 'flex-start', marginLeft: 13, marginTop: -8 },
   divider: { height: 1, marginVertical: 2 },
   total: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   protected: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },

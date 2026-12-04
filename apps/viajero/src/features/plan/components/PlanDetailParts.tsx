@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { LABEL_EXPERIENCE_CATEGORY, type ItineraryStep, type Plan } from '@/core';
+import { itineraryDayLabel, itineraryDays, LABEL_EXPERIENCE_CATEGORY, type ItineraryStep, type Plan } from '@/core';
 import { Icon, Skeleton, Text, type IconName } from '@/ui/components';
 import { NewPlanBadge } from '@/ui/components/plan';
 import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
@@ -17,6 +17,7 @@ const reviewsType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'),
 const includeType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), letterSpacing: 0 };
 const timeType: TypeStyle = { fontSize: 12, fontFamily: manropeFamily('700'), letterSpacing: 0 };
 const stepType: TypeStyle = { fontSize: 15, fontFamily: manropeFamily('700'), letterSpacing: 0 };
+const dayType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), letterSpacing: 0 };
 const policyTitleType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), letterSpacing: 0 };
 const policyType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('500'), lineHeight: 21, letterSpacing: 0 };
 
@@ -128,27 +129,38 @@ export function IncludesChips({ items }: { items: readonly string[] }) {
 }
 
 /**
- * Itinerario en una tarjeta: cada paso con su punto de la marca, la hora (12/700) y la actividad
- * (15/700). La línea de tiempo une los pasos y termina en el último (sin tramo colgando).
+ * Itinerario en una tarjeta, por día y hora: cada paso con su punto de la marca, la hora (12/700) y la
+ * actividad (15/700). Si el plan dice días, cada día lleva encima su encabezado «Día 1», «Día 2»…
+ * (14/800) y su propia línea de tiempo; un plan de un día se ve como siempre, sin encabezados. La
+ * línea une los pasos y termina en el último de cada día (sin tramo colgando).
  */
 export function ItineraryCard({ steps }: { steps: readonly ItineraryStep[] }) {
   const p = useTheme().palette;
   return (
     <View testID="itinerary-card" style={[styles.itinerary, { backgroundColor: p.surface, borderColor: p.border }]}>
-      {steps.map((step, i) => (
-        <View key={`${i}-${step.time}`} style={styles.step}>
-          <View style={styles.rail}>
-            <View style={[styles.dot, { backgroundColor: p.brand }]} />
-            {i < steps.length - 1 ? <View testID="itinerary-line" style={[styles.line, { backgroundColor: p.border }]} /> : null}
-          </View>
-          <View style={styles.stepTexts}>
-            <Text height={null} style={[timeType, { color: p.muted }]}>
-              {step.time}
+      {itineraryDays(steps).map((group) => (
+        <View key={group.day ?? 'no-day'}>
+          {group.day !== null ? (
+            <Text height={null} accessibilityRole="header" style={[dayType, styles.dayTitle, { color: p.ink }]}>
+              {itineraryDayLabel(group.day)}
             </Text>
-            <Text height={null} style={[stepType, { color: p.ink }]}>
-              {step.activity}
-            </Text>
-          </View>
+          ) : null}
+          {group.steps.map((step, i) => (
+            <View key={`${i}-${step.time}`} style={styles.step}>
+              <View style={styles.rail}>
+                <View style={[styles.dot, { backgroundColor: p.brand }]} />
+                {i < group.steps.length - 1 ? <View testID="itinerary-line" style={[styles.line, { backgroundColor: p.border }]} /> : null}
+              </View>
+              <View style={styles.stepTexts}>
+                <Text height={null} style={[timeType, { color: p.muted }]}>
+                  {step.time}
+                </Text>
+                <Text height={null} style={[stepType, { color: p.ink }]}>
+                  {step.activity}
+                </Text>
+              </View>
+            </View>
+          ))}
         </View>
       ))}
     </View>
@@ -240,6 +252,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   itinerary: { padding: 16, borderRadius: Radii.photo, borderWidth: 1 },
+  dayTitle: { marginBottom: 10 },
   step: { flexDirection: 'row', gap: 12, minHeight: 44 },
   rail: { width: 12, alignItems: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },

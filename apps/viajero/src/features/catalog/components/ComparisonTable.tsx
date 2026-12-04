@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { formatCOP, type ComparisonRow, type Plan } from '@/core';
 import { Button, Card, Icon, Text } from '@/ui/components';
-import { PlanPhoto } from '@/ui/components/plan';
+import { PlanPhoto, planPhotoSizeFor } from '@/ui/components/plan';
 import { manropeFamily, pillRadius, TypeScale, useTheme, type FontWeight, type Palette, type TypeStyle } from '@/ui/theme';
 
 /** Entre columnas (cabeceras, valores y botones), como el `gap: 10px` de las rejillas del mockup. */
@@ -17,6 +17,8 @@ const BADGE_ROOM = 12;
 const BADGE_HEIGHT = 24;
 const PHOTO_HEIGHT = 96;
 const PHOTO_RADIUS = 16;
+/** Relleno de la cabecera: la foto mide el ancho de la columna menos esto a cada lado. */
+const HEADER_PADDING = 8;
 /** El borde del mejor precio es de 2 (el de las demás, 1): la foto se achica 1 para no crecer la tarjeta. */
 const BEST_BORDER = 2;
 
@@ -158,7 +160,13 @@ function PlanHeader({ plan, best, width, testID }: { plan: Plan; best: boolean; 
       style={[styles.header, { width }, best ? { borderWidth: BEST_BORDER, borderColor: p.brand } : null]}
     >
       <View style={[styles.photo, { height: PHOTO_HEIGHT - shrink, borderRadius: PHOTO_RADIUS - shrink }]}>
-        <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
+        {/* En un celular la columna es angosta (copia liviana); en una tableta puede pasar de 240. */}
+        <PlanPhoto
+          uri={plan.mainPhoto}
+          category={plan.category}
+          size={planPhotoSizeFor(width - 2 * HEADER_PADDING)}
+          recyclingKey={plan.id}
+        />
       </View>
       <Text numberOfLines={4} style={[headerTitleType, styles.headerTitle, { color: p.ink }]}>
         {plan.title}
@@ -198,7 +206,7 @@ const styles = StyleSheet.create({
   // Lugar para la insignia sin correr las tarjetas: el bloque sube lo mismo que deja arriba.
   badgeRoom: { marginTop: -BADGE_ROOM, paddingTop: BADGE_ROOM },
   columns: { flexDirection: 'row', alignItems: 'stretch', gap: COLUMN_GAP },
-  header: { padding: 8, gap: 8 },
+  header: { padding: HEADER_PADDING, gap: 8 },
   photo: { overflow: 'hidden' },
   headerTitle: { paddingHorizontal: 4, paddingBottom: 4 },
   badgeAnchor: { position: 'absolute', top: -11, left: 0, right: 0, alignItems: 'center', zIndex: 1 },

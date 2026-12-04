@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addPhoto,
   addInclude,
   CATEGORIES,
   emptyDraft,
@@ -123,6 +122,7 @@ describe('draftVacio', () => {
       includes: [],
       itinerary: [],
       photos: [],
+      meetingPointCoordinates: null,
     });
   });
 
@@ -158,19 +158,6 @@ describe('agregarIncluye', () => {
   it.each(['', '   ', 'Guía'])('rechaza «%s» (vacío o repetido): devuelve null', (text) => {
     expect(addInclude(['Guía'], text)).toBeNull();
   });
-});
-
-describe('agregarFoto', () => {
-  it('agrega la URL sin espacios sobrantes', () => {
-    expect(addPhoto([], ' https://x.co/a.jpg ')).toEqual(['https://x.co/a.jpg']);
-  });
-
-  it.each(['', 'ftp://x.co/a.jpg', 'x.co/a.jpg', 'https://x.co/a.jpg'])(
-    'rechaza «%s» (no es http o está repetida): devuelve null',
-    (url) => {
-      expect(addPhoto(['https://x.co/a.jpg'], url)).toBeNull();
-    },
-  );
 });
 
 describe('resumenPlanes (línea de contexto de «Planes»)', () => {

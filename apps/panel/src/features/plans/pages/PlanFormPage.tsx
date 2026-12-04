@@ -31,6 +31,9 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
     previewText,
     priceErrorText,
     pendingIssues,
+    photos,
+    itineraryDays,
+    saveBlockedReason,
     summaryRef,
     formRef,
     goToField,
@@ -55,7 +58,7 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
 
   return (
     <Page width={820}>
-      <PlanHeader planId={planId} saving={saving} />
+      <PlanHeader planId={planId} saving={saving} blockedReason={saveBlockedReason} />
 
       {(pendingIssues.length > 0 || serverError) && (
         <div
@@ -105,8 +108,15 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
         />
         <DescriptionSection d={d} setD={setD} />
         <IncludesSection d={d} setD={setD} />
-        <ItinerarySection d={d} setD={setD} />
-        <MeetingPointSection d={d} setD={setD} errors={policyErrors} attempted={attempted} previewText={previewText} />
+        <ItinerarySection d={d} setD={setD} dayCount={itineraryDays} attempted={attempted} />
+        <MeetingPointSection
+          d={d}
+          setD={setD}
+          errors={policyErrors}
+          attempted={attempted}
+          previewText={previewText}
+          photos={photos}
+        />
       </form>
     </Page>
   );

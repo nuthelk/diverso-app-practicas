@@ -93,8 +93,8 @@ select pg_temp.ok((select allowed_mime_types::text[] @> array['image/png', 'imag
                           and cardinality(allowed_mime_types) = 3 from storage.buckets where id = 'profile-photos'),
                   'el bucket profile-photos solo admite image/png, image/jpeg e image/webp');
 select pg_temp.ok((select public and file_size_limit = 2097152 from storage.buckets where id = 'agency-logos')
-                  and (select public and file_size_limit is null from storage.buckets where id = 'plan-photos'),
-                  'PRESERVE: agency-logos y plan-photos no cambian');
+                  and (select public and file_size_limit = 2097152 from storage.buckets where id = 'plan-photos'),
+                  'PRESERVE: agency-logos y plan-photos siguen públicos y de 2 MB (plan-photos desde 0026)');
 
 -- 3. El viajero escribe y lee solo su carpeta ---------------------------------------------------------------------------
 -- (0020) Con 0019 el viajero subía `<uid>/<timestamp>.jpg`, png, webp y jpeg (también en mayúsculas); ahora solo

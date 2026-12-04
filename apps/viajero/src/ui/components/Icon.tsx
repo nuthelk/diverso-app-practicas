@@ -57,6 +57,7 @@ const iconMap = {
   'message-circle': ['FE', 'message-circle'],
   minus: ['FE', 'minus'],
   moon: ['FE', 'moon'],
+  navigation: ['FE', 'navigation'],
   phone: ['FE', 'phone'],
   plus: ['FE', 'plus'],
   'rotate-ccw': ['FE', 'rotate-ccw'],

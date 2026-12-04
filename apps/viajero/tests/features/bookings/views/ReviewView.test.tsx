@@ -10,6 +10,7 @@ import { lightPalette, lightTheme } from '@/ui/theme';
 import { startApp, settle } from '../../../support/app';
 import { testDependencies } from '../../../support/test-dependencies';
 import { createGate } from '../../../support/gate';
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { FakeReviewPublisher, FakeBookingRepository, testBooking } from '../../../support/fake-booking-repository';
 import { icons } from '../../../ui/support/render-with-theme';
 
@@ -44,8 +45,9 @@ async function openReview({
   hasDeparted = true,
   departure = hasDeparted ? DEPARTED : new Date(Date.now() + 4 * DAY_MS),
   status = BookingStatus.confirmed,
-}: { url?: string; publishFailure?: unknown; hasDeparted?: boolean; departure?: Date; status?: BookingStatus } = {}) {
-  const bookings = new FakeBookingRepository([testBooking({ departure, plan: planP1, status })]);
+  plan = planP1,
+}: { url?: string; publishFailure?: unknown; hasDeparted?: boolean; departure?: Date; status?: BookingStatus; plan?: Plan } = {}) {
+  const bookings = new FakeBookingRepository([testBooking({ departure, plan, status })]);
   const reviews = new FakeReviewPublisher();
   reviews.failure = publishFailure;
   const r = await startApp(url, testDependencies({ bookings, reviews }));
@@ -161,6 +163,23 @@ describe('diseño (`FinalResena`)', () => {
     expect(styleOf(screen.getByTestId('review-plan-photo'))).toMatchObject({ width: 64, height: 64, borderRadius: 16, overflow: 'hidden' });
     expect(styleOf(card.getByText('Plan p1'))).toMatchObject({ fontSize: 16, lineHeight: 20, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
     expect(styleOf(card.getByText(formatLongDate(bogotaDay(DEPARTED))))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
+  });
+
+  test('la foto de 64 del resumen baja la copia liviana (640 px) de la foto del plan', async () => {
+    const plan = new Plan({
+      id: 'p1',
+      agencyId: 'ag',
+      title: 'Plan p1',
+      destination: 'Guatapé',
+      category: ExperienceCategory.adventure,
+      priceCop: 150000,
+      status: PlanStatus.published,
+      photos: [BUCKET_PHOTO],
+    });
+    await openReview({ plan });
+
+    const photo = within(screen.getByTestId('review-plan-photo')).getByTestId('plan-photo-image');
+    expect(photo.props.source).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
   });
 
   test('la fecha del resumen es el día de la salida en Bogotá, no en la zona del teléfono', async () => {

@@ -1956,3 +1956,32 @@ Estimación:
   - Orden: la 0024 tenía que llegar a la nube antes que el APK, porque la ficha del plan trata un error en las reseñas
     como error de toda la página. Pendiente: compartir agencias y planes (los diseños están en el mismo canvas); falta
     decidir el dominio y si el catálogo publicado se puede ver sin iniciar sesión.
+- L16 (fuera del plan, pedidos del usuario sobre el formulario de planes; 3 dic; orquestador; OK: «Sí, con día» y «La
+  gratis con OSM» para el diseño, y «Sí, subilas» para la nube). Pedidos: subir las fotos desde el panel en vez de pegar
+  links, «lo más pequeñas posibles sin perder su calidad», con un límite de 5 por plan; dropdowns que se cortaban; un
+  itinerario solo con hora, ordenado y con días para planes largos; el punto de encuentro desalineado y en un mapa
+  gratuito. Rama `feat/plan-photo-upload` sobre `main` (bab7901, con el PR #11 ya mergeado).
+  - Base, `0026_fotos_planes.sql`: el bucket `plan-photos` (creado en 0001 y sin usar) pasa a 2 MB y solo WebP o JPEG;
+    cada agencia sube, cambia y borra solo en su carpeta, con nombres `<agencia>/<uuid>.<ext>` y `<uuid>-640.<ext>`
+    (`es_foto_de_mi_agencia`), y `plans_fotos_maximo` limita a 5 fotos. Se ajustaron dos pruebas viejas (0010 y 0019)
+    que daban por hecho el bucket sin límites. Pruebas SQL: 61 aserciones.
+  - Base, `0027_punto_encuentro_mapa.sql`: `plans.punto_encuentro_lat` y `punto_encuentro_lng`, las dos o ninguna, con
+    rangos válidos. La app las recibe sola por el `select('*')`. Pruebas SQL: 41 aserciones; `supabase test db` con 26
+    archivos en PASS.
+  - Panel, fotos: «Agregar fotos» o arrastrarlas; el navegador las achica (lado largo hasta 1600 px y una copia de
+    tarjeta con lado corto hasta 640 px, WebP 0,8 con respaldo JPEG) y les quita el EXIF, que trae el GPS. Portada,
+    reordenar, quitar, reintentar, contador «N de 5». Un archivo se borra de Storage recién al guardar. Probado en Chrome
+    contra la base local: una foto de 4000 × 3000 y 1103 KB quedó en 180 KB más 59 KB, sin diferencia visible.
+  - Panel, formulario: los desplegables se dibujan por encima de las tarjetas; el itinerario usa un campo de hora,
+    ordena al salir del campo y, con más de un día, agrupa por «Día N» y bloquea guardar si un paso queda en un día que
+    el plan ya no tiene; «Hora de salida» quedó alineada. Mapa de OpenStreetMap (Leaflet, cargado solo al abrirlo) y la
+    dirección por Nominatim, con una consulta por pin, una por segundo para toda la app, caché y atribución. Vitest
+    113 archivos y 1746 pruebas, `tsc` limpio.
+  - App: las tarjetas chicas cargan la copia `-640` (si falla, la principal); el itinerario se agrupa por «Día N» en la
+    ficha, la confirmación y el detalle de la reserva, y entiende el formato viejo «Día 1 - 07:30»; «Cómo llegar» abre
+    Google Maps con las coordenadas (sin clave). Jest 194 suites y 2984 pruebas, `tsc` limpio.
+  - Nube: `db push --remote --dry-run` listó solo la 0026 y la 0027, y `--yes` las aplicó. Verificado con consultas de
+    solo lectura: límites del bucket, las cuatro políticas, el ayudante solo para `authenticated`, las cuatro
+    restricciones y las dos columnas; el bucket estaba vacío y el plan con más fotos tenía 3, así que nada se rompió.
+  - Sin verificar: Safari y Firefox, la rotación por EXIF y las fotos HEIC; la app en el teléfono (falta el APK). Los
+    planes del seed no tienen coordenadas, así que «Cómo llegar» aparece cuando una agencia ubica su plan en el mapa.

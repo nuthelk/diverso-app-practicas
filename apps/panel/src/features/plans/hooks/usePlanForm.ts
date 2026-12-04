@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 import { myAgency } from '@/features/agencies/api/agencies.api';
 import { errorMessage } from '@/shared/api/errors';
@@ -8,15 +8,23 @@ import { myPlans, createPlan, updatePlan } from '../api/plans.api';
 import { emptyDraft, priceError, type PlanDraft } from '../model/plan';
 import { planToDraft } from '../api/plan-row';
 import { parseDuration, type DurationUnit } from '../model/duration';
+import { itineraryBlockedReason, itineraryDayCount, itineraryIssues } from '../model/itinerary';
+import { COORDINATES_ERROR, MEETING_POINT_MAP_FIELD, isValidCoordinates } from '../model/meeting-point';
 import { fullPolicyText, validatePolicy, type PolicyErrors } from '../model/policy';
+import { usePlanPhotos, type PlanPhotosController } from './usePlanPhotos';
 
 /** Un punto por corregir del resumen de errores; `field` es el `data-field` del control. */
 export type PendingIssue = { field: string; message: string };
 
 /**
  * Estado del formulario de plan (nuevo o, con `planId`, el de editar): el borrador `d` que editan las secciones, la
- * duración estructurada, la carga del plan a editar, las validaciones y el guardado. Las secciones reciben cada valor
- * con su setter (`d` y `setD`, `durationAmount` y `setDurationAmount`…).
+ * duración estructurada, la carga del plan a editar, las fotos (`photos`, que se suben apenas se eligen), las
+ * validaciones y el guardado. Las secciones reciben cada valor con su setter (`d` y `setD`, `durationAmount` y
+ * `setDurationAmount`…).
+ *
+ * Dos tipos de problemas impiden guardar: los que se ven apenas ocurren y desactivan «Guardar» con su motivo
+ * (`saveBlockedReason`: fotos subiendo o con error, pasos del itinerario en días que el plan ya no tiene, horas
+ * guardadas ilegibles) y los que se revisan al intentar guardar y se listan en el resumen (`pendingIssues`).
  */
 export function usePlanForm(planId?: string): {
   d: PlanDraft;
@@ -36,6 +44,11 @@ export function usePlanForm(planId?: string): {
   previewText: string;
   priceErrorText: string | undefined;
   pendingIssues: PendingIssue[];
+  photos: PlanPhotosController;
+  /** Días del plan según su duración: con más de uno, cada paso del itinerario elige su día. */
+  itineraryDays: number;
+  /** Por qué no se puede guardar todavía (fotos, itinerario); '' si se puede. */
+  saveBlockedReason: string;
   summaryRef: RefObject<HTMLDivElement | null>;
   formRef: RefObject<HTMLFormElement | null>;
   goToField: (field: string) => void;
@@ -53,6 +66,13 @@ export function usePlanForm(planId?: string): {
   const formRef = useRef<HTMLFormElement>(null);
   const afterRender = useAfterRender();
 
+  /** Las fotos son una parte del borrador: su setter cambia solo `d.photos`. */
+  const setPhotos = useCallback<Dispatch<SetStateAction<string[]>>>(
+    (change) => setD((d) => ({ ...d, photos: typeof change === 'function' ? change(d.photos) : change })),
+    [],
+  );
+  const { setSaved: setSavedPhotos, commitSaved: commitSavedPhotos, ...photos } = usePlanPhotos(d.photos, setPhotos);
+
   // Duración estructurada: cantidad + unidad → compone durationText (lo hace EssentialsSection).
   const [durationAmount, setDurationAmount] = useState<number | null>(1);
   const [durationUnit, setDurationUnit] = useState<DurationUnit>('days');
@@ -68,6 +88,7 @@ export function usePlanForm(planId?: string): {
         const p = plans.find((x) => x.id === planId);
         if (p) {
           setD(planToDraft(p));
+          setSavedPhotos(p.fotos, p.agency_id);
           const { amount, unit } = parseDuration(p.duracion_texto);
           setDurationAmount(amount);
           setDurationUnit(unit);
@@ -83,7 +104,7 @@ export function usePlanForm(planId?: string): {
     return () => {
       active = false;
     };
-  }, [planId]);
+  }, [planId, setSavedPhotos]);
 
   // El texto de la política se genera siempre desde estos números (plans.api.ts lo vuelve a generar al guardar).
   const policyErrors = validatePolicy(d);
@@ -94,12 +115,25 @@ export function usePlanForm(planId?: string): {
 
   const priceErrorText = attempted ? priceError(d.priceCop) : undefined;
 
-  /** Los puntos por corregir, en el orden del formulario. */
-  const pendingIssues: PendingIssue[] = [];
-  if (attempted) {
-    if (priceErrorText) pendingIssues.push({ field: 'price', message: priceErrorText });
-    for (const [field, message] of Object.entries(policyErrors)) pendingIssues.push({ field, message });
+  const itineraryDays = itineraryDayCount(d.durationText);
+  const saveBlockedReason = [photos.blockedReason, itineraryBlockedReason(d.itinerary, itineraryDays)].filter(Boolean).join(' ');
+
+  /** Lo que se revisa al intentar guardar, en el orden del formulario (sin mirar `attempted`). */
+  function issues(): PendingIssue[] {
+    const list: PendingIssue[] = [];
+    const price = priceError(d.priceCop);
+    if (price) list.push({ field: 'price', message: price });
+    list.push(...itineraryIssues(d.itinerary));
+    // El mapa ya entrega puntos válidos; esto evita mandar a la base un pin que sus checks rechazarían.
+    if (d.meetingPointCoordinates && !isValidCoordinates(d.meetingPointCoordinates)) {
+      list.push({ field: MEETING_POINT_MAP_FIELD, message: COORDINATES_ERROR });
+    }
+    for (const [field, message] of Object.entries(policyErrors)) list.push({ field, message });
+    return list;
   }
+
+  /** Los puntos por corregir (solo después de intentar guardar). */
+  const pendingIssues: PendingIssue[] = attempted ? issues() : [];
 
   /** El resumen de errores recibe el foco cuando ya está dibujado (cada vez que se pide). */
   function showSummary() {
@@ -112,9 +146,10 @@ export function usePlanForm(planId?: string): {
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (saveBlockedReason) return; // el botón ya está desactivado; esto cubre un envío con Enter
     setAttempted(true);
     setServerError('');
-    if (priceError(d.priceCop) || !policyValid) {
+    if (issues().length > 0) {
       showSummary();
       return;
     }
@@ -129,6 +164,7 @@ export function usePlanForm(planId?: string): {
         await updatePlan(d);
         notify('Plan guardado.');
       }
+      commitSavedPhotos(d.photos, agency.id);
       navigate('/planes');
     } catch (e) {
       setServerError(errorMessage(e));
@@ -154,6 +190,9 @@ export function usePlanForm(planId?: string): {
     previewText,
     priceErrorText,
     pendingIssues,
+    photos,
+    itineraryDays,
+    saveBlockedReason,
     summaryRef,
     formRef,
     goToField,

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
-import { Booking, BookingStatus, formatLongDate, ItineraryStep, Payment, PaymentMethodOption, PaymentStatus } from '@/core';
+import { Booking, BookingStatus, formatLongDate, ItineraryStep, Payment, PaymentMethodOption, PaymentStatus, Plan, type Coordinates } from '@/core';
 import { hideSnackbar, useCurrentSnackbar } from '@/features/shared/snackbar';
 import { BookingSuccessView } from '@/features/checkout/views/BookingSuccessView';
 import { AppRoutes } from '@/router';
@@ -11,6 +11,7 @@ import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
 import { advanceTime, animatedTransform, getAnimatedStyle } from '../../../support/reanimated';
 import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
 import { renderScreen } from '../../../support/render-screen';
+import { rawText } from '../../../support/raw-text';
 import { icons } from '../../../ui/support/render-with-theme';
 import { testPlan } from '../support/fake-catalog';
 
@@ -34,11 +35,18 @@ beforeEach(() => {
 });
 afterEach(() => hideSnackbar());
 
-function confirmedBooking({ steps = 0, pax = 1, withPayment = true }: { steps?: number; pax?: number; withPayment?: boolean } = {}) {
-  const plan = testPlan({
+function confirmedBooking({
+  steps = 0,
+  pax = 1,
+  withPayment = true,
+  itinerary,
+  coordinates = null,
+}: { steps?: number; pax?: number; withPayment?: boolean; itinerary?: ItineraryStep[]; coordinates?: Coordinates | null } = {}) {
+  const base = testPlan({
     meetingPoint: 'Parque Berrío',
-    itinerary: Array.from({ length: steps }, (_, i) => new ItineraryStep({ time: `0${i}:00`, activity: `Paso ${i + 1}` })),
+    itinerary: itinerary ?? Array.from({ length: steps }, (_, i) => new ItineraryStep({ time: `0${i}:00`, activity: `Paso ${i + 1}` })),
   });
+  const plan = new Plan({ ...base, meetingPointCoordinates: coordinates });
   return new Booking({
     id: 'res-1',
     code: 'DIV-ABC123',
@@ -172,6 +180,85 @@ describe('contenido', () => {
   test('con 7 pasos, «+ 2 pasos más en la app»', async () => {
     await open(confirmedBooking({ steps: 7, pax: 2 }));
     expect(screen.getByText('+ 2 pasos más en la app')).toBeOnTheScreen();
+  });
+
+  test('un plan de un día: sin encabezados de día', async () => {
+    await open(confirmedBooking({ steps: 3 }));
+    const itinerary = within(screen.getByTestId('confirmed-itinerary'));
+    expect(itinerary.getAllByRole('header').map((h) => rawText(h as never))).toEqual(['Itinerario']);
+    expect(itinerary.queryByText(/^Día/)).toBeNull();
+  });
+
+  test('varios días: los primeros 5 pasos por día y hora, con «Día 1» / «Día 2» (14/800) sobre cada grupo', async () => {
+    const itinerary = [
+      new ItineraryStep({ day: 2, time: '06:30', activity: 'Amanecer' }),
+      new ItineraryStep({ day: 1, time: '18:00', activity: 'Cena' }),
+      new ItineraryStep({ day: 1, time: '07:30', activity: 'Salida' }),
+      new ItineraryStep({ day: 2, time: '13:00', activity: 'Regreso' }),
+      new ItineraryStep({ day: 1, time: '11:00', activity: 'Peñol' }),
+      new ItineraryStep({ day: 2, time: '09:00', activity: 'Desayuno' }),
+    ];
+    await open(confirmedBooking({ itinerary }));
+
+    const card = within(screen.getByTestId('confirmed-itinerary'));
+    expect(card.getAllByRole('header').map((h) => rawText(h as never))).toEqual(['Itinerario', 'Día 1', 'Día 2']);
+    expect(card.getAllByText(/./).map((t) => rawText(t as never))).toEqual([
+      'Itinerario',
+      'Día 1',
+      '07:30',
+      'Salida',
+      '11:00',
+      'Peñol',
+      '18:00',
+      'Cena',
+      'Día 2',
+      '06:30',
+      'Amanecer',
+      '09:00',
+      'Desayuno',
+      '+ 1 paso más en la app',
+    ]);
+    expect(styleOf(card.getByText('Día 2'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
+  });
+
+  describe('«Cómo llegar» al punto de encuentro', () => {
+    const DIRECTIONS = 'Cómo llegar al punto de encuentro';
+    const coordinates = { latitude: 6.2518, longitude: -75.5636 };
+
+    // `Linking.openURL` ya es un `jest.fn` del preset (`spyOn` devuelve ese mismo): sus llamadas
+    // sobreviven a `restoreAllMocks`, así que se limpian para no contarlas en otras pruebas.
+    afterEach(() => jest.spyOn(Linking, 'openURL').mockClear());
+    afterEach(() => jest.restoreAllMocks());
+
+    test('con coordenadas: botón de texto en el detalle, bajo el punto de encuentro', async () => {
+      await open(confirmedBooking({ coordinates }));
+      const button = within(screen.getByTestId('trip-detail')).getByRole('button', { name: DIRECTIONS });
+      expect(button.props.accessibilityHint).toBe('Abre Google Maps con la ruta');
+    });
+
+    test('tocarlo abre las rutas de Google Maps', async () => {
+      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined);
+      await open(confirmedBooking({ coordinates }));
+
+      await fireEvent.press(screen.getByRole('button', { name: DIRECTIONS }));
+
+      expect(openURL).toHaveBeenCalledWith('https://www.google.com/maps/dir/?api=1&destination=6.251800%2C-75.563600');
+    });
+
+    test('si no se puede abrir, lo avisa', async () => {
+      jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('No Activity found to handle Intent'));
+      await open(confirmedBooking({ coordinates }));
+
+      await fireEvent.press(screen.getByRole('button', { name: DIRECTIONS }));
+
+      expect(await screen.findByText('No pudimos abrir Google Maps. Busca el punto de encuentro en tu app de mapas.')).toBeOnTheScreen();
+    });
+
+    test('sin coordenadas: solo el punto de encuentro', async () => {
+      await open(confirmedBooking());
+      expect(within(screen.getByTestId('trip-detail')).getByText('Parque Berrío')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: DIRECTIONS })).toBeNull();
+    });
   });
 
   test('barra: «Ver mis reservas» primario de 54 y «Seguir explorando» de texto; las dos reemplazan la pila (como `go`)', async () => {

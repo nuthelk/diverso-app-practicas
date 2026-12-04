@@ -194,3 +194,40 @@ describe('agregar varias fechas de una vez', () => {
     expect(errorMessage(error)).toBe('Este plan ya tiene una fecha ese día (aunque esté cancelada): elige otro día.');
   });
 });
+
+describe('guardar un plan con más fotos de las permitidas', () => {
+  /** El error de PostgREST cuando un check rechaza la fila (SQLSTATE 23514). */
+  const checkViolation = (constraint: string) => ({
+    code: '23514',
+    message: `new row for relation "plans" violates check constraint "${constraint}"`,
+    details: 'Failing row contains (…, Toma fotos en el mirador, …).',
+    hint: null,
+  });
+
+  /** La base rechaza el insert (crear) o el update (editar) con este error. */
+  function rejectWrite(error: unknown) {
+    vi.spyOn(fakeSupabase, 'from').mockReturnValueOnce({
+      insert: () => ({ select: () => ({ single: () => Promise.resolve({ data: null, error }) }) }),
+      update: () => ({ eq: () => Promise.resolve({ error }) }),
+    } as never);
+  }
+
+  it.each([
+    ['crear', () => createPlan('ag-1', draft)],
+    ['editar', () => updatePlan({ ...draft, id: 'plan-9' })],
+  ])('al %s, el check de fotos se explica con el tope', async (_case, save) => {
+    rejectWrite(checkViolation('plans_fotos_max'));
+    await expect(save()).rejects.toThrow('Un plan puede tener hasta 5 fotos.');
+  });
+
+  it('otro check del plan no se confunde con el de fotos (aunque la fila diga «fotos»)', async () => {
+    rejectWrite(checkViolation('plans_politica_parcial_coherente'));
+    const error = await updatePlan({ ...draft, id: 'plan-9' }).catch((e: unknown) => e);
+    expect(errorMessage(error)).toBe('La ventana parcial debe ser menor que la de cancelación gratuita y llevar su porcentaje.');
+  });
+
+  it('otro error con «fotos» que no es un check se lanza tal cual', async () => {
+    rejectWrite({ code: '42501', message: 'permission denied for column fotos' });
+    await expect(updatePlan({ ...draft, id: 'plan-9' })).rejects.toMatchObject({ code: '42501' });
+  });
+});

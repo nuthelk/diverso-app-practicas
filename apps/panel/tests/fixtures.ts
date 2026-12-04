@@ -106,6 +106,8 @@ export function plan(title: string, dates: PlanDate[]): Plan {
     descripcion: '',
     duracion_texto: '1 día',
     punto_encuentro: '',
+    punto_encuentro_lat: null,
+    punto_encuentro_lng: null,
     precio_cop: 100000,
     incluye: [],
     incluye_transporte: true,

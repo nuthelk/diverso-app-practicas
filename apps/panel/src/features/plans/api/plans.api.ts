@@ -3,6 +3,7 @@ import type { Plan, PlanDraft } from '../model/plan';
 import { draftToRow } from './plan-row';
 import { previewFromRow, resultFromBody, type CancellationBody, type PreviewRow } from './cancellation-row';
 import { withGeneratedPolicy } from '../model/policy';
+import { PHOTO_LIMIT_MESSAGE } from '../model/photos';
 import type { CancellationPreview, CancellationResult } from '../model/departure-cancellation';
 
 export async function myPlans(agencyId: string): Promise<Plan[]> {
@@ -22,7 +23,7 @@ export async function createPlan(agencyId: string, draft: PlanDraft): Promise<st
     .insert({ ...draftToRow(withGeneratedPolicy(draft)), agency_id: agencyId })
     .select('id')
     .single();
-  if (error) throw error;
+  if (error) throw planWriteError(error);
   return (data as { id: string }).id;
 }
 
@@ -31,7 +32,16 @@ export async function updatePlan(draft: PlanDraft): Promise<void> {
     .from('plans')
     .update(draftToRow(withGeneratedPolicy(draft)))
     .eq('id', draft.id!);
-  if (error) throw error;
+  if (error) throw planWriteError(error);
+}
+
+/**
+ * El error de guardar un plan, con el tope de fotos explicado: el check de la base sobre `plans.fotos` (SQLSTATE
+ * 23514) llega con el nombre de la restricción en el mensaje. Se mira solo el mensaje: el detalle trae la fila
+ * rechazada, y su texto (una descripción que diga «fotos») no dice qué check falló. Lo demás pasa tal cual.
+ */
+function planWriteError(error: { code?: string; message?: string }): unknown {
+  return error.code === '23514' && error.message?.includes('fotos') ? new Error(PHOTO_LIMIT_MESSAGE) : error;
 }
 
 export async function publishPlan(planId: string, published: boolean): Promise<void> {

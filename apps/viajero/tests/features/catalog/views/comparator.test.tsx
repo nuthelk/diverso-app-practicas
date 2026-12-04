@@ -10,6 +10,7 @@ import { rememberOrigin, takeOrigin } from '@/features/plan/plan-transition';
 import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { testDependencies } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';
 import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support/render-screen';
@@ -311,5 +312,20 @@ describe('diseño FinalComparar (T11)', () => {
     expect(styleOf(screen.getByTestId('travelers-card')).backgroundColor).toBe(darkPalette.surface);
     expect(styleOf(cell('price', 1)).backgroundColor).toBe(darkPalette.selectedTint);
     expect(styleOf(valueOf('total', 1)).color).toBe(darkPalette.brand);
+  });
+});
+
+describe('copia de la foto de las cabeceras', () => {
+  const withPhoto = () => [plan('1', 399000, 'A', { photos: [BUCKET_PHOTO] }), plan('2', 389000, 'B', { photos: [BUCKET_PHOTO] })];
+  const headerPhoto = () => within(screen.getByTestId('column-0')).getByTestId('plan-photo-image', { includeHiddenElements: true });
+
+  test('en un celular (columnas de hasta 240) bajan la copia liviana', async () => {
+    await renderTable(390, withPhoto());
+    expect(headerPhoto().props.source).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+  });
+
+  test('en una tableta (columnas más anchas) bajan la principal', async () => {
+    await renderTable(900, withPhoto());
+    expect(headerPhoto().props.source).toEqual([{ uri: BUCKET_PHOTO }]);
   });
 });

@@ -4,6 +4,7 @@ import { EMOJI_EXPERIENCE_CATEGORY, ExperienceCategory } from '@/core';
 import { CategoryTile, PlanListCard } from '@/ui/components/plan';
 import { darkPalette, lightPalette } from '@/ui/theme';
 
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { advanceTime, animatedTransform } from '../../../support/reanimated';
 import { renderWithTheme } from '../../support/render-with-theme';
 import { cardPlan, NBSP, styleOf, wednesday } from './plan-fixtures';
@@ -155,5 +156,20 @@ describe('CategoryTile', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+/** Qué copia de la foto baja cada una: la de lista va a todo el ancho; el mosaico mide 140 × 100. */
+describe('copia de la foto en la tarjeta de lista y el mosaico', () => {
+  const sourceOf = () => screen.getByTestId('plan-photo-image').props.source as unknown;
+
+  it('tarjeta de lista (ancho completo): la principal', async () => {
+    await renderWithTheme(<PlanListCard plan={cardPlan({ photos: [BUCKET_PHOTO] })} />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_PHOTO }]);
+  });
+
+  it('mosaico de categoría (140 × 100): la copia de 640', async () => {
+    await renderWithTheme(<CategoryTile category={ExperienceCategory.nature} photo={BUCKET_PHOTO} onPress={() => {}} />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
   });
 });

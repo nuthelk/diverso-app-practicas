@@ -184,7 +184,7 @@ function Thumbnail({ plan, onRemove }: { plan: Plan; onRemove: () => void }) {
   return (
     <View style={styles.thumbnailColumn}>
       <View testID="thumbnail-photo" style={[styles.thumbnail, { height: THUMBNAIL_HEIGHT }]}>
-        <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
+        <PlanPhoto uri={plan.mainPhoto} category={plan.category} size="card" recyclingKey={plan.id} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Quitar ${plan.title} de la comparación`}

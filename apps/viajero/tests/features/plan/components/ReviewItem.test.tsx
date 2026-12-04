@@ -5,6 +5,7 @@ import { PublicReview, ReviewReply, utcDate } from '@/core';
 import { ReviewItem, reviewDateText } from '@/features/plan/components/ReviewItem';
 import { contrastRatio, darkPalette, lightPalette } from '@/ui/theme';
 
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { renderWithTheme } from '../../../ui/support/render-with-theme';
 
 /**
@@ -263,6 +264,21 @@ describe('enlace al plan de la reseña', () => {
     await renderWithTheme(<ReviewItem review={review()} onOpenPlan={() => {}} />);
 
     await fireEvent(screen.getByTestId('review-plan-photo', { includeHiddenElements: true }), 'error', { nativeEvent: { error: 'HTTP 404' } });
+    expect(screen.getByTestId('review-plan-photo-fallback', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  test('una foto del bucket: la miniatura baja la copia liviana; si no carga, la principal y después el reemplazo', async () => {
+    await renderWithTheme(<ReviewItem review={review({ planPhotoUrl: BUCKET_PHOTO })} onOpenPlan={() => {}} />);
+    const photo = () => screen.getByTestId('review-plan-photo', { includeHiddenElements: true });
+    const fail = () => fireEvent(photo(), 'error', { nativeEvent: { error: 'HTTP 404' } });
+
+    expect(photo().props.source).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+
+    await fail();
+    expect(photo().props.source).toEqual([{ uri: BUCKET_PHOTO }]);
+    expect(screen.queryByTestId('review-plan-photo-fallback', { includeHiddenElements: true })).toBeNull();
+
+    await fail();
     expect(screen.getByTestId('review-plan-photo-fallback', { includeHiddenElements: true })).toBeTruthy();
   });
 

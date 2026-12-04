@@ -5,6 +5,7 @@ import { EMOJI_EXPERIENCE_CATEGORY, ExperienceCategory, Plan, PlanStatus } from 
 import { PlanPhoto, PlanRating, RatingBadge, RntBadge, SpotsBadge } from '@/ui/components/plan';
 import { contrastRatio, darkPalette, lightPalette } from '@/ui/theme';
 
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { icon, renderWithTheme } from '../../support/render-with-theme';
 
 const styleOf = (el: { props: { style?: unknown } }) =>
@@ -60,6 +61,71 @@ describe('PlanPhoto', () => {
     await fireEvent(screen.getByTestId('plan-photo-image'), 'error', { nativeEvent: { error: 'HTTP 404' } });
     await rerender(<PlanPhoto uri="https://fotos.test/otra.jpg" category={ExperienceCategory.adventure} />);
     expect(screen.getByTestId('plan-photo-image').props.source).toEqual([{ uri: 'https://fotos.test/otra.jpg' }]);
+  });
+});
+
+describe('PlanPhoto: la copia liviana en marcos chicos (`size="card"`)', () => {
+  const sourceOf = () => screen.getByTestId('plan-photo-image').props.source as unknown;
+  const fail = () => fireEvent(screen.getByTestId('plan-photo-image'), 'error', { nativeEvent: { error: 'HTTP 404' } });
+
+  it('baja la copia de 640 de una foto del bucket', async () => {
+    await renderWithTheme(<PlanPhoto uri={BUCKET_PHOTO} category={ExperienceCategory.nature} size="card" />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+  });
+
+  it('por defecto (`full`) baja la principal', async () => {
+    await renderWithTheme(<PlanPhoto uri={BUCKET_PHOTO} category={ExperienceCategory.nature} />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_PHOTO }]);
+  });
+
+  it('si la copia no carga (una foto subida antes de las copias), prueba una vez con la principal y después el emoji', async () => {
+    await renderWithTheme(<PlanPhoto uri={BUCKET_PHOTO} category={ExperienceCategory.nature} size="card" />);
+
+    await fail();
+    expect(sourceOf()).toEqual([{ uri: BUCKET_PHOTO }]);
+    expect(screen.queryByTestId('plan-photo-fallback')).toBeNull();
+
+    await fail();
+    expect(screen.getByTestId('plan-photo-fallback')).toBeTruthy();
+    expect(screen.queryByTestId('plan-photo-image')).toBeNull();
+  });
+
+  it('una foto sin copia (otro host) se intenta una sola vez: si falla, el emoji', async () => {
+    await renderWithTheme(<PlanPhoto uri="https://fotos.test/rota.jpg" category={ExperienceCategory.nature} size="card" />);
+    expect(sourceOf()).toEqual([{ uri: 'https://fotos.test/rota.jpg' }]);
+
+    await fail();
+    expect(screen.getByTestId('plan-photo-fallback')).toBeTruthy();
+  });
+
+  it('una foto nueva vuelve a empezar por su copia aunque la anterior haya fallado entera', async () => {
+    const other = BUCKET_PHOTO.replace('6f1c8f2e', '0a0b0c0d');
+    const { rerender } = await renderWithTheme(<PlanPhoto uri={BUCKET_PHOTO} category={ExperienceCategory.nature} size="card" />);
+    await fail();
+    await fail();
+
+    await rerender(<PlanPhoto uri={other} category={ExperienceCategory.nature} size="card" />);
+    expect(sourceOf()).toEqual([{ uri: other.replace('.webp', '-640.webp') }]);
+  });
+});
+
+describe('PlanPhoto: la copia como reemplazo mientras llega la principal (`cardPlaceholder`)', () => {
+  it('baja la principal y, mientras tanto, muestra la copia (la que ya bajó la tarjeta) recortada igual', async () => {
+    await renderWithTheme(<PlanPhoto uri={BUCKET_PHOTO} category={ExperienceCategory.nature} cardPlaceholder />);
+    const image = screen.getByTestId('plan-photo-image');
+    expect(image.props.source).toEqual([{ uri: BUCKET_PHOTO }]);
+    expect(image.props.placeholder).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+    expect(image.props.placeholderContentFit).toBe('cover');
+  });
+
+  it('una foto sin copia (otro host) no lleva reemplazo', async () => {
+    await renderWithTheme(<PlanPhoto uri="https://fotos.test/cascada.jpg" category={ExperienceCategory.nature} cardPlaceholder />);
+    expect(screen.getByTestId('plan-photo-image').props.placeholder).toEqual([]);
+  });
+
+  it('sin pedirlo no hay reemplazo', async () => {
+    await renderWithTheme(<PlanPhoto uri={BUCKET_PHOTO} category={ExperienceCategory.nature} />);
+    expect(screen.getByTestId('plan-photo-image').props.placeholder).toEqual([]);
   });
 });
 

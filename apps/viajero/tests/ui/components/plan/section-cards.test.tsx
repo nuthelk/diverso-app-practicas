@@ -4,6 +4,7 @@ import { ExperienceCategory, Agency, VerificationStatus } from '@/core';
 import { PlanCompactCard, PlanRailCard, PlanWideCard } from '@/ui/components/plan';
 import { darkPalette, lightPalette } from '@/ui/theme';
 
+import { BUCKET_CARD_PHOTO, BUCKET_PHOTO } from '../../../support/plan-photo-urls';
 import { advanceTime, animatedTransform } from '../../../support/reanimated';
 import { renderWithTheme } from '../../support/render-with-theme';
 import { cardPlan, NBSP, styleOf, wednesday } from './plan-fixtures';
@@ -300,5 +301,31 @@ describe('PlanCompactCard («En pocas horas», 296 × 104)', () => {
     });
     await fireEvent.press(card);
     expectOpenedFromPhoto('plan-compact-card-plan-1-photo');
+  });
+});
+
+/**
+ * Qué copia de la foto baja cada tarjeta: la liviana (640 px) donde la foto mide hasta ~240 de ancho
+ * (carril de 220 y miniatura de 88) y la principal en la ancha (278).
+ */
+describe('copia de la foto en las tarjetas de carril', () => {
+  const photoPlan = () => cardPlan({ photos: [BUCKET_PHOTO] });
+  const sourceOf = () => screen.getByTestId('plan-photo-image').props.source as unknown;
+
+  it('carril (220 de ancho, en Explorar y en la agencia): la copia de 640', async () => {
+    const { rerender } = await renderWithTheme(<PlanRailCard plan={photoPlan()} />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+    await rerender(<PlanRailCard plan={photoPlan()} variant="agency" />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+  });
+
+  it('compacta (miniatura de 88): la copia de 640', async () => {
+    await renderWithTheme(<PlanCompactCard plan={photoPlan()} />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_CARD_PHOTO }]);
+  });
+
+  it('ancha (foto de 278): la principal', async () => {
+    await renderWithTheme(<PlanWideCard plan={photoPlan()} badge="rating" />);
+    expect(sourceOf()).toEqual([{ uri: BUCKET_PHOTO }]);
   });
 });

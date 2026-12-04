@@ -1,5 +1,5 @@
 import { CreatedBooking } from '@/core/models/created-booking';
-import { UserRole, VerificationStatus } from '@/core/models/enums';
+import { ExperienceCategory, PlanStatus, UserRole, VerificationStatus } from '@/core/models/enums';
 import { StartedCheckout, VerifiedPaymentStatus, VerifiedPayment } from '@/core/models/payment-checkout';
 import { Plan, PlanDate } from '@/core/models/plan';
 import { Agency, Profile } from '@/core/models/profile';
@@ -94,6 +94,42 @@ describe('Plan', () => {
       { time: '', activity: '' },
     ]);
     expect(Plan.fromMap({ id: 'p', agency_id: 'a', titulo: 'T', destino: 'D', precio_cop: 1 }).mainPhoto).toBeNull();
+  });
+
+  describe('coordenadas del punto de encuentro (punto_encuentro_lat / _lng)', () => {
+    const base = { id: 'p', agency_id: 'a', titulo: 'T', destino: 'D', precio_cop: 1, punto_encuentro: 'Parque El Poblado' };
+
+    test('con las dos columnas: latitud y longitud', () => {
+      const p = Plan.fromMap({ ...base, punto_encuentro_lat: 6.2087, punto_encuentro_lng: -75.5676 });
+      expect(p.meetingPoint).toBe('Parque El Poblado');
+      expect(p.meetingPointCoordinates).toEqual({ latitude: 6.2087, longitude: -75.5676 });
+    });
+
+    test('un `numeric` que llega como texto también sirve', () => {
+      const p = Plan.fromMap({ ...base, punto_encuentro_lat: '6.2087', punto_encuentro_lng: '-75.5676' });
+      expect(p.meetingPointCoordinates).toEqual({ latitude: 6.2087, longitude: -75.5676 });
+    });
+
+    test('sin columnas (o en null): sin coordenadas', () => {
+      expect(Plan.fromMap(base).meetingPointCoordinates).toBeNull();
+      expect(Plan.fromMap({ ...base, punto_encuentro_lat: null, punto_encuentro_lng: null }).meetingPointCoordinates).toBeNull();
+    });
+
+    test('solo una de las dos: sin coordenadas (van juntas o no van)', () => {
+      expect(Plan.fromMap({ ...base, punto_encuentro_lat: 6.2 }).meetingPointCoordinates).toBeNull();
+      expect(Plan.fromMap({ ...base, punto_encuentro_lng: -75.5 }).meetingPointCoordinates).toBeNull();
+    });
+
+    test('fuera de rango o que no son números: sin coordenadas', () => {
+      expect(Plan.fromMap({ ...base, punto_encuentro_lat: 91, punto_encuentro_lng: -75.5 }).meetingPointCoordinates).toBeNull();
+      expect(Plan.fromMap({ ...base, punto_encuentro_lat: 6.2, punto_encuentro_lng: -181 }).meetingPointCoordinates).toBeNull();
+      expect(Plan.fromMap({ ...base, punto_encuentro_lat: 'x', punto_encuentro_lng: -75.5 }).meetingPointCoordinates).toBeNull();
+      expect(Plan.fromMap({ ...base, punto_encuentro_lat: '', punto_encuentro_lng: '' }).meetingPointCoordinates).toBeNull();
+    });
+
+    test('el constructor sin coordenadas las deja en null', () => {
+      expect(new Plan({ id: 'p', agencyId: 'a', title: 'T', destination: 'D', category: ExperienceCategory.adventure, priceCop: 1, status: PlanStatus.draft }).meetingPointCoordinates).toBeNull();
+    });
   });
 
   test('PlanDate: sin cupos disponibles no tiene cupos', () => {
