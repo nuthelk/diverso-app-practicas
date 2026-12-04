@@ -1,31 +1,19 @@
-import { useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import { ICONS } from './icons';
-import { popoverPlacement } from './popover-placement';
+import { focusInList, useAnchoredPopover } from './useAnchoredPopover';
 
 /** Dropdown propio (el <select> nativo no se puede estilizar en oscuro). */
 export type SelectOption = { value: string; label: string };
-
-/** Deja la opción a la vista dentro de la lista, sin desplazar la página (la lista es fija). */
-function focusInList(list: HTMLElement | null, item: HTMLElement | undefined) {
-  if (!item) return;
-  item.focus({ preventScroll: true });
-  if (!list) return;
-  if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
-  else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) {
-    list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
-  }
-}
 
 /**
  * Botón + lista de opciones. Se nombra con `label` (texto) o `labelledBy` (id de una etiqueta visible) y el
  * nombre del botón suma el valor elegido. Teclado: ↓/↑ abren; dentro, ↓/↑/Inicio/Fin mueven, Enter o espacio eligen,
  * Escape cierra y devuelve el foco al botón.
  *
- * La lista se dibuja en <body> (con un portal) y con posición fija calculada desde el botón: ninguna tarjeta con
- * `overflow-hidden` la recorta. Va debajo si cabe y si no arriba, nunca más angosta que el botón. Como queda fija,
- * se cierra si la página o un contenedor se desplaza, si cambia el tamaño de la ventana o con un clic fuera.
+ * La lista flota en <body> junto al botón (`useAnchoredPopover`): debajo si cabe y si no arriba, nunca más angosta
+ * que el botón, y se cierra al desplazar, al cambiar el tamaño de la ventana o con un clic fuera.
  */
 export default function Select({
   options,
@@ -56,56 +44,23 @@ export default function Select({
 
   const currentLabel = options.find((o) => o.value === value)?.label ?? value;
 
-  /** El nodo es parte del control: el botón (con su contenedor) o la lista flotante. */
-  const isInside = (node: unknown) =>
-    node instanceof Node && (!!root.current?.contains(node) || !!list.current?.contains(node));
-
   function closeList(restoreFocus = true) {
     setOpen(false);
     if (restoreFocus) button.current?.focus({ preventScroll: true });
   }
 
-  // Al abrir (antes de pintar): ubica la lista junto al botón y lleva el foco a la opción elegida. Mientras está
-  // abierta, desplazar, cambiar el tamaño de la ventana o un clic fuera la cierran (fija, quedaría despegada).
-  useLayoutEffect(() => {
-    if (!open) return;
-    const listElement = list.current;
-    const trigger = button.current;
-    if (!listElement || !trigger) return;
-
-    const rect = trigger.getBoundingClientRect();
-    listElement.style.minWidth = `${rect.width}px`;
-    const p = popoverPlacement(
-      rect,
-      { width: listElement.offsetWidth, height: listElement.scrollHeight },
-      { width: window.innerWidth, height: window.innerHeight },
-    );
-    listElement.style.top = p.top === undefined ? '' : `${p.top}px`;
-    listElement.style.bottom = p.bottom === undefined ? '' : `${p.bottom}px`;
-    listElement.style.left = `${p.left}px`;
-    listElement.style.maxHeight = `${p.maxHeight}px`;
-
-    const selectedIndex = options.findIndex((o) => o.value === value);
-    focusInList(listElement, items.current[Math.max(selectedIndex, 0)] ?? undefined);
-
-    const onScroll = (e: Event) => {
-      if (e.target instanceof Node && listElement.contains(e.target)) return; // desplazarse entre las opciones
-      closeList();
-    };
-    const onResize = () => closeList();
-    const onPointerDown = (e: PointerEvent) => {
-      if (!isInside(e.target)) closeList(false); // el clic se queda con el foco
-    };
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onResize);
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => {
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onResize);
-      document.removeEventListener('pointerdown', onPointerDown, true);
-    };
-    // Solo al abrir y cerrar: elegir con el teclado no debe volver a mover el foco ni la lista.
-  }, [open]);
+  // Al abrir, el foco va a la opción elegida (o a la primera).
+  const isInside = useAnchoredPopover({
+    open,
+    root,
+    anchor: button,
+    popover: list,
+    onOpen: (listElement) => {
+      const selectedIndex = options.findIndex((o) => o.value === value);
+      focusInList(listElement, items.current[Math.max(selectedIndex, 0)]);
+    },
+    onDismiss: closeList,
+  });
 
   function choose(v: string) {
     onChange(v);

@@ -52,7 +52,14 @@ const dayHeadings = () => within(itinerary()).queryAllByRole('heading', { level:
 const saveButton = () => screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
 const addStepButton = () => screen.getByRole('button', { name: 'Agregar paso' });
 const steps = () =>
-  [...itinerary().querySelectorAll<HTMLInputElement>('input[type="time"]')].map((time, i) => [time.value, activityInput(i + 1).value]);
+  [...itinerary().querySelectorAll<HTMLInputElement>('input[data-step-control="time"]')].map((time, i) => [
+    time.value,
+    activityInput(i + 1).value,
+  ]);
+/** El reloj de la hora del paso `n` (abre la lista de horas y minutos). */
+const clockButton = (n: number) => within(timeInput(n).parentElement!).getByRole('button', { name: 'Elegir hora' });
+const hourList = () => screen.getByRole('listbox', { name: 'Hora' });
+const minuteList = () => screen.getByRole('listbox', { name: 'Minutos' });
 
 /** Cambia la cantidad de la duración (la unidad arranca en días). */
 const setDays = (n: number) => fireEvent.input(screen.getByLabelText('Cantidad de la duración'), { target: { value: String(n) } });
@@ -87,16 +94,83 @@ async function addFilledStep(time: string, activity: string) {
 }
 
 describe('Itinerario · la hora de cada paso', () => {
-  it('es un campo de hora (24 h) con el estilo de «Hora de salida», y el paso nuevo recibe el foco', async () => {
+  it('es el campo de hora propio (24 h, no el selector nativo) con el estilo de «Hora de salida», y el paso nuevo recibe el foco', async () => {
     renderForm();
     await act(async () => {
       fireEvent.click(addStepButton());
     });
     const input = timeInput(1);
-    expect(input.type).toBe('time');
+    expect(input.type).toBe('text');
     expect(input.className).toContain('field');
     expect(input.className).toContain('figure');
+    expect(clockButton(1)).toBeTruthy();
     expect(document.activeElement).toBe(input);
+  });
+
+  it('elegir la hora en la lista ordena al elegir los minutos (no al elegir la hora) y el foco vuelve a la hora del mismo paso', async () => {
+    renderForm();
+    await addFilledStep('09:00', 'Almuerzo');
+    await act(async () => {
+      fireEvent.click(addStepButton());
+    });
+    fireEvent.click(clockButton(2));
+    await act(async () => {
+      fireEvent.click(within(hourList()).getByRole('option', { name: '07' }));
+    });
+    expect(steps()).toEqual([
+      ['09:00', 'Almuerzo'],
+      ['07:00', ''],
+    ]); // la lista sigue abierta: todavía no se reordena
+
+    await act(async () => {
+      fireEvent.click(within(minuteList()).getByRole('option', { name: '30' }));
+    });
+    expect(screen.queryByRole('dialog', { name: 'Elegir hora' })).toBeNull();
+    expect(steps()).toEqual([
+      ['07:30', ''],
+      ['09:00', 'Almuerzo'],
+    ]);
+    await vi.waitFor(() => expect(document.activeElement).toBe(timeInput(1)));
+  });
+
+  it('cambiar solo los minutos en la lista también reordena (con la hora recién elegida)', async () => {
+    renderForm();
+    await addFilledStep('09:10', 'Café');
+    await addFilledStep('09:20', 'Caminata');
+    fireEvent.click(clockButton(2));
+    await act(async () => {
+      fireEvent.click(within(minuteList()).getByRole('option', { name: '05' }));
+    });
+    expect(steps()).toEqual([
+      ['09:05', 'Caminata'],
+      ['09:10', 'Café'],
+    ]);
+    await vi.waitFor(() => expect(document.activeElement).toBe(timeInput(1)));
+  });
+
+  it('una hora mal escrita avisa junto al paso, no reordena y no se guarda', async () => {
+    const { container } = renderForm();
+    fillBasics(container);
+    await addFilledStep('07:00', 'Salida');
+    await addFilledStep('09:00', 'Almuerzo');
+    await focus(timeInput(2));
+    typeTime(2, '2599');
+    await focus(activityInput(2));
+    expect(steps()).toEqual([
+      ['07:00', 'Salida'],
+      ['25:99', 'Almuerzo'],
+    ]);
+    expect(text(itinerary())).toContain('Escribe una hora válida (HH:MM).');
+    expect(timeInput(2).getAttribute('aria-invalid')).toBe('true');
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector('form')!);
+    });
+    const group = await vi.waitFor(() => screen.getByRole('group', { name: 'Revisa estos puntos para poder guardar' }));
+    expect(within(group).getAllByRole('button').map((b) => text(b))).toEqual(['Elige la hora del paso 2.']);
+    expect(createMock).not.toHaveBeenCalled();
+    fireEvent.click(within(group).getByRole('button', { name: 'Elige la hora del paso 2.' }));
+    expect(document.activeElement).toBe(timeInput(2));
   });
 
   it('los pasos se ordenan por hora al terminar de editarla, no mientras se escribe, y el foco sigue en el mismo paso', async () => {

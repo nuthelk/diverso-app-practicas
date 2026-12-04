@@ -4,6 +4,7 @@ import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
 import Select from '@/shared/ui/Select';
+import TimeField from '@/shared/ui/TimeField';
 import type { PlanDraft } from '../../model/plan';
 import {
   addStep,
@@ -25,8 +26,9 @@ import Section from './Section';
 type RowControl = 'day' | 'time' | 'activity' | 'remove';
 
 /**
- * Los pasos del itinerario, siempre en orden cronológico: se reordenan al terminar de editar una hora (al salir del
- * campo, no mientras se escribe), al cambiar el día y al agregar un paso; el foco sigue en el paso que se editaba.
+ * Los pasos del itinerario, siempre en orden cronológico: se reordenan al terminar de editar una hora (al elegir los
+ * minutos en la lista o al salir del campo, no mientras se escribe), al cambiar el día y al agregar un paso; el foco
+ * sigue en el paso que se editaba.
  * Con más de un día (`dayCount`), cada paso elige su día y se agrupan bajo «Día 1», «Día 2»…
  */
 export default function ItinerarySection({
@@ -71,11 +73,13 @@ export default function ItinerarySection({
   /**
    * Terminó de editar una hora: ordena. React mueve las filas dentro del mismo `focusout`, antes de que el foco llegue
    * a su destino, así que normalmente no se pierde; si igual llegó antes y la fila se movió, se lo devuelve al control
-   * al que iba (`next`).
+   * al que iba (`next`; al elegir en la lista, el propio campo de la hora).
+   *
+   * Se ordena sobre el estado más reciente (no sobre `steps` de este dibujo): al elegir los minutos, la hora nueva y
+   * este aviso llegan en el mismo evento.
    */
   function commitOrder(next: EventTarget | null) {
-    if (isSorted(steps)) return;
-    setD((d) => ({ ...d, itinerary: sortSteps(d.itinerary) }));
+    setD((d) => (isSorted(d.itinerary) ? d : { ...d, itinerary: sortSteps(d.itinerary) }));
     if (!(next instanceof HTMLElement) || !listRef.current?.contains(next)) return;
     const key = next.closest<HTMLElement>('[data-step-key]')?.dataset.stepKey;
     const control = next.closest<HTMLElement>('[data-step-control]')?.dataset.stepControl as RowControl | undefined;
@@ -116,7 +120,7 @@ export default function ItinerarySection({
                     focusControl(step.key, 'day');
                   }}
                   onTime={(time) => update(step.key, (s) => withTime(s, time))}
-                  onTimeBlur={commitOrder}
+                  onTimeCommit={commitOrder}
                   onActivity={(activity) => update(step.key, (s) => ({ ...s, activity }))}
                   onRemove={() => remove(step.key)}
                 />
@@ -151,7 +155,7 @@ function StepRow({
   attempted,
   onDay,
   onTime,
-  onTimeBlur,
+  onTimeCommit,
   onActivity,
   onRemove,
 }: {
@@ -163,7 +167,8 @@ function StepRow({
   attempted: boolean;
   onDay: (day: number) => void;
   onTime: (time: string) => void;
-  onTimeBlur: (next: EventTarget | null) => void;
+  /** Terminó de editar la hora (`next`: a dónde va el foco). */
+  onTimeCommit: (next: EventTarget | null) => void;
   onActivity: (activity: string) => void;
   onRemove: () => void;
 }) {
@@ -177,7 +182,8 @@ function StepRow({
 
   return (
     <div data-step-key={step.key} className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2 min-[640px]:flex-nowrap">
+      {/* Arriba (no centrados): si la hora está mal escrita, su aviso crece debajo del campo sin mover a los demás. */}
+      <div className="flex flex-wrap items-start gap-2 min-[640px]:flex-nowrap">
         {showDay && (
           <div data-step-control="day" className="w-28 shrink-0">
             <Select
@@ -188,14 +194,14 @@ function StepRow({
             />
           </div>
         )}
-        <input
-          type="time"
+        {/* `data-step-control` y `data-field` van al <input>: ahí vuelve el foco al reordenar y desde el resumen. */}
+        <TimeField
           data-step-control="time"
           data-field={stepFieldId(step.key, 'time')}
           value={step.time}
-          onChange={(e) => onTime(e.target.value)}
-          onBlur={(e) => onTimeBlur(e.relatedTarget)}
-          className="field figure w-32 shrink-0"
+          onChange={onTime}
+          onCommit={onTimeCommit}
+          className="w-32 shrink-0"
           aria-label={`Hora del paso ${position}`}
           aria-invalid={timeInvalid ? 'true' : undefined}
           aria-describedby={describedBy}

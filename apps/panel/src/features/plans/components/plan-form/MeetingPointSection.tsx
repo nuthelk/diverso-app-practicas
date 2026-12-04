@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import Field from '@/shared/ui/Field';
+import TimeField from '@/shared/ui/TimeField';
 import type { PlanDraft } from '../../model/plan';
 import type { PolicyErrors } from '../../model/policy';
 import type { PlanPhotosController } from '../../hooks/usePlanPhotos';
@@ -47,17 +48,12 @@ export default function MeetingPointSection({
             help="Hora de Colombia"
             error={attempted ? errors.departureTime : undefined}
             control={(attrs) => (
-              <input
+              <TimeField
                 {...attrs}
                 data-field="departureTime"
-                type="time"
                 required
                 value={d.departureTime}
-                onChange={(e) => {
-                  const departureTime = e.target.value;
-                  setD((d) => ({ ...d, departureTime }));
-                }}
-                className="field figure"
+                onChange={(departureTime) => setD((d) => ({ ...d, departureTime }))}
               />
             )}
           />

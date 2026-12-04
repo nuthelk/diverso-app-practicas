@@ -91,13 +91,51 @@ async function clickMap(name: string) {
 }
 
 describe('Encuentro · hora de salida', () => {
+  const departure = () => screen.getByLabelText('Hora de salida *') as HTMLInputElement;
+
   it('la etiqueta es «Hora de salida *» y «Hora de Colombia» va como ayuda bajo el campo', () => {
     renderForm();
-    const input = screen.getByLabelText('Hora de salida *') as HTMLInputElement;
-    expect(input.type).toBe('time');
+    const input = departure();
+    expect(input.type).toBe('text'); // el campo propio, no el selector nativo
+    expect(input.className).toContain('figure');
+    expect(within(section()).getByRole('button', { name: 'Elegir hora' })).toBeTruthy();
     const help = document.getElementById(input.getAttribute('aria-describedby')!.split(' ')[0])!;
     expect(text(help)).toBe('Hora de Colombia');
     expect(text(section())).not.toContain('(hora de Colombia)');
+  });
+
+  it('se elige con la lista del panel (hora y minutos) y se guarda', async () => {
+    const { container } = renderForm();
+    fillBasics(container);
+    fireEvent.click(within(section()).getByRole('button', { name: 'Elegir hora' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Hora' })).getByRole('option', { name: '07' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Minutos' })).getByRole('option', { name: '45' }));
+    expect(departure().value).toBe('07:45');
+    expect(document.activeElement).toBe(departure());
+    await act(async () => {
+      fireEvent.submit(container.querySelector('form')!);
+    });
+    await vi.waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    expect(createMock.mock.calls[0][1]).toMatchObject({ departureTime: '07:45' });
+  });
+
+  it('una hora mal escrita avisa junto al campo y no deja guardar; el resumen lleva al campo', async () => {
+    const { container } = renderForm();
+    fillBasics(container);
+    await act(async () => departure().focus());
+    fireEvent.change(departure(), { target: { value: '25:99' } });
+    await act(async () => meetingPoint().focus());
+    expect(text(section())).toContain('Escribe una hora válida (HH:MM).');
+    expect(departure().getAttribute('aria-invalid')).toBe('true');
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector('form')!);
+    });
+    const group = await vi.waitFor(() => screen.getByRole('group', { name: 'Revisa estos puntos para poder guardar' }));
+    const item = within(group).getByRole('button', { name: 'Indica la hora de salida en formato HH:MM (hora de Colombia).' });
+    expect(createMock).not.toHaveBeenCalled();
+    fireEvent.click(item);
+    expect(document.activeElement).toBe(departure());
   });
 });
 
