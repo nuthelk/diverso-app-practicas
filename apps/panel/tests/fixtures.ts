@@ -6,6 +6,7 @@ import type {
   CancellationPreview,
   CancellationResult,
 } from '@/features/plans/model/departure-cancellation';
+import type { BuyerDetails, PlanBuyer } from '@/features/plan-insights/model/buyers';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 
@@ -141,6 +142,40 @@ export function sale(partial: Partial<SaleRow> & Pick<SaleRow, 'booking_id'>): S
     booking_estado: 'confirmada',
     pago_estado: 'aprobado',
     referencia: null,
+    ...partial,
+  };
+}
+
+/** Una reserva de `compradores_plan`: Laura V., 2 personas, pagó con tarjeta (confirmada, con datos disponibles). */
+export function planBuyer(partial: Partial<PlanBuyer> & Pick<PlanBuyer, 'bookingId'>): PlanBuyer {
+  const status = partial.status ?? 'confirmada';
+  return {
+    code: `DV-${partial.bookingId}`,
+    planDateId: 'fecha-2026-10-30',
+    date: '2026-10-30',
+    shortName: 'Laura V.',
+    pax: 2,
+    amount: 100000,
+    commission: 12000,
+    agencyBalance: 88000,
+    status,
+    method: 'tarjeta',
+    createdAt: '2026-10-10T15:00:00Z',
+    detailsAvailable: status === 'confirmada' || status === 'completada',
+    ...partial,
+  };
+}
+
+/** Los datos completos de Laura Vélez Restrepo, como los devuelve `datos_comprador`. */
+export function buyerDetails(partial: Partial<BuyerDetails> = {}): BuyerDetails {
+  return {
+    bookingId: 'b-1',
+    fullName: 'Laura Vélez Restrepo',
+    documentType: 'cc',
+    documentNumber: '1037654321',
+    birthDate: '1996-03-14',
+    phone: '300 482 1177',
+    email: 'laura.velez@gmail.com',
     ...partial,
   };
 }

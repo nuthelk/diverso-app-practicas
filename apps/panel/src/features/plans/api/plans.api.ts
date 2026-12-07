@@ -17,6 +17,26 @@ export async function myPlans(agencyId: string): Promise<Plan[]> {
   return (data ?? []) as Plan[];
 }
 
+/**
+ * Un plan de la agencia (con su agencia y sus fechas en orden), o null si no existe o es de otra: el plan publicado de
+ * otra agencia también lo lee RLS, por eso se filtra por `agency_id`. Un id que no es un uuid (una dirección escrita a
+ * mano) tampoco es un plan.
+ */
+export async function agencyPlan(agencyId: string, planId: string): Promise<Plan | null> {
+  const { data, error } = await supabase
+    .from('plans')
+    .select('*, agencies(*), plan_dates(*)')
+    .eq('id', planId)
+    .eq('agency_id', agencyId)
+    .order('fecha', { ascending: true, referencedTable: 'plan_dates' })
+    .maybeSingle();
+  if (error) {
+    if ((error as { code?: string }).code === '22P02') return null;
+    throw error;
+  }
+  return (data as Plan | null) ?? null;
+}
+
 export async function createPlan(agencyId: string, draft: PlanDraft): Promise<string> {
   const { data, error } = await supabase
     .from('plans')
