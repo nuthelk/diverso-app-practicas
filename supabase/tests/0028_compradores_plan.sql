@@ -259,6 +259,31 @@ select pg_temp.falla_con($q$select * from public.datos_comprador(gen_random_uuid
                          'anon no puede ejecutar datos_comprador');
 reset role;
 
+-- 6b. Identidad solo por request.jwt.claims (JSON), viajero con su reserva pagada en otra agencia y error exacto -----
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid('patrimonio@demo.com'))::text, false);
+set local role authenticated;
+select pg_temp.ok((select count(*) from public.compradores_plan(current_setting('test.planA')::uuid)) = 0,
+                  'otra agencia identificada por request.jwt.claims recibe 0 filas');
+select pg_temp.falla_con(format($q$select * from public.datos_comprador(%L)$q$, current_setting('test.a_conf')),
+                         'DATOS_NO_DISPONIBLES', 'otra agencia identificada por request.jwt.claims: DATOS_NO_DISPONIBLES');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select pg_temp.como('viajero@demo.com');
+set local role authenticated;
+select pg_temp.falla_con(format($q$select * from public.datos_comprador(%L)$q$, current_setting('test.b_conf')),
+                         'DATOS_NO_DISPONIBLES', 'el viajero no lee su propia reserva pagada de otra agencia por esta vía');
+do $$
+begin
+  perform * from public.datos_comprador(gen_random_uuid());
+  raise exception 'FALLA: datos_comprador no lanzó error para una reserva inexistente';
+exception when others then
+  if sqlerrm <> 'DATOS_NO_DISPONIBLES' or sqlstate <> 'P0001' then
+    raise exception 'FALLA: se esperaba P0001 DATOS_NO_DISPONIBLES y llegó % %', sqlstate, sqlerrm;
+  end if;
+end $$;
+reset role;
+
 -- 7. Llamarlas no cambia datos --------------------------------------------------------------------------------------
 select pg_temp.ok((select count(*) from bookings) = current_setting('test.bookings_antes')::int + 6
                   and (select count(*) from profiles) = current_setting('test.profiles_antes')::int,
