@@ -239,6 +239,8 @@ body {
   display: block;
   margin-bottom: 6px;
   font-size: var(--text-detail);
+  /* El alto de la etiqueta es el que bajan los botones y selects que van al lado de un campo (`BESIDE_FIELD`). */
+  line-height: var(--text-detail--line-height);
   font-weight: 700;
   color: var(--ink-2);
 }
