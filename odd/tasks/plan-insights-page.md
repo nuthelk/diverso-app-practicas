@@ -15,7 +15,9 @@ y `03-sales-plan-band.html` quedan como alternativas). Backend nuevo en `supabas
   pedirlos con «Ver datos».
 - **S3** — Decisión «Solo pagadas (recomendado)»: «Confirmadas y completadas de sus propias salidas. Las pendientes de
   pago y canceladas muestran solo el nombre corto: la política habla de datos «estrictamente necesarios para atender la
-  reserva».»
+  reserva».» Acotada por la decisión «30 días tras el viaje (recomendado)»: «Confirmadas: siempre (viaje por venir).
+  Completadas: hasta 30 días después de la fecha de la salida; después, solo el nombre corto. Cubre seguro e
+  incidencias recientes.»
 - **S4** — Handoff: «Implement it in the project's real stack. Use the artboard as the visual spec: map its parts to the
   project's existing components and styles, and do not copy the artboard HTML verbatim. Take colors, typography,
   spacing, radius and shadows from design/system.md, the project's token source.» Partes del artboard: cabecera (volver a
@@ -37,11 +39,11 @@ y `03-sales-plan-band.html` quedan como alternativas). Backend nuevo en `supabas
 | ID | Specs | Ruta | Estado | Commit |
 |----|-------|------|--------|--------|
 | T1 | S7 | inline | hecho | `e9a2c76`, `19ee3ee` |
-| T2 | S2, S3, S5 | worker backend | pendiente | |
-| T3 | S1, S2, S3, S4 | worker panel | pendiente | |
-| T4 | S2, S3, S5 | verificación independiente (Risk: item 2) + revisión RDD del commit de T2 | pendiente | |
-| T5 | S6 | inline: `supabase db push` a la nube tras T2/T4 | pendiente | |
-| T6 | S4 | inline: comparación visual con el artboard y handoff «implemented» | pendiente | |
+| T2 | S2, S3, S5 | worker backend | hecho | `2358dae`, `dfdd901`, `a424074` |
+| T3 | S1, S2, S3, S4 | worker panel | hecho | `0f83f8e`, `590ab80`, `c3bba3b`, `1ec2582`, `4007722` |
+| T4 | S2, S3, S5 | verificación independiente (Risk: item 2) + revisión RDD | verificación PASS; revisión RDD sin cerrar (L7, L8) | — |
+| T5 | S6 | inline: `supabase db push` a la nube tras T2/T4 | hecho (L8) | — |
+| T6 | S4 | inline: comparación visual con el artboard y handoff «implemented» | hecho (L8) | — |
 
 - **T2** — Migración `0028_compradores_plan.sql` con las dos funciones del contrato y su prueba
   `supabase/tests/0028_compradores_plan.sql`.
@@ -116,3 +118,20 @@ Mismos permisos que la anterior.
   arrancó para las pruebas de base.
 - **L6** — T1: `e9a2c76 feat(sales): filter sales by plan and pick the booking status from a dropdown` y
   `19ee3ee fix(panel): give field labels the detail line height so side controls line up`.
+- **L7** — Commits: `7f33bb2` (docs y diseños), `2358dae` (0028), `0f83f8e`, `590ab80`, `c3bba3b`, `1ec2582` (panel),
+  `dfdd901` (3 pruebas de base que propuso la verificación). Verificación independiente: PASS en S2-S5. Revisión RDD
+  (lineage `review-207b1a635a8eff32`, lentes risk y reliability): Gentle AI rechazó dos veces el resultado del revisor
+  de riesgo por formato («reviewer evidence reports the candidate could not be inspected even though inspection.status
+  is "completed"»); la segunda ejecución traía un hallazgo WARNING: «datos_comprador grants the owning agency full
+  traveler PII … for any booking in state 'completada' with no time bound». Decisión de la persona usuaria: «30 días
+  tras el viaje (recomendado)». Se reabre T2.
+- **L8** — T2 reabierta: la regla vive en `public.comprador_con_datos` (sin permisos para nadie, la usan las dos
+  funciones); prueba 0028 con 55 comprobaciones, 30 días exactos entra y 31 no (`a424074`). Panel: nota bajo la tabla
+  ««Ver datos» está en las reservas confirmadas y en las completadas hasta 30 días después del viaje.» (`4007722`).
+  T5: dry-run (solo 0028), confirmación explícita «Sí, aplícala», `supabase db push --remote=hecolvotcawnxmndzuxd --yes`;
+  en la nube las tres funciones responden 42501 a anon y el dry-run posterior dice «Remote database is up to date».
+  T6: panel local (puerto 5175, Supabase local, cuenta demo graffiti@demo.com) a 1440 px: cabecera, período, cifras,
+  salidas, columna derecha y «Compradores» como el artboard; «Ver datos» trae los datos reales de la base local y
+  la ventana de 30 días se ve (12 de nov con datos, 29 de oct sin). Diferencias con el artboard: «Desde el inicio», salidas
+  plegadas al cargar, «Ver todas las salidas» abre «Fechas y cupos». Revisión RDD `review-207b1a635a8eff32`: queda
+  en «reviewing» sobre el rango anterior a `a424074`; el rechazo de formato del relevo se repitió y no se reintentó.
