@@ -142,6 +142,7 @@ select set_config('test.pd2', pg_temp.mk_fecha(current_setting('test.planA')::uu
 select set_config('test.pd3', pg_temp.mk_fecha(current_setting('test.planA')::uuid, -3)::text, false);
 select set_config('test.pd10', pg_temp.mk_fecha(current_setting('test.planA')::uuid, -10)::text, false);
 select set_config('test.pd40', pg_temp.mk_fecha(current_setting('test.planA')::uuid, -40)::text, false);
+select set_config('test.pd5', pg_temp.mk_fecha(current_setting('test.planA')::uuid, -5)::text, false);
 select set_config('test.vacia', pg_temp.mk_fecha(current_setting('test.planA')::uuid, 5)::text, false);
 select set_config('test.planB', pg_temp.mk_plan('patrimonio@demo.com', 'TEST Salida B')::text, false);
 select set_config('test.pdB', pg_temp.mk_fecha(current_setting('test.planB')::uuid, 0)::text, false);
@@ -167,6 +168,15 @@ select pg_temp.mk_reserva('l10', current_setting('test.pd10')::uuid, 'camila@dem
 select pg_temp.mk_acompanante('l10', 1, 'Acompañante Diez Días');
 select pg_temp.mk_reserva('l40', current_setting('test.pd40')::uuid, 'esteban@demo.com', 2, 'completada', 60000);
 select pg_temp.mk_acompanante('l40', 1, 'Acompañante Cuarenta Días');
+-- Cuentas eliminadas (0022 deja viajero_id en null y el trigger de 0030 borra a los acompañantes): una completada, una
+-- confirmada y una pendiente de pago, en una salida propia.
+select pg_temp.mk_reserva('ldel_c', current_setting('test.pd5')::uuid, 'sebastian@demo.com', 2, 'completada', 15000);
+select pg_temp.mk_acompanante('ldel_c', 1, 'Acompañante Cuenta Borrada');
+select pg_temp.mk_reserva('ldel_k', current_setting('test.pd5')::uuid, 'viajero@demo.com', 2, 'confirmada', 14000);
+select pg_temp.mk_acompanante('ldel_k', 1, 'Acompañante Otra Cuenta Borrada');
+select pg_temp.mk_reserva('ldel_p', current_setting('test.pd5')::uuid, 'andres@demo.com', 2, 'pendiente_pago', 13000);
+update bookings set viajero_id = null
+ where id in (current_setting('test.ldel_c')::uuid, current_setting('test.ldel_k')::uuid, current_setting('test.ldel_p')::uuid);
 -- Otra agencia, con una pagada hoy.
 select pg_temp.mk_reserva('lotra', current_setting('test.pdB')::uuid, 'daniela@demo.com', 2, 'confirmada', 15);
 select pg_temp.mk_acompanante('lotra', 1, 'Acompañante Otra Agencia');
@@ -221,6 +231,16 @@ select pg_temp.ok((select count(*) = 1 and bool_and(orden = 0 and not datos_disp
                           and nombre = 'Comprador' and numero_documento is null and correo is null and celular is null)
                      from public.lista_viajeros_salida(current_setting('test.pd40')::uuid)),
                   'completada de hace 40 días: solo el nombre corto, una fila y datos personales null');
+-- `count(*) filter` y no `bool_and`: bool_and ignora los null y dejaría pasar un nombre null.
+select pg_temp.ok((select count(*) = 3 and count(*) filter (where orden = 0 and rol = 'comprador' and nombre = 'Viajero'
+                          and tipo_documento is null and numero_documento is null and fecha_nacimiento is null
+                          and celular is null and celular_emergencia is null and correo is null) = 3
+                     from public.lista_viajeros_salida(current_setting('test.pd5')::uuid)),
+                  'cuenta eliminada (completada, confirmada o pendiente): una sola fila con «Viajero», nunca nombre null, y ningún dato personal');
+select pg_temp.ok((select count(*) filter (where datos_disponibles and booking_id in (current_setting('test.ldel_c')::uuid, current_setting('test.ldel_k')::uuid)) = 2
+                          and count(*) filter (where not datos_disponibles and booking_id = current_setting('test.ldel_p')::uuid) = 1
+                     from public.lista_viajeros_salida(current_setting('test.pd5')::uuid)),
+                  'cuenta eliminada: datos_disponibles sigue la regla del estado (pagada true, pendiente false)');
 select pg_temp.ok((select count(*) from public.lista_viajeros_salida(current_setting('test.vacia')::uuid)) = 0,
                   'una salida propia sin reservas devuelve cero filas (no es un error)');
 select pg_temp.ok((select count(*) from public.lista_viajeros_salida(current_setting('test.pdMan')::uuid)) = 0,

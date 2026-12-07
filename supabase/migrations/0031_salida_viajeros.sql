@@ -47,7 +47,9 @@ comment on column public.bookings.checkin_at is
 -- 2. lista_viajeros_salida
 -- ---------------------------------------------------------------------
 -- orden 0 = quien compra (con el correo de auth.users); 1..n = los acompañantes (sin correo: no se pide). Con
--- datos_disponibles = false la reserva trae solo la fila 0, con el nombre corto y lo demás en null.
+-- datos_disponibles = false la reserva trae solo la fila 0, con el nombre corto y lo demás en null. Si quien compró
+-- eliminó su cuenta (0022 deja viajero_id en null y 0030 borra a los acompañantes) la fila 0 queda con el nombre
+-- «Viajero» de nombre_corto_viajero(null) y todo lo demás en null: `nombre` nunca es null.
 create or replace function public.lista_viajeros_salida(p_plan_date_id uuid)
 returns table (booking_id uuid, codigo text, estado public.booking_status, pax int, llegaron smallint,
                checkin_at timestamptz, datos_disponibles boolean, orden int, rol text, nombre text,
@@ -74,7 +76,7 @@ begin
       select b.id as booking_id, b.codigo, b.estado, b.pax, b.llegaron, b.checkin_at, b.created_at,
              public.comprador_con_datos(b.estado, pd.fecha) as datos_disponibles,
              0 as orden, 'comprador'::text as rol,
-             case when public.comprador_con_datos(b.estado, pd.fecha) then pr.nombre
+             case when public.comprador_con_datos(b.estado, pd.fecha) then coalesce(pr.nombre, public.nombre_corto_viajero(null))
                   else public.nombre_corto_viajero(pr.nombre) end as nombre,
              case when public.comprador_con_datos(b.estado, pd.fecha) then pr.tipo_documento end as tipo_documento,
              case when public.comprador_con_datos(b.estado, pd.fecha) then pr.numero_documento end as numero_documento,
