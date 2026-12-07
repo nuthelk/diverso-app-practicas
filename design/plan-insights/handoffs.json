@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "02-plan-page.html",
+  "handoffs": {
+    "02-plan-page.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-07T13:28:55.313Z",
+      "startedAt": "2026-12-07T13:29:22.433Z",
+      "implementedAt": null,
+      "note": "Revisando alcance: la vista de datos completos del comprador necesita una función nueva en la base."
+    }
+  }
+}

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Sistema de diseño — Panel de agencias (Diverso)</title>
+<style>
+/* Tokens copiados de apps/panel/src/app.css (:root = claro, .dark = oscuro). */
+:root, .light {
+  --fog: #edf0ea; --fog-2: #e1e7df; --surface: #f9fbf7; --line: #ccd6ca; --edge: #66786b;
+  --ink: #17261e; --ink-2: #405146; --ink-3: #566659;
+  --forest: #1d382a; --forest-2: #2b4b3a; --on-forest: #e8f0e4; --on-forest-2: #b9cdbe;
+  --fern: #3a6b43; --on-fern: #ffffff; --moss: #6a8c4b; --filled: #cbddb8;
+  --heliconia: #b5361e; --on-heliconia: #ffffff; --heliconia-bg: #fbe9e2; --peak: #9c6208;
+  --sandbox-bg: #f4e8c6; --sandbox-ink: #55400a; --halo: #0e5f7a; --halo-forest: #a9dceb;
+  --haze: rgb(255 255 255 / 0.65);
+  --radius-leaf: 6px 20px 6px 20px; --radius-leaf-sm: 4px 14px 4px 14px; --radius-leaf-lg: 8px 30px 8px 30px;
+  --radius-bud: 50% 50% 50% 8px; --radius-pill: 999px; --radius-field: 12px;
+  --text-note: 12px; --text-detail: 14px; --text-body: 16px; --text-lead: 18px;
+  --text-section: 22px; --text-page: 28px; --text-figure-lg: 36px;
+  /* Pila de sistema: la fuente real de la interfaz es Atkinson Hyperlegible Next (ver system.md). */
+  --font-sans: Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+.dark {
+  --fog: #0e1612; --fog-2: #141f19; --surface: #18261f; --line: #2a3d33; --edge: #7c9684;
+  --ink: #e6efe8; --ink-2: #b7c9bc; --ink-3: #97ad9e;
+  --forest: #08100c; --forest-2: #14241b; --on-forest: #e6efe8; --on-forest-2: #a9bfaf;
+  --fern: #8fcb93; --on-fern: #0b1f11; --moss: #7fa35c; --filled: #2d4b35;
+  --heliconia: #ff8f70; --on-heliconia: #2b0d06; --heliconia-bg: #3a1a12; --peak: #f0b94d;
+  --sandbox-bg: #3a3116; --sandbox-ink: #f0dda2; --halo: #8bd3ea; --halo-forest: #8bd3ea;
+  --haze: rgb(130 170 150 / 0.1);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #d5dad2; font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-variant-numeric: lining-nums; }
+.artboard { width: 1440px; margin: 0 auto; background: var(--fog); color: var(--ink); padding: 48px 56px 64px; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; margin: 0; }
+h1 { font-size: var(--text-page); line-height: 1.15; }
+h2 { font-size: var(--text-section); line-height: 1.25; margin-bottom: 16px; }
+h3 { font-size: var(--text-lead); line-height: 1.45; margin-bottom: 12px; }
+p { margin: 0; }
+section.block { margin-top: 48px; }
+.muted { color: var(--ink-2); }
+.figure { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+:focus-visible { outline: 3px solid var(--focus-halo, var(--halo)); outline-offset: 3px; }
+.canopy { --focus-halo: var(--halo-forest); }
+code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: var(--text-detail); }
+
+.section-label { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+
+/* Componentes (reglas de apps/panel/src/app.css) */
+.card { border-radius: var(--radius-leaf-sm); border: 1px solid var(--line); background: var(--surface); }
+.field { width: 100%; min-width: 0; min-height: 44px; border-radius: var(--radius-field); border: 1px solid var(--edge); background: var(--surface); color: var(--ink); padding: 9px 14px; font: inherit; font-size: var(--text-body); outline: none; }
+.field::placeholder { color: var(--ink-3); opacity: 1; }
+.field:focus, .field.is-focus { border-color: var(--halo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent); }
+.field[aria-invalid='true'] { border-color: var(--heliconia); }
+.field-label { display: block; margin-bottom: 6px; font-size: var(--text-detail); line-height: 1.45; font-weight: 700; color: var(--ink-2); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-pill); padding: 9px 20px; font: inherit; font-size: var(--text-body); font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--fern); color: var(--on-fern); }
+.btn-secondary { border-color: var(--edge); background: var(--surface); color: var(--ink); }
+.btn-danger { border-color: var(--heliconia); background: transparent; color: var(--heliconia); }
+.btn-urgent { background: var(--heliconia); color: var(--on-heliconia); }
+.btn-text { background: transparent; padding: 7px 12px; color: var(--ink-2); }
+.btn-sm { min-height: 40px; padding: 6px 16px; font-size: var(--text-detail); }
+.btn:not(:disabled):hover.btn-secondary, .btn-text:not(:disabled):hover { background: var(--fog-2); }
+.btn-primary:not(:disabled):hover { filter: brightness(1.12); }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: transparent; padding: 6px 16px; font: inherit; font-size: var(--text-detail); font-weight: 700; white-space: nowrap; color: var(--ink-2); cursor: pointer; }
+.chip:hover { background: var(--fog-2); }
+.chip[aria-pressed='true'] { border-color: var(--fern); background: var(--fern); color: var(--on-fern); }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-pill); padding: 1px 10px; font-size: var(--text-note); line-height: 18px; font-weight: 700; white-space: nowrap; }
+.pill-ok { background: color-mix(in srgb, var(--fern) 10%, transparent); color: var(--fern); }
+.pill-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); }
+.pill-error { background: var(--heliconia-bg); color: var(--heliconia); }
+.pill-neutral { background: var(--fog-2); color: var(--ink-2); }
+.pill-today { background: var(--heliconia); color: var(--on-heliconia); }
+.strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-leaf-sm); margin: 0; }
+.strip > .card { margin: -1px 0 0 -1px; border-width: 1px 0 0 1px; border-radius: 0; }
+.metric { padding: 16px 20px; }
+.metric dt { font-size: var(--text-detail); font-weight: 700; color: var(--ink-2); }
+.metric dd { margin: 4px 0 0; }
+.metric .value { display: block; font-size: var(--text-page); font-weight: 700; }
+.metric .sub { display: block; margin-top: 2px; font-size: var(--text-detail); color: var(--ink-2); }
+.metric .value.accent { color: var(--fern); }
+.metric .value.warning { color: var(--sandbox-ink); }
+.metric.primary { border-color: var(--forest-2); background: var(--forest); color: var(--on-forest); }
+.metric.primary dt, .metric.primary .sub { color: var(--on-forest-2); }
+.ledger { width: 100%; font-size: var(--text-body); border-collapse: collapse; }
+.ledger caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ledger th { padding: 10px 12px; text-align: left; font-size: var(--text-note); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--ink-2); background: var(--fog-2); border-block: 1px solid var(--line); }
+.ledger th:first-child, .ledger td:first-child { padding-left: 20px; }
+.ledger th:last-child, .ledger td:last-child { padding-right: 20px; }
+.ledger td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+.ledger tbody tr:first-child td { border-top: 0; }
+.ledger tbody tr:hover { background: color-mix(in srgb, var(--fog-2) 60%, transparent); }
+.ledger .num { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.link { font-weight: 700; color: var(--fern); text-decoration: underline; text-underline-offset: 4px; }
+.switch { appearance: none; flex-shrink: 0; width: 42px; height: 24px; border-radius: var(--radius-pill); background: var(--edge); position: relative; cursor: pointer; margin: 0; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.switch:checked { background: var(--fern); }
+.switch:checked::after { left: 21px; background: var(--on-fern); }
+.segmented { display: inline-grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: var(--fog-2); padding: 3px; }
+.segmented button { min-height: 38px; border: 0; border-radius: var(--radius-pill); padding: 0 14px; background: transparent; color: var(--ink-2); font: inherit; font-size: var(--text-detail); font-weight: 700; cursor: pointer; }
+.segmented button[aria-checked='true'] { background: var(--fern); color: var(--on-fern); }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border-radius: var(--radius-leaf); border: 1px solid; padding: 12px 16px; }
+.notice .badge { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-bud); flex-shrink: 0; font-weight: 700; }
+.notice-info { background: var(--fog-2); color: var(--ink); border-color: var(--line); }
+.notice-info .badge { background: var(--surface); color: var(--fern); }
+.notice-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); border-color: color-mix(in srgb, var(--sandbox-ink) 40%, transparent); }
+.notice-warning .badge { background: var(--sandbox-ink); color: var(--sandbox-bg); }
+.notice-error { background: var(--heliconia-bg); color: var(--heliconia); border-color: var(--heliconia); }
+.notice-error .badge { background: var(--heliconia); color: var(--on-heliconia); }
+.empty { display: flex; flex-direction: column; align-items: center; padding: 40px 24px; text-align: center; }
+.empty .icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-bud); background: var(--fog-2); color: var(--fern); box-shadow: 0 0 0 1px var(--line); }
+
+/* Layout del artboard */
+.grid { display: grid; gap: 24px; }
+.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.theme-panel { border-radius: var(--radius-leaf); padding: 24px; background: var(--fog); color: var(--ink); border: 1px solid var(--line); }
+.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; margin: 16px 0 0; padding: 0; list-style: none; }
+.swatch .chipcolor { height: 44px; border-radius: 8px; border: 1px solid var(--edge); }
+.swatch b { display: block; margin-top: 6px; font-size: var(--text-detail); }
+.swatch span { display: block; font-size: var(--text-note); color: var(--ink-2); font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
+.type-row { display: grid; grid-template-columns: 220px 1fr; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.type-row:first-of-type { border-top: 0; }
+.type-row code { color: var(--ink-2); }
+.space-row { display: grid; grid-template-columns: 300px 80px 1fr; align-items: center; gap: 16px; padding: 6px 0; }
+.space-bar { height: 16px; background: var(--fern); border-radius: 3px; }
+.radius-box { height: 88px; background: var(--surface); border: 1px solid var(--edge); }
+.shadow-box { height: 88px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-leaf-sm); display: grid; place-items: center; padding: 8px; text-align: center; }
+.listbox { list-style: none; margin: 0; padding: 4px 0; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-leaf-sm); width: 100%; }
+.listbox li { display: flex; gap: 8px; padding: 10px 14px; font-size: var(--text-body); color: var(--ink); }
+.listbox li[aria-selected='true'] { background: var(--fog-2); font-weight: 700; color: var(--fern); }
+.listbox li span.check { width: 14px; }
+.table-card { overflow: hidden; }
+.note { font-size: var(--text-detail); color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="artboard">
+  <header>
+    <p class="section-label">Diverso · Panel de agencias</p>
+    <h1>Sistema de diseño — «Bosque de niebla»</h1>
+    <p class="muted" style="margin-top:4px;max-width:68ch">Tokens y componentes base capturados de <code>apps/panel/src/app.css</code> y <code>apps/panel/src/shared/ui/</code>. La fuente real de la interfaz es Atkinson Hyperlegible Next; este artboard usa una pila de fuentes del sistema (sin fuentes remotas).</p>
+  </header>
+
+  <!-- COLORES -->
+  <section class="block" aria-labelledby="h-colors">
+    <h2 id="h-colors">Colores</h2>
+    <div class="grid cols-2">
+      <div class="theme-panel light">
+        <h3>Tema claro <code>:root</code></h3>
+        <ul class="swatches">
+          <li class="swatch"><div class="chipcolor" style="background:var(--fog)"></div><b>--fog</b><span>#edf0ea</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--fog-2)"></div><b>--fog-2</b><span>#e1e7df</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--surface)"></div><b>--surface</b><span>#f9fbf7</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--line)"></div><b>--line</b><span>#ccd6ca</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--edge)"></div><b>--edge</b><span>#66786b</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--ink)"></div><b>--ink</b><span>#17261e</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--ink-2)"></div><b>--ink-2</b><span>#405146</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--ink-3)"></div><b>--ink-3</b><span>#566659</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--forest)"></div><b>--forest</b><span>#1d382a</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--forest-2)"></div><b>--forest-2</b><span>#2b4b3a</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest)"></div><b>--on-forest</b><span>#e8f0e4</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest-2)"></div><b>--on-forest-2</b><span>#b9cdbe</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--fern)"></div><b>--fern</b><span>#3a6b43</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-fern)"></div><b>--on-fern</b><span>#ffffff</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--moss)"></div><b>--moss</b><span>#6a8c4b</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--filled)"></div><b>--filled</b><span>#cbddb8</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia)"></div><b>--heliconia</b><span>#b5361e</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-heliconia)"></div><b>--on-heliconia</b><span>#ffffff</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia-bg)"></div><b>--heliconia-bg</b><span>#fbe9e2</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--peak)"></div><b>--peak</b><span>#9c6208</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-bg)"></div><b>--sandbox-bg</b><span>#f4e8c6</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-ink)"></div><b>--sandbox-ink</b><span>#55400a</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--halo)"></div><b>--halo</b><span>#0e5f7a</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--halo-forest)"></div><b>--halo-forest</b><span>#a9dceb</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--haze)"></div><b>--haze</b><span>rgb(255 255 255 / 0.65)</span></li>
+        </ul>
+      </div>
+      <div class="theme-panel dark">
+        <h3>Tema oscuro <code>.dark</code></h3>
+        <ul class="swatches">
+          <li class="swatch"><div class="chipcolor" style="background:var(--fog)"></div><b>--fog</b><span>#0e1612</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--fog-2)"></div><b>--fog-2</b><span>#141f19</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--surface)"></div><b>--surface</b><span>#18261f</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--line)"></div><b>--line</b><span>#2a3d33</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--edge)"></div><b>--edge</b><span>#7c9684</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--ink)"></div><b>--ink</b><span>#e6efe8</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--ink-2)"></div><b>--ink-2</b><span>#b7c9bc</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--ink-3)"></div><b>--ink-3</b><span>#97ad9e</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--forest)"></div><b>--forest</b><span>#08100c</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--forest-2)"></div><b>--forest-2</b><span>#14241b</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest)"></div><b>--on-forest</b><span>#e6efe8</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest-2)"></div><b>--on-forest-2</b><span>#a9bfaf</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--fern)"></div><b>--fern</b><span>#8fcb93</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-fern)"></div><b>--on-fern</b><span>#0b1f11</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--moss)"></div><b>--moss</b><span>#7fa35c</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--filled)"></div><b>--filled</b><span>#2d4b35</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia)"></div><b>--heliconia</b><span>#ff8f70</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--on-heliconia)"></div><b>--on-heliconia</b><span>#2b0d06</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia-bg)"></div><b>--heliconia-bg</b><span>#3a1a12</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--peak)"></div><b>--peak</b><span>#f0b94d</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-bg)"></div><b>--sandbox-bg</b><span>#3a3116</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-ink)"></div><b>--sandbox-ink</b><span>#f0dda2</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--halo)"></div><b>--halo</b><span>#8bd3ea</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--halo-forest)"></div><b>--halo-forest</b><span>#8bd3ea</span></li>
+          <li class="swatch"><div class="chipcolor" style="background:var(--haze)"></div><b>--haze</b><span>rgb(130 170 150 / 0.1)</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIPOGRAFÍA -->
+  <section class="block" aria-labelledby="h-type">
+    <h2 id="h-type">Tipografía</h2>
+    <div class="card" style="padding:8px 24px">
+      <div class="type-row"><code>--text-note · 12px / 1.5</code><span style="font-size:12px;line-height:1.5">Nota: cupos disponibles para la salida del sábado</span></div>
+      <div class="type-row"><code>--text-detail · 14px / 1.45</code><span style="font-size:14px;line-height:1.45">Detalle: etiquetas de campo, ayudas y chips</span></div>
+      <div class="type-row"><code>--text-body · 16px / 1.5</code><span style="font-size:16px;line-height:1.5">Cuerpo: texto de la interfaz, campos y botones</span></div>
+      <div class="type-row"><code>--text-lead · 18px / 1.45</code><span style="font-size:18px;line-height:1.45">Texto destacado de una pantalla</span></div>
+      <div class="type-row"><code>--text-section · 22px / 1.25</code><span style="font-size:22px;line-height:1.25;font-weight:700">Título de sección</span></div>
+      <div class="type-row"><code>--text-page · 28px / 1.15</code><span style="font-size:28px;line-height:1.15;font-weight:700">Título de pantalla</span></div>
+      <div class="type-row"><code>--text-figure-lg · 36px / 1.1</code><span class="figure" style="font-size:36px;line-height:1.1;font-weight:700">$ 1.250.000</span></div>
+      <div class="type-row"><code>.section-label</code><span class="section-label">Etiqueta en mayúsculas</span></div>
+    </div>
+    <p class="note" style="margin-top:12px">Pesos declarados: 400, 600 (<code>.figure</code>) y 700 (títulos, etiquetas, botones). Cifras con <code>lining-nums tabular-nums</code>.</p>
+  </section>
+
+  <!-- ESPACIADO -->
+  <section class="block" aria-labelledby="h-space">
+    <h2 id="h-space">Espaciado</h2>
+    <div class="card" style="padding:16px 24px">
+      <div class="space-row"><code>gap de .pill</code><span class="figure">4px</span><div class="space-bar" style="width:4px"></div></div>
+      <div class="space-row"><code>margin-bottom de .field-label</code><span class="figure">6px</span><div class="space-bar" style="width:6px"></div></div>
+      <div class="space-row"><code>gap de .btn, .chip, .sandbox</code><span class="figure">8px</span><div class="space-bar" style="width:8px"></div></div>
+      <div class="space-row"><code>padding vertical de .field y .btn</code><span class="figure">9px</span><div class="space-bar" style="width:9px"></div></div>
+      <div class="space-row"><code>padding vertical de celdas .ledger</code><span class="figure">10px</span><div class="space-bar" style="width:10px"></div></div>
+      <div class="space-row"><code>padding horizontal de celdas .ledger</code><span class="figure">12px</span><div class="space-bar" style="width:12px"></div></div>
+      <div class="space-row"><code>padding horizontal de .field</code><span class="figure">14px</span><div class="space-bar" style="width:14px"></div></div>
+      <div class="space-row"><code>padding horizontal de .btn-sm y .chip</code><span class="figure">16px</span><div class="space-bar" style="width:16px"></div></div>
+      <div class="space-row"><code>padding horizontal de .btn</code><span class="figure">20px</span><div class="space-bar" style="width:20px"></div></div>
+      <div class="space-row"><code>área táctil mínima (.btn, .field)</code><span class="figure">44px</span><div class="space-bar" style="width:44px"></div></div>
+    </div>
+    <p class="note" style="margin-top:12px">No hay tokens de espaciado: el panel usa la escala por defecto de Tailwind v4 y estos valores de <code>app.css</code>. Breakpoint propio: <code>--breakpoint-wide: 86rem</code>.</p>
+  </section>
+
+  <!-- RADIOS Y SOMBRAS -->
+  <section class="block" aria-labelledby="h-radius">
+    <h2 id="h-radius">Radios</h2>
+    <div class="grid" style="grid-template-columns:repeat(6,minmax(0,1fr))">
+      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-leaf)"></div><figcaption class="note"><code>--radius-leaf</code><br>6px 20px 6px 20px</figcaption></figure>
+      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-leaf-sm)"></div><figcaption class="note"><code>--radius-leaf-sm</code><br>4px 14px 4px 14px</figcaption></figure>
+      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-leaf-lg)"></div><figcaption class="note"><code>--radius-leaf-lg</code><br>8px 30px 8px 30px</figcaption></figure>
+      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-bud)"></div><figcaption class="note"><code>--radius-bud</code><br>50% 50% 50% 8px</figcaption></figure>
+      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-pill)"></div><figcaption class="note"><code>--radius-pill</code><br>999px</figcaption></figure>
+      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-field)"></div><figcaption class="note"><code>--radius-field</code><br>12px</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-shadow">
+    <h2 id="h-shadow">Sombras y foco</h2>
+    <div class="grid cols-3">
+      <figure style="margin:0"><div class="shadow-box" style="box-shadow:0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent);border-color:var(--halo)"><span class="note">Campo con foco</span></div><figcaption class="note"><code>0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent)</code></figcaption></figure>
+      <figure style="margin:0"><div class="shadow-box"><span aria-hidden="true" style="display:block;width:18px;height:18px;border-radius:999px;background:var(--surface);box-shadow:0 1px 3px rgb(0 0 0 / 0.3);border:1px solid var(--line)"></span></div><figcaption class="note"><code>0 1px 3px rgb(0 0 0 / 0.3)</code> (pulgar del interruptor)</figcaption></figure>
+      <figure style="margin:0"><div class="shadow-box" style="outline:3px solid var(--halo);outline-offset:3px"><span class="note">Anillo <code>:focus-visible</code></span></div><figcaption class="note"><code>outline: 3px solid var(--halo); outline-offset: 3px</code></figcaption></figure>
+    </div>
+    <p class="note" style="margin-top:12px">El diseño es plano: no hay tokens de sombra. La lista de <code>Select</code> usa <code>shadow-xl shadow-black/20</code> de Tailwind (valor numérico no presente en las fuentes, por eso no se dibuja aquí).</p>
+  </section>
+
+  <!-- COMPONENTES -->
+  <section class="block" aria-labelledby="h-comp">
+    <h2 id="h-comp">Componentes</h2>
+
+    <h3>Botones</h3>
+    <div class="row card" style="padding:20px">
+      <button type="button" class="btn btn-primary">Guardar cambios</button>
+      <button type="button" class="btn btn-secondary">Cancelar</button>
+      <button type="button" class="btn btn-danger">Cancelar salida</button>
+      <button type="button" class="btn btn-urgent">Renovar RNT</button>
+      <button type="button" class="btn btn-text">Editar</button>
+      <button type="button" class="btn btn-primary btn-sm">Pequeño</button>
+      <button type="button" class="btn btn-primary" disabled>Deshabilitado</button>
+      <a href="#h-comp" class="link">Enlace de texto</a>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:32px">
+      <div>
+        <h3>Campo y select</h3>
+        <div class="card" style="padding:20px">
+          <div style="margin-bottom:16px">
+            <label class="field-label" for="demo-name">Nombre del plan</label>
+            <input id="demo-name" class="field" type="text" placeholder="Ej. Caminata al amanecer" aria-describedby="demo-name-help">
+            <p id="demo-name-help" class="note" style="margin-top:4px">Lo verá quien reserve.</p>
+          </div>
+          <div style="margin-bottom:16px">
+            <label class="field-label" for="demo-price">Precio (con error)</label>
+            <input id="demo-price" class="field" type="text" value="abc" aria-invalid="true" aria-describedby="demo-price-error">
+            <p id="demo-price-error" class="note" style="margin-top:4px;color:var(--heliconia)">Escribe un valor numérico.</p>
+          </div>
+          <div class="field-label" id="demo-cat-label">Categoría</div>
+          <button type="button" class="field" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="demo-cat-label demo-cat-btn" id="demo-cat-btn" style="display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer">
+            <span>Senderismo</span>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-2)"><path d="M3 6l5 5 5-5"/></svg>
+          </button>
+          <p class="note" style="margin-top:12px">Lista abierta (<code>role="listbox"</code>):</p>
+          <ul class="listbox" role="listbox" aria-label="Categoría" style="margin-top:6px">
+            <li role="option" aria-selected="true"><span class="check" aria-hidden="true">✓</span>Senderismo</li>
+            <li role="option" aria-selected="false"><span class="check" aria-hidden="true"></span>Avistamiento de aves</li>
+            <li role="option" aria-selected="false"><span class="check" aria-hidden="true"></span>Cultural</li>
+          </ul>
+          <div class="row" style="margin-top:16px">
+            <label class="row" style="gap:10px"><input type="checkbox" class="switch" checked> Incluye transporte</label>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Chips, selector segmentado y píldoras</h3>
+        <div class="card" style="padding:20px">
+          <div role="group" aria-label="Qué salidas ver" class="row" style="gap:6px">
+            <button type="button" class="chip" aria-pressed="true">Todas <span class="figure">12</span></button>
+            <button type="button" class="chip" aria-pressed="false">Hoy <span class="figure">3</span></button>
+            <button type="button" class="chip" aria-pressed="false">Por confirmar <span class="figure">4</span></button>
+          </div>
+          <div style="margin-top:20px">
+            <span class="section-label" id="demo-theme-label">Tema</span>
+            <div style="margin-top:6px">
+              <div class="segmented" role="radiogroup" aria-labelledby="demo-theme-label">
+                <button type="button" role="radio" aria-checked="false" tabindex="-1">Sistema</button>
+                <button type="button" role="radio" aria-checked="true" tabindex="0">Claro</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1">Oscuro</button>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:20px;gap:8px">
+            <span class="pill pill-ok">Confirmada</span>
+            <span class="pill pill-warning">Pendiente</span>
+            <span class="pill pill-error">Cancelada</span>
+            <span class="pill pill-neutral">Borrador</span>
+            <span class="pill pill-today">Hoy</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:32px">Franja de cifras (<code>MetricsStrip</code> + <code>Metric</code>)</h3>
+    <dl class="strip">
+      <div class="card metric"><dt>Ventas del mes</dt><dd><span class="value figure">$ 4.820.000</span><span class="sub">38 reservas</span></dd></div>
+      <div class="card metric"><dt>Por cobrar</dt><dd><span class="value figure warning">$ 640.000</span><span class="sub">6 pendientes</span></dd></div>
+      <div class="card metric"><dt>Ocupación</dt><dd><span class="value figure accent">82 %</span><span class="sub">cupos reservados</span></dd></div>
+      <div class="card metric"><dt>Salidas</dt><dd><span class="value figure">14</span><span class="sub">próximos 30 días</span></dd></div>
+      <div class="card metric canopy primary"><dt>Saldo disponible</dt><dd><span class="value figure">$ 3.910.000</span><span class="sub">listo para retirar</span></dd></div>
+    </dl>
+
+    <div class="grid cols-2" style="margin-top:32px">
+      <div>
+        <h3>Tarjeta con título y tabla (<code>Card</code> + <code>DataTable</code>)</h3>
+        <section class="card table-card" aria-labelledby="demo-card-title">
+          <div style="border-bottom:1px solid var(--line);padding:16px 20px 12px">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+              <h2 id="demo-card-title" style="margin:0">Próximas reservas</h2>
+              <a href="#h-comp" class="link" style="font-size:var(--text-detail)">Ver todas</a>
+            </div>
+            <p class="note" style="margin-top:2px">Las del fin de semana.</p>
+          </div>
+          <table class="ledger">
+            <caption>Próximas reservas del fin de semana</caption>
+            <thead><tr><th scope="col">Viajero</th><th scope="col">Salida</th><th scope="col">Estado</th><th scope="col" class="num">Total</th></tr></thead>
+            <tbody>
+              <tr><td>Ana Gómez</td><td>Sáb 12 oct</td><td><span class="pill pill-ok">Confirmada</span></td><td class="num">$ 240.000</td></tr>
+              <tr><td>Luis Pérez</td><td>Sáb 12 oct</td><td><span class="pill pill-warning">Pendiente</span></td><td class="num">$ 120.000</td></tr>
+              <tr><td>Marta Ruiz</td><td>Dom 13 oct</td><td><span class="pill pill-error">Cancelada</span></td><td class="num">$ 180.000</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+      <div>
+        <h3>Avisos y estado vacío (<code>Notice</code>, <code>Empty</code>)</h3>
+        <div style="display:grid;gap:12px">
+          <div class="notice notice-info"><span class="badge" aria-hidden="true">i</span><span style="flex:1;min-width:200px">Información: tus cambios se publican al guardar.</span></div>
+          <div class="notice notice-warning" role="status"><span class="badge" aria-hidden="true">!</span><span style="flex:1;min-width:200px">Tu RNT vence en 20 días.</span><button type="button" class="btn btn-secondary btn-sm">Renovar</button></div>
+          <div class="notice notice-error" role="alert"><span class="badge" aria-hidden="true">!</span><span style="flex:1;min-width:200px">No se pudo guardar el plan.</span></div>
+          <div class="card empty">
+            <div class="icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></div>
+            <h3 style="margin:16px 0 0;font-size:var(--text-section)">Sin reservas todavía</h3>
+            <p class="muted" style="margin-top:4px;max-width:24rem">Cuando alguien reserve una salida, aparecerá aquí.</p>
+            <div style="margin-top:20px"><button type="button" class="btn btn-primary btn-sm">Crear plan</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:32px">Muestra en tema oscuro</h3>
+    <div class="theme-panel dark" style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div>
+        <div class="row" style="margin-bottom:16px">
+          <button type="button" class="btn btn-primary">Guardar</button>
+          <button type="button" class="btn btn-secondary">Cancelar</button>
+          <button type="button" class="btn btn-danger">Eliminar</button>
+          <button type="button" class="btn btn-urgent">Renovar</button>
+        </div>
+        <label class="field-label" for="demo-dark-field">Nombre del plan</label>
+        <input id="demo-dark-field" class="field" type="text" placeholder="Ej. Caminata al amanecer">
+        <div class="row" style="margin-top:16px;gap:8px">
+          <span class="pill pill-ok">Confirmada</span>
+          <span class="pill pill-warning">Pendiente</span>
+          <span class="pill pill-error">Cancelada</span>
+          <span class="pill pill-neutral">Borrador</span>
+          <span class="pill pill-today">Hoy</span>
+        </div>
+        <div class="row" style="margin-top:16px;gap:6px" role="group" aria-label="Filtro de ejemplo">
+          <button type="button" class="chip" aria-pressed="true">Todas</button>
+          <button type="button" class="chip" aria-pressed="false">Hoy</button>
+        </div>
+      </div>
+      <dl class="strip" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="card metric"><dt>Ventas del mes</dt><dd><span class="value figure">$ 4.820.000</span><span class="sub">38 reservas</span></dd></div>
+        <div class="card metric"><dt>Por cobrar</dt><dd><span class="value figure warning">$ 640.000</span><span class="sub">6 pendientes</span></dd></div>
+        <div class="card metric"><dt>Ocupación</dt><dd><span class="value figure accent">82 %</span><span class="sub">cupos reservados</span></dd></div>
+        <div class="card metric canopy primary"><dt>Saldo disponible</dt><dd><span class="value figure">$ 3.910.000</span><span class="sub">listo para retirar</span></dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+</body>
+</html>

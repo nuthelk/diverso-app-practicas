@@ -1,0 +1,27 @@
+{
+  "title": "Estadísticas y compradores de un plan",
+  "brief": "Panel de agencias de Diverso: al seleccionar un plan se despliega un espacio con lo vendido, quiénes van en cada salida y los compradores. Datos del comprador con divulgación progresiva: nombre corto por defecto y datos completos a pedido (propuesta: requiere habilitarlos en la base, Ley 1581).",
+  "artboards": [
+    {
+      "file": "01-side-drawer.html",
+      "title": "01 · Panel lateral desde Planes",
+      "tradeoff": "No sales de la grilla de Planes y comparas planes con un clic; el panel de 600 px obliga a repartir la información en pestañas y no da para tablas anchas.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "02-plan-page.html",
+      "title": "02 · Página del plan",
+      "tradeoff": "Espacio para todo a la vez (cifras, salidas, gráficos y la tabla de compradores) y enlace propio para volver o compartir; suma un nivel de navegación y una ruta nueva (#/planes/:id).",
+      "width": 1440,
+      "height": 1900
+    },
+    {
+      "file": "03-sales-plan-band.html",
+      "title": "03 · Ventas con el plan elegido",
+      "tradeoff": "Reutiliza la pantalla de Ventas y el filtro por plan que ya existen, y suma la columna Comprador a la tabla; mezcla operación (quiénes van) con contabilidad, y desde Planes hay que dar un salto a Ventas.",
+      "width": 1440,
+      "height": 1700
+    }
+  ]
+}
