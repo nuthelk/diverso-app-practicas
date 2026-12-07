@@ -101,7 +101,8 @@ export default function BuyersTable({
             {figures.bookings} {plural(figures.bookings, 'reserva', 'reservas')} · {figures.travelers}{' '}
             {plural(figures.travelers, 'viajero', 'viajeros')} · {cop(figures.gross)}
           </b>
-          . Las pendientes de pago y las canceladas no cuentan.
+          . Las pendientes de pago y las canceladas no cuentan. «Ver datos» está en las reservas confirmadas y en las
+          completadas hasta 30 días después del viaje.
         </p>
       )}
     </Card>

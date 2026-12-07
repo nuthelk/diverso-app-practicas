@@ -176,6 +176,13 @@ describe('Página del plan · período y cifras', () => {
     expect(text(document.body)).toContain('Cuenta todas las reservas del plan, desde la primera.');
   });
 
+  it('bajo la tabla dice qué reservas traen «Ver datos»: las confirmadas y las completadas hasta 30 días después del viaje', async () => {
+    await mount();
+    expect(text(document.body)).toContain(
+      '«Ver datos» está en las reservas confirmadas y en las completadas hasta 30 días después del viaje.',
+    );
+  });
+
   it('cambiar el período cambia las cifras, la tabla y los gráficos', async () => {
     await mount();
     expect(table().getAllByRole('row')).toHaveLength(5); // cabecera + 4
