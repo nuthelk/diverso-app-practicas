@@ -6,6 +6,7 @@ import {
   RefundStatus,
   CancellationResult,
   type BookingRepository,
+  type Companion,
   type Plan,
   type Public,
 } from '@/core';
@@ -18,7 +19,8 @@ import type { Gate } from '../../../support/gate';
  * para no pisar los dobles de reservas de T7.
  */
 export class FakeBookings
-  implements Pick<Public<BookingRepository>, 'booking' | 'pendingBooking' | 'createBooking' | 'cancel' | 'myBookings'>
+  implements
+    Pick<Public<BookingRepository>, 'booking' | 'pendingBooking' | 'createBooking' | 'saveCompanions' | 'cancel' | 'myBookings'>
 {
   list: Booking[];
 
@@ -44,6 +46,9 @@ export class FakeBookings
   createFailure: unknown = null;
   pendingAfterFailure: Booking | null = null;
 
+  /** Si no es null, `saveCompanions` lo lanza (la reserva ya se creó). */
+  saveCompanionsFailure: unknown = null;
+
   result = new CancellationResult({
     applies: false,
     percentage: 0,
@@ -57,6 +62,9 @@ export class FakeBookings
   readonly bookingQueries: string[] = [];
   readonly cancelledIds: string[] = [];
   readonly createdBookings: { planDateId: string; pax: number }[] = [];
+  readonly savedCompanions: { bookingId: string; companions: Companion[]; authorization: boolean }[] = [];
+  /** El orden de las llamadas de escritura: `createBooking`, `saveCompanions`… (el pago lo agrega el test). */
+  readonly calls: string[] = [];
 
   constructor(list: Booking[] = []) {
     this.list = [...list];
@@ -90,12 +98,19 @@ export class FakeBookings
       throw this.createFailure;
     }
     this.createdBookings.push({ planDateId, pax });
+    this.calls.push('createBooking');
     return new CreatedBooking({
       bookingId: `nueva-${this.createdBookings.length}`,
       code: 'DIV-NEW',
       totalAmount: 1,
       planTitle: '',
     });
+  }
+
+  async saveCompanions(bookingId: string, companions: Companion[], authorization: boolean): Promise<void> {
+    if (this.saveCompanionsFailure !== null) throw this.saveCompanionsFailure;
+    this.savedCompanions.push({ bookingId, companions, authorization });
+    this.calls.push('saveCompanions');
   }
 
   async cancel(bookingId: string): Promise<CancellationResult> {

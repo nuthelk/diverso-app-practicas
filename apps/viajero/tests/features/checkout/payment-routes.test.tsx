@@ -20,6 +20,7 @@ import { FakeProfileRepository, testProfile } from '../../support/fake-profile-r
 import { testDependencies, stub } from '../../support/test-dependencies';
 import { FakeCatalog, testPlanDate, testPlan } from './support/fake-catalog';
 import { FakePaymentGateway } from './support/fake-payment-gateway';
+import { ADULT_INPUT, acceptDeclaration, fillCompanionForm } from './support/companions';
 import { FakeBookings } from './support/fake-bookings';
 
 /**
@@ -202,6 +203,7 @@ describe('datos del viajero antes de pagar (OK-8, T17)', () => {
     const details = within(visibleScreen('TravelerDetailsView')!);
     await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
     await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Celular de contacto de emergencia'), '3109876543');
     await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
     await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
     await settle();
@@ -212,6 +214,9 @@ describe('datos del viajero antes de pagar (OK-8, T17)', () => {
     expect(catalog.requestedPlanIds).toEqual(['plan-1']);
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
+      // Con 2 personas, antes de pagar se piden los datos del acompañante (y se conservaron al ir y volver).
+      await fillCompanionForm(0, ADULT_INPUT);
+      await acceptDeclaration();
       await fireEvent.press(screen.getByRole('button', { name: 'Pagar con Wompi' }));
       await settle();
     } finally {
@@ -234,6 +239,7 @@ describe('datos del viajero antes de pagar (OK-8, T17)', () => {
     const details = within(visibleScreen('TravelerDetailsView')!);
     await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
     await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Celular de contacto de emergencia'), '3109876543');
     await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
     await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
     await settle();

@@ -13,6 +13,7 @@ import { setWindowSize, renderScreen, restoreWindowSize } from '../../support/re
 import { rawText } from '../../support/raw-text';
 import { FakeCatalog, testPlanDate, testPlan } from './support/fake-catalog';
 import { FakePaymentGateway } from './support/fake-payment-gateway';
+import { ADULT_INPUT, MINOR_INPUT, fillCompanions } from './support/companions';
 import { testPendingBooking, FakeBookings } from './support/fake-bookings';
 
 jest.mock('expo-router', () => require('../../support/fake-expo-router'));
@@ -38,13 +39,17 @@ describe('useCheckoutViewModel', () => {
 
   beforeEach(() => {
     bookings = new FakeBookings();
-    bookings.pending = testPendingBooking();
+    // De una sola persona: así «Completar pago» no pide acompañantes (eso está en `checkout-companions.test.ts`).
+    bookings.pending = testPendingBooking({ pax: 1 });
     opened = [];
   });
 
   async function setup() {
     const { result } = await renderHook(() =>
-      useCheckoutViewModel({ bookings, profiles: new FakeProfileRepository() }, { vibrate: () => {}, onMissingTravelerDetails: () => {} }),
+      useCheckoutViewModel(
+        { bookings, profiles: new FakeProfileRepository() },
+        { vibrate: () => {}, onMissingTravelerDetails: () => {}, departure: planDate.date },
+      ),
     );
     return result;
   }
@@ -137,8 +142,10 @@ describe('useCheckoutViewModel', () => {
   });
 
   test('pagar la pendiente («Completar pago») reutiliza esa reserva: mismo id y personas, sin crear otra', async () => {
+    bookings.pending = testPendingBooking({ pax: 2 });
     const c = await setup();
     await act(() => c.current.loadPending(planDate));
+    await fillCompanions(c, [ADULT_INPUT]);
     await act(() => c.current.pay(PENDING_BOOKING, fakeOpenPayment(true)));
     expect(opened).toEqual(['pend-1']);
     expect(bookings.createdBookings).toEqual([]);
@@ -202,6 +209,7 @@ describe('useCheckoutViewModel', () => {
     expect(c.current.error).toBeNull();
 
     await act(() => c.current.setPax(3));
+    await fillCompanions(c, [ADULT_INPUT, MINOR_INPUT]);
     await act(() => c.current.pay(planDate, fakeOpenPayment(true)));
     expect(bookings.createdBookings).toEqual([{ planDateId: 'fecha-1', pax: 3 }]);
     expect(opened).toEqual(['nueva-1']);
@@ -285,7 +293,7 @@ describe('pantalla /checkout/:planId/:fechaId', () => {
 
   test('«Completar pago» pide el checkout de ESA reserva, sin crear otra', async () => {
     const bookings = new FakeBookings();
-    bookings.pending = testPendingBooking();
+    bookings.pending = testPendingBooking({ pax: 1 });
     const gateway = await openCheckout(bookings);
     await screen.findByText('Completar pago');
 

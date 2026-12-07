@@ -2,6 +2,8 @@ import * as Haptics from 'expo-haptics';
 
 import {
   DiversoError,
+  DocumentType,
+  valuesOf,
   type Booking,
   type BookingRepository,
   type Plan,
@@ -10,6 +12,18 @@ import {
   type Public,
 } from '@/core';
 
+import {
+  COMPANIONS_INCOMPLETE,
+  DECLARATION_REQUIRED,
+  companionsMessages,
+  draftAt,
+  initialCompanionsForm,
+  reviewCompanions,
+  setCompanionDocumentType,
+  setCompanionField,
+  type CompanionField,
+  type CompanionsForm,
+} from '../companions-form';
 import { PaymentOutcome, type OpenPayment } from '../payment-outcome';
 import { travelerDetailsMissing } from '../traveler-details-gate';
 import { useLiveState } from './use-live-state';
@@ -62,7 +76,12 @@ interface CheckoutState {
    * T5): ya no hay nada que pagar y la vista lleva a elegir otra fecha. No vuelve atrás.
    */
   dateCancelled: boolean;
+  /** Lo escrito en «Tus acompañantes» (con más de una persona). */
+  companions: CompanionsForm;
 }
+
+/** Los acompañantes que pide la reserva en curso: una persona menos que las que viajan (quien compra). */
+const companionCount = (e: CheckoutState) => Math.max((e.pending?.pax ?? e.pax) - 1, 0);
 
 /** Código de `create_booking` (0021) para una salida que la agencia canceló. */
 const DATE_CANCELLED = 'FECHA_CANCELADA';
@@ -78,19 +97,26 @@ const DATE_CANCELLED = 'FECHA_CANCELADA';
  *
  * Datos del viajero (OK-8): sin ellos [pay] no reserva ni abre Wompi y llama a
  * [onMissingTravelerDetails] (la vista navega a «Completa tus datos» con `desde` = este checkout).
+ *
+ * Acompañantes (S1–S5): con más de una persona (o al completar una pendiente de varias), [pay] exige
+ * además un formulario válido por acompañante (`pax − 1`, menor o mayor de edad a la fecha de la salida
+ * [departure]) y la declaración de autorización; después de reservar y antes de abrir el pago los
+ * guarda con `guardar_acompanantes`. Con una sola persona nada cambia. [clock] se inyecta en las pruebas.
  */
 export function useCheckoutViewModel(
   {
     bookings,
     profiles,
   }: {
-    bookings: Pick<Public<BookingRepository>, 'pendingBooking' | 'createBooking' | 'cancel'>;
+    bookings: Pick<Public<BookingRepository>, 'pendingBooking' | 'createBooking' | 'saveCompanions' | 'cancel'>;
     profiles: Pick<Public<ProfileRepository>, 'current'>;
   },
   {
     vibrate = vibrateMedium,
     onMissingTravelerDetails,
-  }: { vibrate?: () => void; onMissingTravelerDetails: () => void },
+    departure,
+    clock = () => new Date(),
+  }: { vibrate?: () => void; onMissingTravelerDetails: () => void; departure: Date; clock?: () => Date },
 ) {
   const { state, latest, update, notify } = useLiveState<CheckoutState>(() => ({
     processing: false,
@@ -100,6 +126,7 @@ export function useCheckoutViewModel(
     bookingId: null,
     pending: null,
     dateCancelled: false,
+    companions: initialCompanionsForm,
   }));
 
   /** El número de viajeros ya no cambia una vez hay reserva (creada o pendiente). */
@@ -172,6 +199,9 @@ export function useCheckoutViewModel(
     }
   };
 
+  const editCompanions = (change: (form: CompanionsForm) => CompanionsForm) =>
+    update({ companions: change(latest.current.companions) });
+
   /** Retoma [pending] («Completar pago»): mismo id y mismas personas, sin crear otra reserva. */
   const resumePending = (booking: Booking) => {
     update({ bookingId: booking.id, pax: booking.pax, pending: null }, false);
@@ -182,7 +212,9 @@ export function useCheckoutViewModel(
    * pago» ([target] = [PENDING_BOOKING]) pasan por aquí. Primero exige los datos del viajero (T17):
    * si faltan, llama a [onMissingTravelerDetails] y sale SIN crear ni retomar nada (el checkout
    * queda como estaba para cuando vuelva); si el perfil no se pudo leer, sigue. Después reserva
-   * (una sola vez) o retoma la pendiente y delega en [openPayment] el cobro con Wompi.
+   * (una sola vez) o retoma la pendiente, guarda los acompañantes si los hay y delega en [openPayment]
+   * el cobro con Wompi. Con acompañantes incompletos sale ANTES de reservar, con el aviso en [error] y
+   * los de cada campo en [companions].
    * [openPayment] dice cómo terminó: si el viajero lo cerró sin terminar queda un aviso; los
    * errores quedan en [error].
    */
@@ -195,8 +227,17 @@ export function useCheckoutViewModel(
         onMissingTravelerDetails();
         return;
       }
+      const review = reviewCompanions(latest.current.companions, companionCount(latest.current), departure, clock());
+      if (!review.ok) {
+        const form = latest.current.companions;
+        update({ companions: { ...form, attempted: true, attempts: form.attempts + 1, menuOpen: null }, error: COMPANIONS_INCOMPLETE }, false);
+        return;
+      }
       if (target === PENDING_BOOKING) resumePending(pending!);
       else if (!(await reserve(target))) return;
+      if (review.companions.length > 0) {
+        await bookings.saveCompanions(latest.current.bookingId!, review.companions, true);
+      }
       await open(openPayment);
     });
   };
@@ -215,6 +256,9 @@ export function useCheckoutViewModel(
   };
 
   const locked = travelersLocked(state);
+  const count = companionCount(state);
+  const now = clock();
+  const messages = companionsMessages(state.companions, count, departure, now);
   return {
     processing: state.processing,
     error: state.error,
@@ -236,5 +280,26 @@ export function useCheckoutViewModel(
     loadPending,
     pay,
     cancelPending,
+    /** «Tus acompañantes»: un formulario por acompañante (`pax − 1`) y la declaración. */
+    companions: {
+      count,
+      forms: messages.map((errors, index) => ({
+        ...draftAt(state.companions, index),
+        menuOpen: state.companions.menuOpen === index,
+        errors,
+      })),
+      documentTypes: valuesOf(DocumentType),
+      authorization: state.companions.authorization,
+      authorizationError: state.companions.attempted && !state.companions.authorization ? DECLARATION_REQUIRED : null,
+      attempts: state.companions.attempts,
+      setField: (index: number, field: CompanionField, text: string) =>
+        editCompanions((form) => setCompanionField(form, index, field, text)),
+      setDocumentType: (index: number, type: DocumentType) =>
+        editCompanions((form) => setCompanionDocumentType(form, index, type)),
+      toggleMenu: (index: number) =>
+        editCompanions((form) => ({ ...form, menuOpen: form.menuOpen === index ? null : index })),
+      closeMenu: () => editCompanions((form) => (form.menuOpen === null ? form : { ...form, menuOpen: null })),
+      setAuthorization: (value: boolean) => editCompanions((form) => ({ ...form, authorization: value })),
+    },
   };
 }

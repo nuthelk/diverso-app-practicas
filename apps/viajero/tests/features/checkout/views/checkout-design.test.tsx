@@ -13,6 +13,7 @@ import { renderScreen } from '../../../support/render-screen';
 import { icon, icons } from '../../../ui/support/render-with-theme';
 import { FakeCatalog, testPlanDate, testPlan } from '../support/fake-catalog';
 import { FakePaymentGateway } from '../support/fake-payment-gateway';
+import { ADULT_INPUT, acceptDeclaration, fillCompanionForm } from '../support/companions';
 import { FakeBookings, testPendingBooking } from '../support/fake-bookings';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
@@ -135,6 +136,8 @@ describe('Personas', () => {
     gateway.startFailure = new DiversoError('RESERVA_VENCIDA');
     await openCheckout({ gateway });
     await fireEvent.press(screen.getByRole('button', { name: 'Agregar una persona' }));
+    await fillCompanionForm(0, ADULT_INPUT);
+    await acceptDeclaration();
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar con Wompi' }));
     await screen.findByText(new DiversoError('RESERVA_VENCIDA').userMessage);
     expect(screen.getByRole('button', { name: 'Quitar una persona' })).toBeDisabled();
