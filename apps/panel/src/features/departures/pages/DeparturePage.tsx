@@ -9,6 +9,7 @@ import PageHeader from '@/shared/ui/PageHeader';
 import PageSkeleton from '@/shared/ui/PageSkeleton';
 import { plural } from '@/shared/lib/format';
 import { useDeparture } from '../hooks/useDeparture';
+import { useNow } from '../hooks/useNow';
 import { usePrintLayout } from '../hooks/usePrintLayout';
 import { checkinNotice, checkinWindow, departureTotals, totalsText } from '../model/departure';
 import DepartureHeader from '../components/DepartureHeader';
@@ -33,6 +34,8 @@ function Unavailable({ children }: { children: ReactNode }) {
 export default function DeparturePage({ planDateId }: { planDateId: string }) {
   const { loading, error, data, retry, record, saving, failures } = useDeparture(planDateId);
   const printing = usePrintLayout();
+  // Cada minuto: el «Hoy» y la ventana del check-in cambian con la medianoche de Bogotá sin recargar la página.
+  const now = useNow(60_000);
   const noticeId = useId();
 
   if (loading) return <PageSkeleton rows={4} className="h-40" />;
@@ -66,7 +69,6 @@ export default function DeparturePage({ planDateId }: { planDateId: string }) {
     );
   }
 
-  const now = new Date();
   const totals = departureTotals(data.bookings);
   const checkin = checkinWindow(data.date.fecha, now);
   const reason = checkinNotice(checkin);

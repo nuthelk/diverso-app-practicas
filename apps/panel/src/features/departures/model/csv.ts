@@ -32,11 +32,12 @@ const STATUS_TEXT: Record<BookingStatus, string> = {
 /**
  * Una celda del CSV. Lo que empieza por `=`, `+`, `-`, `@`, tabulador o retorno lleva un apóstrofo delante: los nombres
  * los escribe el viajero y Excel ejecutaría una fórmula al abrir el archivo (inyección de CSV, OWASP). Después se
- * entrecomilla lo que tenga comillas, `;` o saltos de línea.
+ * entrecomilla lo que tenga comillas, `;`, `,` o saltos de línea: así una hoja con la coma como separador de listas
+ * (Excel en inglés) tampoco parte el texto en una celda que empiece por una fórmula.
  */
 function field(raw: string): string {
   const value = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[";\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  return /[";,\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
 function travelerRow(booking: DepartureBooking, traveler: Traveler, role: string, tripDate: string): string[] {

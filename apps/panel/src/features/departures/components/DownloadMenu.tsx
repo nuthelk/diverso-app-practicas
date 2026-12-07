@@ -5,14 +5,19 @@ import { csvFileName, travelersCsv } from '../model/csv';
 import type { DepartureSheet } from '../model/departure';
 import { DEPARTURE_ICONS } from './icons';
 
-/** Baja la lista como archivo CSV: un enlace temporal a un Blob que se descarga y se suelta. */
+/**
+ * Baja la lista como archivo CSV: un enlace temporal a un Blob, dentro del documento (Firefox lo exige para descargar) solo
+ * mientras se hace clic. La URL se suelta después, no en el mismo instante: el navegador aún tiene que leer el Blob.
+ */
 function downloadCsv({ plan, date, bookings }: DepartureSheet) {
   const url = URL.createObjectURL(new Blob([travelersCsv(bookings, date.fecha)], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = csvFileName(plan.titulo, date.fecha);
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function Item({ icon, title, hint, onClick }: { icon: string; title: string; hint: ReactNode; onClick: () => void }) {

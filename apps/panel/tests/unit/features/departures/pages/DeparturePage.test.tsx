@@ -10,6 +10,7 @@ vi.mock('@/features/departures/api/departures.api', () => ({
 
 import { departureSheet, recordArrival } from '@/features/departures/api/departures.api';
 import DeparturePage from '@/features/departures/pages/DeparturePage';
+import { refreshAll } from '@/shared/lib/useLiveRefresh';
 
 const sheetMock = vi.mocked(departureSheet);
 const arrivalMock = vi.mocked(recordArrival);
@@ -451,15 +452,21 @@ describe('Página de la salida · imprimir y descargar', () => {
     const createObjectURL = vi.fn(() => 'blob:csv');
     const revokeObjectURL = vi.fn();
     Object.assign(URL, { createObjectURL, revokeObjectURL });
-    const clicked: { download: string; href: string }[] = [];
+    const clicked: { download: string; href: string; attached: boolean }[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      clicked.push({ download: this.download, href: this.href });
+      clicked.push({ download: this.download, href: this.href, attached: document.body.contains(this) });
     });
     await mount();
+    // Con el reloj de los timeouts en la mano: soltar la URL tiene que ser diferido, no en el mismo clic.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+    vi.setSystemTime(TODAY_BOGOTA);
     fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
     fireEvent.click(screen.getByRole('menuitem', { name: /^CSV/ }));
 
-    expect(clicked).toEqual([{ download: 'lista-viajeros-comuna-13-cable-tour-2026-10-25.csv', href: 'blob:csv' }]);
+    expect(clicked).toEqual([{ download: 'lista-viajeros-comuna-13-cable-tour-2026-10-25.csv', href: 'blob:csv', attached: true }]);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    expect(document.querySelector('a[download]')).toBeNull(); // el enlace temporal ya salió del documento
+    act(() => void vi.advanceTimersByTime(0));
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:csv');
     const blob = (createObjectURL.mock.calls[0] as unknown as [Blob])[0];
     expect(blob.type).toMatch(/^text\/csv/);
@@ -513,5 +520,94 @@ describe('Página de la salida · hoja impresa', () => {
     expect(within(rowOf('DIV-C13A27')).queryByRole('button')).toBeNull();
     act(() => void window.dispatchEvent(new Event('afterprint')));
     expect(table().getAllByRole('columnheader').map((c) => text(c)).at(-1)).toBe('Llegada');
+  });
+});
+
+/** Una promesa que se resuelve a mano: para dejar una petición «en vuelo» mientras pasa otra cosa. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
+  return { promise, resolve, reject };
+}
+
+describe('Página de la salida · recarga en silencio y check-in', () => {
+  const group = (name: string) => text(screen.getByRole('group', { name: `Llegadas de ${name}` }));
+  const CAMILO = 'Camilo Aristizábal Mejía';
+
+  /** Abre una recarga (como al volver a la ventana) que se queda esperando; devuelve cómo resolverla. */
+  function startRefresh() {
+    const refresh = deferred<DepartureSheet | null>();
+    sheetMock.mockReturnValueOnce(refresh.promise);
+    act(() => void refreshAll());
+    return (data: DepartureSheet | null) => act(async () => refresh.resolve(data));
+  }
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('una recarga que llega mientras se guarda no vuelve a poner el valor viejo, ni mientras guarda ni después', async () => {
+    const save = deferred<void>();
+    arrivalMock.mockReturnValue(save.promise);
+    await mount();
+    const resolveRefresh = startRefresh();
+    click(`Llegó una persona más de ${CAMILO}`);
+    await resolveRefresh(sheet()); // la base todavía devolvía Camilo sin registrar
+    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
+    await act(async () => save.resolve());
+    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
+    expect(footer()).toBe('5 viajeros confirmados · 2 de 5 llegaron · 2 por pagar');
+  });
+
+  it('una recarga abierta antes de guardar y resuelta después de guardar tampoco pisa lo guardado', async () => {
+    arrivalMock.mockResolvedValue();
+    await mount();
+    const resolveRefresh = startRefresh();
+    click(`Llegó una persona más de ${CAMILO}`);
+    await waitFor(() => expect(screen.getByRole('button', { name: `Llegó una persona más de ${CAMILO}` }).getAttribute('aria-disabled')).toBe('false'));
+    await resolveRefresh(sheet());
+    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
+  });
+
+  it('la recarga sí trae lo que cambió en las demás reservas aunque una esté guardando', async () => {
+    arrivalMock.mockReturnValue(new Promise(() => {}));
+    await mount();
+    const resolveRefresh = startRefresh();
+    click(`Llegó una persona más de ${CAMILO}`);
+    await resolveRefresh(sheet({ bookings: [{ ...laura, arrived: 2 }, camilo, valentina] }));
+    expect(group('Laura Vélez Restrepo')).toContain('Llegaron 2 de 2');
+    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
+  });
+
+  it('si el guardado falla después de que la recarga trajo otro valor, no vuelve al valor de antes del clic', async () => {
+    const save = deferred<void>();
+    arrivalMock.mockReturnValue(save.promise);
+    await mount();
+    const resolveRefresh = startRefresh();
+    click(`Llegó una persona más de ${CAMILO}`);
+    await resolveRefresh(sheet({ bookings: [laura, { ...camilo, arrived: 2 }, valentina] })); // otro dispositivo registró 2
+    await act(async () => save.reject(new Error('Failed to fetch')));
+    expect(group(CAMILO)).toContain('Llegaron 2 de 3');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+});
+
+describe('Página de la salida · el reloj sigue corriendo', () => {
+  /** Deja que las promesas de la carga se resuelvan sin usar `waitFor` (que con los timers falsos no avanza). */
+  const flush = () => act(async () => void (await Promise.resolve()));
+
+  it('una página abierta al cruzar la medianoche de Bogotá pasa de «Falta 1 día» a «Hoy» y abre el check-in', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2026-10-26T04:59:30Z')); // 23:59:30 del 25-oct en Bogotá
+    sheetMock.mockResolvedValue(sheet({ date: '2026-10-26' }));
+    render(<DeparturePage planDateId="f-1" />);
+    await flush();
+    await flush();
+    expect(screen.getByText('Falta 1 día')).toBeTruthy();
+    expect(screen.getByText('El check-in se abre el día de la salida.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Llegó una persona más de Camilo Aristizábal Mejía' }).getAttribute('aria-disabled')).toBe('true');
+
+    act(() => void vi.advanceTimersByTime(60_000)); // 00:00:30 del 26
+    expect(screen.getByText('Hoy')).toBeTruthy();
+    expect(screen.queryByText('El check-in se abre el día de la salida.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Llegó una persona más de Camilo Aristizábal Mejía' }).getAttribute('aria-disabled')).toBe('false');
   });
 });

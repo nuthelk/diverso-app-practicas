@@ -90,6 +90,15 @@ describe('CSV de la lista de viajeros', () => {
     expect(csv).toContain(`;"'=A1;B1";`);
   });
 
+  it('entrecomilla también lo que lleva coma: con «,» como separador de la hoja, no se parte en una celda que empiece por fórmula', () => {
+    const csv = travelersCsv(
+      [departureBooking({ bookingId: 'b1', pax: 1, companions: [], buyer: traveler({ fullName: 'x,=1+1', email: 'a,@b' }) })],
+      '2026-10-25',
+    );
+    expect(csv).toContain(';"x,=1+1";');
+    expect(csv).toContain(';"a,@b";');
+  });
+
   it('sin reservas es solo la cabecera', () => {
     expect(lines(travelersCsv([], '2026-10-25'))).toEqual([HEADER, '']);
   });
