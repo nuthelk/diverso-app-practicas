@@ -226,11 +226,18 @@ cuentas ni claves). Los secretos viven solo en estas Edge Functions
   (solo `raw_app_meta_data`), y los viajeros ya no ven correos ni teléfonos de agencias
   pendientes o rechazadas.
 
+| `0028_compradores_plan.sql` | Compradores de un plan para la página del plan del panel: `compradores_plan(p_plan_id)` lista todas las reservas del plan con nombre corto y `datos_disponibles`; `datos_comprador(p_booking_id)` da los datos completos de UNA reserva. La regla vive en `comprador_con_datos` (sin permisos para nadie): confirmadas siempre y completadas hasta 30 días después de la salida; todo lo demás responde `DATOS_NO_DISPONIBLES`, el mismo error para otra agencia, reserva inexistente, pendiente o cancelada. Solo `authenticated` y solo la agencia dueña; nunca la foto |
+| `0029_registro_civil.sql` | `document_type` suma `rc` (Registro civil) para acompañantes menores de edad; va sola porque un valor nuevo de enum no se puede usar en la misma transacción que lo agrega |
+| `0030_acompanantes.sql` | Datos de los acompañantes al comprar: `profiles.celular_emergencia`; tabla `booking_companions` (nombre completo, fecha de nacimiento, documento, celular —opcional para menores— y celular de emergencia; RLS: solo quien compra lee los suyos, nadie escribe directo); `guardar_acompanantes(p_booking_id, p_acompanantes, p_autorizacion)` valida y reemplaza los `pax - 1` acompañantes de una reserva propia pendiente y guarda la declaración de autorización (`bookings.autorizacion_acompanantes_at`); menor = menos de 18 años a la fecha de la salida (`cc` solo mayores, `rc` solo menores); celulares de Colombia o internacionales `+`. `crear_intento_pago` rechaza `PERFIL_INCOMPLETO` y `ACOMPANANTES_INCOMPLETOS`: la regla de datos obligatorios para pagar ya no vive solo en la app. `viajeros_reserva(p_booking_id)` da al panel quien compra y sus acompañantes con la regla de `comprador_con_datos`. Al borrar una cuenta se borran sus acompañantes. Versión legal `v4-2026-12` |
+
 Pruebas SQL: ver [Pruebas](#pruebas) (siempre dentro de `begin … rollback`).
 
-Los documentos legales están en la versión **`v3-2026-11`**: describen los pagos con Wompi
-en modo prueba y la política de datos nombra la fecha de nacimiento, el documento y la foto de
-perfil (0019); quien aceptó una versión anterior debe volver a aceptarla al entrar.
+Los documentos legales están en la versión **`v4-2026-12`**: describen los pagos con Wompi
+en modo prueba; la política de datos nombra la fecha de nacimiento, el documento y la foto de
+perfil (0019) y, desde la v4, los datos de los acompañantes, el contacto de emergencia, la
+declaración de autorización de quien compra y el trato de los menores de edad (0030). Quien aceptó
+una versión anterior debe volver a aceptarla al entrar: la base, la app y el panel tienen que
+estar en la misma versión o el consentimiento responde `VERSION_DESACTUALIZADA`.
 
 ## Configurar Wompi en modo prueba
 
@@ -380,7 +387,7 @@ desarrollo (`__DEV__`, es decir, con `npx expo start`); en una build de producci
 
 | Cuenta | Rol | Para ver |
 |---|---|---|
-| `viajero@demo.com` | Viajero | Catálogo, reservar, mis reservas (2 próximas + historial con reseñas); con fecha de nacimiento, cédula y celular (paga sin pasar por «Completa tus datos») |
+| `viajero@demo.com` | Viajero | Catálogo, reservar, mis reservas (2 próximas + historial con reseñas); con fecha de nacimiento, cédula, celular y contacto de emergencia (paga sin pasar por «Completa tus datos»; con 2 o más personas, el checkout pide los datos de cada acompañante) |
 | `santiago@demo.com` | Viajero | Segundo viajero con historial, sin los datos del paso 2 (ve «Completa tus datos» en Perfil y antes de pagar) |
 | `graffiti@demo.com` | Agencia verificada | Panel completo: 3 planes, ventas reales del seed |
 | `patrimonio@demo.com` | Agencia pendiente | Banner de "en verificación", planes en borrador |
