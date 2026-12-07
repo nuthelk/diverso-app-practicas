@@ -53,7 +53,7 @@ export const privacyPolicy: LegalDocumentData = {
       'Atender peticiones, quejas y reclamos, y cumplir obligaciones legales, contables y tributarias.',
     ]),
     section('4. Quién ve tus datos', [
-      'Tu fecha de nacimiento, tu documento y tu foto de perfil solo los ves tú en tu cuenta. Otros viajeros y las agencias no pueden consultarlos.',
+      'Tu foto de perfil solo la ves tú en tu cuenta. Tu fecha de nacimiento, tu documento y tu contacto de emergencia los ves tú y, como se explica abajo, la agencia de tus propias salidas; otros viajeros no pueden consultarlos.',
       'La agencia que presta el servicio ve la fecha de nacimiento, el documento, el celular y el contacto de emergencia de los viajeros de sus propias salidas, incluidos tus acompañantes, solo para el seguro y la lista de viajeros, y deja de verlos 30 días después del viaje. La foto de perfil no se comparte con las agencias.',
       'El equipo de Diverso solo consulta estos datos para atender tus solicitudes o cuando una autoridad competente lo pida. No los vendemos ni los usamos para publicidad.',
     ]),

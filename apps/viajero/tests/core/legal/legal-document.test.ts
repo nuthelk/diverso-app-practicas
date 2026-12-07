@@ -79,7 +79,10 @@ describe('política de datos: fecha de nacimiento, documento y foto de perfil (O
   test('quién los ve: el titular; la agencia, solo los de los viajeros de sus salidas (con el panel ya disponible); la foto, nadie más', () => {
     const t = privacySection('4.');
     expect(t).toContain('4. Quién ve tus datos');
-    expect(t).toContain('solo los ves tú');
+    expect(t).toContain('Tu foto de perfil solo la ves tú');
+    // La sección no puede contradecirse: la agencia de tus salidas sí ve la fecha de nacimiento y el documento.
+    expect(t).not.toContain('las agencias no pueden consultarlos');
+    expect(t).toContain('la agencia de tus propias salidas');
     expect(t).not.toContain('Cuando el panel de agencias lo permita');
     expect(t).toContain('de los viajeros de sus propias salidas');
     expect(t).toContain('La foto de perfil no se comparte con las agencias');
