@@ -53,6 +53,7 @@ const pressBack = (listeners: BackListener[]) => [...listeners].reverse().some((
 async function fillValid() {
   await typeInto('Fecha de nacimiento', '17041998');
   await typeInto('Teléfono celular', '3104567890');
+  await typeInto('Celular de contacto de emergencia', '3109876543');
   await typeInto('Número de documento', '1.020.304.050');
 }
 
@@ -104,6 +105,26 @@ describe('diseño', () => {
     const phone = screen.getByLabelText('Teléfono celular');
     expect(phone.props).toMatchObject({ placeholder: '300 000 0000', keyboardType: 'phone-pad' });
     expect(screen.getByText('+57', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  test('«Celular de contacto de emergencia» va bajo el celular, con teclado de teléfono y sin prefijo fijo (puede ser internacional)', async () => {
+    await renderDetails();
+    const emergency = screen.getByLabelText('Celular de contacto de emergencia');
+    // Sin autocompletado de «mi número»: es el de OTRA persona.
+    expect(emergency.props).toMatchObject({ keyboardType: 'phone-pad', maxLength: 20 });
+    expect(emergency.props.textContentType).toBeUndefined();
+    const labels = screen
+      .getAllByLabelText(/Teléfono celular|Celular de contacto de emergencia|Número de documento/)
+      .map((e) => e.props.accessibilityLabel);
+    expect(labels).toEqual(['Teléfono celular', 'Celular de contacto de emergencia', 'Número de documento']);
+  });
+
+  test('el teclado va de campo en campo con «siguiente» y cierra con «listo» en el último', async () => {
+    await renderDetails();
+    expect(screen.getByLabelText('Fecha de nacimiento').props.returnKeyType).toBe('next');
+    expect(screen.getByLabelText('Teléfono celular').props.returnKeyType).toBe('next');
+    expect(screen.getByLabelText('Celular de contacto de emergencia').props.returnKeyType).toBe('next');
+    expect(screen.getByLabelText('Número de documento').props.returnKeyType).toBe('done');
   });
 
   test('aviso de la Ley 1581 con el candado de la marca', async () => {
@@ -164,7 +185,7 @@ describe('desde el checkout (OK-8)', () => {
 });
 
 describe('tipo de documento', () => {
-  test('el botón dice el tipo elegido (cédula de ciudadanía) y abre el menú con los 5 tipos', async () => {
+  test('el botón dice el tipo elegido (cédula de ciudadanía) y abre el menú con los 5 tipos (sin registro civil)', async () => {
     await renderDetails();
     expect(documentButton().props.accessibilityLabel).toBe('Tipo de documento: Cédula de ciudadanía');
     expect(documentButton().props.accessibilityState).toMatchObject({ expanded: false });
@@ -290,6 +311,7 @@ describe('guardar', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar y continuar' }));
     expect(screen.getByText('Escribe tu fecha de nacimiento.')).toBeOnTheScreen();
     expect(screen.getByText('Escribe tu celular.')).toBeOnTheScreen();
+    expect(screen.getByText('Escribe un celular de contacto de emergencia.')).toBeOnTheScreen();
     expect(screen.getByText('Escribe el número de documento.')).toBeOnTheScreen();
     expect(profiles.savedDetails).toEqual([]);
     expect(fakeRouter.dismissTo).not.toHaveBeenCalled();
@@ -301,7 +323,13 @@ describe('guardar', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar y continuar' }));
     await act(async () => {});
     expect(profiles.savedDetails).toEqual([
-      { birthDate: localDate(1998, 4, 17), phone: '3104567890', documentType: DocumentType.citizenId, documentNumber: '1020304050' },
+      {
+        birthDate: localDate(1998, 4, 17),
+        phone: '3104567890',
+        emergencyPhone: '3109876543',
+        documentType: DocumentType.citizenId,
+        documentNumber: '1020304050',
+      },
     ]);
     expect(fakeRouter.dismissTo.mock.calls).toEqual([['/']]);
   });
@@ -334,6 +362,7 @@ describe('guardar', () => {
     await renderDetails();
     expect(screen.getByLabelText('Fecha de nacimiento').props.value).toBe('17/04/1998');
     expect(screen.getByLabelText('Teléfono celular').props.value).toBe('310 456 7890');
+    expect(screen.getByLabelText('Celular de contacto de emergencia').props.value).toBe('3109876543');
     expect(screen.getByLabelText('Número de documento').props.value).toBe('1020304050');
   });
 });

@@ -50,6 +50,9 @@ const ERRORES_SQL: Record<string, number> = {
   ESTADO_INVALIDO: 409,
   RESERVA_VENCIDA: 409,
   RESERVA_YA_SALIO: 409,
+  // crear_intento_pago (0030): falta algo de quien compra o de sus acompañantes antes de cobrar
+  PERFIL_INCOMPLETO: 409,
+  ACOMPANANTES_INCOMPLETOS: 409,
   REEMBOLSO_NO_EXISTE: 404,
   // cancelar_salida (0021)
   NO_AUTORIZADO: 403,

@@ -57,6 +57,25 @@ begin
 end $$;
 do $$ begin execute format('grant usage on schema %I to authenticated, anon, service_role', pg_my_temp_schema()::regnamespace); end $$;
 
+-- Desde 0030 pagar exige el perfil completo de quien compra y todos sus acompañantes con la declaración: se completan
+-- los datos de la reserva (las pruebas de esta migración no tratan de eso).
+create or replace function pg_temp.completa_para_pagar(p_b uuid) returns void language plpgsql as $$
+begin
+  update profiles
+     set telefono = coalesce(telefono, '3001234567'), tipo_documento = coalesce(tipo_documento, 'cc'),
+         numero_documento = coalesce(numero_documento, '1036123456'),
+         fecha_nacimiento = coalesce(fecha_nacimiento, date '1990-05-17'),
+         celular_emergencia = coalesce(celular_emergencia, '3109876543')
+   where id = (select viajero_id from bookings where id = p_b);
+  insert into booking_companions (booking_id, orden, nombre, fecha_nacimiento, tipo_documento, numero_documento,
+                                  celular, celular_emergencia)
+  select b.id, g, 'Acompañante ' || g, date '1985-03-02', 'cc', '1012345678', '3001112233', '3109998877'
+    from bookings b, generate_series(1, b.pax - 1) g
+   where b.id = p_b
+  on conflict do nothing;
+  update bookings set autorizacion_acompanantes_at = now() where id = p_b and pax > 1;
+end $$;
+
 -- Usuario desechable registrado con la versión legal vigente (handle_new_user crea el perfil y 2 consentimientos).
 create or replace function pg_temp.mk_usuario(p_email text, p_nombre text, p_rol text default 'viajero') returns uuid
 language plpgsql as $$
@@ -501,6 +520,7 @@ declare f uuid := pg_temp.v('f_futura'); b8 uuid; b9 uuid; j json;
 begin
   b8 := pg_temp.mk_reserva(f, 'confirmada', pg_temp.uid('santiago@demo.com'), 'wompi');
   b9 := pg_temp.mk_reserva(f, 'pendiente_pago', pg_temp.uid('santiago@demo.com'));
+  perform pg_temp.completa_para_pagar(b9);
 
   perform pg_temp.como('santiago@demo.com');
   set local role authenticated;

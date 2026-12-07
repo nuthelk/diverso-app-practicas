@@ -5,7 +5,7 @@ test('el barril expone modelos, errores, utils y repositorios sin cargar el clie
   expect(core.Plan).toBeDefined();
   expect(core.DiversoError).toBeDefined();
   expect(core.formatCOP(165000)).toBe('$ 165.000');
-  expect(core.LEGAL_VERSION).toBe('v3-2026-11');
+  expect(core.LEGAL_VERSION).toBe('v4-2026-12');
   expect(core.BookingRepository).toBeDefined();
   expect(core.WompiPaymentGateway).toBeDefined();
   expect('createSupabaseClient' in core).toBe(false);
@@ -14,6 +14,7 @@ test('el barril expone modelos, errores, utils y repositorios sin cargar el clie
 test('Publico<T> permite un repositorio falso sin heredar de la clase', async () => {
   const fake: Public<BookingRepository> = {
     createBooking: jest.fn(),
+    saveCompanions: jest.fn(),
     myBookings: async () => [],
     booking: jest.fn(),
     pendingBooking: async () => null,

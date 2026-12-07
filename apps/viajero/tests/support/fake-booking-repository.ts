@@ -7,6 +7,7 @@ import {
   CancellationResult,
   CancellationPreview,
   type BookingRepository,
+  type Companion,
   type Plan,
   type Public,
   type PublicReview,
@@ -93,6 +94,8 @@ export class FakeBookingRepository implements Public<BookingRepository> {
     this.createdBookings.push({ planDateId, pax });
     return new CreatedBooking({ bookingId: `nueva-${this.createdBookings.length}`, code: 'DIV-NEW', totalAmount: 1, planTitle: '' });
   }
+
+  async saveCompanions(_bookingId: string, _companions: Companion[], _authorization: boolean): Promise<void> {}
 
   async cancellationPreview(_bookingId: string): Promise<CancellationPreview> {
     if (this.cancelFailure != null) throw this.cancelFailure;

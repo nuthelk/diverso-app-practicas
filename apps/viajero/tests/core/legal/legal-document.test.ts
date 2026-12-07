@@ -18,8 +18,8 @@ function privacySection(title: string): string {
   return [s.title, ...s.paragraphs].join('\n');
 }
 
-test('versión vigente: v3-2026-11 (la política de datos nombra fecha de nacimiento, documento y foto)', () => {
-  expect(LEGAL_VERSION).toBe('v3-2026-11');
+test('versión vigente: v4-2026-12 (la política habla de acompañantes, menores y el contacto de emergencia)', () => {
+  expect(LEGAL_VERSION).toBe('v4-2026-12');
 });
 
 test('la política de datos cita la versión vigente', () => {
@@ -76,12 +76,15 @@ describe('política de datos: fecha de nacimiento, documento y foto de perfil (O
     expect(t).toContain('obligatorios para pagar');
   });
 
-  test('quién los ve: el titular; la agencia, solo los de sus viajeros y cuando el panel lo permita; la foto, nadie más', () => {
+  test('quién los ve: el titular; la agencia, solo los de los viajeros de sus salidas (con el panel ya disponible); la foto, nadie más', () => {
     const t = privacySection('4.');
     expect(t).toContain('4. Quién ve tus datos');
-    expect(t).toContain('solo los ves tú');
-    expect(t).toContain('Cuando el panel de agencias lo permita');
-    expect(t).toContain('solo de los viajeros de sus propias salidas');
+    expect(t).toContain('Tu foto de perfil solo la ves tú');
+    // La sección no puede contradecirse: la agencia de tus salidas sí ve la fecha de nacimiento y el documento.
+    expect(t).not.toContain('las agencias no pueden consultarlos');
+    expect(t).toContain('la agencia de tus propias salidas');
+    expect(t).not.toContain('Cuando el panel de agencias lo permita');
+    expect(t).toContain('de los viajeros de sus propias salidas');
     expect(t).toContain('La foto de perfil no se comparte con las agencias');
   });
 
@@ -98,6 +101,42 @@ describe('política de datos: fecha de nacimiento, documento y foto de perfil (O
     expect(t).toContain('vence en una hora');
     expect(t).toContain('se conservan mientras tu cuenta esté activa');
     expect(t).toContain('obligación legal');
+  });
+
+  describe('v4: acompañantes, menores y contacto de emergencia (texto igual al del panel)', () => {
+    const ACCOMPANIES =
+      'Acompañantes: si reservas para varias personas, te pedimos de cada acompañante el nombre completo, la fecha de nacimiento, el tipo y número de documento, el celular (opcional para menores de edad) y un celular de contacto de emergencia. También te pedimos un celular de contacto de emergencia tuyo.';
+    const DECLARATION =
+      'Al ingresar los datos de tus acompañantes declaras que te autorizaron a compartirlos con Diverso y con la agencia que presta el servicio, o que eres su madre, padre o representante legal si son menores de edad. Los usamos solo para atender la reserva, el seguro de viaje y la lista de viajeros.';
+    const MINORS =
+      'Los datos de niñas, niños y adolescentes se tratan respetando sus derechos prevalentes (Ley 1581, art. 7): solo pedimos los indispensables para el viaje y el seguro.';
+    const AGENCY_SEES =
+      'La agencia que presta el servicio ve la fecha de nacimiento, el documento, el celular y el contacto de emergencia de los viajeros de sus propias salidas, incluidos tus acompañantes, solo para el seguro y la lista de viajeros, y deja de verlos 30 días después del viaje. La foto de perfil no se comparte con las agencias.';
+    const paragraphs = (title: string) => LegalDocument.byId('privacidad')!.sections.find((s) => s.title.startsWith(title))!.paragraphs;
+
+    test('los cuatro párrafos del contrato, palabra por palabra, en su sección', () => {
+      expect(paragraphs('2.')).toContain(ACCOMPANIES);
+      expect(paragraphs('2.')).toContain(MINORS);
+      expect(paragraphs('4.')).toContain(AGENCY_SEES);
+      expect(paragraphs('8.')).toContain(DECLARATION);
+    });
+
+    test('«Acompañantes» va justo después de «Viajeros, para poder pagar una reserva»; el de menores cierra la sección 2', () => {
+      const data = paragraphs('2.');
+      const payment = data.findIndex((p) => p.startsWith('Viajeros, para poder pagar una reserva'));
+      expect(payment).toBeGreaterThan(-1);
+      expect(data[payment + 1]).toBe(ACCOMPANIES);
+      expect(data[data.length - 1]).toBe(MINORS);
+    });
+
+    test('la declaración abre la sección 8, antes de la autorización y la versión', () => {
+      expect(paragraphs('8.')[0]).toBe(DECLARATION);
+      expect(paragraphs('8.')[1]).toContain(`Versión ${LEGAL_VERSION}.`);
+    });
+
+    test('ya no promete la vista de la agencia «cuando el panel lo permita»', () => {
+      expect(texts('privacidad')).not.toContain('Cuando el panel de agencias lo permita');
+    });
   });
 
   test('avisa que un cambio de fondo pide aceptar de nuevo', () => {

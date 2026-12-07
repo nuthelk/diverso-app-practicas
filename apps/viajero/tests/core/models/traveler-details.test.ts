@@ -4,10 +4,13 @@ import {
   documentNumberProblem,
   formatBirthDate,
   isNumericDocument,
+  isMinorOn,
   isValidBirthDate,
+  isValidContactPhone,
   isValidPhone,
   maskBirthDate,
   maskPhone,
+  normalizeContactPhone,
   normalizeDocumentNumber,
   normalizePhone,
   parseBirthDate,
@@ -25,7 +28,7 @@ const now = utcDate(2026, 11, 27, 15);
 
 describe('DocumentType', () => {
   test('los valores son los de la BD (contrato de `public.document_type`)', () => {
-    expect(valuesOf(DocumentType)).toEqual(['cc', 'ce', 'ti', 'pasaporte', 'ppt']);
+    expect(valuesOf(DocumentType)).toEqual(['cc', 'ce', 'ti', 'pasaporte', 'ppt', 'rc']);
     for (const value of valuesOf(DocumentType)) expect(enumFromDb(valuesOf(DocumentType), value)).toBe(value);
     expect(enumFromDb(valuesOf(DocumentType), 'dni')).toBeNull();
   });
@@ -37,6 +40,7 @@ describe('DocumentType', () => {
       'Tarjeta de identidad',
       'Pasaporte',
       'Permiso por Protección Temporal (PPT)',
+      'Registro civil',
     ]);
   });
 });
@@ -166,5 +170,76 @@ describe('celular', () => {
     expect(maskPhone('3104567890')).toBe('310 456 7890');
     expect(maskPhone('31045678901')).toBe('310 456 7890');
     expect(maskPhone('310 ')).toBe('310');
+  });
+});
+
+describe('isNumericDocument con el registro civil', () => {
+  test('el registro civil, como las cédulas, lleva solo dígitos', () => {
+    expect(isNumericDocument(DocumentType.civilRegistry)).toBe(true);
+    expect(documentNumberProblem(DocumentType.civilRegistry, '1.234.567.890')).toBeNull();
+    expect(documentNumberProblem(DocumentType.civilRegistry, 'A123456')).toBe('digitsOnly');
+  });
+});
+
+describe('celular de contacto (acompañantes y emergencia): colombiano o internacional', () => {
+  test('normalizeContactPhone: el colombiano queda en 10 dígitos (con o sin 57, con o sin +)', () => {
+    expect(normalizeContactPhone('300 123 4567')).toBe('3001234567');
+    expect(normalizeContactPhone('57 300 123 4567')).toBe('3001234567');
+    expect(normalizeContactPhone('+57 300 123 4567')).toBe('3001234567');
+    expect(normalizeContactPhone(' 3001234567 ')).toBe('3001234567');
+  });
+
+  test('normalizeContactPhone: con + es internacional y queda «+» y dígitos; otro +57 no se recorta', () => {
+    expect(normalizeContactPhone('+34 600 111 222')).toBe('+34600111222');
+    expect(normalizeContactPhone('+1 (415) 555-0132')).toBe('+14155550132');
+    expect(normalizeContactPhone('+57 601 234 5678')).toBe('+576012345678');
+  });
+
+  test('normalizeContactPhone: sin dígitos queda vacío', () => {
+    expect(normalizeContactPhone('')).toBe('');
+    expect(normalizeContactPhone('abc')).toBe('');
+    expect(normalizeContactPhone('+')).toBe('');
+  });
+
+  test('isValidContactPhone: 3 + 9 dígitos o + con 8 a 15 dígitos que no empiecen por 0', () => {
+    for (const ok of ['3001234567', '3999999999', '+34600111222', '+12345678', '+123456789012345']) {
+      expect([ok, isValidContactPhone(ok)]).toEqual([ok, true]);
+    }
+    for (const bad of ['', '2001234567', '300123456', '30012345678', '+1234567', '+1234567890123456', '+0123456789', '3001234567a', '+']) {
+      expect([bad, isValidContactPhone(bad)]).toEqual([bad, false]);
+    }
+  });
+
+  test('isValidPhone del comprador NO cambia: solo celular colombiano de 10 dígitos', () => {
+    expect(isValidPhone('3001234567')).toBe(true);
+    expect(isValidPhone('+34600111222')).toBe(false);
+    expect(normalizePhone('+34 600 111 222')).toBe('34600111222');
+  });
+});
+
+describe('isMinorOn: menos de 18 años a la fecha de la salida', () => {
+  const departure = localDate(2026, 12, 20);
+
+  test('17 años y 364 días: menor; el día que cumple 18: mayor', () => {
+    expect(isMinorOn(localDate(2008, 12, 21), departure)).toBe(true);
+    expect(isMinorOn(localDate(2008, 12, 20), departure)).toBe(false);
+    expect(isMinorOn(localDate(2008, 12, 19), departure)).toBe(false);
+  });
+
+  test('cuenta por la salida, no por hoy: la misma fecha de nacimiento cambia con otra salida', () => {
+    const birth = localDate(2008, 12, 15);
+    expect(isMinorOn(birth, localDate(2026, 12, 14))).toBe(true);
+    expect(isMinorOn(birth, localDate(2026, 12, 15))).toBe(false);
+  });
+
+  test('un recién nacido y alguien de 40 años', () => {
+    expect(isMinorOn(localDate(2026, 12, 19), departure)).toBe(true);
+    expect(isMinorOn(localDate(1986, 1, 1), departure)).toBe(false);
+  });
+
+  test('nacido un 29 de febrero: cumple 18 el 1 de marzo en un año que no es bisiesto', () => {
+    const birth = localDate(2008, 2, 29);
+    expect(isMinorOn(birth, localDate(2026, 2, 28))).toBe(true);
+    expect(isMinorOn(birth, localDate(2026, 3, 1))).toBe(false);
   });
 });

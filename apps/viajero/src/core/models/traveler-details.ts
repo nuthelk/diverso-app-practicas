@@ -12,6 +12,8 @@ export interface TravelerDetails {
   birthDate: Date;
   /** Celular colombiano de 10 dígitos, sin el +57 (como se guarda `telefono`). */
   phone: string;
+  /** Celular de contacto de emergencia (`celular_emergencia`): colombiano de 10 dígitos o internacional con `+`. */
+  emergencyPhone: string;
   documentType: DocumentType;
   /** Sin puntos, espacios ni guiones y en mayúsculas (`normalizeDocumentNumber`). */
   documentNumber: string;
@@ -80,6 +82,26 @@ export function formatBirthDate(date: Date): string {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Mayoría de edad.
+// ---------------------------------------------------------------------------------------------
+
+/** Se es mayor de edad desde los 18 años cumplidos. */
+export const ADULT_AGE = 18;
+
+/**
+ * ¿Tiene menos de [ADULT_AGE] años el día [departure]? Se cuenta a la fecha de la SALIDA (no a la de
+ * hoy): quien cumple 18 ese día ya es mayor. Ambas son días de calendario (medianoche local, como las
+ * `date` de Postgres). Quien nació un 29 de febrero cumple el 1 de marzo en un año que no es bisiesto.
+ */
+export function isMinorOn(birthDate: Date, departure: Date): boolean {
+  const years = departure.getFullYear() - birthDate.getFullYear();
+  const birthdayPassed =
+    departure.getMonth() > birthDate.getMonth() ||
+    (departure.getMonth() === birthDate.getMonth() && departure.getDate() >= birthDate.getDate());
+  return (birthdayPassed ? years : years - 1) < ADULT_AGE;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Número de documento.
 // ---------------------------------------------------------------------------------------------
 
@@ -124,6 +146,27 @@ export function normalizePhone(text: string): string {
 /** Un celular colombiano: 10 dígitos que empiezan por 3. */
 export function isValidPhone(phone: string): boolean {
   return /^3\d{9}$/.test(phone);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Celular de contacto (acompañantes y emergencia): colombiano o internacional.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Como se guarda un celular de contacto: el colombiano en 10 dígitos (con o sin el 57 y el +) y el
+ * internacional con «+» y solo dígitos. Sin dígitos queda vacío.
+ */
+export function normalizeContactPhone(text: string): string {
+  const trimmed = text.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits === '') return '';
+  if (!trimmed.startsWith('+')) return normalizePhone(trimmed);
+  return /^573\d{9}$/.test(digits) ? digits.slice(2) : `+${digits}`;
+}
+
+/** Un celular de contacto ya normalizado: colombiano (`3` + 9 dígitos) o internacional (`+`, 8 a 15 dígitos sin 0 inicial). */
+export function isValidContactPhone(phone: string): boolean {
+  return isValidPhone(phone) || /^\+[1-9]\d{7,14}$/.test(phone);
 }
 
 /** Máscara del campo, agrupada como el placeholder «300 000 0000» (máximo 10 dígitos). */

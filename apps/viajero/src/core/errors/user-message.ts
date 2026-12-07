@@ -33,6 +33,18 @@ export function userMessageFor(e: DiversoError): string {
       return 'Este viaje ya salió, así que la reserva ya no se puede pagar ni cancelar.';
     case 'RESERVA_NO_EXISTE':
       return 'No encontramos esa reserva.';
+    case 'RESERVA_NO_EDITABLE':
+      return 'Esta reserva ya no se puede modificar: venció o ya está pagada.';
+    case 'ACOMPANANTES_CANTIDAD':
+      return 'El número de acompañantes no coincide con las personas de la reserva. Revisa los formularios.';
+    case 'ACOMPANANTE_INVALIDO':
+      return 'Revisa los datos de tus acompañantes: alguno no cumple las reglas (nombre completo, fecha, documento o celulares).';
+    case 'AUTORIZACION_REQUERIDA':
+      return 'Marca la declaración sobre la autorización de tus acompañantes para continuar.';
+    case 'PERFIL_INCOMPLETO':
+      return 'Completa tus datos de viajero, incluido el celular de contacto de emergencia, antes de pagar.';
+    case 'ACOMPANANTES_INCOMPLETOS':
+      return 'Faltan los datos de tus acompañantes o su declaración. Complétalos antes de pagar.';
     case 'NO_AUTENTICADO':
       return 'Tu sesión expiró. Inicia sesión de nuevo.';
     case 'RESERVA_VENCIDA': {

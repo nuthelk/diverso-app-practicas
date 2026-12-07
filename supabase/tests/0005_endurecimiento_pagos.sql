@@ -36,6 +36,25 @@ begin
 end $$;
 do $$ begin execute format('grant usage on schema %I to authenticated, anon, service_role', pg_my_temp_schema()::regnamespace); end $$;
 
+-- Desde 0030 pagar exige el perfil completo de quien compra y todos sus acompañantes con la declaración: se completan
+-- los datos de la reserva (las pruebas de esta migración no tratan de eso).
+create or replace function pg_temp.completa_para_pagar(p_b uuid) returns void language plpgsql as $$
+begin
+  update profiles
+     set telefono = coalesce(telefono, '3001234567'), tipo_documento = coalesce(tipo_documento, 'cc'),
+         numero_documento = coalesce(numero_documento, '1036123456'),
+         fecha_nacimiento = coalesce(fecha_nacimiento, date '1990-05-17'),
+         celular_emergencia = coalesce(celular_emergencia, '3109876543')
+   where id = (select viajero_id from bookings where id = p_b);
+  insert into booking_companions (booking_id, orden, nombre, fecha_nacimiento, tipo_documento, numero_documento,
+                                  celular, celular_emergencia)
+  select b.id, g, 'Acompañante ' || g, date '1985-03-02', 'cc', '1012345678', '3001112233', '3109998877'
+    from bookings b, generate_series(1, b.pax - 1) g
+   where b.id = p_b
+  on conflict do nothing;
+  update bookings set autorizacion_acompanantes_at = now() where id = p_b and pax > 1;
+end $$;
+
 -- Fecha de plan de prueba cuya salida ocurre dentro de p_horas (hora Bogotá), con la política dada.
 create or replace function pg_temp.mk_fecha(p_f int, p_p int, p_x int, p_horas numeric) returns uuid language plpgsql as $$
 declare v_plan uuid; v_local timestamp; v_pd uuid;
@@ -67,6 +86,7 @@ begin
             p_pago, p_pago = 'simulado',
             case when p_pago = 'wompi' then 'tx5-' || substr(md5(random()::text), 1, 10) end);
   end if;
+  perform pg_temp.completa_para_pagar(v_b);
   return v_b;
 end $$;
 

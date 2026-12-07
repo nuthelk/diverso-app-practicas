@@ -19,8 +19,10 @@ import {
 /** El campo mide 60 (como los `Field` de `FinalDatos`) y el menú arranca 6 más abajo. */
 const TRIGGER_HEIGHT = 60;
 const MENU_TOP = TRIGGER_HEIGHT + 6;
-/** Opciones de 48 con relleno 6: lo que el menú sobresale de la tarjeta lo deja la pantalla. */
-export const DOCUMENT_MENU_HEIGHT = 6 * 2 + valuesOf(DocumentType).length * 48;
+/** Lo que el menú en línea baja del campo (el mismo hueco de 6 que el flotante). */
+const MENU_GAP = 6;
+/** Alto de las opciones de 48 con relleno 6: lo que el menú sobresale de la tarjeta lo deja la pantalla. */
+export const documentMenuHeight = (typeCount: number) => 6 * 2 + typeCount * 48;
 
 /** La flecha da media vuelta al abrir (`transition: transform 260ms var(--e)`). */
 const CHEVRON_TURN: TimingToken = { duration: Timings.menu.duration, easing: 'emphasized' };
@@ -36,9 +38,12 @@ const optionType = (selected: boolean): TypeStyle => ({
 
 /**
  * «Tipo de documento» de `FinalDatos`: un campo de 60 con el tipo elegido y la flecha, que abre un
- * menú flotante con los cinco tipos (el elegido en `selectedTint`, 800 y con el check de la marca).
- * El menú se superpone a lo que sigue (por eso el contenedor sube su `zIndex` al abrirse). Sin
- * reduce motion entra con resorte y la flecha gira; con él, aparece y la flecha cambia de una.
+ * menú con los [types] (el elegido en `selectedTint`, 800 y con el check de la marca). Por defecto es
+ * flotante y se superpone a lo que sigue (por eso el contenedor sube su `zIndex` al abrirse); con
+ * [inline] empuja el contenido en vez de flotar (los formularios de acompañantes del checkout, donde
+ * un menú que sale de su tarjeta quedaría fuera del área táctil en Android). Con [error] el campo se
+ * pinta en `danger` y el mensaje va debajo (también en la pista). Sin reduce motion entra con resorte
+ * y la flecha gira; con él, aparece y la flecha cambia de una.
  */
 export function DocumentTypeSelect({
   value,
@@ -46,12 +51,18 @@ export function DocumentTypeSelect({
   onToggle,
   onPick,
   reduceMotion,
+  types = valuesOf(DocumentType),
+  inline = false,
+  error = null,
 }: {
   value: DocumentType;
   open: boolean;
   onToggle: () => void;
   onPick: (type: DocumentType) => void;
   reduceMotion: boolean;
+  types?: readonly DocumentType[];
+  inline?: boolean;
+  error?: string | null;
 }) {
   const theme = useTheme();
   const p = theme.palette;
@@ -68,7 +79,9 @@ export function DocumentTypeSelect({
         testID="document-type-button"
         accessibilityRole="button"
         accessibilityLabel={`Tipo de documento: ${label}`}
-        accessibilityHint={open ? 'Cierra la lista de tipos de documento' : 'Abre la lista de tipos de documento'}
+        accessibilityHint={
+          (error === null ? '' : `${error} `) + (open ? 'Cierra la lista de tipos de documento' : 'Abre la lista de tipos de documento')
+        }
         accessibilityState={{ expanded: open }}
         onPress={() => {
           // El menú abre hacia abajo: con el teclado del celular arriba, tapaba las últimas opciones.
@@ -77,7 +90,7 @@ export function DocumentTypeSelect({
         }}
         style={[
           styles.trigger,
-          { backgroundColor: p.background, borderColor: open ? p.brand : 'transparent' },
+          { backgroundColor: p.background, borderColor: error !== null ? p.danger : open ? p.brand : 'transparent' },
         ]}
       >
         <View style={styles.column}>
@@ -98,15 +111,20 @@ export function DocumentTypeSelect({
           <Icon name="chevron-down" size={20} color={p.muted} />
         </Animated.View>
       </Pressable>
+      {error !== null ? (
+        <Text height={null} accessibilityLiveRegion="polite" style={[TypeScale.caption, styles.error, { color: p.danger }]}>
+          {error}
+        </Text>
+      ) : null}
       {open ? (
         <Animated.View
           testID="document-type-menu"
           accessibilityRole="radiogroup"
           accessibilityLabel="Tipo de documento"
           entering={reduceMotion ? undefined : menuEntering}
-          style={[styles.menu, { backgroundColor: p.surface }, theme.shadows.menu]}
+          style={[inline ? styles.menuInline : styles.menu, { backgroundColor: p.surface }, theme.shadows.menu]}
         >
-          {valuesOf(DocumentType).map((type) => {
+          {types.map((type) => {
             const selected = type === value;
             return (
               <Pressable
@@ -155,6 +173,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     transformOrigin: 'top',
   },
+  menuInline: { marginTop: MENU_GAP, padding: 6, borderRadius: 20, transformOrigin: 'top' },
+  error: { marginTop: 6, paddingHorizontal: 4 },
   option: {
     minHeight: 48,
     paddingVertical: 10,

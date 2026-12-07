@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef, type Ref } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -28,6 +28,9 @@ export interface FieldAction {
  */
 export type FieldVariant = 'filled' | 'outlined';
 
+/** El `TextInput` de un [Field] (lo que recibe `inputRef`). */
+export type FieldInput = ComponentRef<typeof TextInput>;
+
 export interface FieldProps
   extends Omit<
     TextInputProps,
@@ -56,6 +59,8 @@ export interface FieldProps
   style?: StyleProp<ViewStyle>;
   /** De la caja del campo. */
   testID?: string;
+  /** El `TextInput` de dentro, para pasar el foco al campo siguiente («siguiente» del teclado). */
+  inputRef?: Ref<FieldInput>;
 }
 
 /** Borde de 1,5 px (transparente en reposo) para que el foco no mueva el contenido. */
@@ -85,6 +90,7 @@ export function Field({
   disabled = false,
   style,
   testID,
+  inputRef: externalRef,
   onFocus,
   onBlur,
   ...rest
@@ -92,7 +98,12 @@ export function Field({
   const theme = useTheme();
   const p = theme.palette;
   const [focused, setFocused] = useState(false);
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const inputRef = useRef<FieldInput | null>(null);
+  const setInputRef = (node: FieldInput | null) => {
+    inputRef.current = node;
+    if (typeof externalRef === 'function') externalRef(node);
+    else if (externalRef) externalRef.current = node;
+  };
   const hasError = !!error;
   const accent = hasError ? p.danger : p.brand;
   const halo = hasError ? { boxShadow: `0 0 0 3px ${withAlpha(p.danger, 0.16)}` } : theme.shadows.focusRing;
@@ -142,7 +153,7 @@ export function Field({
             ) : null}
             <TextInput
               {...rest}
-              ref={inputRef}
+              ref={setInputRef}
               value={value}
               onChangeText={onChangeText}
               editable={!disabled}

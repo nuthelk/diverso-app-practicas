@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TODAY_BOGOTA } from '@tests/fixtures';
-import { ageOn, birthText, documentText } from '@/features/plan-insights/model/buyer-details';
+import { ageOn, birthText, documentText, isMinorOn } from '@/features/plan-insights/model/buyer-details';
 
 describe('edad', () => {
   it('suma un año cuando ya pasó el cumpleaños y no cuando falta', () => {
@@ -41,6 +41,7 @@ describe('documento', () => {
     ['ti', '1001238670', 'TI 1.001.238.670'],
     ['pasaporte', 'AB123456', 'Pasaporte AB123456'],
     ['ppt', '1234567', 'PPT 1234567'],
+    ['rc', '1020304050', 'Registro civil 1020304050'],
   ])('%s %s se lee «%s»', (type, number, expected) => {
     expect(documentText(type, number)).toBe(expected);
   });
@@ -49,5 +50,18 @@ describe('documento', () => {
     expect(documentText('cc', '1.037.654.321')).toBe('CC 1.037.654.321');
     expect(documentText('cc', null)).toBe('No registrado');
     expect(documentText(null, '1037654321')).toBe('1037654321');
+  });
+});
+
+describe('menor de edad a la fecha de la salida', () => {
+  it('es menor quien aún no cumple 18 el día del viaje, y deja de serlo ese mismo día', () => {
+    expect(isMinorOn('2008-11-07', '2026-11-06')).toBe(true);
+    expect(isMinorOn('2008-11-06', '2026-11-06')).toBe(false);
+    expect(isMinorOn('1996-03-14', '2026-11-06')).toBe(false);
+  });
+
+  it('cuenta la edad el día de la salida, no hoy: quien cumple 18 antes del viaje ya es mayor', () => {
+    expect(isMinorOn('2008-12-01', '2026-11-30')).toBe(true);
+    expect(isMinorOn('2008-12-01', '2026-12-01')).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import { PENDING_BOOKING, useCheckoutViewModel } from '@/features/checkout/view-
 
 import { createGate, flushMicrotasks } from '../../../support/gate';
 import { FakeProfileRepository, testProfile } from '../../../support/fake-profile-repository';
+import { ADULT_INPUT, MINOR_INPUT, fillCompanions } from '../support/companions';
 import { testPlanDate, testPlan } from '../support/fake-catalog';
 import { testPendingBooking, FakeBookings } from '../support/fake-bookings';
 
@@ -44,7 +45,7 @@ async function setup() {
   const r = await renderHook(() => {
     const vm = useCheckoutViewModel(
       { bookings, profiles },
-      { vibrate: () => vibrations++, onMissingTravelerDetails: () => detours++ },
+      { vibrate: () => vibrations++, onMissingTravelerDetails: () => detours++, departure: planDate.date },
     );
     if (processingStates[processingStates.length - 1] !== vm.processing) processingStates.push(vm.processing);
     return vm;
@@ -270,6 +271,7 @@ describe('datos del viajero antes de pagar (OK-8)', () => {
     profiles.profile = testProfile({ withDetails: false });
     const { result } = await setup();
     await act(() => result.current.setPax(3));
+    await fillCompanions(result, [ADULT_INPUT, MINOR_INPUT]);
     await act(() => result.current.pay(planDate, fakeOpenPayment(true)));
     expect(detours).toBe(1);
 

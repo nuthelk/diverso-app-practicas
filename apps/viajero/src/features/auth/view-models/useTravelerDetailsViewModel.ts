@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
-  DOCUMENT_NUMBER_MAX_LENGTH,
-  DOCUMENT_NUMBER_MIN_LENGTH,
   DocumentType,
   documentNumberProblem,
   formatBirthDate,
+  isValidContactPhone,
   isValidPhone,
   LABEL_DOCUMENT_TYPE,
   maskBirthDate,
   maskPhone,
+  normalizeContactPhone,
   normalizeDocumentNumber,
   normalizePhone,
   parseBirthDate,
-  type BirthDateProblem,
-  type DocumentNumberProblem,
+  valuesOf,
   type ProfileRepository,
   type Public,
 } from '@/core';
 import { loggableError } from '@/features/shared/error-message';
+import {
+  BIRTH_DATE_MESSAGES,
+  CONTACT_PHONE_INVALID,
+  DOCUMENT_INPUT,
+  DOCUMENT_NUMBER_MESSAGES,
+} from '@/features/shared/traveler-fields';
 import { AppRoutes, isPaymentLocation, safeDestination } from '@/router';
 
 /** El texto de `FinalDatos` (paso 2 del registro, o desde Perfil). */
@@ -28,45 +33,27 @@ export const DEFAULT_DETAILS_INTRO = 'Las agencias los necesitan para el seguro 
 export const PAYMENT_DETAILS_INTRO =
   'Antes de pagar, completa tus datos: las agencias los necesitan para el seguro y la lista de viajeros.';
 
-/** Teclado del número según el tipo: las cédulas, la TI y el PPT son solo dígitos; el pasaporte lleva letras. */
-export type DocumentKeyboard = 'number-pad' | 'default';
-
-/** Placeholder y teclado del número por tipo (el script de `FinalDatos`). */
-export const DOCUMENT_INPUT: Record<DocumentType, { placeholder: string; keyboard: DocumentKeyboard }> = {
-  cc: { placeholder: '1.000.000.000', keyboard: 'number-pad' },
-  ce: { placeholder: '1234567', keyboard: 'number-pad' },
-  ti: { placeholder: '1.000.000.000', keyboard: 'number-pad' },
-  pasaporte: { placeholder: 'AB123456', keyboard: 'default' },
-  ppt: { placeholder: '1234567', keyboard: 'number-pad' },
-};
-
-const BIRTH_DATE_MESSAGES: Record<BirthDateProblem, string> = {
-  incomplete: 'Escribe la fecha como DD/MM/AAAA.',
-  nonexistent: 'Esa fecha no existe. Revisa el día y el mes.',
-  future: 'La fecha de nacimiento no puede ser futura.',
-  tooEarly: 'Revisa el año: debe ser 1900 o posterior.',
-};
-
-const DOCUMENT_NUMBER_MESSAGES: Record<DocumentNumberProblem, string> = {
-  empty: 'Escribe el número de documento.',
-  digitsOnly: 'Este documento solo lleva números.',
-  alphanumericOnly: 'El pasaporte solo lleva letras y números.',
-  length: `Revisa el número: debe tener entre ${DOCUMENT_NUMBER_MIN_LENGTH} y ${DOCUMENT_NUMBER_MAX_LENGTH} caracteres.`,
-};
+/**
+ * Los tipos que ofrece «Completa tus datos» a quien compra: todos menos el registro civil, que es
+ * solo para acompañantes menores de edad.
+ */
+export const BUYER_DOCUMENT_TYPES: readonly DocumentType[] = valuesOf(DocumentType).filter((t) => t !== DocumentType.civilRegistry);
 
 const SAVE_ERROR = 'No pudimos guardar tus datos. Revisa tu conexión e intenta de nuevo.';
 
 export interface TravelerDetailsErrors {
   birthDate: string | null;
   phone: string | null;
+  emergencyPhone: string | null;
   documentNumber: string | null;
 }
 
-const NO_ERRORS: TravelerDetailsErrors = { birthDate: null, phone: null, documentNumber: null };
+const NO_ERRORS: TravelerDetailsErrors = { birthDate: null, phone: null, emergencyPhone: null, documentNumber: null };
 
 interface DetailsForm {
   birthDate: string;
   phone: string;
+  emergencyPhone: string;
   documentType: DocumentType;
   documentNumber: string;
 }
@@ -75,16 +62,24 @@ interface DetailsForm {
 function fieldErrors(form: DetailsForm, now: Date): TravelerDetailsErrors {
   const birth = parseBirthDate(form.birthDate, now);
   const phone = normalizePhone(form.phone);
+  const emergencyPhone = normalizeContactPhone(form.emergencyPhone);
   const number = documentNumberProblem(form.documentType, form.documentNumber);
   return {
     birthDate:
       form.birthDate.trim() === '' ? 'Escribe tu fecha de nacimiento.' : birth.ok ? null : BIRTH_DATE_MESSAGES[birth.problem],
     phone: phone === '' ? 'Escribe tu celular.' : isValidPhone(phone) ? null : 'Escribe un celular de 10 dígitos que empiece por 3.',
+    emergencyPhone:
+      emergencyPhone === ''
+        ? 'Escribe un celular de contacto de emergencia.'
+        : isValidContactPhone(emergencyPhone)
+          ? null
+          : CONTACT_PHONE_INVALID,
     documentNumber: number === null ? null : DOCUMENT_NUMBER_MESSAGES[number],
   };
 }
 
-const hasErrors = (e: TravelerDetailsErrors) => e.birthDate !== null || e.phone !== null || e.documentNumber !== null;
+const hasErrors = (e: TravelerDetailsErrors) =>
+  e.birthDate !== null || e.phone !== null || e.emergencyPhone !== null || e.documentNumber !== null;
 
 /**
  * A dónde volver al guardar: [from] si el guard lo aceptaría (`safeDestination`) y no es esta misma
@@ -111,6 +106,7 @@ interface DetailsState extends DetailsForm {
 const initialState: DetailsState = {
   birthDate: '',
   phone: '',
+  emergencyPhone: '',
   documentType: DocumentType.citizenId,
   documentNumber: '',
   menuOpen: false,
@@ -122,7 +118,8 @@ const initialState: DetailsState = {
 
 /**
  * ViewModel de «Completa tus datos» (`/registro/datos`, `FinalDatos`, T17): fecha de nacimiento con
- * máscara (D-i), celular, tipo de documento con su menú (teclado y placeholder según el tipo) y
+ * máscara (D-i), celular, celular de contacto de emergencia (colombiano o internacional, sin máscara
+ * porque puede ser de otro país), tipo de documento con su menú (teclado y placeholder según el tipo) y
  * número. Valida antes de enviar (`traveler-details` de `core`) y guarda con
  * `profiles.updateTravelerDetails`.
  *
@@ -168,6 +165,7 @@ export function useTravelerDetailsViewModel({
       update({
         birthDate: profile.birthDate === null ? '' : formatBirthDate(profile.birthDate),
         phone: maskPhone(profile.phone ?? ''),
+        emergencyPhone: profile.emergencyPhone ?? '',
         documentType: profile.documentType ?? DocumentType.citizenId,
         documentNumber: profile.documentNumber ?? '',
       });
@@ -179,6 +177,7 @@ export function useTravelerDetailsViewModel({
   const edit = (changes: Partial<DetailsState>) => update({ ...changes, edited: true });
   const setBirthDate = (text: string) => edit({ birthDate: maskBirthDate(text) });
   const setPhone = (text: string) => edit({ phone: maskPhone(text) });
+  const setEmergencyPhone = (text: string) => edit({ emergencyPhone: text });
   const setDocumentNumber = (text: string) => edit({ documentNumber: text });
   const setDocumentType = (type: DocumentType) => edit({ documentType: type, menuOpen: false });
   const toggleMenu = () => update({ menuOpen: !latest.current.menuOpen });
@@ -200,6 +199,7 @@ export function useTravelerDetailsViewModel({
       await profiles.updateTravelerDetails({
         birthDate: birth.date,
         phone: normalizePhone(form.phone),
+        emergencyPhone: normalizeContactPhone(form.emergencyPhone),
         documentType: form.documentType,
         documentNumber: normalizeDocumentNumber(form.documentNumber),
       });
@@ -220,7 +220,9 @@ export function useTravelerDetailsViewModel({
   return {
     birthDate: state.birthDate,
     phone: state.phone,
+    emergencyPhone: state.emergencyPhone,
     documentType: state.documentType,
+    documentTypes: BUYER_DOCUMENT_TYPES,
     documentNumber: state.documentNumber,
     menuOpen: state.menuOpen,
     saving: state.saving,
@@ -237,6 +239,7 @@ export function useTravelerDetailsViewModel({
     load,
     setBirthDate,
     setPhone,
+    setEmergencyPhone,
     setDocumentType,
     setDocumentNumber,
     toggleMenu,

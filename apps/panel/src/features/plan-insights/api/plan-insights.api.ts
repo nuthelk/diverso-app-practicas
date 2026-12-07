@@ -3,11 +3,11 @@ import { myAgency } from '@/features/agencies/api/agencies.api';
 import { agencyPlan } from '@/features/plans/api/plans.api';
 import type { Plan } from '@/features/plans/model/plan';
 import type { AgencyReview } from '@/features/reviews/model/reviews';
-import type { BookingStatus, BuyerDetails, PlanBuyer } from '../model/buyers';
+import type { BookingStatus, BookingTravelers, PlanBuyer, Traveler } from '../model/buyers';
 
 /**
- * La página de un plan: sus reservas (`compradores_plan`, solo nombre corto), los datos completos de UNA reserva pagada
- * (`datos_comprador`, que se pide al pulsar «Ver datos») y su última reseña (`resenas_publicas`). Aquí, y solo aquí, se
+ * La página de un plan: sus reservas (`compradores_plan`, solo nombre corto), los datos completos de los viajeros de UNA reserva pagada
+ * (`viajeros_reserva`, que se pide al pulsar «Ver datos») y su última reseña (`resenas_publicas`). Aquí, y solo aquí, se
  * traducen las columnas de la base al modelo del código.
  */
 
@@ -27,13 +27,16 @@ interface BuyerRow {
   datos_disponibles: boolean;
 }
 
-interface DetailsRow {
-  booking_id: string;
+/** Una fila de `viajeros_reserva`: orden 0 es quien compra, 1..n los acompañantes. */
+interface TravelerRow {
+  orden: number;
+  rol: 'comprador' | 'acompanante';
   nombre: string;
   tipo_documento: string | null;
   numero_documento: string | null;
   fecha_nacimiento: string | null;
-  telefono: string | null;
+  celular: string | null;
+  celular_emergencia: string | null;
   correo: string | null;
 }
 
@@ -53,13 +56,13 @@ const buyerFromRow = (row: BuyerRow): PlanBuyer => ({
   detailsAvailable: row.datos_disponibles,
 });
 
-const detailsFromRow = (row: DetailsRow): BuyerDetails => ({
-  bookingId: row.booking_id,
+const travelerFromRow = (row: TravelerRow): Traveler => ({
   fullName: row.nombre,
   documentType: row.tipo_documento,
   documentNumber: row.numero_documento,
   birthDate: row.fecha_nacimiento,
-  phone: row.telefono,
+  phone: row.celular,
+  emergencyPhone: row.celular_emergencia,
   email: row.correo,
 });
 
@@ -76,16 +79,19 @@ export async function planBuyers(planId: string): Promise<PlanBuyer[]> {
 }
 
 /**
- * Los datos completos de una reserva pagada de la agencia. Cualquier otra (de otra agencia, que no existe, sin pagar o
- * cancelada) es `DATOS_NO_DISPONIBLES`, el mismo error para todas; `errorMessage` lo traduce.
+ * Quien compra y los acompañantes de una reserva pagada de la agencia. Cualquier otra (de otra agencia, que no existe,
+ * sin pagar o cancelada) es `DATOS_NO_DISPONIBLES`, el mismo error para todas; `errorMessage` lo traduce. Los
+ * acompañantes quedan por `orden`; una reserva vieja puede traer menos de los que pide su `pax`.
  */
-export async function buyerDetails(bookingId: string): Promise<BuyerDetails> {
-  const { data, error } = await supabase.rpc('datos_comprador', { p_booking_id: bookingId });
+export async function bookingTravelers(bookingId: string): Promise<BookingTravelers> {
+  const { data, error } = await supabase.rpc('viajeros_reserva', { p_booking_id: bookingId });
   if (error) throw error;
   // Una función que devuelve `table` llega como lista; una fila suelta también se acepta.
-  const row = (Array.isArray(data) ? data[0] : data) as DetailsRow | null | undefined;
-  if (!row) throw new Error('DATOS_NO_DISPONIBLES');
-  return detailsFromRow(row);
+  const rows = (Array.isArray(data) ? data : data ? [data] : []) as TravelerRow[];
+  const buyer = rows.find((row) => row.rol === 'comprador');
+  if (!buyer) throw new Error('DATOS_NO_DISPONIBLES');
+  const companions = rows.filter((row) => row.rol === 'acompanante').sort((a, b) => a.orden - b.orden);
+  return { buyer: travelerFromRow(buyer), companions: companions.map(travelerFromRow) };
 }
 
 /** La reseña más nueva del plan, o null si no tiene. */

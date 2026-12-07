@@ -1,14 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/errors';
-import { buyerDetails } from '../api/plan-insights.api';
-import type { BuyerDetails } from '../model/buyers';
+import { bookingTravelers } from '../api/plan-insights.api';
+import type { BookingTravelers } from '../model/buyers';
 
 /** Los datos de una reserva abierta con «Ver datos»: llegando, listos o con el motivo por el que no se pudieron traer. */
-export type DetailsEntry = { status: 'loading' } | { status: 'ready'; details: BuyerDetails } | { status: 'error'; message: string };
+export type DetailsEntry = { status: 'loading' } | { status: 'ready'; details: BookingTravelers } | { status: 'error'; message: string };
 
 /**
- * Los datos completos de los viajeros que la agencia abrió con «Ver datos»: se piden de uno en uno, solo al pulsar, y se
- * olvidan al ocultarlos. Un mismo viajero se ve igual en «Ver quiénes van» y en la tabla. Si se oculta mientras llegan, lo
+ * Los datos completos de los viajeros (quien compra y sus acompañantes) que la agencia abrió con «Ver datos»: se piden de uno en uno, solo al pulsar, y se
+ * olvidan al ocultarlos. Una misma reserva se ve igual en «Ver quiénes van» y en la tabla. Si se oculta mientras llegan, lo
  * que llegue después se descarta.
  */
 export function useBuyerDetails(): {
@@ -29,7 +29,7 @@ export function useBuyerDetails(): {
       requests.current[bookingId] = own;
       set(bookingId, { status: 'loading' });
       try {
-        const details = await buyerDetails(bookingId);
+        const details = await bookingTravelers(bookingId);
         if (requests.current[bookingId] === own) set(bookingId, { status: 'ready', details });
       } catch (e) {
         if (requests.current[bookingId] === own) set(bookingId, { status: 'error', message: errorMessage(e) });

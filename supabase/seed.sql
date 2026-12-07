@@ -45,13 +45,15 @@ values
    '{"provider":"email","providers":["email"],"rol":"admin"}',
    '{"nombre":"Admin Diverso"}');
 
--- Datos del viajero (0019) de la cuenta demo principal: con fecha de nacimiento, documento y celular
--- completos, el checkout no la manda a «Completa tus datos». santiago@demo.com queda sin ellos para
--- ver ese aviso. Van en `profiles`, nunca en los metadatos de auth (viajarían en cada JWT).
+-- Datos del viajero (0019) de la cuenta demo principal: con fecha de nacimiento, documento, celular y
+-- contacto de emergencia (0030) completos, el checkout no la manda a «Completa tus datos».
+-- santiago@demo.com queda sin ellos para ver ese aviso. Van en `profiles`, nunca en los metadatos de auth
+-- (viajarían en cada JWT).
 update public.profiles
-   set fecha_nacimiento = date '1996-08-14',
-       tipo_documento   = 'cc',
-       numero_documento = '1036123456'
+   set fecha_nacimiento   = date '1996-08-14',
+       tipo_documento     = 'cc',
+       numero_documento   = '1036123456',
+       celular_emergencia = '3105550188'
  where id = (select id from auth.users where email = 'viajero@demo.com');
 
 -- ---------------------------------------------------------------------

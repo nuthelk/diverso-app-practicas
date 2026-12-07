@@ -3,11 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { Plan } from '@/features/plans/model/plan';
 import type { AgencyReview } from '@/features/reviews/model/reviews';
 import type { PlanInsights } from '@/features/plan-insights/api/plan-insights.api';
-import { buyerDetails, plan, planBuyer, planDate, text, TODAY_BOGOTA } from '@tests/fixtures';
+import { bookingTravelers, plan, planBuyer, planDate, text, TODAY_BOGOTA, traveler } from '@tests/fixtures';
 
 vi.mock('@/features/plan-insights/api/plan-insights.api', () => ({
   planInsights: vi.fn(),
-  buyerDetails: vi.fn(),
+  bookingTravelers: vi.fn(),
 }));
 // «Fechas y cupos» tiene sus propias pruebas: aquí solo importa que se abra con el plan y que al cerrarlo la página recargue.
 vi.mock('@/features/plans/components/DatesModal', () => ({
@@ -20,7 +20,7 @@ vi.mock('@/features/plans/components/DatesModal', () => ({
   ),
 }));
 
-import { planInsights, buyerDetails as fetchDetails } from '@/features/plan-insights/api/plan-insights.api';
+import { planInsights, bookingTravelers as fetchDetails } from '@/features/plan-insights/api/plan-insights.api';
 import PlanInsightsPage from '@/features/plan-insights/pages/PlanInsightsPage';
 
 const insightsMock = vi.mocked(planInsights);
@@ -409,7 +409,7 @@ describe('Página del plan · «Ver datos»', () => {
   });
 
   it('en la tabla pide los datos de esa reserva una sola vez y los muestra bajo su fila con el propósito', async () => {
-    detailsMock.mockResolvedValue(buyerDetails({ bookingId: 'b-laura' }));
+    detailsMock.mockResolvedValue(bookingTravelers());
     await mount();
     const button = table().getByRole('button', { name: 'Ver datos de Laura V.' });
     expect(button.getAttribute('aria-expanded')).toBe('false');
@@ -417,7 +417,7 @@ describe('Página del plan · «Ver datos»', () => {
       fireEvent.click(button);
     });
     expect(detailsMock).toHaveBeenCalledTimes(1);
-    expect(detailsMock).toHaveBeenCalledWith('b-laura');
+    expect(detailsMock).toHaveBeenCalledWith('b-laura'); // viajeros_reserva se pide por reserva, nunca por plan
 
     const detail = within(screen.getByRole('region', { name: 'Datos completos de Laura V.' }));
     const pairs = detail.getAllByRole('term').map((dt) => [text(dt), text(dt.nextElementSibling)]);
@@ -426,8 +426,16 @@ describe('Página del plan · «Ver datos»', () => {
       ['Documento', 'CC 1.037.654.321'],
       ['Fecha de nacimiento', '14 de mar de 1996 (30 años)'],
       ['Teléfono', '300 482 1177'],
+      ['Contacto de emergencia', '3115550101'],
       ['Correo', 'laura.velez@gmail.com'],
+      // El acompañante, debajo de quien compra.
+      ['Documento', 'CC 1.020.304.050'],
+      ['Fecha de nacimiento', '2 de jul de 1994 (32 años)'],
+      ['Celular', '3201112233'],
+      ['Contacto de emergencia', '3115550101'],
     ]);
+    expect(text(detail.getByRole('heading', { name: 'Acompañantes (1)' }))).toBe('Acompañantes (1)');
+    expect(detail.getByText('Sebastián Vélez Ríos')).toBeTruthy();
     expect(text(screen.getByRole('region', { name: 'Datos completos de Laura V.' }))).toContain(
       'Datos compartidos para operar el viaje y el seguro (Ley 1581).',
     );
@@ -440,7 +448,7 @@ describe('Página del plan · «Ver datos»', () => {
   });
 
   it('teléfono y correo son texto plano: sin enlaces, sin chat y sin foto', async () => {
-    detailsMock.mockResolvedValue(buyerDetails({ bookingId: 'b-laura' }));
+    detailsMock.mockResolvedValue(bookingTravelers());
     await mount();
     await act(async () => {
       fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
@@ -450,12 +458,12 @@ describe('Página del plan · «Ver datos»', () => {
   });
 
   it('mientras llegan los datos lo avisa, y «Ocultar datos» los olvida: al volver a pedirlos se consultan de nuevo', async () => {
-    let resolve!: (d: ReturnType<typeof buyerDetails>) => void;
+    let resolve!: (d: ReturnType<typeof bookingTravelers>) => void;
     detailsMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
     await mount();
     fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
     expect(screen.getByRole('status', { name: 'Cargando los datos de Laura V.' })).toBeTruthy();
-    await act(async () => resolve(buyerDetails({ bookingId: 'b-laura' })));
+    await act(async () => resolve(bookingTravelers()));
     expect(screen.queryByRole('status', { name: /Cargando los datos/ })).toBeNull();
     expect(text(document.body)).toContain('Laura Vélez Restrepo');
 
@@ -464,7 +472,7 @@ describe('Página del plan · «Ver datos»', () => {
     expect(screen.queryByRole('region', { name: 'Datos completos de Laura V.' })).toBeNull();
     expect(table().getByRole('button', { name: 'Ver datos de Laura V.' }).getAttribute('aria-expanded')).toBe('false');
 
-    detailsMock.mockResolvedValueOnce(buyerDetails({ bookingId: 'b-laura', fullName: 'Laura V. Restrepo' }));
+    detailsMock.mockResolvedValueOnce(bookingTravelers({ buyer: traveler({ fullName: 'Laura V. Restrepo' }) }));
     await act(async () => {
       fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
     });
@@ -473,17 +481,17 @@ describe('Página del plan · «Ver datos»', () => {
   });
 
   it('ocultar mientras cargan descarta lo que llegue después', async () => {
-    let resolve!: (d: ReturnType<typeof buyerDetails>) => void;
+    let resolve!: (d: ReturnType<typeof bookingTravelers>) => void;
     detailsMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
     await mount();
     fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
     fireEvent.click(table().getByRole('button', { name: 'Ocultar datos de Laura V.' }));
-    await act(async () => resolve(buyerDetails({ bookingId: 'b-laura' })));
+    await act(async () => resolve(bookingTravelers()));
     expect(text(document.body)).not.toContain('Laura Vélez Restrepo');
   });
 
   it('también se piden desde «Ver quiénes van», con el mismo id de reserva', async () => {
-    detailsMock.mockResolvedValue(buyerDetails({ bookingId: 'b-camilo', fullName: 'Camilo Agudelo Zapata', documentNumber: '98654120' }));
+    detailsMock.mockResolvedValue(bookingTravelers({ buyer: traveler({ fullName: 'Camilo Agudelo Zapata', documentNumber: '98654120' }), companions: [] }));
     await mount();
     const departures = section('Próximas salidas');
     fireEvent.click(departures.getAllByRole('button', { name: 'Ver quiénes van' })[1]);
@@ -506,11 +514,96 @@ describe('Página del plan · «Ver datos»', () => {
     expect(detail.getByRole('alert').textContent).toContain(
       'Los datos de este viajero no están disponibles: solo se comparten los de reservas pagadas de tus salidas.',
     );
-    detailsMock.mockResolvedValueOnce(buyerDetails({ bookingId: 'b-laura' }));
+    detailsMock.mockResolvedValueOnce(bookingTravelers());
     await act(async () => {
       fireEvent.click(detail.getByRole('button', { name: 'Reintentar' }));
     });
     expect(detailsMock).toHaveBeenCalledTimes(2);
     expect(text(document.body)).toContain('Laura Vélez Restrepo');
+  });
+
+  it('los acompañantes menores de edad a la fecha de la salida llevan «Menor de edad», con su documento «Registro civil» y celular «No registrado»', async () => {
+    detailsMock.mockResolvedValue(
+      bookingTravelers({
+        companions: [
+          traveler({ fullName: 'Mateo Vélez Ríos', documentType: 'rc', documentNumber: '1020304050', birthDate: '2015-05-20', phone: null }),
+          traveler({ fullName: 'Sebastián Vélez Ríos', birthDate: '1994-07-02', email: null }),
+        ],
+      }),
+    );
+    await mount();
+    await act(async () => {
+      fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
+    });
+    const detail = within(screen.getByRole('region', { name: 'Datos completos de Laura V.' }));
+    expect(text(detail.getByRole('heading', { name: 'Acompañantes (2)' }))).toBe('Acompañantes (2)');
+    const [minor, adult] = detail.getAllByRole('listitem');
+    expect(text(minor)).toContain('Mateo Vélez Ríos');
+    expect(text(minor)).toContain('Menor de edad');
+    expect(text(minor)).toContain('Registro civil 1020304050');
+    expect(text(minor)).toContain('20 de may de 2015 (11 años)');
+    expect(within(minor).getAllByRole('term').map((dt) => [text(dt), text(dt.nextElementSibling)])).toContainEqual(['Celular', 'No registrado']);
+    expect(text(adult)).toContain('Sebastián Vélez Ríos');
+    expect(text(adult)).not.toContain('Menor de edad');
+    expect(detail.getByText('Datos compartidos para operar el viaje y el seguro (Ley 1581).')).toBeTruthy();
+  });
+
+  it('la edad de un menor se mide a la fecha de la salida: quien cumple 18 antes del viaje ya no lleva la etiqueta', async () => {
+    // La salida de Laura es el 2026-11-06; hoy es 25-oct-2026.
+    detailsMock.mockResolvedValue(
+      bookingTravelers({
+        companions: [
+          traveler({ fullName: 'Justo Antes', birthDate: '2008-11-07' }), // cumple 18 un día DESPUÉS de la salida
+          traveler({ fullName: 'Justo Ese Día', birthDate: '2008-11-06' }), // cumple 18 el día de la salida
+        ],
+      }),
+    );
+    await mount();
+    await act(async () => {
+      fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
+    });
+    const [before, sameDay] = within(screen.getByRole('region', { name: 'Datos completos de Laura V.' })).getAllByRole('listitem');
+    expect(text(before)).toContain('Menor de edad');
+    expect(text(sameDay)).not.toContain('Menor de edad');
+  });
+
+  it('una reserva vieja con menos acompañantes que pax - 1 avisa cuántos faltan', async () => {
+    detailsMock.mockResolvedValue(bookingTravelers({ companions: [] }));
+    await mount();
+    await act(async () => {
+      fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
+    });
+    const detail = screen.getByRole('region', { name: 'Datos completos de Laura V.' });
+    // Laura reservó para 2: falta 1 acompañante.
+    expect(text(detail)).toContain('Faltan los datos de 1 acompañante: la reserva se hizo antes de que se pidieran.');
+    expect(within(detail).queryByRole('heading', { name: /Acompañantes/ })).toBeNull();
+  });
+
+  it('con varios acompañantes faltantes lo dice en plural, y con todos presentes no avisa nada', async () => {
+    detailsMock.mockResolvedValueOnce(bookingTravelers({ companions: [] }));
+    // Laura reservó para 4 personas y no tiene ningún acompañante guardado: faltan 3.
+    await mount(insights({ buyers: buyers.map((b) => (b.bookingId === 'b-laura' ? { ...b, pax: 4 } : b)) }));
+    await act(async () => {
+      fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
+    });
+    expect(text(screen.getByRole('region', { name: 'Datos completos de Laura V.' }))).toContain(
+      'Faltan los datos de 3 acompañantes: la reserva se hizo antes de que se pidieran.',
+    );
+    cleanup();
+    detailsMock.mockResolvedValueOnce(bookingTravelers());
+    await mount();
+    await act(async () => {
+      fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
+    });
+    expect(text(document.body)).not.toContain('Faltan los datos');
+  });
+
+  it('el celular y el contacto de emergencia de todos son texto plano: sin enlaces, sin chat y sin foto', async () => {
+    detailsMock.mockResolvedValue(bookingTravelers());
+    await mount();
+    await act(async () => {
+      fireEvent.click(table().getByRole('button', { name: 'Ver datos de Laura V.' }));
+    });
+    expect(screen.getByRole('region', { name: 'Datos completos de Laura V.' }).querySelector('a, img, button')).toBeNull();
   });
 });

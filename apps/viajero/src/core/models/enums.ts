@@ -67,8 +67,9 @@ export const ExperienceCategory = {
 export type ExperienceCategory = (typeof ExperienceCategory)[keyof typeof ExperienceCategory];
 
 /**
- * Tipo de documento del viajero (`public.document_type` de la migración 0019, D-f): la clave es
- * del código y el valor es el texto de la BD (contrato), en el orden del menú de `FinalDatos`.
+ * Tipo de documento del viajero (`public.document_type` de la migración 0019, D-f; `rc` llega con la
+ * 0029): la clave es del código y el valor es el texto de la BD (contrato), en el orden del menú de
+ * `FinalDatos`. El registro civil es solo para acompañantes menores de edad.
  */
 export const DocumentType = {
   citizenId: 'cc',
@@ -76,6 +77,7 @@ export const DocumentType = {
   identityCard: 'ti',
   passport: 'pasaporte',
   temporaryProtectionPermit: 'ppt',
+  civilRegistry: 'rc',
 } as const;
 export type DocumentType = (typeof DocumentType)[keyof typeof DocumentType];
 
@@ -86,6 +88,7 @@ export const LABEL_DOCUMENT_TYPE: Record<DocumentType, string> = {
   ti: 'Tarjeta de identidad',
   pasaporte: 'Pasaporte',
   ppt: 'Permiso por Protección Temporal (PPT)',
+  rc: 'Registro civil',
 };
 
 /** `ExperienceCategory.label` de Dart. */

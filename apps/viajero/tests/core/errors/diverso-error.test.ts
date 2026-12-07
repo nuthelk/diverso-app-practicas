@@ -202,3 +202,37 @@ describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
     expect(e.name).toBe('DiversoError');
   });
 });
+
+/**
+ * Códigos de `guardar_acompanantes` y de `crear_intento_pago` (0030) para los acompañantes: llegan
+ * como `raise exception` por PostgREST o, los dos últimos, ya traducidos por `pagos-iniciar`.
+ */
+describe('acompañantes: códigos de la base y de pagos-iniciar', () => {
+  const MESSAGES: Record<string, string> = {
+    RESERVA_NO_EXISTE: 'No encontramos esa reserva.',
+    RESERVA_NO_EDITABLE: 'Esta reserva ya no se puede modificar: venció o ya está pagada.',
+    ACOMPANANTES_CANTIDAD: 'El número de acompañantes no coincide con las personas de la reserva. Revisa los formularios.',
+    ACOMPANANTE_INVALIDO:
+      'Revisa los datos de tus acompañantes: alguno no cumple las reglas (nombre completo, fecha, documento o celulares).',
+    AUTORIZACION_REQUERIDA: 'Marca la declaración sobre la autorización de tus acompañantes para continuar.',
+    PERFIL_INCOMPLETO: 'Completa tus datos de viajero, incluido el celular de contacto de emergencia, antes de pagar.',
+    ACOMPANANTES_INCOMPLETOS: 'Faltan los datos de tus acompañantes o su declaración. Complétalos antes de pagar.',
+  };
+
+  test.each(Object.entries(MESSAGES))('%s: se reconoce en el mensaje de PostgREST y se explica en español', (code, message) => {
+    const e = DiversoError.fromPostgrest(postgrestError(code, { code: 'P0001' }));
+    expect(e.code).toBe(code);
+    expect(e.userMessage).toBe(message);
+  });
+
+  test.each(['PERFIL_INCOMPLETO', 'ACOMPANANTES_INCOMPLETOS'])('%s traducido por pagos-iniciar conserva su código y su mensaje', (code) => {
+    const e = DiversoError.fromFunction(new FunctionError(409, { error: code, mensaje: 'texto del servidor' }));
+    expect(e.code).toBe(code);
+    expect(e.userMessage).toBe(MESSAGES[code]);
+  });
+
+  test('un código de acompañantes dentro de un mensaje más largo se sigue reconociendo', () => {
+    const e = DiversoError.fromPostgrest(postgrestError('ACOMPANANTE_INVALIDO: orden 2', { code: 'P0001' }));
+    expect(e.code).toBe('ACOMPANANTE_INVALIDO');
+  });
+});

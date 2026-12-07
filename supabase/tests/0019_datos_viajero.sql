@@ -71,8 +71,8 @@ select pg_temp.ok((select fecha_nacimiento is null and tipo_documento is null an
                   'santiago@demo.com queda sin los datos del paso 2 (para ver «Completa tus datos»)');
 
 -- 1. Tipo y columnas nuevas de profiles ------------------------------------------------------------------------------
-select pg_temp.ok(enum_range(null::public.document_type)::text = '{cc,ce,ti,pasaporte,ppt}',
-                  'document_type: cc, ce, ti, pasaporte y ppt (valores de la BD, en español)');
+select pg_temp.ok(enum_range(null::public.document_type)::text = '{cc,ce,ti,pasaporte,ppt,rc}',
+                  'document_type: cc, ce, ti, pasaporte, ppt y rc (valores de la BD, en español; rc llegó con 0029)');
 select pg_temp.ok((select array_agg(column_name::text || ':' || udt_name::text order by column_name)
                      from information_schema.columns
                     where table_schema = 'public' and table_name = 'profiles'
@@ -347,9 +347,9 @@ select pg_temp.falla_con($q$update profiles set rol = 'viajero' where id = auth.
                          'row-level security', 'una agencia no cambia su rol');
 reset role;
 
--- 8. Documentos legales v3-2026-11 (OK-9): todos vuelven a aceptar --------------------------------------------------
-select pg_temp.ok(public.version_documentos_legales() = 'v3-2026-11',
-                  'versión legal vigente: v3-2026-11 (la política de datos nombra fecha de nacimiento, documento y foto)');
+-- 8. Documentos legales v4-2026-12 (0030; OK-9 de 0019 lo subió a v3): todos vuelven a aceptar --------------------------------------------------
+select pg_temp.ok(public.version_documentos_legales() = 'v4-2026-12',
+                  'versión legal vigente: v4-2026-12 (la política nombra a los acompañantes y a los menores)');
 select pg_temp.como('viajero@demo.com');
 set role authenticated;
 select pg_temp.falla_con($q$select public.registrar_consentimiento('tratamiento_datos', 'v2-2026-10')$q$,
@@ -363,8 +363,8 @@ reset role;
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
 values (gen_random_uuid(), 'viajero-v2@t19.test', '{"nombre":"Viajero V2","rol":"viajero","consentimiento_version":"v2-2026-10"}', '{}'),
        (gen_random_uuid(), 'agencia-v2@t19.test', '{"nombre":"Agencia V2","rol":"agencia","consentimiento_version":"v2-2026-10"}', '{}'),
-       (gen_random_uuid(), 'viajero-v3@t19.test',
-        jsonb_build_object('nombre', 'Viajero V3', 'rol', 'viajero', 'consentimiento_version', 'v3-2026-11'), '{}');
+       (gen_random_uuid(), 'viajero-v4@t19.test',
+        jsonb_build_object('nombre', 'Viajero V4', 'rol', 'viajero', 'consentimiento_version', 'v4-2026-12'), '{}');
 select pg_temp.ok((select count(*) from consents c join auth.users u on u.id = c.user_id
                     where u.email in ('viajero-v2@t19.test', 'agencia-v2@t19.test')) = 0,
                   'registrarse con la versión vieja (una app sin actualizar) no guarda consentimientos');
@@ -380,9 +380,9 @@ set role authenticated;
 select pg_temp.ok(public.consentimientos_pendientes() @> array['tratamiento_datos', 'terminos_viajero']::public.consent_type[]
                   and cardinality(public.consentimientos_pendientes()) = 2,
                   'un viajero que solo aceptó la v2 vuelve a tener pendientes la política y los términos (el guard lo manda a /consentimiento)');
-select public.registrar_consentimiento('tratamiento_datos', 'v3-2026-11');
-select public.registrar_consentimiento('terminos_viajero', 'v3-2026-11');
-select pg_temp.ok(cardinality(public.consentimientos_pendientes()) = 0, 'al aceptar la v3 no le queda nada pendiente');
+select public.registrar_consentimiento('tratamiento_datos', 'v4-2026-12');
+select public.registrar_consentimiento('terminos_viajero', 'v4-2026-12');
+select pg_temp.ok(cardinality(public.consentimientos_pendientes()) = 0, 'al aceptar la v4 no le queda nada pendiente');
 reset role;
 select pg_temp.como('agencia-v2@t19.test');
 set role authenticated;
@@ -391,7 +391,7 @@ select pg_temp.ok(public.consentimientos_pendientes() @> array['tratamiento_dato
                   'una agencia que solo aceptó la v2 también vuelve a aceptar (el panel pide lo mismo)');
 reset role;
 select pg_temp.ok((select count(*) from consents c join auth.users u on u.id = c.user_id
-                    where u.email = 'viajero-v3@t19.test' and c.version = 'v3-2026-11' and c.origen = 'registro') = 2,
+                    where u.email = 'viajero-v4@t19.test' and c.version = 'v4-2026-12' and c.origen = 'registro') = 2,
                   'registrarse con la versión nueva guarda los dos consentimientos');
 
 \echo 'OK  0019_datos_viajero'

@@ -9,7 +9,7 @@
  * móvil y en la función SQL version_documentos_legales(): los usuarios
  * deberán aceptar de nuevo.
  */
-export const LEGAL_VERSION = 'v3-2026-11';
+export const LEGAL_VERSION = 'v4-2026-12';
 
 export type ConsentType = 'tratamiento_datos' | 'terminos_viajero' | 'terminos_agencia';
 
@@ -44,9 +44,11 @@ export const PRIVACY_POLICY: LegalDocument = {
       paragraphs: [
         'Viajeros: nombre, correo electrónico, teléfono, reservas, pagos (sin datos de tarjeta, que procesa directamente la pasarela certificada) y reseñas.',
         'Viajeros, para poder pagar una reserva: fecha de nacimiento y tipo y número de documento de identidad (cédula de ciudadanía, cédula de extranjería, tarjeta de identidad, pasaporte o permiso por protección temporal). Si quieres, también una foto de perfil.',
+        'Acompañantes: si reservas para varias personas, te pedimos de cada acompañante el nombre completo, la fecha de nacimiento, el tipo y número de documento, el celular (opcional para menores de edad) y un celular de contacto de emergencia. También te pedimos un celular de contacto de emergencia tuyo.',
         'Agencias: razón social, número de Registro Nacional de Turismo (RNT), matrícula mercantil, datos de contacto y ventas realizadas en la plataforma.',
         'No solicitamos datos sensibles: la foto de perfil es opcional y no se usa para identificarte de forma biométrica.',
         'Si eres menor de edad, necesitas la autorización de tu madre, tu padre o tu representante legal para usar Diverso, y tus datos se tratan solo en tu interés superior (artículo 7 de la Ley 1581 de 2012).',
+        'Los datos de niñas, niños y adolescentes se tratan respetando sus derechos prevalentes (Ley 1581, art. 7): solo pedimos los indispensables para el viaje y el seguro.',
       ],
     },
     {
@@ -63,8 +65,8 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '4. Quién ve tus datos',
       paragraphs: [
-        'Tu fecha de nacimiento, tu documento y tu foto de perfil solo los ves tú en tu cuenta. Otros viajeros y las agencias no pueden consultarlos.',
-        'Cuando el panel de agencias lo permita, la agencia que presta el servicio verá la fecha de nacimiento y el documento solo de los viajeros de sus propias salidas, y solo para el seguro y la lista de viajeros. La foto de perfil no se comparte con las agencias.',
+        'Tu foto de perfil solo la ves tú en tu cuenta. Tu fecha de nacimiento, tu documento y tu contacto de emergencia los ves tú y, como se explica abajo, la agencia de tus propias salidas; otros viajeros no pueden consultarlos.',
+        'La agencia que presta el servicio ve la fecha de nacimiento, el documento, el celular y el contacto de emergencia de los viajeros de sus propias salidas, incluidos tus acompañantes, solo para el seguro y la lista de viajeros, y deja de verlos 30 días después del viaje. La foto de perfil no se comparte con las agencias.',
         'El equipo de Diverso solo consulta estos datos para atender tus solicitudes o cuando una autoridad competente lo pida. No los vendemos ni los usamos para publicidad.',
       ],
     },
@@ -92,6 +94,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '8. Autorización y vigencia',
       paragraphs: [
+        'Al ingresar los datos de tus acompañantes declaras que te autorizaron a compartirlos con Diverso y con la agencia que presta el servicio, o que eres su madre, padre o representante legal si son menores de edad. Los usamos solo para atender la reserva, el seguro de viaje y la lista de viajeros.',
         `Al marcar la casilla de autorización otorgas tu consentimiento previo, expreso e informado. Diverso conserva la prueba (fecha y versión del documento). Si esta política cambia de fondo, te pediremos aceptarla de nuevo. Versión ${LEGAL_VERSION}.`,
       ],
     },

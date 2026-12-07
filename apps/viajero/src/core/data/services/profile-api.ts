@@ -23,11 +23,11 @@ export const PROFILE_PHOTO_CACHE_SECONDS = 0;
 /**
  * Columnas de `profiles` que lee la app, NOMBRADAS (no `*`): contra una base sin la migración 0019
  * la consulta falla (42703, la columna no existe) y el perfil de viajero «no se puede leer», así el
- * checkout no bloquea el pago (OK-8, R11). Con `*` la fila vieja se leería sin los datos y nadie
+ * checkout no bloquea el pago (OK-8, R11); `celular_emergencia` (0030) sigue la misma regla. Con `*` la fila vieja se leería sin los datos y nadie
  * podría pagar, porque guardarlos también fallaría.
  */
 export const PROFILE_SELECT =
-  'id, rol, nombre, telefono, created_at, fecha_nacimiento, tipo_documento, numero_documento, foto_path';
+  'id, rol, nombre, telefono, created_at, fecha_nacimiento, tipo_documento, numero_documento, celular_emergencia, foto_path';
 
 /**
  * Acceso crudo al perfil del viajero: la fila de `profiles` y sus fotos en [PROFILE_PHOTOS_BUCKET].

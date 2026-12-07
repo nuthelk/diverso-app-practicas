@@ -39,9 +39,13 @@ async function setup(from: string | null = null) {
 
 type Vm = ReturnType<typeof useTravelerDetailsViewModel>;
 
-async function fill(r: { current: Vm }, { birth = '17041998', phone = '3104567890', number = '1.020.304.050' } = {}) {
+async function fill(
+  r: { current: Vm },
+  { birth = '17041998', phone = '3104567890', emergency = '3109876543', number = '1.020.304.050' } = {},
+) {
   await act(() => r.current.setBirthDate(birth));
   await act(() => r.current.setPhone(phone));
+  await act(() => r.current.setEmergencyPhone(emergency));
   await act(() => r.current.setDocumentNumber(number));
 }
 
@@ -51,13 +55,14 @@ describe('estado inicial', () => {
     expect(result.current).toMatchObject({
       birthDate: '',
       phone: '',
+      emergencyPhone: '',
       documentType: DocumentType.citizenId,
       documentLabel: 'Cédula de ciudadanía',
       documentNumber: '',
       menuOpen: false,
       saving: false,
       error: null,
-      errors: { birthDate: null, phone: null, documentNumber: null },
+      errors: { birthDate: null, phone: null, emergencyPhone: null, documentNumber: null },
     });
   });
 
@@ -130,6 +135,23 @@ describe('campos', () => {
     expect(result.current.menuOpen).toBe(false);
   });
 
+  test('el celular de emergencia se guarda como se escribe (puede ser internacional): sin máscara', async () => {
+    const { result } = await setup();
+    await act(() => result.current.setEmergencyPhone('+34 600 111 222'));
+    expect(result.current.emergencyPhone).toBe('+34 600 111 222');
+  });
+
+  test('el tipo de documento del comprador no ofrece «Registro civil» (es para menores acompañantes)', async () => {
+    const { result } = await setup();
+    expect(result.current.documentTypes).toEqual([
+      DocumentType.citizenId,
+      DocumentType.foreignerId,
+      DocumentType.identityCard,
+      DocumentType.passport,
+      DocumentType.temporaryProtectionPermit,
+    ]);
+  });
+
   test('load rellena con lo que ya tiene el perfil (celular con máscara, fecha DD/MM/AAAA)', async () => {
     profiles.profile = testProfile({ withDetails: true, documentType: DocumentType.passport, documentNumber: 'AB123456' });
     const { result } = await setup();
@@ -137,6 +159,7 @@ describe('campos', () => {
     expect(result.current).toMatchObject({
       birthDate: '17/04/1998',
       phone: '310 456 7890',
+      emergencyPhone: '3109876543',
       documentType: DocumentType.passport,
       documentNumber: 'AB123456',
     });
@@ -175,20 +198,31 @@ describe('guardar', () => {
     expect(result.current.errors).toEqual({
       birthDate: 'Escribe tu fecha de nacimiento.',
       phone: 'Escribe tu celular.',
+      emergencyPhone: 'Escribe un celular de contacto de emergencia.',
       documentNumber: 'Escribe el número de documento.',
     });
   });
 
   test('con valores inválidos tampoco envía y dice qué corregir', async () => {
     const { result } = await setup();
-    await fill(result, { birth: '31021998', phone: '6044567890', number: 'AB123' });
+    await fill(result, { birth: '31021998', phone: '6044567890', emergency: '6044567890', number: 'AB123' });
     await act(() => result.current.save());
     expect(profiles.savedDetails).toEqual([]);
     expect(result.current.errors).toEqual({
       birthDate: 'Esa fecha no existe. Revisa el día y el mes.',
       phone: 'Escribe un celular de 10 dígitos que empiece por 3.',
+      emergencyPhone: 'Escribe un celular de 10 dígitos que empiece por 3, o uno internacional que empiece por +.',
       documentNumber: 'Este documento solo lleva números.',
     });
+  });
+
+  test('tu celular sigue siendo solo colombiano; el de emergencia acepta uno internacional', async () => {
+    const { result } = await setup();
+    await fill(result, { phone: '6044567890', emergency: '+34 600 111 222' });
+    await act(() => result.current.save());
+    expect(result.current.errors.phone).toBe('Escribe un celular de 10 dígitos que empiece por 3.');
+    expect(result.current.errors.emergencyPhone).toBeNull();
+    expect(profiles.savedDetails).toEqual([]);
   });
 
   test.each([
@@ -226,10 +260,25 @@ describe('guardar', () => {
     await fill(result);
     await act(() => result.current.save());
     expect(profiles.savedDetails).toEqual([
-      { birthDate: localDate(1998, 4, 17), phone: '3104567890', documentType: DocumentType.citizenId, documentNumber: '1020304050' },
+      {
+        birthDate: localDate(1998, 4, 17),
+        phone: '3104567890',
+        emergencyPhone: '3109876543',
+        documentType: DocumentType.citizenId,
+        documentNumber: '1020304050',
+      },
     ]);
     expect(destinations).toEqual(['/']);
     expect(result.current.saving).toBe(false);
+  });
+
+  test('el celular de emergencia se normaliza al guardar: con 57 queda en 10 dígitos; internacional con +', async () => {
+    const { result } = await setup();
+    await fill(result, { emergency: '57 310 987 6543' });
+    await act(() => result.current.save());
+    await act(() => result.current.setEmergencyPhone('+34 600 111 222'));
+    await act(() => result.current.save());
+    expect(profiles.savedDetails.map((d) => d.emergencyPhone)).toEqual(['3109876543', '+34600111222']);
   });
 
   test('con `desde` vuelve ahí al guardar (el checkout, con su query si la tiene)', async () => {

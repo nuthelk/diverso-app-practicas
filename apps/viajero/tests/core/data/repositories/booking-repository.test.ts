@@ -2,7 +2,7 @@ import { BookingRepository } from '@/core/data/repositories/booking-repository';
 import type { BookingApi } from '@/core/data/services/booking-api';
 import { DiversoError } from '@/core/errors/diverso-error';
 import { Booking } from '@/core/models/booking';
-import { BookingStatus } from '@/core/models/enums';
+import { BookingStatus, DocumentType } from '@/core/models/enums';
 import type { Row } from '@/core/models/row';
 import { LABEL_REFUND_STATUS, RefundStatus } from '@/core/models/refund';
 import { localDate } from '@/core/utils/dates';
@@ -28,6 +28,7 @@ class FakeBookingApi implements BookingApi {
   previewRow: Row = {};
 
   readonly queries: string[] = [];
+  readonly savedCompanions: { bookingId: string; companions: Row[]; authorization: boolean }[] = [];
   createdAfter: Date | null = null;
 
   private query<T>(name: string, response: T): T {
@@ -41,6 +42,10 @@ class FakeBookingApi implements BookingApi {
   }
   async createBooking() {
     return this.query('createBooking', this.createRow);
+  }
+  async saveCompanions(p: { bookingId: string; companions: Row[]; authorization: boolean }) {
+    this.query('saveCompanions', null);
+    this.savedCompanions.push(p);
   }
   async bookingsOf() {
     return this.query('bookingsOf', this.bookings);
@@ -136,6 +141,79 @@ describe('createBooking', () => {
     api.failure = new Error('se cayó');
     const e = await error(() => repo(api).createBooking({ planDateId: 'pd-1', pax: 2 }));
     expect(e.code).toBe('ERROR_INESPERADO');
+  });
+});
+
+describe('saveCompanions', () => {
+  const adult = {
+    name: 'Camila Restrepo',
+    birthDate: localDate(1998, 4, 17),
+    documentType: DocumentType.citizenId,
+    documentNumber: '1020304050',
+    phone: '3001234567',
+    emergencyPhone: '+34600111222',
+  };
+  const minor = {
+    name: 'Mateo Restrepo',
+    birthDate: localDate(2015, 3, 5),
+    documentType: DocumentType.civilRegistry,
+    documentNumber: '1234567890',
+    phone: null,
+    emergencyPhone: '3101234567',
+  };
+
+  test('manda a la base las columnas de guardar_acompanantes, en orden, con la fecha ISO y el celular del menor en null', async () => {
+    const api = new FakeBookingApi();
+    await repo(api).saveCompanions('b-1', [adult, minor], true);
+    expect(api.savedCompanions).toEqual([
+      {
+        bookingId: 'b-1',
+        authorization: true,
+        companions: [
+          {
+            nombre: 'Camila Restrepo',
+            fecha_nacimiento: '1998-04-17',
+            tipo_documento: 'cc',
+            numero_documento: '1020304050',
+            celular: '3001234567',
+            celular_emergencia: '+34600111222',
+          },
+          {
+            nombre: 'Mateo Restrepo',
+            fecha_nacimiento: '2015-03-05',
+            tipo_documento: 'rc',
+            numero_documento: '1234567890',
+            celular: null,
+            celular_emergencia: '3101234567',
+          },
+        ],
+      },
+    ]);
+  });
+
+  test('cada código nuevo de la base sale como DiversoError con su mensaje en español', async () => {
+    const cases: [string, RegExp][] = [
+      ['RESERVA_NO_EXISTE', /No encontramos esa reserva/],
+      ['RESERVA_NO_EDITABLE', /ya no se puede modificar/],
+      ['ACOMPANANTES_CANTIDAD', /número de acompañantes/],
+      ['ACOMPANANTE_INVALIDO', /Revisa los datos de tus acompañantes/],
+      ['AUTORIZACION_REQUERIDA', /declaración/],
+      ['PERFIL_INCOMPLETO', /contacto de emergencia/],
+      ['ACOMPANANTES_INCOMPLETOS', /Faltan los datos de tus acompañantes/],
+    ];
+    for (const [code, message] of cases) {
+      const api = new FakeBookingApi();
+      api.failure = postgrestError(code, { code: 'P0001' });
+      const e = await error(() => repo(api).saveCompanions('b-1', [adult], true));
+      expect([code, e.code]).toEqual([code, code]);
+      expect([code, message.test(e.userMessage)]).toEqual([code, true]);
+    }
+  });
+
+  test('un fallo que no es de PostgREST sale como ERROR_INESPERADO', async () => {
+    const api = new FakeBookingApi();
+    api.failure = new Error('se cayó');
+    expect((await error(() => repo(api).saveCompanions('b-1', [adult], true))).code).toBe('ERROR_INESPERADO');
   });
 });
 

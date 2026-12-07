@@ -125,6 +125,7 @@ describe('registro y «Completa tus datos»', () => {
     const details = within(visibleScreen('TravelerDetailsView')!);
     await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
     await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Celular de contacto de emergencia'), '3109876543');
     await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
     await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
     await settle();
@@ -146,6 +147,7 @@ describe('registro y «Completa tus datos»', () => {
     const details = within(visibleScreen('TravelerDetailsView')!);
     await fireEvent.changeText(details.getByLabelText('Fecha de nacimiento'), '17041998');
     await fireEvent.changeText(details.getByLabelText('Teléfono celular'), '3104567890');
+    await fireEvent.changeText(details.getByLabelText('Celular de contacto de emergencia'), '3109876543');
     await fireEvent.changeText(details.getByLabelText('Número de documento'), '1020304050');
     await fireEvent.press(details.getByRole('button', { name: 'Guardar y continuar' }));
     await settle();
