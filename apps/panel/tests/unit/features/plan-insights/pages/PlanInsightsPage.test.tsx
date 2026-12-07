@@ -229,6 +229,14 @@ describe('Página del plan · próximas salidas', () => {
     expect(screen.getByRole('dialog', { name: 'Fechas y cupos de Comuna 13 + cable tour' })).toBeTruthy();
   });
 
+  it('cada salida tiene «Abrir salida», que lleva a la página de esa fecha', async () => {
+    await mount();
+    const links = section('Próximas salidas').getAllByRole('link', { name: /^Abrir salida/ });
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['#/salidas/fecha-2026-11-06', '#/salidas/fecha-2026-11-13', '#/salidas/fecha-2026-11-20']);
+    expect(text(links[0])).toBe('Abrir salida');
+    expect(links[0].getAttribute('aria-label')).toMatch(/^Abrir salida del vie,? 6 (de )?nov$/);
+  });
+
   it('con tres o menos salidas no hace falta «Ver todas»', async () => {
     await mount(insights({ plan: { ...comuna, plan_dates: comuna.plan_dates.slice(0, 4) } }));
     expect(section('Próximas salidas').queryByRole('button', { name: 'Ver todas las salidas' })).toBeNull();

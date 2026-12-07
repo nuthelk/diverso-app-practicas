@@ -17,6 +17,7 @@ import OverviewPage from '@/features/overview/pages/OverviewPage';
 import PlansPage from '@/features/plans/pages/PlansPage';
 import PlanFormPage from '@/features/plans/pages/PlanFormPage';
 import PlanInsightsPage from '@/features/plan-insights/pages/PlanInsightsPage';
+import DeparturePage from '@/features/departures/pages/DeparturePage';
 import SalesPage from '@/features/sales/pages/SalesPage';
 import StatisticsPage from '@/features/statistics/pages/StatisticsPage';
 import SettlementsPage from '@/features/settlements/pages/SettlementsPage';
@@ -29,7 +30,7 @@ const notFound = () => data(null, { status: 404, statusText: 'Not Found' });
 /**
  * Envoltorios de ruta: leen los parámetros de la URL con `useParams` y se los pasan a la página como props
  * (`<PlanFormPage planId={id} />`). Así las páginas no dependen del router y se prueban solo con props.
- * La `key` rehace la página al cambiar de id (otro plan, otra liquidación) para que no arrastre el estado del anterior.
+ * La `key` rehace la página al cambiar de id (otro plan, otra salida, otra liquidación) para que no arrastre el estado del anterior.
  */
 export function LegalRoute() {
   const { doc } = useParams();
@@ -44,6 +45,11 @@ export function EditPlanRoute() {
 export function PlanInsightsRoute() {
   const { id } = useParams();
   return <PlanInsightsPage key={id} planId={id!} />;
+}
+
+export function DepartureRoute() {
+  const { id } = useParams();
+  return <DeparturePage key={id} planDateId={id!} />;
 }
 
 export function SettlementDetailRoute() {
@@ -92,6 +98,7 @@ export const routes: RouteObject[] = [
               { path: 'planes/editar/:id?', element: <EditPlanRoute /> },
               // `planes/nuevo` y `planes/editar` ganan por ser rutas fijas: un plan nunca se llama «nuevo».
               { path: 'planes/:id', element: <PlanInsightsRoute /> },
+              { path: 'salidas/:id', element: <DepartureRoute /> },
               { path: 'ventas', element: <SalesPage /> },
               { path: 'estadisticas', element: <StatisticsPage /> },
               { path: 'liquidaciones', element: <SettlementsPage /> },

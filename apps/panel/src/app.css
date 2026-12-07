@@ -667,3 +667,41 @@ body {
     transition: none !important;
   }
 }
+
+/*
+ * Impresión (la lista de viajeros de una salida, `#/salidas/:id`): hoja clara y horizontal —con 820 px o menos la tabla pasa
+ * a tarjetas—, sin la barra del panel ni los avisos del marco. Los controles de la página se ocultan con `print:hidden`.
+ */
+@media print {
+  @page {
+    size: landscape;
+    margin: 10mm;
+  }
+  :root,
+  .dark {
+    color-scheme: light;
+    --fog: #fff;
+    --fog-2: #f1f1ef;
+    --surface: #fff;
+    --line: #bfc7bf;
+    --edge: #4b5a4f;
+    --ink: #000;
+    --ink-2: #222;
+    --ink-3: #333;
+    --fern: #1f4d2a;
+    --heliconia: #b5361e;
+    --sandbox-bg: #fff;
+    --sandbox-ink: #000;
+  }
+  header.canopy,
+  .skip-link,
+  div[role='status']:has(+ #main-content) {
+    display: none !important;
+  }
+  .appear {
+    animation: none;
+  }
+  .ledger tr {
+    break-inside: avoid;
+  }
+}

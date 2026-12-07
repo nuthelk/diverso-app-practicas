@@ -158,6 +158,13 @@ export default function PeriodDepartures({
                           {s.cancelled ? <StatusPill status="cancelada" /> : s.departed && <span className="pill pill-neutral">Salió</span>}{' '}
                           <span className="figure ml-1.5 text-detail font-normal text-ink-2">{s.time}</span>
                         </span>
+                        <a
+                          href={`#/salidas/${s.id}`}
+                          className="link mt-0.5 block w-fit text-detail font-bold"
+                          aria-label={`Abrir salida de ${s.title}, ${longDay(s.date)}`}
+                        >
+                          Abrir salida
+                        </a>
                       </td>
                       <td role="cell" data-th="Plan" data-primary="">
                         <button
