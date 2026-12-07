@@ -347,7 +347,7 @@ select pg_temp.falla_con($q$update profiles set rol = 'viajero' where id = auth.
                          'row-level security', 'una agencia no cambia su rol');
 reset role;
 
--- 8. Documentos legales v4-2026-12 (0030; OK-9 de 0019 lo subió a v3): todos vuelven a aceptar: todos vuelven a aceptar --------------------------------------------------
+-- 8. Documentos legales v4-2026-12 (0030; OK-9 de 0019 lo subió a v3): todos vuelven a aceptar --------------------------------------------------
 select pg_temp.ok(public.version_documentos_legales() = 'v4-2026-12',
                   'versión legal vigente: v4-2026-12 (la política nombra a los acompañantes y a los menores)');
 select pg_temp.como('viajero@demo.com');

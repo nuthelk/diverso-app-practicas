@@ -567,9 +567,37 @@ select pg_temp.falla_con(format($q$insert into booking_companions (booking_id, o
                                    values (%L, 5, 'Otro Más', date '1990-01-01', 'cc', '1012345678', '3001112233', '123')$q$, current_setting('test.v_conf')),
                          'booking_companions_celular_emergencia', 'la tabla exige el formato del celular de emergencia');
 
+-- 7b. Asignación masiva, edad a la fecha de la salida y borrado real de la cuenta (verificación de T4) ------------------
+-- Claves extra (orden, id, booking_id ajeno) se ignoran y el SQL dentro del nombre se guarda como texto.
+select pg_temp.mk_reserva('mx', current_setting('test.pdA')::uuid, 'mariana@demo.com', 2);
+select pg_temp.como('mariana@demo.com');
+set local role authenticated;
+select public.guardar_acompanantes(current_setting('test.mx')::uuid,
+  jsonb_build_array(pg_temp.a($n$Robert'); DROP TABLE bookings;-- x$n$, '1985-03-02', 'cc', '1012345678', '3001112233', '3109998877')
+    || jsonb_build_object('orden', 9, 'booking_id', current_setting('test.conf'), 'id', '00000000-0000-0000-0000-000000000001')), true);
+reset role;
+select pg_temp.ok((select orden = 1 and nombre = $n$Robert'); DROP TABLE bookings;-- x$n$ and id <> '00000000-0000-0000-0000-000000000001'
+                     from booking_companions where booking_id = current_setting('test.mx')::uuid)
+                  and (select count(*) from booking_companions where booking_id = current_setting('test.conf')::uuid) = 0,
+                  'claves extra ignoradas y SQL en el nombre guardado como texto');
+-- 17 años hoy pero 18 en la salida: es adulto, así que el celular es obligatorio.
+select pg_temp.como('mariana@demo.com');
+set local role authenticated;
+select pg_temp.falla_con(pg_temp.guardar('mx', jsonb_build_array(pg_temp.a('Mateo Ruiz', ((pg_temp.hoy() + 10) - interval '18 years')::date::text, 'ti', '1034567890', null, '3109998877'))),
+                         'ACOMPANANTE_INVALIDO', '17 hoy y 18 en la salida: adulto sin celular se rechaza');
+reset role;
+-- Borrar la cuenta por la vía real (auth.users) deja la reserva anónima y sin acompañantes.
+select pg_temp.mk_reserva('del', current_setting('test.pdB')::uuid, 'sebastian@demo.com', 2, 'cancelada');
+insert into booking_companions (booking_id, orden, nombre, fecha_nacimiento, tipo_documento, numero_documento, celular, celular_emergencia)
+values (current_setting('test.del')::uuid, 1, 'Ana Gil', '1985-03-02', 'cc', '1012345678', '3001112233', '3109998877');
+delete from auth.users where id = pg_temp.uid('sebastian@demo.com');
+select pg_temp.ok((select viajero_id is null from bookings where id = current_setting('test.del')::uuid)
+                  and (select count(*) from booking_companions where booking_id = current_setting('test.del')::uuid) = 0,
+                  'eliminar la cuenta borra los acompañantes de sus reservas');
+
 -- 8. Nada más cambió ----------------------------------------------------------------------------------------------------
-select pg_temp.ok((select count(*) from bookings) = current_setting('test.bookings_antes')::int + 13,
-                  'solo existen las 13 reservas de las fixtures sobre las que ya había');
+select pg_temp.ok((select count(*) from bookings) = current_setting('test.bookings_antes')::int + 15,
+                  'solo existen las 15 reservas de las fixtures sobre las que ya había');
 
 rollback;
 
