@@ -101,6 +101,17 @@ describe('Planes · lista', () => {
     expect(card('Guatapé').querySelector('img')?.getAttribute('src')).toBe('https://picsum.photos/seed/guatape/1200/800');
   });
 
+  it('el título del plan lleva a su página y la foto también, sin repetir el enlace para el teclado ni el lector', async () => {
+    await mount(guatape({ fotos: ['https://picsum.photos/seed/guatape/1200/800'] }));
+    const c = within(card('Guatapé'));
+    const title = c.getByRole('link', { name: 'Guatapé' });
+    expect(title.getAttribute('href')).toBe('#/planes/p-1');
+    const photo = card('Guatapé').querySelector('img')!.closest('a')!;
+    expect(photo.getAttribute('href')).toBe('#/planes/p-1');
+    expect(photo.getAttribute('tabindex')).toBe('-1');
+    expect(photo.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('un plan sin reseñas lo dice en vez de mostrar un 0,0', async () => {
     await mount(guatape({ rating_promedio: 0, reviews_count: 0 }));
     expect(text(card('Guatapé'))).toContain('Sin reseñas todavía');

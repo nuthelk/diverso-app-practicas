@@ -74,10 +74,17 @@ export default function PlansPage() {
                   <li key={p.id} className="card flex flex-col overflow-hidden">
                     <div className="flex items-start gap-4 px-5 pt-4">
                       {p.fotos[0] && (
-                        <img src={cardUrl(p.fotos[0])} alt="" className="size-16 shrink-0 rounded-leaf-sm object-cover" loading="lazy" />
+                        // La misma dirección que el título: el enlace del título es el que oyen el teclado y el lector.
+                        <a href={'#/planes/' + p.id} tabIndex={-1} aria-hidden="true" className="shrink-0">
+                          <img src={cardUrl(p.fotos[0])} alt="" className="size-16 rounded-leaf-sm object-cover" loading="lazy" />
+                        </a>
                       )}
                       <div className="min-w-0 flex-1">
-                        <h2 className="line-clamp-2 text-section">{p.titulo}</h2>
+                        <h2 className="line-clamp-2 text-section">
+                          <a href={'#/planes/' + p.id} className="hover:underline hover:underline-offset-4">
+                            {p.titulo}
+                          </a>
+                        </h2>
                         <p className="mt-1 text-detail text-ink-2">
                           {p.destino} · {categoryLabel(p.categoria)} · {p.duracion_texto}
                         </p>
