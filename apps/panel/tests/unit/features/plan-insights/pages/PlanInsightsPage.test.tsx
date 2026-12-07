@@ -326,36 +326,42 @@ describe('Página del plan · gráficos y reseña', () => {
 });
 
 describe('Página del plan · compradores', () => {
+  it('va en la columna principal, justo bajo las próximas salidas, y no a todo el ancho al final de la página', async () => {
+    await mount();
+    const departures = screen.getByRole('region', { name: 'Próximas salidas' });
+    const buyers = screen.getByRole('region', { name: 'Compradores' });
+    expect(departures.nextElementSibling).toBe(buyers);
+    expect(screen.getByRole('region', { name: 'Estado de las reservas' }).parentElement).not.toBe(buyers.parentElement);
+  });
+
   it('es una tabla con una fila por reserva del período, la más reciente primero tal como llega', async () => {
     await mount();
     const t = table();
     expect(screen.getByRole('table', { name: 'Compradores del plan Comuna 13 + cable tour: 4 reservas' })).toBeTruthy();
+    // Seis columnas para caber junto a los paneles: el código va bajo el comprador y el medio de pago bajo el monto.
     expect(t.getAllByRole('columnheader').map((h) => text(h))).toEqual([
       'Comprador',
-      'Código',
       'Fecha del viaje',
       'Personas',
       'Monto',
-      'Medio de pago',
       'Estado',
       'Datos',
     ]);
     const rows = t.getAllByRole('row').slice(1);
-    // Sin las dos iniciales del avatar, que van delante del nombre.
-    expect(rows.map((r) => text(r.querySelector('td')).slice(2))).toEqual(['Laura V.', 'Valentina R.', 'Camilo A.', 'Daniela T.']);
+    const buyerCells = rows.map((r) => text(r.querySelector('td')));
+    ['Laura V.', 'Valentina R.', 'Camilo A.', 'Daniela T.'].forEach((name, i) => expect(buyerCells[i]).toContain(name));
     const laura = rows[0].querySelectorAll('td');
-    expect(text(laura[1])).toBe('DIV-C13A27');
-    expect(text(laura[3])).toBe('2');
-    expect(text(laura[4])).toMatch(/^\$\s?258\.000$/);
-    expect(text(laura[5])).toBe('Nequi');
-    expect(text(laura[6])).toBe('Confirmada');
+    expect(text(laura[0])).toMatch(/Laura V\.\s?DIV-C13A27$/);
+    expect(text(laura[2])).toBe('2');
+    expect(text(laura[3])).toMatch(/^\$\s?258\.000\s?Nequi$/);
+    expect(text(laura[4])).toBe('Confirmada');
   });
 
-  it('la reserva sin pagar o cancelada lo dice en vez de un medio de pago', async () => {
+  it('la reserva sin pagar o cancelada lo dice bajo el monto en vez de un medio de pago', async () => {
     await mount();
     const rows = table().getAllByRole('row').slice(1);
-    expect(text(rows[1].querySelectorAll('td')[5])).toBe('Sin pago aún');
-    expect(text(rows[3].querySelectorAll('td')[5])).toBe('No registrado');
+    expect(text(rows[1].querySelectorAll('td')[3])).toMatch(/Sin pago aún$/);
+    expect(text(rows[3].querySelectorAll('td')[3])).toMatch(/No registrado$/);
   });
 
   it('el pie suma lo pagado y recuerda que lo demás no cuenta', async () => {
@@ -381,11 +387,11 @@ describe('Página del plan · compradores', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => text(h))).toEqual([
       'Resumen de ventas',
       'Próximas salidas',
+      'Compradores',
       'Ventas por mes',
       'Medios de pago',
       'Estado de las reservas',
       'Última reseña',
-      'Compradores',
     ]);
   });
 });

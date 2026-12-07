@@ -7,13 +7,13 @@ import { buyerFigures, buyerMethodText, isPaid, type PlanBuyer } from '../model/
 import BuyerDetailsView from './BuyerDetailsView';
 import DetailsToggle, { type BuyerDetailsState } from './DetailsToggle';
 
+// Seis columnas para caber en la columna principal junto a los paneles (a 1440 px mide ~810 px): el código va bajo
+// el comprador y el medio de pago bajo el monto.
 const COLUMNS: Column[] = [
   { key: 'buyer', title: 'Comprador', primary: true },
-  { key: 'code', title: 'Código' },
   { key: 'date', title: 'Fecha del viaje' },
   { key: 'pax', title: 'Personas', num: true },
   { key: 'amount', title: 'Monto', num: true },
-  { key: 'method', title: 'Medio de pago' },
   { key: 'status', title: 'Estado' },
   { key: 'details', title: 'Datos' },
 ];
@@ -42,26 +42,30 @@ export default function BuyersTable({
             <span aria-hidden="true">
               <Avatar initials={b.shortName} size={30} />
             </span>
-            {b.shortName}
+            <span className="grid">
+              <span>{b.shortName}</span>{' '}
+              <span className="figure text-detail text-ink-2">{b.code}</span>
+            </span>
           </span>
         );
-      case 'code':
-        return <span className="figure">{b.code}</span>;
       case 'date':
         return <span className="figure">{shortDate(b.date)}</span>;
       case 'pax':
         return b.pax;
       case 'amount':
-        return b.status === 'cancelada' ? (
-          <span className="text-ink-2 line-through">
-            <span className="sr-only">Sin cobrar: </span>
-            {cop(b.amount)}
+        return (
+          <span className="inline-grid justify-items-end">
+            {b.status === 'cancelada' ? (
+              <span className="text-ink-2 line-through">
+                <span className="sr-only">Sin cobrar: </span>
+                {cop(b.amount)}
+              </span>
+            ) : (
+              <span>{cop(b.amount)}</span>
+            )}{' '}
+            <span className={`text-detail ${isPaid(b) ? 'text-ink' : 'text-ink-2'}`}>{buyerMethodText(b)}</span>
           </span>
-        ) : (
-          cop(b.amount)
         );
-      case 'method':
-        return isPaid(b) ? buyerMethodText(b) : <span className="text-ink-2">{buyerMethodText(b)}</span>;
       case 'status':
         return <StatusPill status={b.status} />;
       default:

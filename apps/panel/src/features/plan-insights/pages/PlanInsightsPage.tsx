@@ -95,18 +95,18 @@ export default function PlanInsightsPage({ planId }: { planId: string }) {
           <FiguresStrip figures={buyerFigures(inPeriod)} occupancy={pastOccupancy(plan, range, now)} />
         </div>
 
+        {/* La columna principal lleva las salidas y, debajo, los compradores: así no queda hueco junto a los paneles. */}
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <DeparturesPanel plan={plan} departures={upcomingDepartures(plan, buyers, now)} details={details} onSeeAll={() => setDatesOpen(true)} />
+          <div className="grid min-w-0 gap-6">
+            <DeparturesPanel plan={plan} departures={upcomingDepartures(plan, buyers, now)} details={details} onSeeAll={() => setDatesOpen(true)} />
+            <BuyersTable planTitle={plan.titulo} buyers={inPeriod} hasBuyers={buyers.length > 0} details={details} />
+          </div>
           <div className="grid gap-6">
             <SalesByMonthPanel months={salesByMonth(inPeriod)} />
             <PaymentMethodsCard methods={paymentMethods(inPeriod)} />
             <BookingStatusPanel counts={statusCounts(inPeriod)} />
             <LatestReviewPanel review={review} />
           </div>
-        </div>
-
-        <div className="mt-6">
-          <BuyersTable planTitle={plan.titulo} buyers={inPeriod} hasBuyers={buyers.length > 0} details={details} />
         </div>
       </Page>
 
