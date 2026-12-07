@@ -13,8 +13,8 @@ const texts = (id: keyof typeof DOCUMENTS) =>
   DOCUMENTS[id].sections.flatMap((s) => [s.title, ...s.paragraphs]).join('\n');
 
 describe('versión de los documentos legales', () => {
-  it('es la v3-2026-11 (la política de datos ya nombra fecha de nacimiento, documento y foto de perfil)', () => {
-    expect(LEGAL_VERSION).toBe('v3-2026-11');
+  it('es la v4-2026-12 (la política ya habla de acompañantes, menores y el contacto de emergencia)', () => {
+    expect(LEGAL_VERSION).toBe('v4-2026-12');
   });
 
   it('coincide con la app móvil (legal-document.ts) y con la función SQL version_documentos_legales()', () => {
@@ -76,7 +76,30 @@ describe('política de datos (OK-9)', () => {
     expect(t).toContain('foto de perfil');
     expect(t).toContain('seguro de viaje');
     expect(t).toContain('lista de viajeros de la salida');
-    expect(t).toContain('solo de los viajeros de sus propias salidas');
+    expect(t).toContain('de los viajeros de sus propias salidas');
+  });
+
+  it('v4: pide los datos de los acompañantes y el contacto de emergencia, con los párrafos del contrato', () => {
+    const t = texts('privacidad');
+    for (const p of [
+      'Acompañantes: si reservas para varias personas, te pedimos de cada acompañante el nombre completo, la fecha de nacimiento, el tipo y número de documento, el celular (opcional para menores de edad) y un celular de contacto de emergencia. También te pedimos un celular de contacto de emergencia tuyo.',
+      'Al ingresar los datos de tus acompañantes declaras que te autorizaron a compartirlos con Diverso y con la agencia que presta el servicio, o que eres su madre, padre o representante legal si son menores de edad. Los usamos solo para atender la reserva, el seguro de viaje y la lista de viajeros.',
+      'Los datos de niñas, niños y adolescentes se tratan respetando sus derechos prevalentes (Ley 1581, art. 7): solo pedimos los indispensables para el viaje y el seguro.',
+      'La agencia que presta el servicio ve la fecha de nacimiento, el documento, el celular y el contacto de emergencia de los viajeros de sus propias salidas, incluidos tus acompañantes, solo para el seguro y la lista de viajeros, y deja de verlos 30 días después del viaje. La foto de perfil no se comparte con las agencias.',
+    ]) {
+      expect(t).toContain(p);
+    }
+  });
+
+  it('el párrafo de acompañantes va justo después del de «Viajeros, para poder pagar una reserva»', () => {
+    const data = DOCUMENTS.privacidad.sections.find((s) => s.title.startsWith('2.'))!.paragraphs;
+    const payment = data.findIndex((p) => p.startsWith('Viajeros, para poder pagar una reserva'));
+    expect(payment).toBeGreaterThan(-1);
+    expect(data[payment + 1]).toMatch(/^Acompañantes: /);
+  });
+
+  it('ya no promete la vista de la agencia «cuando el panel lo permita» (el panel ya la tiene)', () => {
+    expect(texts('privacidad')).not.toContain('Cuando el panel de agencias lo permita');
   });
 
   it('es la misma que la de la app móvil (legal-document.ts): títulos y párrafos', () => {
