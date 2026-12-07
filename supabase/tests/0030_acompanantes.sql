@@ -227,6 +227,10 @@ select pg_temp.ok((select count(*) from booking_companions where booking_id = cu
                   'una reserva de 1 persona se guarda con lista vacía y sin declaración (no se registra una declaración que no se hizo)');
 
 -- 3. guardar_acompanantes: errores -------------------------------------------------------------------------------------
+-- La fecha de la declaración se lleva al pasado: now() está congelado en la transacción, así que solo una fecha
+-- distinta permite detectar que un rechazo la reescribió.
+update bookings set autorizacion_acompanantes_at = timestamptz '2000-01-01 00:00:00+00' where id = current_setting('test.g1')::uuid;
+select set_config('test.aut1', (select autorizacion_acompanantes_at::text from bookings where id = current_setting('test.g1')::uuid), false);
 select pg_temp.como('viajero@demo.com');
 set local role authenticated;
 select pg_temp.falla_con(format($q$select public.guardar_acompanantes(%L, %L::jsonb, true)$q$, gen_random_uuid(),
@@ -594,6 +598,17 @@ delete from auth.users where id = pg_temp.uid('sebastian@demo.com');
 select pg_temp.ok((select viajero_id is null from bookings where id = current_setting('test.del')::uuid)
                   and (select count(*) from booking_companions where booking_id = current_setting('test.del')::uuid) = 0,
                   'eliminar la cuenta borra los acompañantes de sus reservas');
+
+-- 7c. Quien compra guarda su contacto de emergencia con su propia sesión (si no, nadie podría pagar) --------------------
+select pg_temp.como('santiago@demo.com');
+set local role authenticated;
+update public.profiles set celular_emergencia = '3105550199' where id = auth.uid();
+update public.profiles set celular_emergencia = '3105550111' where id <> auth.uid();
+reset role;
+select pg_temp.ok((select celular_emergencia from profiles where id = pg_temp.uid('santiago@demo.com')) = '3105550199',
+                  'quien compra guarda su propio celular de emergencia como authenticated');
+select pg_temp.ok((select count(*) from profiles where celular_emergencia = '3105550111') = 0,
+                  'y no puede cambiar el de nadie más');
 
 -- 8. Nada más cambió ----------------------------------------------------------------------------------------------------
 select pg_temp.ok((select count(*) from bookings) = current_setting('test.bookings_antes')::int + 15,
