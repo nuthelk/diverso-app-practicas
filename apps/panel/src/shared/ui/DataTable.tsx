@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 export interface Column {
   /** Campo de la fila que muestra la celda cuando no se dibuja a medida. */
@@ -28,6 +28,7 @@ export default function DataTable<T>({
   cell,
   empty,
   footer,
+  detail,
   className = '',
 }: {
   /** Qué contiene la tabla, para el lector de pantalla. */
@@ -40,6 +41,11 @@ export default function DataTable<T>({
   empty?: ReactNode;
   /** Filas de totales (`<tr>`s) dentro del `<tfoot>`. */
   footer?: ReactNode;
+  /**
+   * Una fila de detalle justo debajo de la fila, de todo el ancho (lo que se despliega al pedir «Ver datos»). Sin nada
+   * (null) no se dibuja la fila extra.
+   */
+  detail?: (row: T) => ReactNode;
   className?: string;
 }) {
   return (
@@ -57,21 +63,34 @@ export default function DataTable<T>({
         </thead>
         <tbody role="rowgroup">
           {rows.length > 0 ? (
-            rows.map((row) => (
-              <tr key={rowKey(row)} role="row">
-                {columns.map((c) => (
-                  <td
-                    key={c.key}
-                    role="cell"
-                    data-th={c.title}
-                    data-primary={c.primary ? '' : undefined}
-                    className={c.num ? 'num' : undefined}
-                  >
-                    {cell ? cell(row, c) : asText((row as Record<string, unknown>)[c.key])}
-                  </td>
-                ))}
-              </tr>
-            ))
+            rows.map((row) => {
+              const extra = detail?.(row);
+              return (
+                <Fragment key={rowKey(row)}>
+                  <tr role="row">
+                    {columns.map((c) => (
+                      <td
+                        key={c.key}
+                        role="cell"
+                        data-th={c.title}
+                        data-primary={c.primary ? '' : undefined}
+                        className={c.num ? 'num' : undefined}
+                      >
+                        {cell ? cell(row, c) : asText((row as Record<string, unknown>)[c.key])}
+                      </td>
+                    ))}
+                  </tr>
+                  {extra != null && extra !== false && (
+                    <tr role="row">
+                      {/* `data-primary`: en tarjetas ocupa todo el ancho, sin título delante. */}
+                      <td role="cell" colSpan={columns.length} data-primary="">
+                        <div className="text-left font-normal">{extra}</div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })
           ) : (
             <tr role="row">
               <td role="cell" colSpan={columns.length} data-primary="" className="text-center text-ink-2">

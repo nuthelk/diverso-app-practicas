@@ -16,6 +16,7 @@ import ReviewsPage from '@/features/reviews/pages/ReviewsPage';
 import OverviewPage from '@/features/overview/pages/OverviewPage';
 import PlansPage from '@/features/plans/pages/PlansPage';
 import PlanFormPage from '@/features/plans/pages/PlanFormPage';
+import PlanInsightsPage from '@/features/plan-insights/pages/PlanInsightsPage';
 import SalesPage from '@/features/sales/pages/SalesPage';
 import StatisticsPage from '@/features/statistics/pages/StatisticsPage';
 import SettlementsPage from '@/features/settlements/pages/SettlementsPage';
@@ -38,6 +39,11 @@ export function LegalRoute() {
 export function EditPlanRoute() {
   const { id } = useParams();
   return <PlanFormPage key={id ?? ''} planId={id} />;
+}
+
+export function PlanInsightsRoute() {
+  const { id } = useParams();
+  return <PlanInsightsPage key={id} planId={id!} />;
 }
 
 export function SettlementDetailRoute() {
@@ -84,6 +90,8 @@ export const routes: RouteObject[] = [
               { path: 'planes', element: <PlansPage /> },
               { path: 'planes/nuevo', element: <PlanFormPage /> },
               { path: 'planes/editar/:id?', element: <EditPlanRoute /> },
+              // `planes/nuevo` y `planes/editar` ganan por ser rutas fijas: un plan nunca se llama «nuevo».
+              { path: 'planes/:id', element: <PlanInsightsRoute /> },
               { path: 'ventas', element: <SalesPage /> },
               { path: 'estadisticas', element: <StatisticsPage /> },
               { path: 'liquidaciones', element: <SettlementsPage /> },

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-plan-page.html",
+  "handoffs": {
+    "02-plan-page.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-07T13:28:55.313Z",
+      "startedAt": "2026-12-07T13:29:22.433Z",
+      "implementedAt": "2026-12-07T14:44:43.730Z",
+      "note": "Implementado en #/planes/:id (rama feat/plan-insights-page). Diferencias: período «Desde el inicio» en vez de «Desde que se publicó»; las salidas arrancan plegadas; datos completos solo de confirmadas y completadas hasta 30 días tras el viaje. Vista previa contra Supabase local (cuenta demo graffiti@demo.com).",
+      "previewUrl": "http://localhost:5175/#/planes/a598bf1c-3fb8-42cc-98d9-daa7b0ba73b4"
+    }
+  }
+}

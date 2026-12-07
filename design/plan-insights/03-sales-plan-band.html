@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>03 · Ventas con el plan elegido — Panel de agencias (Diverso)</title>
+<style>
+/* Tokens del tema oscuro (.dark) copiados de apps/panel/src/app.css, vía design/system.md. */
+html.dark {
+  --fog: #0e1612; --fog-2: #141f19; --surface: #18261f; --line: #2a3d33; --edge: #7c9684;
+  --ink: #e6efe8; --ink-2: #b7c9bc; --ink-3: #97ad9e;
+  --forest: #08100c; --forest-2: #14241b; --on-forest: #e6efe8; --on-forest-2: #a9bfaf;
+  --fern: #8fcb93; --on-fern: #0b1f11; --moss: #7fa35c; --filled: #2d4b35;
+  --heliconia: #ff8f70; --on-heliconia: #2b0d06; --heliconia-bg: #3a1a12; --peak: #f0b94d;
+  --sandbox-bg: #3a3116; --sandbox-ink: #f0dda2; --halo: #8bd3ea; --halo-forest: #8bd3ea;
+  --haze: rgb(130 170 150 / 0.1);
+  --radius-leaf: 6px 20px 6px 20px; --radius-leaf-sm: 4px 14px 4px 14px;
+  --radius-bud: 50% 50% 50% 8px; --radius-pill: 999px; --radius-field: 12px;
+  --text-note: 12px; --text-detail: 14px; --text-body: 16px; --text-lead: 18px;
+  --text-section: 22px; --text-page: 28px;
+  /* Pila de sistema: la fuente real de la interfaz es Atkinson Hyperlegible Next (ver system.md). */
+  --font-sans: Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fog); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-variant-numeric: lining-nums; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; margin: 0; }
+h1 { font-size: var(--text-page); line-height: 1.15; }
+h2 { font-size: var(--text-section); line-height: 1.25; }
+p, dl, dd, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.figure { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus-halo, var(--halo)); outline-offset: 3px; }
+.canopy { --focus-halo: var(--halo-forest); }
+.section-label { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.note { font-size: var(--text-detail); line-height: 1.45; color: var(--ink-2); }
+.icon { width: 16px; height: 16px; flex: none; }
+.chev { transition: transform 0.2s ease; }
+[aria-expanded='true'] > .chev, [aria-expanded='true'] .chev { transform: rotate(180deg); }
+
+/* Componentes (reglas de apps/panel/src/app.css) */
+.card { border-radius: var(--radius-leaf-sm); border: 1px solid var(--line); background: var(--surface); }
+.field { width: 100%; min-width: 0; min-height: 44px; border-radius: var(--radius-field); border: 1px solid var(--edge); background: var(--surface); color: var(--ink); padding: 9px 14px; font: inherit; font-size: var(--text-body); outline: none; }
+.field:focus { border-color: var(--halo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent); }
+.field-label { display: block; margin-bottom: 6px; font-size: var(--text-detail); line-height: 1.45; font-weight: 700; color: var(--ink-2); }
+.select-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.select-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-pill); padding: 9px 20px; font-size: var(--text-body); font-weight: 700; cursor: pointer; border: 1px solid transparent; background: none; }
+.btn-secondary { border-color: var(--edge); background: var(--surface); color: var(--ink); }
+.btn-text { padding: 7px 12px; color: var(--ink-2); }
+.btn-sm { min-height: 40px; padding: 6px 16px; font-size: var(--text-detail); }
+.btn.compact { min-height: 32px; padding: 3px 12px; }
+.btn-secondary:hover, .btn-text:hover { background: var(--fog-2); }
+.icon-button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--forest-2); background: transparent; color: var(--on-forest); cursor: pointer; }
+.icon-button:hover { background: var(--forest-2); }
+.link { font-weight: 700; color: var(--fern); text-decoration: underline; text-underline-offset: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-pill); padding: 1px 10px; font-size: var(--text-note); line-height: 18px; font-weight: 700; white-space: nowrap; }
+.pill-ok { background: color-mix(in srgb, var(--fern) 10%, transparent); color: var(--fern); }
+.pill-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); }
+.pill-error { background: var(--heliconia-bg); color: var(--heliconia); }
+.pill-neutral { background: var(--fog-2); color: var(--ink-2); }
+.strip { display: grid; grid-template-columns: repeat(var(--strip-columns, 5), minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-leaf-sm); }
+.strip > .card { margin: -1px 0 0 -1px; border-width: 1px 0 0 1px; border-radius: 0; }
+.metric { padding: 16px 20px; }
+.metric dt { font-size: var(--text-detail); font-weight: 700; color: var(--ink-2); }
+.metric dd { margin: 4px 0 0; }
+.metric .value { display: block; font-size: var(--text-page); line-height: 1.15; font-weight: 700; }
+.metric .sub { display: block; margin-top: 2px; font-size: var(--text-detail); color: var(--ink-2); }
+.metric .value.warning { color: var(--sandbox-ink); }
+.metric.primary { border-color: var(--forest-2); background: var(--forest); color: var(--on-forest); }
+.metric.primary dt, .metric.primary .sub { color: var(--on-forest-2); }
+.ledger-stack { overflow-x: auto; }
+.ledger { width: 100%; font-size: var(--text-body); border-collapse: collapse; }
+.ledger caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ledger th { padding: 10px 12px; text-align: left; font-size: var(--text-note); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--ink-2); background: var(--fog-2); border-block: 1px solid var(--line); }
+.ledger th:first-child, .ledger td:first-child { padding-left: 20px; }
+.ledger th:last-child, .ledger td:last-child { padding-right: 20px; }
+.ledger td { padding: 4px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+.ledger tbody tr:first-child td { border-top: 0; }
+.ledger tbody tr:hover { background: color-mix(in srgb, var(--fog-2) 60%, transparent); }
+.ledger .num { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.ledger th.num { text-align: right; }
+
+/* Marco del panel («Tablero operativo»): barra superior sobre el monte */
+.skip-link { position: absolute; left: 16px; top: -80px; z-index: 100; padding: 10px 18px; border-radius: var(--radius-pill); background: var(--fern); color: var(--on-fern); font-weight: 700; border: 0; cursor: pointer; }
+.skip-link:focus { top: 8px; }
+.topbar { display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 8px 32px; background: var(--forest); color: var(--on-forest); }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: 8px; color: inherit; text-decoration: none; font-size: var(--text-lead); font-weight: 700; }
+.brand .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-bud); background: var(--forest-2); }
+.tabs ul { display: flex; align-items: center; gap: 2px; }
+.tabs a { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-pill); color: var(--on-forest); text-decoration: none; font-weight: 600; }
+.tabs a:hover { background: var(--forest-2); }
+.tabs a[aria-current='page'] { background: var(--forest-2); font-weight: 700; }
+.tabs a[aria-current='page']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: var(--radius-pill); background: var(--on-forest); }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.sandbox { display: inline-flex; align-items: center; gap: 8px; border: 1px dashed color-mix(in srgb, var(--sandbox-ink) 60%, transparent); border-radius: var(--radius-pill); background: var(--sandbox-bg); color: var(--sandbox-ink); padding: 4px 12px; font-size: var(--text-detail); font-weight: 600; }
+.avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-bud); background: var(--fern); color: var(--on-fern); font-size: 13px; font-weight: 700; }
+.avatar.round { border-radius: 50%; }
+
+/* Página */
+.page { padding: 20px 40px 24px; }
+.page-head { max-width: 68ch; }
+.page-head p { margin-top: 4px; color: var(--ink-2); }
+.filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; margin-top: 16px; }
+.filters fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.filters legend { padding: 0; margin-bottom: 8px; }
+.filters .dates { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.filters .dates > div { width: 192px; }
+.plan-pick { width: 560px; max-width: 100%; }
+.plan-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.plan-row .select-btn { flex: 1 1 260px; }
+.plan-label { display: block; margin-bottom: 8px; }
+.anno { display: inline-flex; align-items: flex-start; gap: 6px; border: 1px dashed var(--edge); border-radius: var(--radius-field); padding: 2px 10px; font-size: var(--text-note); line-height: 1.5; color: var(--ink-2); }
+.anno b { font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+/* Banda del plan */
+@keyframes unfold { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.appear { animation: unfold 0.35s ease-out both; }
+.band { margin-top: 16px; border-color: color-mix(in srgb, var(--fern) 45%, var(--line)); }
+.band-head { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.photo { flex: none; width: 52px; height: 52px; border-radius: var(--radius-leaf-sm); display: block; }
+.band-title { min-width: 0; flex: 1; }
+.band-title .row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.meta { margin-top: 2px; font-size: var(--text-detail); line-height: 1.45; color: var(--ink-2); }
+.meta .star { color: var(--peak); }
+.meta .sep { padding: 0 6px; }
+.link-arrow { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--text-detail); white-space: nowrap; }
+.band-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); }
+.band-left { padding: 14px 20px; border-right: 1px solid var(--line); display: grid; gap: 12px; align-content: start; }
+.band-right { padding: 14px 20px; min-width: 0; }
+.mini { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 14px; }
+.mini > div { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; }
+.mini dt { font-size: var(--text-detail); line-height: 1.3; font-weight: 700; color: var(--ink-2); }
+.mini dd { font-size: var(--text-section); line-height: 1.2; font-weight: 700; }
+.mini dd.warning { color: var(--sandbox-ink); }
+.spark-row { display: flex; gap: 24px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
+.bars { display: flex; align-items: flex-end; gap: 10px; margin-top: 6px; }
+.bars li { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 68px; }
+.bars .v { font-size: var(--text-note); line-height: 1.3; color: var(--ink); white-space: nowrap; }
+.bars .bar { display: block; width: 100%; background: var(--fern); border-radius: 4px 4px 0 0; }
+.bars .m { font-size: var(--text-note); font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.pay { display: grid; gap: 1px; margin-top: 6px; font-size: var(--text-detail); }
+.pay div { display: flex; justify-content: space-between; gap: 16px; }
+.pay dt { color: var(--ink-2); }
+.pay dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.right-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+.deps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dep { position: relative; display: flex; flex-direction: column; gap: 6px; text-align: left; min-height: 44px; padding: 12px 14px; border-radius: var(--radius-leaf-sm); border: 1px solid var(--edge); background: var(--surface); cursor: pointer; }
+.dep:hover { background: var(--fog-2); }
+.dep[aria-expanded='true'] { border-color: var(--fern); background: color-mix(in srgb, var(--fern) 10%, var(--surface)); box-shadow: inset 0 0 0 1px var(--fern); }
+.dep .when { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; padding-right: 22px; }
+.dep .when .d { font-weight: 700; font-size: var(--text-body); }
+.dep .when .t { font-size: var(--text-detail); color: var(--ink-2); }
+.dep .chev { position: absolute; top: 14px; right: 12px; color: var(--ink-2); }
+.dep[aria-expanded='true'] .chev { color: var(--fern); }
+.track { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--fog-2); border: 1px solid var(--line); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--fern); }
+.dep .cap { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-detail); line-height: 1.3; }
+.dep .cap .res { color: var(--ink-2); }
+.more { margin-top: 6px; }
+
+.who { border-top: 1px solid var(--line); }
+.who-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 8px 20px; background: var(--fog-2); border-bottom: 1px solid var(--line); }
+.who-head h3 { font-size: var(--text-lead); line-height: 1.45; }
+.people > li { padding: 3px 20px; border-top: 1px solid var(--line); }
+.people > li:first-child { border-top: 0; }
+.person-row { display: grid; grid-template-columns: 36px minmax(150px, 1.2fr) 130px 90px 150px 150px; gap: 12px; align-items: center; }
+.person-row .name { display: block; font-weight: 700; line-height: 1.3; }
+.person-row .sub { display: block; font-size: var(--text-detail); line-height: 1.3; color: var(--ink-2); }
+.person-row .btn { justify-self: end; }
+.person-row .pill { justify-self: start; }
+.person-row .unpaid { color: var(--ink-2); }
+.who-empty { padding: 18px 20px; display: flex; gap: 14px; align-items: center; }
+.who-empty .icon-bud { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-bud); background: var(--fog-2); color: var(--fern); box-shadow: 0 0 0 1px var(--line); }
+.who-empty strong { display: block; font-size: var(--text-lead); line-height: 1.45; }
+
+/* Datos completos del comprador (se piden con «Ver datos») */
+.data { margin: 4px 0 6px 48px; padding: 12px 16px; border-radius: var(--radius-leaf-sm); border: 1px solid var(--line); background: var(--fog-2); }
+.data-list { display: grid; grid-template-columns: 1.3fr 1fr 1.3fr 1fr 1.5fr; gap: 10px 20px; }
+.data-list dt { font-size: var(--text-detail); line-height: 1.3; font-weight: 700; color: var(--ink-2); }
+.data-list dd { overflow-wrap: anywhere; }
+.data-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.data-foot .pill { white-space: normal; }
+
+/* Franja y tabla */
+.strip-wrap { margin-top: 16px; }
+.table-card { margin-top: 16px; overflow: hidden; }
+.card-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; padding: 14px 20px 12px; }
+.card-head .status { width: 240px; max-width: 100%; }
+.card-head .anno { flex: 1 1 280px; max-width: 460px; align-self: center; }
+.ledger .buyer { font-weight: 700; }
+.ledger .code { font-weight: 600; white-space: nowrap; }
+.ledger .comm { color: var(--sandbox-ink); }
+.ledger .no-data { text-align: right; white-space: nowrap; }
+.ledger tr[data-open='true'] td:first-child { box-shadow: inset 3px 0 0 var(--fern); }
+.ledger tr.detail-row:hover { background: transparent; }
+.ledger tr.detail-row td { padding: 0 20px 8px; border-top: 0; }
+.ledger tr.detail-row .data { margin: 0; }
+
+/* Pantallas angostas */
+@media (max-width: 1180px) {
+  .band-body { grid-template-columns: minmax(0, 1fr); }
+  .band-left { border-right: 0; border-bottom: 1px solid var(--line); }
+  .strip { --strip-columns: 3; }
+  .data-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .topbar { padding: 8px 16px; flex-wrap: wrap; }
+  .tabs { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--line); background: var(--surface); --focus-halo: var(--halo); }
+  .tabs ul { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; }
+  .tabs a { justify-content: center; min-height: 56px; padding: 0 2px; border-radius: 0; color: var(--ink-2); font-size: var(--text-note); text-align: center; }
+  .tabs a[aria-current='page'] { background: none; color: var(--ink); }
+  .tabs a[aria-current='page']::after { left: 20%; right: 20%; bottom: 6px; background: var(--heliconia); }
+  .sandbox .long { display: none; }
+  .page { padding: 20px 16px 88px; }
+}
+@media (max-width: 820px) {
+  .band-head { flex-wrap: wrap; }
+  .mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .deps { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px; margin: -6px; gap: 12px; }
+  .dep { flex: 0 0 240px; scroll-snap-align: start; }
+  .person-row { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: 'av name pill' 'av code code' 'btn btn btn'; row-gap: 4px; }
+  .person-row .avatar { grid-area: av; align-self: start; }
+  .person-row .who-name { grid-area: name; }
+  .person-row .code-cell { grid-area: code; }
+  .person-row .pay-cell { display: none; }
+  .person-row .pill { grid-area: pill; justify-self: end; }
+  .person-row .btn { grid-area: btn; justify-self: stretch; }
+  .data { margin-left: 0; }
+  .data-list { grid-template-columns: minmax(0, 1fr); }
+  .ledger-stack .ledger, .ledger-stack .ledger tbody, .ledger-stack .ledger tr { display: block; }
+  .ledger-stack .ledger thead { display: none; }
+  .ledger-stack .ledger tbody tr { padding: 12px 16px; border-top: 1px solid var(--line); }
+  .ledger-stack .ledger tbody tr:first-child { border-top: 0; }
+  .ledger-stack .ledger td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+  .ledger-stack .ledger td::before { content: attr(data-th); flex: none; text-align: left; font-size: var(--text-detail); color: var(--ink-2); }
+  .ledger-stack .ledger td[data-primary] { display: block; padding-bottom: 4px; text-align: left; font-weight: 700; }
+  .ledger-stack .ledger td[data-primary]::before, .ledger-stack .ledger td[data-act]::before { content: none; }
+  .ledger-stack .ledger td[data-act] { display: block; padding-top: 8px; }
+  .ledger-stack .ledger td[data-act] .btn { width: 100%; }
+  .ledger-stack .ledger td:first-child, .ledger-stack .ledger td:last-child { padding-left: 0; padding-right: 0; }
+  .ledger-stack .ledger tr.detail-row { padding: 0 16px 12px; border-top: 0; }
+  .ledger-stack .ledger tr.detail-row td { padding: 0; display: block; text-align: left; }
+  .strip { --strip-columns: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<button type="button" class="skip-link" id="skip">Saltar al contenido</button>
+
+<header class="topbar canopy">
+  <a href="#/dashboard" class="brand" aria-label="Diverso, panel de agencias, ir al resumen">
+    <span class="mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--on-forest)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5l6-10 3.8 6 2.4-3.2 6.8 7.2z"/><path d="M7.2 12.2l1.3 1.2 1.3-1.2"/></svg>
+    </span>
+    Diverso
+  </a>
+  <nav class="tabs" aria-label="Secciones del panel">
+    <ul>
+      <li><a href="#/dashboard">Resumen</a></li>
+      <li><a href="#/planes">Planes</a></li>
+      <li><a href="#/ventas" aria-current="page">Ventas</a></li>
+      <li><a href="#/estadisticas" aria-label="Estadísticas"><span aria-hidden="true">Cifras</span></a></li>
+      <li><a href="#/liquidaciones">Liquidaciones</a></li>
+      <li><a href="#/cuenta-dispersiones" aria-label="Cuenta para dispersiones"><span aria-hidden="true">Cuenta</span></a></li>
+    </ul>
+  </nav>
+  <div class="top-right">
+    <p class="sandbox" role="status">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <span>Modo de prueba<span class="long">: los pagos no mueven dinero real</span></span>
+    </p>
+    <button type="button" class="icon-button" aria-label="Actualizar datos">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+    <button type="button" class="avatar round" style="width:44px;height:44px;border:0;cursor:pointer" aria-label="Cuenta de Comuna 13 Graffiti Tours" aria-haspopup="menu">CG</button>
+  </div>
+</header>
+
+<main id="main-content" tabindex="-1" class="page" style="outline:none">
+  <header class="page-head">
+    <h1>Ventas</h1>
+    <p>Cada venta con la comisión de Diverso y el saldo que le toca a tu agencia. Compara esos saldos con tus <a class="link" href="#/liquidaciones">Liquidaciones</a>.</p>
+  </header>
+
+  <!-- Filtros: iguales a la página actual; «Plan» ahora despliega la banda de abajo. -->
+  <div class="filters">
+    <fieldset>
+      <legend class="section-label">Fecha del viaje</legend>
+      <div class="dates">
+        <div><label class="field-label" for="from">Desde</label><input id="from" class="field" type="date"></div>
+        <div><label class="field-label" for="to">Hasta</label><input id="to" class="field" type="date"></div>
+      </div>
+    </fieldset>
+
+    <div class="plan-pick">
+      <span id="plan-label" class="section-label plan-label">Plan</span>
+      <div class="plan-row">
+        <button type="button" id="plan-select" class="field select-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="plan-label plan-value">
+          <span id="plan-value"><span class="when-plan">Comuna 13 + cable tour completo</span><span class="when-all" hidden>Todos los planes</span></span>
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+        </button>
+        <button type="button" id="plan-clear" class="btn btn-text">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+          Quitar plan
+        </button>
+        <button type="button" id="plan-restore" class="btn btn-text" hidden>Volver a elegir el plan</button>
+      </div>
+      <p id="plan-proto" class="anno" style="margin-top:4px" hidden><b>Prototipo</b> Sin plan, las cifras y la tabla vuelven a todos los planes.</p>
+    </div>
+  </div>
+
+  <!-- BANDA DEL PLAN: aparece al elegir un plan -->
+  <section class="card band appear" id="band" aria-labelledby="band-title">
+    <div class="band-head">
+      <svg class="photo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--forest-2)"/><stop offset="1" style="stop-color:var(--filled)"/></linearGradient></defs>
+        <rect width="64" height="64" fill="url(#sky)"/>
+        <path d="M0 44 L14 30 L26 40 L40 24 L64 42 V64 H0Z" fill="var(--moss)"/>
+        <path d="M0 52 L18 38 L34 50 L50 36 L64 48 V64 H0Z" fill="var(--fern)"/>
+        <g>
+          <rect x="8" y="46" width="7" height="6" fill="var(--heliconia)"/><rect x="16" y="43" width="7" height="9" fill="var(--peak)"/>
+          <rect x="24" y="47" width="7" height="5" fill="var(--on-forest)"/><rect x="33" y="44" width="7" height="8" fill="var(--heliconia)"/>
+          <rect x="41" y="46" width="7" height="6" fill="var(--peak)"/><rect x="49" y="43" width="7" height="9" fill="var(--on-forest-2)"/>
+          <rect x="8" y="53" width="48" height="11" fill="var(--forest)"/>
+        </g>
+        <path d="M4 12 L60 28" stroke="var(--on-forest-2)" stroke-width="1.2" fill="none"/>
+        <rect x="30" y="17" width="9" height="7" rx="1.5" fill="var(--heliconia)"/>
+      </svg>
+      <div class="band-title">
+        <div class="row">
+          <p class="section-label">Plan elegido</p>
+          <h2 id="band-title">Comuna 13 + cable tour completo</h2>
+          <span class="pill pill-ok">Publicado</span>
+        </div>
+        <p class="meta">Medellín<span class="sep" aria-hidden="true">·</span>Urbano<span class="sep" aria-hidden="true">·</span>5 horas<span class="sep" aria-hidden="true">·</span><span class="figure">$ 129.000</span> por persona<span class="sep" aria-hidden="true">·</span><span class="star" aria-hidden="true">★</span> <span class="figure">4,8</span> de 5<span class="sep" aria-hidden="true">·</span>4 reseñas</p>
+      </div>
+      <a class="link link-arrow" href="#/planes">Ver en Planes
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </a>
+    </div>
+
+    <div class="band-body">
+      <div class="band-left">
+        <section aria-labelledby="h-plan-stats">
+          <h3 id="h-plan-stats" class="sr-only">Cifras del plan</h3>
+          <dl class="mini">
+            <div><dt>Viajeros</dt><dd class="figure">12</dd></div>
+            <div><dt>Reservas pagadas</dt><dd class="figure">7</dd></div>
+            <div><dt>Ocupación promedio</dt><dd class="figure">46 %</dd></div>
+            <div><dt>Pendientes de pago</dt><dd class="figure warning">1</dd></div>
+            <div><dt>Canceladas</dt><dd class="figure">1</dd></div>
+          </dl>
+        </section>
+        <div class="spark-row">
+          <section aria-labelledby="h-spark">
+            <h3 id="h-spark" class="section-label">Ventas por mes</h3>
+            <ul class="bars">
+              <li><span class="v figure">$ 645.000</span><span class="bar" style="height:40px" aria-hidden="true"></span><span class="m">oct</span></li>
+              <li><span class="v figure">$ 258.000</span><span class="bar" style="height:16px" aria-hidden="true"></span><span class="m">nov</span></li>
+              <li><span class="v figure">$ 645.000</span><span class="bar" style="height:40px" aria-hidden="true"></span><span class="m">dic</span></li>
+            </ul>
+          </section>
+          <section aria-labelledby="h-pay">
+            <h3 id="h-pay" class="section-label">Medio de pago</h3>
+            <dl class="pay">
+              <div><dt>Tarjeta</dt><dd>3</dd></div>
+              <div><dt>Nequi</dt><dd>2</dd></div>
+              <div><dt>PSE</dt><dd>2</dd></div>
+            </dl>
+          </section>
+        </div>
+      </div>
+
+      <div class="band-right">
+        <div class="right-head">
+          <h3 class="section-label" id="h-deps">Próximas salidas</h3>
+          <span class="anno"><b>Nota de diseño</b> Bajo 820 px las salidas pasan a un carrusel horizontal.</span>
+        </div>
+        <div class="deps" role="group" aria-labelledby="h-deps">
+          <button type="button" class="dep" data-dep="1" aria-expanded="true" aria-controls="who-1">
+            <span class="when"><span class="d figure">vie, 11 de dic</span><span class="t figure">9:00 a. m.</span></span>
+            <svg class="icon chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+            <span class="track" aria-hidden="true"><i style="width:38%"></i></span>
+            <span class="cap"><span>5 de 13 ocupados</span><span class="res">3 reservas</span></span>
+          </button>
+          <button type="button" class="dep" data-dep="2" aria-expanded="false" aria-controls="who-2">
+            <span class="when"><span class="d figure">lun, 14 de dic</span><span class="t figure">9:00 a. m.</span></span>
+            <svg class="icon chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+            <span class="track" aria-hidden="true"><i style="width:8%"></i></span>
+            <span class="cap"><span>2 de 24 ocupados</span><span class="res">1 reserva</span></span>
+          </button>
+          <button type="button" class="dep" data-dep="3" aria-expanded="false" aria-controls="who-3">
+            <span class="when"><span class="d figure">jue, 17 de dic</span><span class="t figure">9:00 a. m.</span></span>
+            <svg class="icon chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+            <span class="track" aria-hidden="true"><i style="width:0"></i></span>
+            <span class="cap"><span>0 de 13 ocupados</span><span class="res">0 reservas</span></span>
+          </button>
+        </div>
+        <p class="more"><a class="link" href="#/planes" style="font-size:var(--text-detail)">y 15 salidas más<span class="sr-only"> (verlas en Planes)</span></a></p>
+      </div>
+    </div>
+
+    <!-- Quiénes van: una lista por salida; solo la elegida está abierta. Por defecto solo el nombre corto. -->
+    <section class="who" id="who-1" aria-labelledby="who-1-title">
+      <div class="who-head">
+        <h3 id="who-1-title">Quiénes van el vie, 11 de dic</h3>
+        <p class="note">9:00 a. m. · 3 reservas · 5 personas · Punto de encuentro: Estación San Javier, salida 2</p>
+      </div>
+      <ul class="people">
+        <li>
+          <div class="person-row">
+            <span class="avatar" aria-hidden="true">LV</span>
+            <div class="who-name"><span class="name">Laura V.</span><span class="sub">2 personas</span></div>
+            <span class="code-cell figure">DIV-C13A27</span>
+            <span class="pay-cell"><span class="sr-only">Medio de pago: </span>Nequi</span>
+            <span class="pill pill-ok">Confirmada</span>
+            <button type="button" class="btn btn-secondary btn-sm compact" data-reveal aria-expanded="true" aria-controls="d-laura"><span class="lbl">Ocultar datos</span><span class="sr-only"> de Laura V.</span><svg class="icon chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+          </div>
+          <div class="data" id="d-laura" role="region" aria-label="Datos completos de Laura V.">
+            <dl class="data-list">
+              <div><dt>Nombre completo</dt><dd>Laura Vélez Restrepo</dd></div>
+              <div><dt>Documento</dt><dd class="figure">CC 1.037.654.321</dd></div>
+              <div><dt>Fecha de nacimiento</dt><dd>14 de mar de 1996 (30 años)</dd></div>
+              <div><dt>Teléfono</dt><dd class="figure">300 482 1177</dd></div>
+              <div><dt>Correo</dt><dd>laura.velez@gmail.com</dd></div>
+            </dl>
+            <div class="data-foot">
+              <p class="note">Datos compartidos para operar el viaje y el seguro (Ley 1581).</p>
+              <span class="pill pill-warning">Propuesta: requiere habilitar estos datos en la base</span>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="person-row">
+            <span class="avatar" aria-hidden="true">SG</span>
+            <div class="who-name"><span class="name">Santiago G.</span><span class="sub">1 persona</span></div>
+            <span class="code-cell figure">DIV-C13A31</span>
+            <span class="pay-cell"><span class="sr-only">Medio de pago: </span>Tarjeta</span>
+            <span class="pill pill-ok">Confirmada</span>
+            <button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="santiago" aria-expanded="false" aria-controls="d-santiago-l"><span class="lbl">Ver datos</span><span class="sr-only"> de Santiago G.</span><svg class="icon chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+          </div>
+          <div class="data" id="d-santiago-l" role="region" aria-label="Datos completos de Santiago G." data-person="santiago" hidden></div>
+        </li>
+        <li>
+          <div class="person-row">
+            <span class="avatar" aria-hidden="true">VR</span>
+            <div class="who-name"><span class="name">Valentina R.</span><span class="sub">2 personas</span></div>
+            <span class="code-cell figure">DIV-C13A35</span>
+            <span class="pay-cell unpaid">Sin pagar</span>
+            <span class="pill pill-warning">Pendiente de pago</span>
+            <button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="valentina" aria-expanded="false" aria-controls="d-valentina-l"><span class="lbl">Ver datos</span><span class="sr-only"> de Valentina R.</span><svg class="icon chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+          </div>
+          <div class="data" id="d-valentina-l" role="region" aria-label="Datos completos de Valentina R." data-person="valentina" hidden></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="who" id="who-2" aria-labelledby="who-2-title" hidden>
+      <div class="who-head">
+        <h3 id="who-2-title">Quiénes van el lun, 14 de dic</h3>
+        <p class="note">9:00 a. m. · 1 reserva · 2 personas · Punto de encuentro: Estación San Javier, salida 2</p>
+      </div>
+      <ul class="people">
+        <li>
+          <div class="person-row">
+            <span class="avatar" aria-hidden="true">CA</span>
+            <div class="who-name"><span class="name">Camilo A.</span><span class="sub">2 personas</span></div>
+            <span class="code-cell figure">DIV-C13A40</span>
+            <span class="pay-cell"><span class="sr-only">Medio de pago: </span>PSE</span>
+            <span class="pill pill-ok">Confirmada</span>
+            <button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="camilo" aria-expanded="false" aria-controls="d-camilo-l"><span class="lbl">Ver datos</span><span class="sr-only"> de Camilo A.</span><svg class="icon chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+          </div>
+          <div class="data" id="d-camilo-l" role="region" aria-label="Datos completos de Camilo A." data-person="camilo" hidden></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="who" id="who-3" aria-labelledby="who-3-title" hidden>
+      <div class="who-head">
+        <h3 id="who-3-title">Quiénes van el jue, 17 de dic</h3>
+        <p class="note">9:00 a. m. · 0 reservas · 0 personas · Punto de encuentro: Estación San Javier, salida 2</p>
+      </div>
+      <div class="who-empty">
+        <span class="icon-bud" aria-hidden="true"><svg class="icon" style="width:22px;height:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 11v6M14 14h6"/></svg></span>
+        <div>
+          <strong>Nadie ha reservado esta salida todavía</strong>
+          <p class="note">Cuando alguien reserve, verás aquí su nombre corto con los 13 cupos de la salida.</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- CIFRAS: ahora acotadas al plan elegido -->
+  <section class="strip-wrap" aria-labelledby="h-strip">
+    <h2 id="h-strip" class="sr-only">Cifras de Comuna 13 + cable tour completo</h2>
+    <dl class="strip" style="--strip-columns:3">
+      <div class="card metric"><dt>Ventas pagadas</dt><dd><span class="value figure">$ 1.548.000</span><span class="sub">7 reservas</span></dd></div>
+      <div class="card metric"><dt>Comisión (12%)</dt><dd><span class="value figure warning">- $ 185.760</span></dd></div>
+      <div class="card metric canopy primary"><dt>Saldo a recibir</dt><dd><span class="value figure">$ 1.362.240</span></dd></div>
+    </dl>
+  </section>
+
+  <!-- DETALLE POR RESERVA -->
+  <section class="card table-card" aria-labelledby="h-detail">
+    <div class="card-head">
+      <div>
+        <h2 id="h-detail">Detalle por reserva</h2>
+        <p class="note">Las cifras de arriba cuentan solo las ventas pagadas (confirmadas y completadas).</p>
+      </div>
+      <span class="anno"><b>Nota de diseño</b> Con un plan elegido la columna «Plan» se oculta (todas las filas son del mismo plan) y entra «Comprador». Bajo 820 px cada fila pasa a tarjeta.</span>
+      <div class="status">
+        <span id="status-label" class="field-label">Estado de la reserva</span>
+        <button type="button" class="field select-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="status-label status-value">
+          <span id="status-value">Todas (9)</span>
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="ledger-stack">
+      <table class="ledger">
+        <caption>Ventas de Comuna 13 + cable tour completo, una fila por reserva</caption>
+        <thead>
+          <tr>
+            <th scope="col">Código</th><th scope="col">Comprador</th><th scope="col">Fecha</th>
+            <th scope="col" class="num">Viajeros</th><th scope="col" class="num">Monto</th><th scope="col" class="num">Comisión</th><th scope="col" class="num">Saldo</th>
+            <th scope="col">Estado</th><th scope="col"><span class="sr-only">Datos del comprador</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-primary class="code">DIV-C13A19</td><td data-th="Comprador" class="buyer">Daniela T.</td><td data-th="Fecha" style="white-space:nowrap">vie, 18 de dic</td>
+            <td data-th="Viajeros" class="num">1</td><td data-th="Monto" class="num">$ 129.000</td><td data-th="Comisión" class="num comm">- $ 15.480</td><td data-th="Saldo" class="num"><b>$ 113.520</b></td>
+            <td data-th="Estado"><span class="pill pill-error">Cancelada</span></td>
+            <td data-act class="no-data"><span class="note">Reserva cancelada: sin datos</span></td>
+          </tr>
+
+          <tr>
+            <td data-primary class="code">DIV-C13A40</td><td data-th="Comprador" class="buyer">Camilo A.</td><td data-th="Fecha" style="white-space:nowrap">lun, 14 de dic</td>
+            <td data-th="Viajeros" class="num">2</td><td data-th="Monto" class="num">$ 258.000</td><td data-th="Comisión" class="num comm">- $ 30.960</td><td data-th="Saldo" class="num"><b>$ 227.040</b></td>
+            <td data-th="Estado"><span class="pill pill-ok">Confirmada</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="camilo" aria-expanded="false" aria-controls="r-camilo"><span class="lbl">Ver datos</span><span class="sr-only"> de Camilo A.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-camilo" hidden><td colspan="9"><div class="data" data-person="camilo" role="region" aria-label="Datos completos de Camilo A."></div></td></tr>
+
+          <tr>
+            <td data-primary class="code">DIV-C13A27</td><td data-th="Comprador" class="buyer">Laura V.</td><td data-th="Fecha" style="white-space:nowrap">vie, 11 de dic</td>
+            <td data-th="Viajeros" class="num">2</td><td data-th="Monto" class="num">$ 258.000</td><td data-th="Comisión" class="num comm">- $ 30.960</td><td data-th="Saldo" class="num"><b>$ 227.040</b></td>
+            <td data-th="Estado"><span class="pill pill-ok">Confirmada</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="laura" aria-expanded="false" aria-controls="r-laura"><span class="lbl">Ver datos</span><span class="sr-only"> de Laura V.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-laura" hidden><td colspan="9"><div class="data" data-person="laura" role="region" aria-label="Datos completos de Laura V."></div></td></tr>
+
+          <tr>
+            <td data-primary class="code">DIV-C13A31</td><td data-th="Comprador" class="buyer">Santiago G.</td><td data-th="Fecha" style="white-space:nowrap">vie, 11 de dic</td>
+            <td data-th="Viajeros" class="num">1</td><td data-th="Monto" class="num">$ 129.000</td><td data-th="Comisión" class="num comm">- $ 15.480</td><td data-th="Saldo" class="num"><b>$ 113.520</b></td>
+            <td data-th="Estado"><span class="pill pill-ok">Confirmada</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="santiago" aria-expanded="false" aria-controls="r-santiago"><span class="lbl">Ver datos</span><span class="sr-only"> de Santiago G.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-santiago" hidden><td colspan="9"><div class="data" data-person="santiago" role="region" aria-label="Datos completos de Santiago G."></div></td></tr>
+
+          <tr>
+            <td data-primary class="code">DIV-C13A35</td><td data-th="Comprador" class="buyer">Valentina R.</td><td data-th="Fecha" style="white-space:nowrap">vie, 11 de dic</td>
+            <td data-th="Viajeros" class="num">2</td><td data-th="Monto" class="num">$ 258.000</td><td data-th="Comisión" class="num comm">- $ 30.960</td><td data-th="Saldo" class="num"><b>$ 227.040</b></td>
+            <td data-th="Estado"><span class="pill pill-warning">Pendiente de pago</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="valentina" aria-expanded="false" aria-controls="r-valentina"><span class="lbl">Ver datos</span><span class="sr-only"> de Valentina R.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-valentina" hidden><td colspan="9"><div class="data" data-person="valentina" role="region" aria-label="Datos completos de Valentina R."></div></td></tr>
+
+          <tr>
+            <td data-primary class="code">DIV-OPIN0024</td><td data-th="Comprador" class="buyer">Andrés M.</td><td data-th="Fecha" style="white-space:nowrap">vie, 6 de nov</td>
+            <td data-th="Viajeros" class="num">2</td><td data-th="Monto" class="num">$ 258.000</td><td data-th="Comisión" class="num comm">- $ 30.960</td><td data-th="Saldo" class="num"><b>$ 227.040</b></td>
+            <td data-th="Estado"><span class="pill pill-neutral">Completada</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="andres" aria-expanded="false" aria-controls="r-andres"><span class="lbl">Ver datos</span><span class="sr-only"> de Andrés M.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-andres" hidden><td colspan="9"><div class="data" data-person="andres" role="region" aria-label="Datos completos de Andrés M."></div></td></tr>
+
+          <tr data-open="true">
+            <td data-primary class="code">DIV-OPIN0023</td><td data-th="Comprador" class="buyer">Juliana P.</td><td data-th="Fecha" style="white-space:nowrap">vie, 23 de oct</td>
+            <td data-th="Viajeros" class="num">2</td><td data-th="Monto" class="num">$ 258.000</td><td data-th="Comisión" class="num comm">- $ 30.960</td><td data-th="Saldo" class="num"><b>$ 227.040</b></td>
+            <td data-th="Estado"><span class="pill pill-neutral">Completada</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal aria-expanded="true" aria-controls="r-juliana"><span class="lbl">Ocultar datos</span><span class="sr-only"> de Juliana P.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-juliana">
+            <td colspan="9">
+              <div class="data" role="region" aria-label="Datos completos de Juliana P.">
+                <dl class="data-list">
+                  <div><dt>Nombre completo</dt><dd>Juliana Pérez Gómez</dd></div>
+                  <div><dt>Documento</dt><dd class="figure">CC 1.152.443.908</dd></div>
+                  <div><dt>Fecha de nacimiento</dt><dd>2 de jul de 2001 (25 años)</dd></div>
+                  <div><dt>Teléfono</dt><dd class="figure">315 220 9034</dd></div>
+                  <div><dt>Correo</dt><dd>juliana.pg@hotmail.com</dd></div>
+                </dl>
+                <div class="data-foot">
+                  <p class="note">Datos compartidos para operar el viaje y el seguro (Ley 1581).</p>
+                  <span class="pill pill-warning">Propuesta: requiere habilitar estos datos en la base</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td data-primary class="code">DIV-OPIN0026</td><td data-th="Comprador" class="buyer">Mateo C.</td><td data-th="Fecha" style="white-space:nowrap">vie, 16 de oct</td>
+            <td data-th="Viajeros" class="num">1</td><td data-th="Monto" class="num">$ 129.000</td><td data-th="Comisión" class="num comm">- $ 15.480</td><td data-th="Saldo" class="num"><b>$ 113.520</b></td>
+            <td data-th="Estado"><span class="pill pill-neutral">Completada</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="mateo" aria-expanded="false" aria-controls="r-mateo"><span class="lbl">Ver datos</span><span class="sr-only"> de Mateo C.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-mateo" hidden><td colspan="9"><div class="data" data-person="mateo" role="region" aria-label="Datos completos de Mateo C."></div></td></tr>
+
+          <tr>
+            <td data-primary class="code">DIV-OPIN0025</td><td data-th="Comprador" class="buyer">Sofía L.</td><td data-th="Fecha" style="white-space:nowrap">vie, 9 de oct</td>
+            <td data-th="Viajeros" class="num">2</td><td data-th="Monto" class="num">$ 258.000</td><td data-th="Comisión" class="num comm">- $ 30.960</td><td data-th="Saldo" class="num"><b>$ 227.040</b></td>
+            <td data-th="Estado"><span class="pill pill-neutral">Completada</span></td>
+            <td data-act><button type="button" class="btn btn-secondary btn-sm compact" data-reveal data-person="sofia" aria-expanded="false" aria-controls="r-sofia"><span class="lbl">Ver datos</span><span class="sr-only"> de Sofía L.</span></button></td>
+          </tr>
+          <tr class="detail-row" id="r-sofia" hidden><td colspan="9"><div class="data" data-person="sofia" role="region" aria-label="Datos completos de Sofía L."></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  /* Datos de muestra (ficticios) para que cada «Ver datos» funcione en el artboard. Laura y Juliana van escritas en el marcado. */
+  var DATA = {
+    laura: ['Laura Vélez Restrepo', 'CC 1.037.654.321', '14 de mar de 1996 (30 años)', '300 482 1177', 'laura.velez@gmail.com'],
+    santiago: ['Santiago Gómez Ríos', 'CC 1.017.220.481', '3 de sep de 1992 (34 años)', '311 765 0204', 'santiago.gomez@gmail.com'],
+    valentina: ['Valentina Rojas Marín', 'CC 1.001.884.317', '21 de ene de 1999 (27 años)', '320 118 4590', 'valen.rojas@outlook.com'],
+    camilo: ['Camilo Acosta Duque', 'CC 1.020.553.904', '8 de nov de 1988 (38 años)', '301 904 3376', 'camilo.acosta@gmail.com'],
+    andres: ['Andrés Mejía Salazar', 'CC 71.774.309', '17 de jun de 1990 (36 años)', '310 650 8812', 'andres.mejia@gmail.com'],
+    mateo: ['Mateo Cardona Henao', 'CC 1.036.447.250', '25 de feb de 2003 (23 años)', '318 337 9021', 'mateo.cardona@hotmail.com'],
+    sofia: ['Sofía Londoño Arango', 'CC 1.037.918.462', '12 de may de 1997 (29 años)', '304 201 7745', 'sofia.londono@gmail.com']
+  };
+  var LABELS = ['Nombre completo', 'Documento', 'Fecha de nacimiento', 'Teléfono', 'Correo'];
+
+  function fill(host) {
+    if (host.childElementCount) return;
+    var d = DATA[host.dataset.person];
+    var html = '<dl class="data-list">';
+    for (var i = 0; i < LABELS.length; i++) {
+      html += '<div><dt>' + LABELS[i] + '</dt><dd' + (i === 1 || i === 3 ? ' class="figure"' : '') + '>' + d[i] + '</dd></div>';
+    }
+    html += '</dl><div class="data-foot"><p class="note">Datos compartidos para operar el viaje y el seguro (Ley 1581).</p>' +
+      '<span class="pill pill-warning">Propuesta: requiere habilitar estos datos en la base</span></div>';
+    host.innerHTML = html;
+  }
+
+  /* «Ver datos» / «Ocultar datos»: por defecto solo el nombre corto; los datos completos salen solo si la agencia los pide. */
+  document.querySelectorAll('[data-reveal]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') === 'true';
+      var target = document.getElementById(btn.getAttribute('aria-controls'));
+      var host = target.matches('tr') ? target.querySelector('.data') : target;
+      if (!open) fill(host);
+      target.hidden = open;
+      btn.setAttribute('aria-expanded', String(!open));
+      btn.querySelector('.lbl').textContent = open ? 'Ver datos' : 'Ocultar datos';
+      var row = btn.closest('tr');
+      if (row) row.dataset.open = String(!open);
+    });
+  });
+
+  /* Salidas: una lista abierta a la vez; tocar la abierta la cierra. */
+  var deps = document.querySelectorAll('.dep');
+  deps.forEach(function (dep) {
+    dep.addEventListener('click', function () {
+      var wasOpen = dep.getAttribute('aria-expanded') === 'true';
+      deps.forEach(function (other) {
+        var show = other === dep && !wasOpen;
+        other.setAttribute('aria-expanded', String(show));
+        document.getElementById(other.getAttribute('aria-controls')).hidden = !show;
+      });
+    });
+  });
+
+  /* Quitar plan: la banda se pliega y el selector vuelve a «Todos los planes». */
+  var band = document.getElementById('band');
+  var clear = document.getElementById('plan-clear');
+  var restore = document.getElementById('plan-restore');
+  var proto = document.getElementById('plan-proto');
+  var whenPlan = document.querySelector('.when-plan');
+  var whenAll = document.querySelector('.when-all');
+  function setPlan(on) {
+    band.hidden = !on;
+    clear.hidden = !on;
+    restore.hidden = on;
+    proto.hidden = on;
+    whenPlan.hidden = !on;
+    whenAll.hidden = on;
+    if (on) { band.classList.remove('appear'); void band.offsetWidth; band.classList.add('appear'); }
+  }
+  clear.addEventListener('click', function () { setPlan(false); restore.focus(); });
+  restore.addEventListener('click', function () { setPlan(true); clear.focus(); });
+
+  document.getElementById('skip').addEventListener('click', function () { document.getElementById('main-content').focus(); });
+})();
+</script>
+</body>
+</html>

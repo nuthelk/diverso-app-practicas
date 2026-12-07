@@ -53,6 +53,25 @@ export function filterSales(sales: SaleRow[], filter: SalesFilter): SaleRow[] {
   return sales.filter((v) => v.booking_estado === status);
 }
 
+/** Sin plan elegido: se ven las ventas de todos los planes. */
+export const ALL_PLANS = '';
+
+/**
+ * Los planes que aparecen en las ventas, una vez cada uno y en orden alfabético. La vista `agency_sales` no trae el id
+ * del plan, así que los planes se identifican por su título. `keep` (el plan elegido) se incluye aunque ya no tenga
+ * ventas, para que no desaparezca de la lista al cambiar las fechas.
+ */
+export function planTitles(sales: SaleRow[], keep: string = ALL_PLANS): string[] {
+  const titles = new Set(sales.map((v) => v.plan_titulo));
+  if (keep !== ALL_PLANS) titles.add(keep);
+  return [...titles].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+export function filterByPlan(sales: SaleRow[], plan: string): SaleRow[] {
+  if (plan === ALL_PLANS) return sales;
+  return sales.filter((v) => v.plan_titulo === plan);
+}
+
 /** Fechas del viaje (yyyy-mm-dd) que acotan las ventas; vacía, ese lado queda abierto. */
 export interface TripRange {
   from: string;

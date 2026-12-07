@@ -29,21 +29,22 @@ export interface MethodShare {
 /** Orden a igual cantidad: el del enum, después los desconocidos y al final «Sin dato». */
 const rank = (method: string | null) => (method === null ? 99 : method in METHOD_LABELS ? Object.keys(METHOD_LABELS).indexOf(method) : 50);
 
-export function paymentMethodShares(rows: SaleRow[]): MethodShare[] {
-  const paid = paidSales(uniqueBookings(rows));
+/** El nombre de un método para mostrarlo; uno desconocido se muestra tal cual y la falta de método es «Sin dato». */
+export function methodLabel(method: string | null): string {
+  return method === null ? 'Sin dato' : (METHOD_LABELS[method] ?? method);
+}
+
+/** La parte de cada método entre los pagos dados (uno por reserva pagada, con su método si lo tiene). */
+export function methodShares(methods: (string | null | undefined)[]): MethodShare[] {
   const counts = new Map<string | null, number>();
-  for (const row of paid) {
-    const method = row.metodo ?? null;
-    counts.set(method, (counts.get(method) ?? 0) + 1);
-  }
+  for (const method of methods) counts.set(method ?? null, (counts.get(method ?? null) ?? 0) + 1);
   return [...counts.entries()]
-    .map(([method, count]) => ({
-      method,
-      label: method === null ? 'Sin dato' : (METHOD_LABELS[method] ?? method),
-      count,
-      share: count / paid.length,
-    }))
+    .map(([method, count]) => ({ method, label: methodLabel(method), count, share: count / methods.length }))
     .sort((a, b) => b.count - a.count || rank(a.method) - rank(b.method));
+}
+
+export function paymentMethodShares(rows: SaleRow[]): MethodShare[] {
+  return methodShares(paidSales(uniqueBookings(rows)).map((row) => row.metodo));
 }
 
 /** Qué parte de las reservas pagadas se pagó con Nequi o Daviplata. */
