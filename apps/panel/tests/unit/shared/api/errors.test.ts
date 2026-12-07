@@ -62,3 +62,14 @@ describe('mensajeError · datos de un comprador (0028)', () => {
     );
   });
 });
+
+describe('mensajeError · check-in de la salida (0031)', () => {
+  it.each([
+    ['CHECKIN_NO_PERMITIDO', 'Solo se puede registrar la llegada de reservas pagadas (confirmadas o completadas).'],
+    ['LLEGADAS_INVALIDAS', 'Las llegadas deben ser entre 0 y las personas de la reserva.'],
+    ['CHECKIN_FUERA_DE_FECHA', 'El check-in solo se puede registrar desde el día de la salida hasta 2 días después.'],
+    ['RESERVA_NO_EXISTE', 'Esa reserva ya no existe o no es de una salida de tu agencia. Recarga la página.'],
+  ])('traduce %s', (code, expected) => {
+    expect(errorMessage(new Error(`${code}`))).toBe(expected);
+  });
+});

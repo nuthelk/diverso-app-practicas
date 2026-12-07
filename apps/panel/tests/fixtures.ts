@@ -7,6 +7,7 @@ import type {
   CancellationResult,
 } from '@/features/plans/model/departure-cancellation';
 import type { BookingTravelers, PlanBuyer, Traveler } from '@/features/plan-insights/model/buyers';
+import type { DepartureBooking } from '@/features/departures/model/departure';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 
@@ -196,6 +197,40 @@ export function bookingTravelers(partial: Partial<BookingTravelers> = {}): Booki
     ],
     ...partial,
   };
+}
+
+/** Una reserva pagada de la lista de viajeros: Laura V., 2 personas (ella y un acompañante adulto), sin check-in registrado. */
+export function departureBooking(partial: Partial<DepartureBooking> & Pick<DepartureBooking, 'bookingId'>): DepartureBooking {
+  return {
+    code: `DIV-${partial.bookingId}`,
+    status: 'confirmada',
+    pax: 2,
+    arrived: null,
+    checkinAt: null,
+    dataAvailable: true,
+    buyer: traveler(),
+    companions: bookingTravelers().companions,
+    ...partial,
+  };
+}
+
+/** Una reserva sin pagar de la lista de viajeros: Valentina R., 2 personas, solo con el nombre corto. */
+export function pendingDepartureBooking(partial: Partial<DepartureBooking> & Pick<DepartureBooking, 'bookingId'>): DepartureBooking {
+  return departureBooking({
+    status: 'pendiente_pago',
+    dataAvailable: false,
+    buyer: traveler({
+      fullName: 'Valentina R.',
+      documentType: null,
+      documentNumber: null,
+      birthDate: null,
+      phone: null,
+      emergencyPhone: null,
+      email: null,
+    }),
+    companions: [],
+    ...partial,
+  });
 }
 
 export function settlement(partial: Partial<Settlement> = {}): Settlement {

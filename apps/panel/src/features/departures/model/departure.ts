@@ -1,0 +1,126 @@
+/**
+ * La página de una salida (`lista_viajeros_salida`, migración 0031): la lista de viajeros por reserva, las cifras del
+ * pie, la ventana del check-in y la edad que cuenta el día de la salida. Todo es puro: la hora la pone quien llama.
+ */
+
+import { addDays } from '@/features/overview/model/dates';
+import { ageOn, isMinorOn } from '@/features/plan-insights/model/buyer-details';
+import { isPaid, type BookingStatus, type Traveler } from '@/features/plan-insights/model/buyers';
+import { bogotaDate, type Plan, type PlanDate } from '@/features/plans/model/plan';
+import { reservedSeats } from '@/features/plans/model/plan-dates';
+import { plural } from '@/shared/lib/format';
+
+/** Una reserva de la salida: quien compra, sus acompañantes y lo que se registró de su llegada. */
+export interface DepartureBooking {
+  bookingId: string;
+  code: string;
+  status: BookingStatus;
+  pax: number;
+  /** Cuántas personas llegaron: null sin registrar, 0 «no se presentó», 1..pax. */
+  arrived: number | null;
+  /** timestamptz: cuándo se registró la llegada; null sin registrar. */
+  checkinAt: string | null;
+  /** Hay datos completos (reserva pagada). Si no, `buyer` solo trae el nombre corto. */
+  dataAvailable: boolean;
+  buyer: Traveler;
+  /** Los registrados, por orden; una reserva vieja puede traer menos de los que pide su `pax`. */
+  companions: Traveler[];
+}
+
+/** Todo lo de la página: el plan (con su agencia), la fecha y las reservas de la salida. */
+export interface DepartureSheet {
+  plan: Plan;
+  date: PlanDate;
+  bookings: DepartureBooking[];
+}
+
+/** Cuántos días después de la salida se puede seguir registrando la llegada (la misma regla de `registrar_asistencia`). */
+export const CHECKIN_DAYS_AFTER = 2;
+
+/** `before`: aún no es el día; `open`: del día de la salida a 2 días después; `closed`: ya pasó. Todo en hora de Bogotá. */
+export type CheckinWindow = 'before' | 'open' | 'closed';
+
+export function checkinWindow(tripDate: string, now = new Date()): CheckinWindow {
+  const today = bogotaDate(now);
+  if (today < tripDate) return 'before';
+  return today > addDays(tripDate, CHECKIN_DAYS_AFTER) ? 'closed' : 'open';
+}
+
+/** Por qué no se puede registrar la llegada; null si la ventana está abierta. */
+export function checkinNotice(window: CheckinWindow): string | null {
+  if (window === 'before') return 'El check-in se abre el día de la salida.';
+  if (window === 'closed') return `El check-in se cerró: solo se puede registrar hasta ${CHECKIN_DAYS_AFTER} días después de la salida.`;
+  return null;
+}
+
+/** La edad con la que viaja (la del día de la salida, no la de hoy) y si aún es menor de edad; null sin fecha de nacimiento. */
+export function ageAtDeparture(birthDate: string | null, tripDate: string): { years: number; minor: boolean } | null {
+  return birthDate ? { years: ageOn(birthDate, tripDate), minor: isMinorOn(birthDate, tripDate) } : null;
+}
+
+export const ageText = (years: number) => `${years} ${plural(years, 'año', 'años')}`;
+
+/** «Hoy», «Faltan 5 días» (o «Falta 1 día») y «Ya salió», con el día de calendario de Bogotá. */
+export function departureStateText(tripDate: string, now = new Date()): string {
+  const [ty, tm, td] = tripDate.split('-').map(Number);
+  const [ny, nm, nd] = bogotaDate(now).split('-').map(Number);
+  const days = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(ny, nm - 1, nd)) / 86_400_000);
+  if (days === 0) return 'Hoy';
+  if (days < 0) return 'Ya salió';
+  return days === 1 ? 'Falta 1 día' : `Faltan ${days} días`;
+}
+
+/** «9 de 13 · 4 libres»: cupos tomados, cupos de la salida y los que quedan. */
+export function occupancyText(date: Pick<PlanDate, 'cupo_total' | 'cupo_disponible'>): string {
+  const free = Math.max(0, date.cupo_disponible);
+  return `${reservedSeats(date)} de ${date.cupo_total} · ${free} ${plural(free, 'libre', 'libres')}`;
+}
+
+/** Cuántos acompañantes de una reserva pagada no tienen datos: las personas menos quien compra y los registrados. */
+export function missingCompanions(booking: DepartureBooking): number {
+  return isPaid(booking) ? Math.max(0, booking.pax - 1 - booking.companions.length) : 0;
+}
+
+export interface DepartureTotals {
+  /** Personas de reservas pagadas. */
+  confirmed: number;
+  /** Personas pagadas que llegaron. */
+  arrived: number;
+  /** Personas de reservas por pagar. */
+  pending: number;
+  missingCompanions: number;
+  reservations: number;
+}
+
+export function departureTotals(bookings: DepartureBooking[]): DepartureTotals {
+  const paid = bookings.filter(isPaid);
+  return {
+    confirmed: paid.reduce((total, b) => total + b.pax, 0),
+    arrived: paid.reduce((total, b) => total + (b.arrived ?? 0), 0),
+    pending: bookings.filter((b) => b.status === 'pendiente_pago').reduce((total, b) => total + b.pax, 0),
+    missingCompanions: paid.reduce((total, b) => total + missingCompanions(b), 0),
+    reservations: bookings.length,
+  };
+}
+
+/** «7 viajeros confirmados · 4 de 7 llegaron · 2 por pagar»; antes del día de la salida no hay llegadas que contar. */
+export function totalsText(totals: DepartureTotals, window: CheckinWindow): string {
+  const parts = [`${totals.confirmed} ${plural(totals.confirmed, 'viajero confirmado', 'viajeros confirmados')}`];
+  if (window !== 'before') parts.push(`${totals.arrived} de ${totals.confirmed} llegaron`);
+  parts.push(`${totals.pending} por pagar`);
+  return parts.join(' · ');
+}
+
+/** Lo que falta o sobra de la llegada de una reserva: «Faltan 2», «Llegaron todos». Sin registrar o sin presentarse, null (lo dicen sus botones). */
+export function arrivalSummary(booking: Pick<DepartureBooking, 'pax' | 'arrived'>): string | null {
+  if (!booking.arrived) return null;
+  const missing = booking.pax - booking.arrived;
+  if (missing <= 0) return booking.pax === 1 ? 'Llegó' : 'Llegaron todos';
+  return missing === 1 ? 'Falta 1' : `Faltan ${missing}`;
+}
+
+const dayFmt = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota' });
+const clockFmt = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' });
+
+/** «Generada el 7 de diciembre de 2026, 3:45 p. m.» (hora de Bogotá): para el pie de la hoja impresa. */
+export const generatedText = (now = new Date()) => `Generada el ${dayFmt.format(now)}, ${clockFmt.format(now)}`;
