@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-departure-page.html",
+  "handoffs": {
+    "01-departure-page.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-07T18:21:00.763Z",
+      "startedAt": "2026-12-07T18:21:18.604Z",
+      "implementedAt": null,
+      "note": "Revisando alcance: el check-in y los avisos no existen todavía en la base."
+    }
+  }
+}

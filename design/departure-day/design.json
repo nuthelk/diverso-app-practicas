@@ -1,0 +1,27 @@
+{
+  "title": "Día de la salida",
+  "brief": "Panel de agencias de Diverso: para una salida, la lista de viajeros para el seguro y el guía (imprimir, PDF, CSV), el check-in del día y los avisos a sus viajeros. Datos completos solo de reservas pagadas (0028); los acompañantes no tienen datos en la base y el check-in y los avisos no existen todavía en el backend: se muestran como propuesta.",
+  "artboards": [
+    {
+      "file": "01-departure-page.html",
+      "title": "01 · Página de la salida (oficina)",
+      "tradeoff": "Todo en un lugar: lista completa con check-in, descargas y avisos con historial; pensada para escritorio, en el celular del guía es densa y la tabla necesita ~960 px.",
+      "width": 1440,
+      "height": 1300
+    },
+    {
+      "file": "02-guide-mobile.html",
+      "title": "02 · Modo guía en el celular",
+      "tradeoff": "Hecho para el punto de encuentro: botones grandes, una mano, check-in por reserva y avisos rápidos con plantillas; imprimir y exportar quedan fuera de este modo.",
+      "width": 1440,
+      "height": 980
+    },
+    {
+      "file": "03-printable-manifest.html",
+      "title": "03 · Planilla imprimible",
+      "tradeoff": "La lista para el seguro tal como se entrega (A4 horizontal, firma y casilla «Llegó», sirve sin conexión) con opciones de columnas y CSV; el check-in y los avisos quedan como accesos secundarios.",
+      "width": 1440,
+      "height": 1150
+    }
+  ]
+}
