@@ -1,9 +1,11 @@
 -- Pruebas de la migración 0028 (compradores de un plan para la página del plan del panel):
 --   * compradores_plan(uuid): TODAS las reservas del plan (cualquier estado), SOLO si el plan es de la agencia de quien
 --     llama (auth.uid()). Nombre corto, nunca el nombre completo; comision y saldo_agencia son los de agency_sales;
---     datos_disponibles solo para confirmada y completada; orden fecha desc, created_at desc.
+--     datos_disponibles solo para confirmada y para completada con la salida de hace 30 días o menos (fecha de
+--     Bogotá; exactamente 30 días atrás cuenta, 31 no); orden fecha desc, created_at desc.
 --   * datos_comprador(uuid): nombre, documento, fecha de nacimiento, teléfono y correo del comprador, solo de reservas
---     confirmada o completada de salidas propias; todo lo demás lanza DATOS_NO_DISPONIBLES. Nunca foto_path.
+--     con datos disponibles de salidas propias; todo lo demás lanza DATOS_NO_DISPONIBLES. Nunca foto_path.
+--   * comprador_con_datos(estado, fecha): la regla única de las dos anteriores; interna, nadie la ejecuta directo.
 --   * Otra agencia y un viajero: cero filas / DATOS_NO_DISPONIBLES; anon sin permiso; permisos y security definer.
 -- Fixtures propios (planes, fechas, reservas y pagos creados aquí; datos de los viajeros cambiados dentro de la
 -- transacción). Uso (sobre la BD local ya migrada; NO requiere db reset):
@@ -20,7 +22,8 @@ end $$;
 select set_config('test.uid_' || md5(e), (select id::text from auth.users where email = e), false)
   from unnest(array['ecoandes@demo.com', 'patrimonio@demo.com', 'viajero@demo.com',
                     'andres@demo.com', 'camila@demo.com', 'daniela@demo.com', 'esteban@demo.com',
-                    'santiago@demo.com']) e;
+                    'santiago@demo.com', 'juandavid@demo.com', 'mariana@demo.com', 'laura@demo.com',
+                    'sebastian@demo.com']) e;
 create or replace function pg_temp.uid(p_email text) returns uuid language sql as $$
   select current_setting('test.uid_' || md5(p_email))::uuid $$;
 create or replace function pg_temp.ok(p_cond boolean, p_msg text) returns void language plpgsql as $$
@@ -55,7 +58,7 @@ create or replace function pg_temp.mk_fecha(p_plan uuid, p_dias int) returns uui
 declare v_pd uuid;
 begin
   insert into plan_dates (plan_id, fecha, cupo_total, cupo_disponible)
-  values (p_plan, current_date + p_dias, 20, 20) returning id into v_pd;
+  values (p_plan, (now() at time zone 'America/Bogota')::date + p_dias, 20, 20) returning id into v_pd;
   return v_pd;
 end $$;
 
@@ -119,6 +122,26 @@ select pg_temp.ok(not exists (select 1 from pg_proc p, unnest(p.proargnames) n
                                  and n ~* 'foto|photo|viajero_id|user_id'),
                   'ninguna columna es la foto ni un id de usuario');
 
+select pg_temp.ok((select p.provolatile = 's' and p.proconfig::text like '%search_path=%' and not p.prosecdef
+                     from pg_proc p where p.oid = 'public.comprador_con_datos(public.booking_status, date)'::regprocedure),
+                  'comprador_con_datos es stable, con search_path fijo y sin security definer');
+select pg_temp.ok(not has_function_privilege('authenticated', 'public.comprador_con_datos(public.booking_status, date)', 'execute')
+                  and not has_function_privilege('anon', 'public.comprador_con_datos(public.booking_status, date)', 'execute')
+                  and not has_function_privilege('service_role', 'public.comprador_con_datos(public.booking_status, date)', 'execute')
+                  and not exists (select 1 from pg_proc p, aclexplode(p.proacl) a
+                                   where p.oid = 'public.comprador_con_datos(public.booking_status, date)'::regprocedure
+                                     and a.grantee = 0),
+                  'la regla no es invocable por authenticated, anon, service_role ni PUBLIC');
+-- La regla, directa (como postgres): confirmada siempre; completada solo con la salida de hace 30 días o menos.
+select pg_temp.ok(public.comprador_con_datos('confirmada', date '2000-01-01')
+                  and public.comprador_con_datos('completada', (now() at time zone 'America/Bogota')::date + 5)
+                  and public.comprador_con_datos('completada', (now() at time zone 'America/Bogota')::date)
+                  and public.comprador_con_datos('completada', (now() at time zone 'America/Bogota')::date - 30)
+                  and not public.comprador_con_datos('completada', (now() at time zone 'America/Bogota')::date - 31)
+                  and not public.comprador_con_datos('pendiente_pago', (now() at time zone 'America/Bogota')::date)
+                  and not public.comprador_con_datos('cancelada', (now() at time zone 'America/Bogota')::date),
+                  'regla: confirmada siempre; completada con 0 y 30 días sí, 31 no; pendiente_pago y cancelada nunca');
+
 -- 1. Fixtures -------------------------------------------------------------------------------------------------------
 -- Plan A (ecoandes) con dos fechas; plan B (patrimonio) con una. Orden esperado en A: fecha desc, created_at desc.
 select set_config('test.planA', pg_temp.mk_plan('ecoandes@demo.com', 'TEST Compradores A')::text, false);
@@ -126,6 +149,12 @@ select set_config('test.planB', pg_temp.mk_plan('patrimonio@demo.com', 'TEST Com
 select set_config('test.pdA1', pg_temp.mk_fecha(current_setting('test.planA')::uuid, 30)::text, false);
 select set_config('test.pdA2', pg_temp.mk_fecha(current_setting('test.planA')::uuid, 10)::text, false);
 select set_config('test.pdB1', pg_temp.mk_fecha(current_setting('test.planB')::uuid, 30)::text, false);
+-- Plan C (ecoandes), salidas ya hechas: la ventana de 30 días tras el viaje para las completadas.
+select set_config('test.planC', pg_temp.mk_plan('ecoandes@demo.com', 'TEST Compradores C')::text, false);
+select set_config('test.pdC10', pg_temp.mk_fecha(current_setting('test.planC')::uuid, -10)::text, false);
+select set_config('test.pdC30', pg_temp.mk_fecha(current_setting('test.planC')::uuid, -30)::text, false);
+select set_config('test.pdC31', pg_temp.mk_fecha(current_setting('test.planC')::uuid, -31)::text, false);
+select set_config('test.pdC40', pg_temp.mk_fecha(current_setting('test.planC')::uuid, -40)::text, false);
 
 select pg_temp.mk_reserva('a_pend', current_setting('test.pdA1')::uuid, 'andres@demo.com', 'Laura Vélez', 2, 'pendiente_pago', 4);
 select pg_temp.mk_reserva('a_conf', current_setting('test.pdA1')::uuid, 'camila@demo.com', 'Andrés Felipe Muñoz Gil', 3, 'confirmada', 3, 'pse');
@@ -133,6 +162,10 @@ select pg_temp.mk_reserva('a_canc', current_setting('test.pdA1')::uuid, 'daniela
 select pg_temp.mk_reserva('a_comp', current_setting('test.pdA1')::uuid, 'esteban@demo.com', 'Juan David Zapata', 2, 'completada', 1, 'nequi');
 select pg_temp.mk_reserva('a_otra', current_setting('test.pdA2')::uuid, 'santiago@demo.com', 'Santiago Gaviria', 4, 'confirmada', 9, 'tarjeta');
 select pg_temp.mk_reserva('b_conf', current_setting('test.pdB1')::uuid, 'viajero@demo.com', 'Mariana Ochoa', 2, 'confirmada', 1, 'pse');
+select pg_temp.mk_reserva('c_10', current_setting('test.pdC10')::uuid, 'juandavid@demo.com', 'Valeria Ospina Cano', 2, 'completada', 15, 'pse');
+select pg_temp.mk_reserva('c_30', current_setting('test.pdC30')::uuid, 'mariana@demo.com', 'Felipe Londoño Mesa', 1, 'completada', 40, 'nequi');
+select pg_temp.mk_reserva('c_31', current_setting('test.pdC31')::uuid, 'laura@demo.com', 'Sofía Herrera Pino', 1, 'completada', 41, 'tarjeta');
+select pg_temp.mk_reserva('c_40', current_setting('test.pdC40')::uuid, 'sebastian@demo.com', 'Tomás Arango Ruiz', 1, 'confirmada', 50, 'pse');
 
 -- Comisión de la agencia A: la de agency_sales (la que la agencia ve en Ventas), tomada con permisos de postgres.
 select set_config('test.pct', (select comision_pct::text from agencies where owner_user_id = pg_temp.uid('ecoandes@demo.com')), false);
@@ -157,7 +190,7 @@ select pg_temp.ok((select nombre_corto from public.compradores_plan(current_sett
                         where booking_id = current_setting('test.a_canc')::uuid) = 'Carolina R.',
                   'solo el nombre corto, con la regla de siempre');
 select pg_temp.ok(not exists (select 1 from public.compradores_plan(current_setting('test.planA')::uuid) c
-                               where to_jsonb(c)::text ~* 'Vélez|Muñoz|Restrepo|Zapata|Gaviria|3001234567|@|demo\.com|12345'),
+                               where (to_jsonb(c) - 'created_at')::text ~* 'Vélez|Muñoz|Restrepo|Zapata|Gaviria|3001234567|@|demo\.com|12345'),
                   'la fila serializada no trae nombre completo, teléfono, correo ni documento');
 select pg_temp.ok((select datos_disponibles from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_conf')::uuid)
                   and (select datos_disponibles from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_comp')::uuid)
@@ -181,7 +214,7 @@ select pg_temp.ok((select metodo from public.compradores_plan(current_setting('t
                   and (select metodo from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_pend')::uuid) is null,
                   'metodo del pago; null si la reserva no tiene pago');
 select pg_temp.ok((select plan_date_id from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_otra')::uuid) = current_setting('test.pdA2')::uuid
-                  and (select fecha from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_otra')::uuid) = current_date + 10
+                  and (select fecha from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_otra')::uuid) = (now() at time zone 'America/Bogota')::date + 10
                   and (select pax from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_otra')::uuid) = 4
                   and (select monto_total from public.compradores_plan(current_setting('test.planA')::uuid) where booking_id = current_setting('test.a_otra')::uuid) = 400000,
                   'plan_date_id, fecha, pax y monto_total de la reserva');
@@ -189,6 +222,17 @@ select pg_temp.ok((select count(*) from public.compradores_plan(current_setting(
                   and (select count(*) from public.compradores_plan(gen_random_uuid())) = 0
                   and (select count(*) from public.compradores_plan(null)) = 0,
                   'el plan de otra agencia, uno inexistente y nulo devuelven 0 filas');
+select pg_temp.ok((select datos_disponibles from public.compradores_plan(current_setting('test.planC')::uuid) where booking_id = current_setting('test.c_10')::uuid)
+                  and (select datos_disponibles from public.compradores_plan(current_setting('test.planC')::uuid) where booking_id = current_setting('test.c_30')::uuid)
+                  and not (select datos_disponibles from public.compradores_plan(current_setting('test.planC')::uuid) where booking_id = current_setting('test.c_31')::uuid)
+                  and (select datos_disponibles from public.compradores_plan(current_setting('test.planC')::uuid) where booking_id = current_setting('test.c_40')::uuid),
+                  'datos_disponibles: completada de hace 10 y 30 días sí, de hace 31 no; confirmada antigua sí');
+select pg_temp.ok((select count(*) from public.compradores_plan(current_setting('test.planC')::uuid)) = 4
+                  and (select nombre_corto from public.compradores_plan(current_setting('test.planC')::uuid)
+                        where booking_id = current_setting('test.c_31')::uuid) = 'Sofía P.'
+                  and not exists (select 1 from public.compradores_plan(current_setting('test.planC')::uuid) c
+                                   where (to_jsonb(c) - 'created_at')::text ~* 'Herrera|Ospina|Londoño|Arango|3001234567|@|demo\.com|12345'),
+                  'la completada fuera de plazo sigue en la lista, solo con nombre corto');
 
 -- 3. datos_comprador: la dueña ve los datos completos de las pagadas ------------------------------------------------
 select pg_temp.ok((select nombre = 'Andrés Felipe Muñoz Gil' and tipo_documento = 'cc' and numero_documento = 'ACONF12345'
@@ -202,6 +246,17 @@ select pg_temp.ok((select nombre = 'Juan David Zapata' and numero_documento = 'A
                   'completada: los datos completos también');
 select pg_temp.ok((select count(*) from public.datos_comprador(current_setting('test.a_otra')::uuid)) = 1,
                   'una sola fila por reserva');
+select pg_temp.ok((select nombre = 'Valeria Ospina Cano' and correo = 'juandavid@demo.com' and numero_documento = 'C1012345'
+                     from public.datos_comprador(current_setting('test.c_10')::uuid)),
+                  'completada de hace 10 días: datos completos');
+select pg_temp.ok((select nombre = 'Felipe Londoño Mesa' and correo = 'mariana@demo.com'
+                     from public.datos_comprador(current_setting('test.c_30')::uuid)),
+                  'completada de hace exactamente 30 días: datos completos');
+select pg_temp.falla_con(format($q$select * from public.datos_comprador(%L)$q$, current_setting('test.c_31')),
+                         'DATOS_NO_DISPONIBLES', 'completada de hace 31 días: DATOS_NO_DISPONIBLES');
+select pg_temp.ok((select nombre = 'Tomás Arango Ruiz' and correo = 'sebastian@demo.com'
+                     from public.datos_comprador(current_setting('test.c_40')::uuid)),
+                  'confirmada de hace 40 días: datos completos (el plazo es solo de completadas)');
 select pg_temp.falla_con(format($q$select * from public.datos_comprador(%L)$q$, current_setting('test.a_pend')),
                          'DATOS_NO_DISPONIBLES', 'pendiente_pago: DATOS_NO_DISPONIBLES');
 select pg_temp.falla_con(format($q$select * from public.datos_comprador(%L)$q$, current_setting('test.a_canc')),
@@ -259,6 +314,15 @@ select pg_temp.falla_con($q$select * from public.datos_comprador(gen_random_uuid
                          'anon no puede ejecutar datos_comprador');
 reset role;
 
+set local role authenticated;
+select pg_temp.falla_con($q$select public.comprador_con_datos('confirmada', current_date)$q$, 'permission denied',
+                         'authenticated no puede ejecutar comprador_con_datos');
+reset role;
+set local role anon;
+select pg_temp.falla_con($q$select public.comprador_con_datos('confirmada', current_date)$q$, 'permission denied',
+                         'anon no puede ejecutar comprador_con_datos');
+reset role;
+
 -- 6b. Identidad solo por request.jwt.claims (JSON), viajero con su reserva pagada en otra agencia y error exacto -----
 select set_config('request.jwt.claim.sub', '', false);
 select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid('patrimonio@demo.com'))::text, false);
@@ -285,9 +349,9 @@ end $$;
 reset role;
 
 -- 7. Llamarlas no cambia datos --------------------------------------------------------------------------------------
-select pg_temp.ok((select count(*) from bookings) = current_setting('test.bookings_antes')::int + 6
+select pg_temp.ok((select count(*) from bookings) = current_setting('test.bookings_antes')::int + 10
                   and (select count(*) from profiles) = current_setting('test.profiles_antes')::int,
-                  'tras las llamadas hay solo las 6 reservas de las fixtures y ningún perfil nuevo o borrado');
+                  'tras las llamadas hay solo las 10 reservas de las fixtures y ningún perfil nuevo o borrado');
 select pg_temp.ok((select nombre from profiles where id = pg_temp.uid('camila@demo.com')) = 'Andrés Felipe Muñoz Gil'
                   and (select estado from bookings where id = current_setting('test.a_conf')::uuid) = 'confirmada',
                   'perfiles y reservas siguen como se crearon');
