@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Planilla imprimible — Salida del 12 de dic · Comuna 13 + cable tour completo · Panel Diverso</title>
+<style>
+/* Tokens copiados de apps/panel/src/app.css. El panel va en tema oscuro (.dark); la hoja lleva los del tema claro (.sheet). Ver design/system.md. */
+:root {
+  --radius-leaf: 6px 20px 6px 20px; --radius-leaf-sm: 4px 14px 4px 14px;
+  --radius-bud: 50% 50% 50% 8px; --radius-pill: 999px; --radius-field: 12px;
+  --text-note: 12px; --text-detail: 14px; --text-body: 16px; --text-lead: 18px; --text-section: 22px; --text-page: 28px;
+  /* Pila de sistema: la fuente real de la interfaz es Atkinson Hyperlegible Next (ver system.md). */
+  --font-sans: Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+.dark {
+  --fog: #0e1612; --fog-2: #141f19; --surface: #18261f; --line: #2a3d33; --edge: #7c9684;
+  --ink: #e6efe8; --ink-2: #b7c9bc; --ink-3: #97ad9e;
+  --forest: #08100c; --forest-2: #14241b; --on-forest: #e6efe8; --on-forest-2: #a9bfaf;
+  --fern: #8fcb93; --on-fern: #0b1f11; --moss: #7fa35c; --filled: #2d4b35;
+  --heliconia: #ff8f70; --on-heliconia: #2b0d06; --heliconia-bg: #3a1a12; --peak: #f0b94d;
+  --sandbox-bg: #3a3116; --sandbox-ink: #f0dda2; --halo: #8bd3ea; --halo-forest: #8bd3ea;
+  color-scheme: dark;
+}
+/* La hoja siempre se ve (y se imprime) en claro, aunque el panel esté en oscuro. */
+.sheet {
+  --fog-2: #e1e7df; --surface: #f9fbf7; --line: #ccd6ca; --edge: #66786b;
+  --ink: #17261e; --ink-2: #405146; --fern: #3a6b43; --sandbox-bg: #f4e8c6; --sandbox-ink: #55400a;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--fog); }
+body { margin: 0 auto; max-width: 1440px; min-height: 1150px; display: flex; flex-direction: column; background: var(--fog); color: var(--ink); font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.5; font-variant-numeric: lining-nums; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; margin: 0; }
+p, ul, ol, dl, dd, figure, fieldset { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+fieldset { padding: 0; border: 0; min-width: 0; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+.figure { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-label { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+:focus-visible { outline: 3px solid var(--focus-halo, var(--halo)); outline-offset: 3px; }
+.canopy { --focus-halo: var(--halo-forest); }
+
+/* Componentes (reglas de apps/panel/src/app.css) */
+.card { border-radius: var(--radius-leaf-sm); border: 1px solid var(--line); background: var(--surface); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-pill); padding: 9px 20px; font-size: var(--text-body); font-weight: 700; cursor: pointer; border: 1px solid transparent; text-decoration: none; }
+.btn-primary { background: var(--fern); color: var(--on-fern); }
+.btn-primary:hover { filter: brightness(1.12); }
+.btn-secondary { border-color: var(--edge); background: var(--surface); color: var(--ink); }
+.btn-secondary:hover { background: var(--fog-2); }
+.btn svg, .chev { flex-shrink: 0; }
+.btn-block { width: 100%; }
+.link { font-weight: 700; color: var(--fern); text-decoration: underline; text-underline-offset: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-pill); padding: 1px 10px; font-size: var(--text-note); line-height: 18px; font-weight: 700; white-space: nowrap; }
+.pill-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); }
+.pill-neutral { background: var(--fog-2); color: var(--ink-2); }
+.proposal { white-space: normal; line-height: 1.3; padding: 4px 10px; }
+.segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 2px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: var(--fog-2); padding: 3px; }
+.segmented button { min-height: 38px; border: 0; border-radius: var(--radius-pill); padding: 0 14px; background: transparent; color: var(--ink-2); font-size: var(--text-detail); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-checked='true'] { background: var(--fern); color: var(--on-fern); }
+
+/* Marco del panel: barra superior sobre el monte (Shell.tsx) */
+.topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 8px 32px; background: var(--forest); color: var(--on-forest); --focus-halo: var(--halo-forest); }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: 8px; color: inherit; text-decoration: none; }
+.brand-mark { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: var(--radius-bud); background: var(--forest-2); }
+.brand b { font-size: var(--text-lead); }
+.brand small { display: none; font-size: var(--text-detail); color: var(--on-forest-2); }
+.tabs ul { display: flex; align-items: center; gap: 2px; }
+.tabs a { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-pill); color: var(--on-forest); font-weight: 600; text-decoration: none; transition: background-color 0.15s; }
+.tabs a:hover { background: var(--forest-2); }
+.tabs a[aria-current='page'] { background: var(--forest-2); font-weight: 700; }
+.tabs a[aria-current='page']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: var(--radius-pill); background: var(--on-forest); }
+.tabs .ico, .tabs .full { display: none; }
+.bar-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.sandbox { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; border-radius: var(--radius-pill); border: 1px dashed currentColor; background: var(--sandbox-bg); color: var(--sandbox-ink); font-size: var(--text-detail); font-weight: 700; }
+.bar-actions { display: flex; align-items: center; gap: 4px; }
+.flat-btn { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--on-forest); cursor: pointer; transition: background-color 0.15s; }
+.flat-btn:hover { background: var(--forest-2); }
+.acct { position: relative; }
+.acct-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px 4px 6px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--on-forest); cursor: pointer; transition: background-color 0.15s; }
+.acct-btn:hover { background: var(--forest-2); }
+.acct-btn[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.chev { transition: transform 0.15s; }
+.avatar-acct { display: grid; place-items: center; flex-shrink: 0; border-radius: var(--radius-pill); background: var(--fern); color: var(--on-fern); font-weight: 700; }
+.avatar-acct.bud { border-radius: var(--radius-bud); }
+.acct-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 292px; max-width: calc(100vw - 24px); padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-leaf); background: var(--surface); color: var(--ink); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35); --focus-halo: var(--halo); }
+.acct-panel[hidden] { display: none; }
+.acct-who { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; padding: 8px 8px 12px; border-bottom: 1px solid var(--line); }
+.acct-who p { font-weight: 700; line-height: 1.25; }
+.acct-who small { display: block; margin-top: 2px; font-size: var(--text-detail); color: var(--ink-2); }
+.acct-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--ink); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.acct-item:hover { background: var(--fog-2); }
+.acct-theme { padding: 8px 8px 10px; }
+.acct-theme .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+.acct-theme .segmented button { padding: 0 8px; }
+.acct-out { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.main { flex: 1 1 auto; min-width: 0; padding: 8px 32px 20px; }
+.skip-link { position: absolute; left: 12px; top: -80px; z-index: 10; background: var(--fern); color: var(--on-fern); padding: 10px 16px; border-radius: var(--radius-pill); font-weight: 700; }
+.skip-link:focus { top: 12px; }
+
+/* Anotación fuera de la interfaz */
+.anno { margin: 0; padding: 8px 24px; background: var(--fog-2); border-bottom: 1px dashed var(--edge); color: var(--ink-2); font-size: var(--text-detail); display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+.anno b { color: var(--ink); }
+.anno code { font-family: inherit; font-weight: 700; color: var(--fern); }
+
+/* Cabecera de la página */
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--text-detail); }
+.crumbs li + li::before { content: '/'; margin-right: 8px; color: var(--ink-3); }
+.crumbs a { display: inline-block; padding: 4px 0; }
+.crumbs [aria-current] { color: var(--ink-2); }
+.page-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 24px; }
+.page-head h1 { font-size: var(--text-page); line-height: 1.15; }
+.page-head p { color: var(--ink-2); }
+
+/* Espacio de trabajo: vista previa a la izquierda, acciones a la derecha */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; margin-top: 12px; align-items: start; }
+.left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.stage { padding: 12px 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-leaf-sm); background: var(--fog-2); }
+.stage-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; margin-bottom: 10px; padding: 0 4px; }
+.stage-bar p { font-size: var(--text-detail); color: var(--ink-2); }
+.paper-scroll { overflow: auto; }
+.fit { zoom: 0.88; width: 297mm; }
+
+/* La hoja A4 horizontal (297 × 210 mm), en colores claros */
+.sheet { display: flex; flex-direction: column; width: 297mm; height: 210mm; padding: 8mm 10mm 7mm; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sh-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+.sh-name { font-size: var(--text-lead); font-weight: 700; line-height: 1.2; }
+.sh-rnt { font-size: var(--text-detail); color: var(--ink-2); }
+.sh-gen { font-size: var(--text-detail); color: var(--ink-2); text-align: right; }
+.sh-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin-top: 8px; }
+.sh-title h2 { font-size: var(--text-section); line-height: 1.25; }
+.sh-title p { font-size: var(--text-detail); color: var(--ink-2); }
+.sh-info { display: grid; grid-template-columns: 1.45fr 1.25fr 1.7fr 0.6fr 0.8fr; gap: 4px 20px; margin-top: 6px; padding: 6px 0 8px; border-bottom: 1px solid var(--line); }
+.sh-info dt { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.sh-info dd { font-size: var(--text-detail); font-weight: 600; line-height: 1.3; }
+.sh-info dd small { display: block; font-size: var(--text-detail); font-weight: 400; color: var(--ink-2); }
+
+.tbl { width: 100%; margin-top: 8px; border-bottom: 1.5px solid var(--ink); border-collapse: collapse; table-layout: fixed; font-size: var(--text-detail); line-height: 1.3; }
+.tbl thead th { padding: 6px 8px; text-align: left; vertical-align: bottom; font-size: var(--text-note); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); background: var(--fog-2); border-block: 1.5px solid var(--ink); }
+.tbl th.c-n, .tbl td.c-n { width: 4%; text-align: center; padding-inline: 4px; font-variant-numeric: lining-nums tabular-nums; }
+.tbl th.c-name { width: 19.5%; }
+.tbl th.c-doc { width: 14%; }
+.tbl th.c-born { width: 15%; }
+.tbl th.c-contact { width: 19%; }
+.tbl th.c-code { width: 10%; }
+.tbl th.c-in { width: 5.5%; text-align: center; }
+.tbl th.c-sign { width: 13%; }
+.tbl tbody th, .tbl tbody td { padding: 4px 8px; height: 40px; vertical-align: middle; text-align: left; font-weight: 400; border-top: 1px solid var(--line); letter-spacing: 0; text-transform: none; font-size: var(--text-detail); color: var(--ink); background: none; }
+.tbl tbody tr:first-child > * { border-top: 1.5px solid var(--edge); }
+.tbl tbody:first-of-type tr:first-child > * { border-top: 0; }
+.tbl tbody tr.is-blank > * { height: 46px; border-top-style: dashed; }
+.tbl tbody th.who { font-weight: 700; }
+.tbl tbody th.who-blank { font-weight: 600; color: var(--ink-2); }
+.tbl .c-in, .tbl .c-sign { border-left: 1px solid var(--line); }
+.tbl td.c-in { text-align: center; }
+.tbl td.c-code { color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.tbl .sub { display: block; color: var(--ink-2); }
+.tbl .c-code.dim { color: var(--ink-2); }
+.box { display: inline-block; width: 20px; height: 20px; vertical-align: middle; border: 1.5px solid var(--ink); border-radius: 3px; }
+.fill { display: flex; align-items: flex-end; gap: 6px; font-size: var(--text-note); color: var(--ink-2); }
+.fill i { flex: 1; height: 18px; border-bottom: 1px solid var(--ink); }
+.who-blank .fill { margin-top: 2px; font-weight: 400; }
+.sheet.no-contact .c-contact, .sheet.no-sign .c-sign, .sheet.no-unpaid .unpaid { display: none; }
+.sh-note { margin-top: 6px; font-size: var(--text-detail); color: var(--ink-2); }
+.unpaid { margin-top: 10px; padding: 8px 12px; border: 1px dashed var(--edge); border-radius: var(--radius-leaf-sm); }
+.unpaid h3 { font-size: var(--text-detail); }
+.unpaid ul { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; margin-top: 4px; }
+.unpaid li { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: var(--text-detail); }
+.unpaid li .code { font-variant-numeric: lining-nums tabular-nums; color: var(--ink-2); }
+.unpaid p { margin-top: 4px; font-size: var(--text-detail); color: var(--ink-2); }
+.sh-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; padding-top: 6px; border-top: 2px solid var(--ink); font-size: var(--text-detail); }
+.sh-foot .total { font-weight: 700; }
+.sh-foot .purpose { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.sh-foot .purpose svg { flex-shrink: 0; color: var(--fern); }
+.sh-foot .page { color: var(--ink-2); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Aviso de propuesta bajo la hoja (Notice, tono warning) */
+.notice { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--sandbox-ink) 45%, transparent); border-radius: var(--radius-leaf); background: var(--sandbox-bg); color: var(--sandbox-ink); }
+.notice .bud { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--radius-bud); background: color-mix(in srgb, var(--sandbox-ink) 18%, transparent); }
+.notice p + p { margin-top: 2px; font-size: var(--text-detail); }
+.notice b { font-weight: 700; }
+
+/* Columna de acciones */
+.rail { display: grid; gap: 12px; min-width: 0; }
+.card-head { padding: 12px 20px 10px; border-bottom: 1px solid var(--line); }
+.card-head h2 { font-size: var(--text-section); line-height: 1.25; }
+.card-head p { margin-top: 2px; font-size: var(--text-detail); color: var(--ink-2); }
+.card-body { padding: 12px 20px 14px; }
+.actions { display: grid; gap: 8px; }
+.opts { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.opts legend { padding: 0; margin-bottom: 2px; }
+.opt { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; align-items: start; margin: 0 -10px; padding: 8px 10px; border-radius: var(--radius-field); }
+.opt:hover { background: var(--fog-2); }
+.opt input { grid-row: 1 / span 2; width: 24px; height: 24px; margin: 0; accent-color: var(--fern); cursor: pointer; }
+.opt label { font-weight: 700; cursor: pointer; }
+.opt label::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-field); }
+.opt .help { grid-column: 2; font-size: var(--text-detail); line-height: 1.35; color: var(--ink-2); }
+.live { font-size: var(--text-detail); color: var(--ink-2); }
+.live:not(:empty) { margin-top: 10px; }
+.live:empty { margin: 0; }
+.mini h2 { margin-bottom: 4px; font-size: var(--text-section); line-height: 1.25; }
+.mini p { font-size: var(--text-detail); color: var(--ink-2); }
+.mini .last { margin-top: 8px; color: var(--ink); }
+.mini .last b { display: block; font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.mini .pill { margin: 8px 0; }
+.mini .btn { margin-top: 2px; }
+
+/* Responsive */
+@media (min-width: 1560px) { .brand small { display: block; } .tabs .short { display: none; } .tabs .full { display: inline; } }
+@media (max-width: 1259px) { .sandbox .more-txt { display: none; } }
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .rail .card:first-child { grid-row: span 2; }
+}
+@media (max-width: 1023px) {
+  body { min-height: 0; }
+  .topbar { gap: 12px; padding: 8px 16px; }
+  /* Debajo de 1024 px la misma lista de secciones es la barra inferior fija (como en Shell.tsx). */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); --focus-halo: var(--halo); }
+  .tabs ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; height: 68px; }
+  .tabs li { display: contents; }
+  .tabs a { flex-direction: column; justify-content: flex-start; gap: 3px; min-height: 0; height: 100%; padding: 7px 2px 0; border-radius: 0; color: var(--ink-2); font-size: var(--text-note); line-height: 1.1; text-align: center; }
+  .tabs a:hover { background: transparent; }
+  .tabs a[aria-current='page'] { background: transparent; color: var(--ink); font-weight: 800; }
+  .tabs a[aria-current='page']::after { content: none; }
+  .tabs .ico { display: grid; place-items: center; width: 50px; height: 28px; border-radius: var(--radius-pill); }
+  .tabs a[aria-current='page'] .ico { background: var(--heliconia); color: var(--on-heliconia); }
+  .main { padding: 16px 20px 96px; }
+}
+@media (max-width: 720px) { .rail { grid-template-columns: minmax(0, 1fr); } .rail .card:first-child { grid-row: auto; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Impresión: solo la hoja, A4 horizontal, en claro y sin marco del panel */
+@page { size: A4 landscape; margin: 0; }
+@media print {
+  :root.dark { color-scheme: light; }
+  html, body { background: none !important; }
+  body { display: block; max-width: none; min-height: 0; margin: 0; }
+  .skip-link, .anno, .topbar, .crumbs, .page-head, .rail, .stage-bar, .notice { display: none !important; }
+  .main, .layout, .left, .stage, .paper-scroll { display: block; margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
+  .fit { zoom: 1 !important; width: 297mm; }
+  .sheet { height: 209mm; border: 0; box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<p class="anno"><b>Diseño 03 · Planilla imprimible</b><span>Ruta <code>#/planes/comuna-13-cable/salidas/2026-12-12/planilla</code></span><span>Imprimir (o Ctrl + P) saca solo la hoja: A4 horizontal, en claro</span><span>Datos personales inventados (salvo los acordados)</span></p>
+
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="topbar canopy">
+  <a class="brand" href="#/dashboard" aria-label="Diverso, panel de agencias, ir al resumen"><span class="brand-mark"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M3 5c7-1 13 3 15 11-6-1-12-5-15-11z"/><path d="M16 17c2-4 7-6 12-4-1 7-6 12-13 13 0-4 0-7 1-9z"/><path d="M28 13l3.5-1.8M14 25l-6 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span><b>Diverso</b><small>Panel de agencias</small></a>
+
+  <nav class="tabs" aria-label="Secciones del panel">
+    <ul>
+      <li><a href="#/dashboard"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 19.5l6-10 3.8 6 2.4-3.2 6.8 7.2zM7.2 12.2l1.3 1.2 1.3-1.2"/></svg></span>Resumen</a></li>
+      <li><a href="#/planes" aria-current="page"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 18a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0M15.8 6a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0M8.2 18H15a3 3 0 000-6H9a3 3 0 010-6h6.8"/></svg></span>Planes</a></li>
+      <li><a href="#/ventas"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 000 8v1.5A1.5 1.5 0 004.5 19h15a1.5 1.5 0 001.5-1.5V16a2 2 0 010-8V6.5A1.5 1.5 0 0019.5 5h-15A1.5 1.5 0 003 6.5zM14.5 5.5v13"/></svg></span>Ventas</a></li>
+      <li><a href="#/estadisticas" aria-label="Estadísticas"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20.5h18M6 17v-5M10.5 17V7M15 17v-7M19.5 17V4"/></svg></span><span class="short" aria-hidden="true">Cifras</span><span class="full" aria-hidden="true">Estadísticas</span></a></li>
+      <li><a href="#/liquidaciones"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a6 2.8 0 1012 0 6 2.8 0 10-12 0M3 7v4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8V7M3 11v4c0 1.5 2.7 2.8 6 2.8 1 0 1.9-.1 2.7-.3M13 16.5a4 4 0 108 0 4 4 0 10-8 0"/></svg></span>Liquidaciones</a></li>
+      <li><a href="#/cuenta-dispersiones" aria-label="Cuenta para dispersiones"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5L12 4l9 5.5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/></svg></span><span class="short" aria-hidden="true">Cuenta</span><span class="full" aria-hidden="true">Cuenta para dispersiones</span></a></li>
+    </ul>
+  </nav>
+
+  <div class="bar-end">
+    <p class="sandbox" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zm0-6v-4m0-4h.01"/></svg><span>Modo de prueba<span class="more-txt">: los pagos no mueven dinero real</span></span></p>
+    <div class="bar-actions">
+      <button type="button" class="flat-btn" aria-label="Actualizar datos" title="Actualizar datos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 01-9 9 9.75 9.75 0 01-6.74-2.74L3 16M8 16H3v5"/></svg></button>
+      <div class="acct" id="acct">
+        <button type="button" class="acct-btn" id="acct-btn" aria-label="Cuenta de Comuna 13 Graffiti Tours" aria-expanded="false" aria-controls="acct-panel">
+          <span class="avatar-acct" style="width:32px;height:32px;font-size:11.5px" aria-hidden="true">CG</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="acct-panel" id="acct-panel" role="group" aria-label="Cuenta" hidden>
+          <div class="acct-who">
+            <span class="avatar-acct bud" style="width:42px;height:42px;font-size:15px" aria-hidden="true">CG</span>
+            <div><p>Comuna 13 Graffiti Tours</p><small>Medellín</small></div>
+          </div>
+          <a class="acct-item" href="#/perfil"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Perfil de la agencia</a>
+          <a class="acct-item" href="#/legal/terminos-agencias"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12h6m-6 4h6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>Términos y privacidad</a>
+          <div class="acct-theme">
+            <span id="theme-lbl" style="display:block;margin-bottom:6px;font-size:var(--text-detail);font-weight:700;color:var(--ink-2)">Tema</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="theme-lbl">
+              <button type="button" role="radio" aria-checked="false" tabindex="-1">Sistema</button>
+              <button type="button" role="radio" aria-checked="false" tabindex="-1">Claro</button>
+              <button type="button" role="radio" aria-checked="true" tabindex="0">Oscuro</button>
+            </div>
+          </div>
+          <div class="acct-out"><button type="button" class="acct-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4m7 14l5-5-5-5m5 5H9"/></svg>Cerrar sesión</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+  <main class="main" id="contenido">
+    <nav class="crumbs" aria-label="Ruta de navegación">
+      <ol>
+        <li><a class="link" href="#/planes">Planes</a></li>
+        <li><a class="link" href="#/planes/comuna-13-cable">Comuna 13 + cable tour completo</a></li>
+        <li><a class="link" href="#/planes/comuna-13-cable/salidas/2026-12-12">Salida del 12 de dic</a></li>
+        <li><span aria-current="page">Planilla de viajeros</span></li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <h1>Planilla de viajeros</h1>
+      <p>Sáb, 12 de dic de 2026 · 9:00 a. m. · faltan 5 días · 7 viajeros con pago confirmado en 4 reservas</p>
+    </header>
+
+    <div class="layout">
+      <div class="left">
+        <section class="stage" aria-labelledby="h-stage">
+          <div class="stage-bar">
+            <h2 class="section-label" id="h-stage">Vista previa</h2>
+            <p>Lo que ves es lo que se imprime: A4 horizontal, en claro, 1 página · <span id="zoom-label">vista al 88 %</span></p>
+          </div>
+          <div class="paper-scroll" id="paper-scroll" role="region" aria-label="Vista previa de la planilla" tabindex="0">
+            <div class="fit" id="fit">
+              <article class="sheet" id="sheet" aria-labelledby="h-sheet">
+                <header class="sh-top">
+                  <div>
+                    <p class="sh-name">Comuna 13 Graffiti Tours</p>
+                    <p class="sh-rnt">RNT 77849</p>
+                  </div>
+                  <p class="sh-gen">Generada el 7 de dic de 2026, 4:12 p. m.</p>
+                </header>
+                <div class="sh-title">
+                  <h2 id="h-sheet">Lista de viajeros</h2>
+                  <p>Un renglón por persona. Las filas en blanco son acompañantes sin datos en Diverso.</p>
+                </div>
+                <dl class="sh-info">
+                  <div><dt>Plan</dt><dd>Comuna 13 + cable tour completo<small>Medellín · Urbano</small></dd></div>
+                  <div><dt>Fecha y hora</dt><dd>sáb, 12 de dic de 2026<small>9:00 a. m.</small></dd></div>
+                  <div><dt>Punto de encuentro</dt><dd>Estación San Javier, salida 2<small>Metro línea J</small></dd></div>
+                  <div><dt>Duración</dt><dd>5 horas</dd></div>
+                  <div><dt>Cupos</dt><dd>13<small>9 reservados</small></dd></div>
+                </dl>
+
+                <table class="tbl" id="tbl">
+                  <caption class="sr">Viajeros de la salida del sáb, 12 de dic de 2026, con casillas para marcar la llegada y la firma</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="c-n">N.º</th>
+                      <th scope="col" class="c-name">Nombre completo</th>
+                      <th scope="col" class="c-doc">Documento</th>
+                      <th scope="col" class="c-born">Fecha de nacimiento (edad)</th>
+                      <th scope="col" class="c-contact">Contacto</th>
+                      <th scope="col" class="c-code">Reserva</th>
+                      <th scope="col" class="c-in">Llegó</th>
+                      <th scope="col" class="c-sign">Firma</th>
+                    </tr>
+                  </thead>
+                  <!-- Un tbody por reserva: lo genera el script a partir de DATA -->
+                </table>
+
+                <section class="unpaid" id="unpaid" aria-labelledby="h-unpaid">
+                  <h3 id="h-unpaid">Por pagar (no incluidas en el seguro)</h3>
+                  <ul id="unpaid-list"></ul>
+                  <p>Solo se muestra el nombre corto: los datos completos se habilitan cuando la reserva se paga. Si se paga antes de la salida, genera la planilla de nuevo.</p>
+                </section>
+
+                <footer class="sh-foot">
+                  <p class="total" id="total">7 viajeros · 4 reservas</p>
+                  <p class="purpose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Datos compartidos para operar el viaje y el seguro (Ley 1581).</p>
+                  <p class="page">Página 1 de 1</p>
+                </footer>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <div class="notice" role="note">
+          <span class="bud" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zm0-6v-4m0-4h.01"/></svg></span>
+          <div>
+            <p><b>Propuesta: pedir nombre y documento de cada acompañante al reservar.</b></p>
+            <p>Hoy Diverso guarda datos solo de quien reserva, por eso la hoja deja 3 filas en blanco (1 de Laura V. y 2 de Camilo A.) para completar a mano antes de enviarla al seguro.</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="rail" aria-label="Acciones de la planilla">
+        <section class="card" aria-labelledby="h-print">
+          <div class="card-head"><h2 id="h-print">Imprimir y descargar</h2></div>
+          <div class="card-body">
+            <div class="actions">
+              <button type="button" class="btn btn-primary btn-block" id="btn-print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v7H7z"/></svg>Imprimir</button>
+              <button type="button" class="btn btn-secondary btn-block" id="btn-pdf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>Descargar PDF</button>
+              <button type="button" class="btn btn-secondary btn-block" id="btn-csv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>Descargar CSV</button>
+            </div>
+            <p class="live" id="live-files" role="status"></p>
+
+            <fieldset class="opts">
+              <legend class="section-label">Qué incluir</legend>
+              <div class="opt">
+                <input type="checkbox" id="opt-contact" data-hide-class="no-contact" data-on="Contacto incluido: la hoja muestra teléfono y correo." data-off="Contacto oculto: la hoja sale sin teléfono ni correo." aria-describedby="help-contact" checked>
+                <label for="opt-contact">Incluir contacto</label>
+                <p class="help" id="help-contact">Teléfono y correo de quien reservó.</p>
+              </div>
+              <div class="opt">
+                <input type="checkbox" id="opt-sign" data-hide-class="no-sign" data-on="Columna de firma incluida." data-off="Columna de firma oculta." aria-describedby="help-sign" checked>
+                <label for="opt-sign">Incluir columna de firma</label>
+                <p class="help" id="help-sign">Para que cada viajero firme al llegar.</p>
+              </div>
+              <div class="opt">
+                <input type="checkbox" id="opt-unpaid" data-hide-class="no-unpaid" data-on="Reservas por pagar incluidas al final de la hoja." data-off="Reservas por pagar ocultas: la hoja solo muestra las pagadas." aria-describedby="help-unpaid" checked>
+                <label for="opt-unpaid">Incluir reservas por pagar</label>
+                <p class="help" id="help-unpaid">Solo nombre corto; no entran al seguro.</p>
+              </div>
+            </fieldset>
+            <p class="live" id="live-opts" role="status"></p>
+          </div>
+        </section>
+
+        <section class="card mini" aria-labelledby="h-checkin">
+          <div class="card-body">
+            <h2 id="h-checkin">Check-in en línea</h2>
+            <p>Marca quién llegó desde el celular y mira quién falta, sin papel.</p>
+            <span class="pill pill-warning proposal">Propuesta: requiere guardar asistencia</span>
+            <button type="button" class="btn btn-secondary btn-block" data-live="live-checkin" data-msg="Es una propuesta: hoy no hay dónde guardar la asistencia, así que la casilla «Llegó» se marca a mano en la hoja.">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zM8 12l3 3 5-6"/></svg>Abrir check-in</button>
+            <p class="live" id="live-checkin" role="status"></p>
+          </div>
+        </section>
+
+        <section class="card mini" aria-labelledby="h-notices">
+          <div class="card-body">
+            <h2 id="h-notices">Avisos</h2>
+            <p>Cambio de punto de encuentro, demora, cancelación o recordatorio.</p>
+            <p class="last"><b>Último aviso</b>Recordatorio · ayer, 6:00 p. m. · 4 reservas</p>
+            <span class="pill pill-warning proposal">Propuesta: requiere avisos de la plataforma</span>
+            <button type="button" class="btn btn-secondary btn-block" data-live="live-notice" data-msg="Es una propuesta: hoy la plataforma no envía avisos a los viajeros de una salida.">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>Enviar aviso</button>
+            <p class="live" id="live-notice" role="status"></p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+<script>
+(function () {
+  // Reservas con pago confirmado: lo único que entra al seguro. Las filas de acompañantes salen de «people - 1».
+  var DATA = {
+    paid: [
+      { short: 'Laura V.', name: 'Laura Vélez Restrepo', doc: 'CC 1.037.654.321', docNote: '', born: '14 de mar de 1996', age: 30, phone: '300 482 1177', mail: 'laura.velez@gmail.com', code: 'DIV-C13A27', people: 2 },
+      { short: 'Santiago G.', name: 'Santiago Gómez Arango', doc: 'CC 1.152.208.774', docNote: '', born: '2 de ago de 1991', age: 35, phone: '312 640 2290', mail: 'santigomez@outlook.com', code: 'DIV-C13A31', people: 1 },
+      { short: 'Camilo A.', name: 'Camilo Aristizábal Mejía', doc: 'CC 98.765.432', docNote: '', born: '9 de oct de 1988', age: 38, phone: '301 775 0912', mail: 'camilo.aristi@gmail.com', code: 'DIV-C13A40', people: 3 },
+      { short: 'Mariana O.', name: 'Mariana Ochoa Duque', doc: 'Pasaporte AAF482913', docNote: 'Argentina', born: '22 de may de 1999', age: 27, phone: '+54 9 11 5532 8890', mail: 'mariana.ochoa@gmail.com', code: 'DIV-C13A44', people: 1 }
+    ],
+    unpaid: [{ short: 'Valentina R.', people: 2, code: 'DIV-C13A35' }]
+  };
+  var FILE = 'planilla-viajeros-2026-12-12';
+
+  function persons(n) { return n + (n === 1 ? ' persona' : ' personas'); }
+  function box() { return '<td class="c-in"><span class="box"></span></td><td class="c-sign"></td>'; }
+
+  function renderTable() {
+    var table = document.getElementById('tbl');
+    var n = 0;
+    DATA.paid.forEach(function (b) {
+      var html = '<tbody><tr><td class="c-n">' + (++n) + '</td>' +
+        '<th scope="row" class="who c-name">' + b.name + '</th>' +
+        '<td class="c-doc">' + b.doc + (b.docNote ? '<span class="sub">' + b.docNote + '</span>' : '') + '</td>' +
+        '<td class="c-born">' + b.born + '<span class="sub">(' + b.age + ' años)</span></td>' +
+        '<td class="c-contact">' + b.phone + '<span class="sub">' + b.mail + '</span></td>' +
+        '<td class="c-code">' + b.code + '<span class="sub">' + persons(b.people) + '</span></td>' + box() + '</tr>';
+      for (var i = 1; i < b.people; i++) {
+        html += '<tr class="is-blank"><td class="c-n">' + (++n) + '</td>' +
+          '<th scope="row" class="who-blank c-name">Acompañante ' + i + ' de ' + b.short + '<span class="fill"><span>Nombre</span><i></i></span></th>' +
+          '<td class="c-doc"><span class="fill"><span>Documento</span><i></i></span></td>' +
+          '<td class="c-born"><span class="fill"><span>Nacimiento</span><i></i></span></td>' +
+          '<td class="c-contact"><span class="fill"><span>Teléfono</span><i></i></span></td>' +
+          '<td class="c-code dim">' + b.code + '</td>' + box() + '</tr>';
+      }
+      table.insertAdjacentHTML('beforeend', html + '</tbody>');
+    });
+    document.getElementById('unpaid-list').innerHTML = DATA.unpaid.map(function (u) {
+      return '<li><b>' + u.short + '</b><span>' + persons(u.people) + '</span><span class="code">' + u.code + '</span><span class="pill pill-warning">Pendiente de pago</span></li>';
+    }).join('');
+    document.getElementById('total').textContent = n + ' viajeros · ' + DATA.paid.length + ' reservas';
+  }
+  renderTable();
+
+  // Opciones: cada casilla oculta o muestra una columna o sección de la hoja al instante.
+  var sheet = document.getElementById('sheet');
+  var liveOpts = document.getElementById('live-opts');
+  document.querySelectorAll('.opts input[type=checkbox]').forEach(function (cb) {
+    cb.addEventListener('change', function () {
+      sheet.classList.toggle(cb.getAttribute('data-hide-class'), !cb.checked);
+      liveOpts.textContent = cb.getAttribute(cb.checked ? 'data-on' : 'data-off');
+    });
+  });
+
+  // Acciones
+  var liveFiles = document.getElementById('live-files');
+  document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
+  document.getElementById('btn-pdf').addEventListener('click', function () {
+    liveFiles.textContent = 'Maqueta: aquí se descargaría ' + FILE + '.pdf, igual a la vista previa.';
+  });
+
+  function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+  document.getElementById('btn-csv').addEventListener('click', function () {
+    var withContact = !sheet.classList.contains('no-contact');
+    var withUnpaid = !sheet.classList.contains('no-unpaid');
+    var head = ['N.º', 'Tipo', 'Nombre completo', 'Documento', 'Fecha de nacimiento', 'Edad'];
+    if (withContact) head.push('Teléfono', 'Correo');
+    head.push('Reserva', 'Estado');
+    var rows = [head], n = 0;
+    DATA.paid.forEach(function (b) {
+      for (var i = 0; i < b.people; i++) {
+        var r = i === 0
+          ? [++n, 'Titular', b.name, b.doc + (b.docNote ? ' (' + b.docNote + ')' : ''), b.born, b.age]
+          : [++n, 'Acompañante de ' + b.short + ' (sin datos)', '', '', '', ''];
+        if (withContact) r.push(i === 0 ? b.phone : '', i === 0 ? b.mail : '');
+        r.push(b.code, 'Confirmada');
+        rows.push(r);
+      }
+    });
+    if (withUnpaid) DATA.unpaid.forEach(function (u) {
+      var r = ['', 'Titular (por pagar)', u.short, '', '', ''];
+      if (withContact) r.push('', '');
+      r.push(u.code, 'Pendiente de pago');
+      rows.push(r);
+    });
+    var text = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
+    var url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = FILE + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    liveFiles.textContent = 'Se descargó ' + FILE + '.csv con ' + n + ' viajeros' + (withContact ? '' : ', sin contacto') + '.';
+  });
+
+  // Propuestas: el botón explica por qué todavía no hace nada.
+  document.querySelectorAll('[data-live]').forEach(function (btn) {
+    btn.addEventListener('click', function () { document.getElementById(btn.getAttribute('data-live')).textContent = btn.getAttribute('data-msg'); });
+  });
+
+  // La hoja mide 297 mm; en pantalla se reduce para caber en su columna (al imprimir vuelve a 100 %).
+  var scroll = document.getElementById('paper-scroll');
+  var fit = document.getElementById('fit');
+  var zoomLabel = document.getElementById('zoom-label');
+  function resize() {
+    var z = Math.min(1, scroll.clientWidth / (297 * 96 / 25.4));
+    fit.style.zoom = z;
+    zoomLabel.textContent = 'vista al ' + Math.round(z * 100) + ' %';
+  }
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(scroll); else window.addEventListener('resize', resize);
+
+  // Menú de la cuenta: Escape cierra y devuelve el foco; un clic fuera también cierra.
+  var acct = document.getElementById('acct');
+  var acctBtn = document.getElementById('acct-btn');
+  var acctPanel = document.getElementById('acct-panel');
+  function setAcct(open, restore) {
+    acctPanel.hidden = !open;
+    acctBtn.setAttribute('aria-expanded', String(open));
+    if (open) acctPanel.querySelector('a[href], button').focus();
+    else if (restore) acctBtn.focus();
+  }
+  acctBtn.addEventListener('click', function () { setAcct(acctPanel.hidden, false); });
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !acctPanel.hidden) setAcct(false, true); });
+  window.addEventListener('click', function (e) { if (!acctPanel.hidden && !acct.contains(e.target)) setAcct(false, false); });
+})();
+</script>
+</body>
+</html>

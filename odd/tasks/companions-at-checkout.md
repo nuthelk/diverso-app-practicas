@@ -30,7 +30,7 @@ datos de cada acompañante antes de pagar; la base los valida y la agencia los v
 | T2 | S1-S5 | worker app del viajero: datos del comprador, paso de acompañantes, declaración, política v4 | hecho | `8ee3129`, `e5160c7`, `67935a1`, `c8acac3` |
 | T3 | S1, S3, S5 | worker panel: «Ver datos» con acompañantes y emergencia, política v4 | hecho | `ec1b7ae`, `67935a1`, `c8acac3` |
 | T4 | S1-S5 | verificación independiente (Risk: items 1, 2, 3) + revisión RDD | hecho: verificación PASS, RDD aprobada (L6) | `8931aa9`, ver L6 |
-| T5 | S5 | inline: subir 0029/0030 a la nube solo con confirmación explícita y junto con app y panel en v4 | pendiente | |
+| T5 | S5 | inline: subir 0029/0030 a la nube solo con confirmación explícita y junto con app y panel en v4 | hecho tras el merge del PR #15 (`d4b77b6`); ver L4 de `departure-page.md` | — |
 
 ## Contrato
 

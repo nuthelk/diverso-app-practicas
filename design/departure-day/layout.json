@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 151
+    },
+    "01-departure-page.html": {
+      "x": 1520,
+      "y": 151
+    },
+    "02-guide-mobile.html": {
+      "x": 3060,
+      "y": 174
+    },
+    "03-printable-manifest.html": {
+      "x": 4560,
+      "y": 151
+    }
+  }
+}

@@ -105,6 +105,9 @@ function DepartureItem({ plan, departure: d, next, details }: { plan: Plan; depa
           <span className="figure block text-section font-bold text-ink">{d.buyers.length}</span>{' '}
           {plural(d.buyers.length, 'reserva', 'reservas')}
         </p>
+        <a href={`#/salidas/${d.date.id}`} className="btn btn-secondary btn-sm" aria-label={`Abrir salida del ${date}`}>
+          Abrir salida
+        </a>
         <button
           type="button"
           className="btn btn-secondary btn-sm"

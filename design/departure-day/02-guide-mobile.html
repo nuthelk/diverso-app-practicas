@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Modo guía en el celular — Día de la salida · Panel Diverso</title>
+<style>
+/* Tokens del tema oscuro copiados de apps/panel/src/app.css (.dark). Ver design/system.md. */
+:root {
+  --radius-leaf: 6px 20px 6px 20px; --radius-leaf-sm: 4px 14px 4px 14px;
+  --radius-bud: 50% 50% 50% 8px; --radius-pill: 999px; --radius-field: 12px;
+  --text-note: 12px; --text-detail: 14px; --text-body: 16px; --text-lead: 18px; --text-section: 22px; --text-page: 28px; --text-figure-lg: 36px;
+  /* Pila de sistema: la fuente real de la interfaz es Atkinson Hyperlegible Next (ver system.md). */
+  --font-sans: Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+.dark {
+  --fog: #0e1612; --fog-2: #141f19; --surface: #18261f; --line: #2a3d33; --edge: #7c9684;
+  --ink: #e6efe8; --ink-2: #b7c9bc; --ink-3: #97ad9e;
+  --forest: #08100c; --forest-2: #14241b; --on-forest: #e6efe8; --on-forest-2: #a9bfaf;
+  --fern: #8fcb93; --on-fern: #0b1f11; --moss: #7fa35c; --filled: #2d4b35;
+  --heliconia: #ff8f70; --on-heliconia: #2b0d06; --heliconia-bg: #3a1a12; --peak: #f0b94d;
+  --sandbox-bg: #3a3116; --sandbox-ink: #f0dda2; --halo: #8bd3ea; --halo-forest: #8bd3ea;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--fog); }
+body { margin: 0 auto; width: 1440px; height: 980px; overflow: hidden; background: var(--fog); color: var(--ink); font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.5; font-variant-numeric: lining-nums; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; margin: 0; }
+p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+.figure { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.muted { color: var(--ink-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-label { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+:focus-visible { outline: 3px solid var(--focus-halo, var(--halo)); outline-offset: 3px; }
+.canopy { --focus-halo: var(--halo-forest); }
+.ic { display: inline-flex; flex-shrink: 0; }
+[hidden] { display: none !important; }
+
+/* Componentes (reglas de apps/panel/src/app.css) */
+.card { border-radius: var(--radius-leaf-sm); border: 1px solid var(--line); background: var(--surface); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-pill); padding: 9px 20px; font-size: var(--text-body); font-weight: 700; cursor: pointer; border: 1px solid transparent; text-decoration: none; }
+.btn-primary { background: var(--fern); color: var(--on-fern); }
+.btn-primary:hover { filter: brightness(1.12); }
+.btn-urgent { background: var(--heliconia); color: var(--on-heliconia); }
+.btn-urgent:hover { filter: brightness(1.12); }
+.btn-secondary { border-color: var(--edge); background: var(--surface); color: var(--ink); }
+.btn-secondary:hover { background: var(--fog-2); }
+.btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; filter: none; }
+.btn-lg { min-height: 52px; width: 100%; font-size: var(--text-lead); }
+.icon-button { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid var(--edge); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); cursor: pointer; }
+.icon-button:hover { background: var(--fog-2); }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-pill); padding: 1px 10px; font-size: var(--text-note); line-height: 18px; font-weight: 700; white-space: nowrap; }
+.pill-ok { background: color-mix(in srgb, var(--fern) 10%, transparent); color: var(--fern); }
+.pill-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); }
+.pill-neutral { background: var(--fog-2); color: var(--ink-2); }
+.pill-today { background: var(--heliconia); color: var(--on-heliconia); }
+.field { display: block; width: 100%; min-height: 44px; border-radius: var(--radius-field); border: 1px solid var(--edge); background: var(--surface); padding: 9px 14px; font-size: var(--text-body); }
+.field::placeholder { color: var(--ink-3); }
+.field:focus { outline: none; border-color: var(--halo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent); }
+.field[aria-invalid='true'] { border-color: var(--heliconia); }
+.field-label { display: block; margin-bottom: 6px; font-size: var(--text-detail); font-weight: 700; color: var(--ink-2); line-height: 1.45; }
+.chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: transparent; padding: 6px 14px; color: var(--ink-2); font-size: var(--text-detail); font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; }
+.chip:hover { background: var(--fog-2); }
+.chip[aria-pressed='true'] { border-color: var(--fern); background: var(--fern); color: var(--on-fern); }
+.chip .ic { display: none; }
+.chip[aria-pressed='true'] .ic { display: inline-flex; }
+
+/* Anotación fuera de la interfaz */
+.anno { margin: 0; height: 38px; padding: 6px 24px; background: var(--fog-2); border-bottom: 1px dashed var(--edge); color: var(--ink-2); font-size: var(--text-detail); display: flex; gap: 4px 20px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+.anno h1 { font-size: var(--text-detail); color: var(--ink); }
+.proposal { display: inline-block; border: 1px dashed var(--edge); border-radius: var(--radius-pill); background: var(--fog-2); padding: 2px 10px; color: var(--ink); font-size: var(--text-note); font-weight: 700; line-height: 1.35; }
+.skip-link { position: absolute; left: 12px; top: -80px; z-index: 100; background: var(--fern); color: var(--on-fern); padding: 10px 16px; border-radius: var(--radius-pill); font-weight: 700; }
+.skip-link:focus { top: 6px; }
+
+/* Tablero: tres pantallas */
+.board { display: grid; grid-template-columns: repeat(3, 390px); justify-content: center; column-gap: 60px; padding: 14px 0 0; }
+.cap { height: 47px; margin-bottom: 9px; }
+.cap h2 { font-size: var(--text-section); line-height: 1.25; }
+.cap p { color: var(--ink-2); font-size: var(--text-detail); line-height: 1.45; }
+
+/* Marco del panel en el celular (< 1024 px): barra superior compacta y barra inferior de secciones */
+.phone { position: relative; display: flex; flex-direction: column; width: 390px; height: 844px; overflow: hidden; background: var(--fog); border-radius: 20px; box-shadow: 0 0 0 1px var(--edge); }
+.topbar { flex: 0 0 60px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--forest); color: var(--on-forest); --focus-halo: var(--halo-forest); }
+.brand { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; text-decoration: none; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-bud); background: var(--forest-2); }
+.bar-end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.sandbox { display: inline-flex; align-items: center; gap: 8px; margin: 0 8px 0 0; padding: 6px 12px; border-radius: var(--radius-pill); border: 1px dashed currentColor; background: var(--sandbox-bg); color: var(--sandbox-ink); font-size: var(--text-detail); font-weight: 700; line-height: 1.3; }
+.flat-btn { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--on-forest); cursor: pointer; }
+.flat-btn:hover { background: var(--forest-2); }
+.acct-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 6px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--on-forest); cursor: pointer; }
+.acct-btn:hover { background: var(--forest-2); }
+.avatar-acct { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--fern); color: var(--on-fern); font-size: var(--text-note); font-weight: 700; }
+.tabs { flex: 0 0 68px; border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+.tabs ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); height: 67px; }
+.tabs a { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; height: 100%; padding: 7px 2px 0; color: var(--ink-2); font-size: var(--text-note); line-height: 1.1; text-align: center; text-decoration: none; }
+.tabs a[aria-current='page'] { color: var(--ink); font-weight: 800; }
+.tabs .ico { display: grid; place-items: center; width: 50px; height: 28px; border-radius: var(--radius-pill); }
+.tabs a[aria-current='page'] .ico { background: var(--heliconia); color: var(--on-heliconia); }
+
+/* Cuerpo desplazable y barra de acción fija sobre la barra inferior */
+.body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.action-bar { flex: 0 0 68px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--fog); }
+
+/* Pantalla A: check-in */
+.when { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.when .pill { padding: 2px 12px; font-size: var(--text-detail); }
+.when span:not(.pill) { font-size: var(--text-detail); color: var(--ink-2); }
+.plan-title { font-size: var(--text-lead); line-height: 1.25; }
+.meet { display: flex; align-items: flex-start; gap: 6px; font-size: var(--text-detail); line-height: 1.4; color: var(--ink-2); }
+.meet .ic { margin-top: 1px; color: var(--ink); }
+.prog { padding: 10px 14px 12px; border: 1px solid var(--forest-2); border-radius: var(--radius-leaf-sm); background: var(--forest); color: var(--on-forest); }
+.prog-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.prog-main { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; line-height: 1.1; }
+.prog-main .big { font-size: var(--text-figure-lg); font-weight: 700; }
+.prog-main span:last-child { font-size: var(--text-lead); font-weight: 600; }
+.prog .proposal { flex: 0 1 150px; background: transparent; border-color: var(--on-forest-2); color: var(--on-forest); text-align: center; }
+.bar { height: 10px; margin-top: 8px; overflow: hidden; border: 1px solid var(--on-forest-2); border-radius: var(--radius-pill); background: var(--forest-2); }
+.bar i { display: block; height: 100%; background: var(--fern); transition: width 0.25s; }
+.search { position: relative; }
+.search .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+.search .field { min-height: 46px; padding-left: 44px; }
+.trav-list { display: flex; flex-direction: column; gap: 6px; }
+.trav { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-leaf-sm); background: var(--surface); }
+.trav.is-done { border-color: var(--fern); }
+.trav-info { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0; border: 0; border-radius: var(--radius-field); background: transparent; text-align: left; cursor: pointer; }
+.trav-info:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.trav-txt { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; font-size: var(--text-detail); line-height: 1.3; }
+.name-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: var(--ink-2); }
+.name { font-size: var(--text-body); font-weight: 700; color: var(--ink); }
+.trav-txt .code { color: var(--ink-2); }
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--filled); border: 1px solid var(--line); color: var(--ink); font-size: var(--text-detail); font-weight: 700; letter-spacing: 0.02em; }
+.is-done .avatar { background: var(--fern); border-color: var(--fern); color: var(--on-fern); }
+.step { display: flex; align-items: center; flex-shrink: 0; }
+.step-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); cursor: pointer; }
+.step-btn:hover { background: var(--fog-2); }
+.step-btn[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; background: transparent; }
+.step-val { display: flex; flex-direction: column; align-items: center; width: 62px; line-height: 1.2; text-align: center; }
+.step-val b { font-size: var(--text-body); }
+.step-val small { font-size: var(--text-note); font-weight: 700; color: var(--ink-2); }
+.is-done .step-val small { color: var(--fern); }
+.trav.is-pending { align-items: flex-start; border-style: dashed; border-color: var(--edge); background: var(--fog-2); }
+.is-pending .avatar { background: transparent; border-style: dashed; border-color: var(--edge); color: var(--ink-2); }
+.is-pending .trav-txt { gap: 1px; color: var(--ink-2); }
+.is-pending .name-row { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+.is-pending .name { color: var(--ink); }
+.empty { padding: 20px 12px; border: 1px dashed var(--edge); border-radius: var(--radius-leaf-sm); text-align: center; color: var(--ink-2); }
+.empty button { margin-top: 8px; }
+
+/* Pantalla B: hoja con el detalle del viajero */
+.ghost { position: absolute; inset: 60px 0 0; pointer-events: none; }
+.scrim { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--forest) 72%, transparent); }
+.ghost-hint { position: absolute; inset: 60px 0 68px; z-index: 6; display: grid; place-items: center; padding: 24px; text-align: center; }
+.ghost-hint p { max-width: 280px; padding: 16px; border: 1px dashed var(--edge); border-radius: var(--radius-leaf); background: var(--surface); color: var(--ink-2); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; max-height: 780px; display: flex; flex-direction: column; border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; background: var(--surface); }
+.grab { flex: 0 0 5px; width: 44px; margin: 8px auto 0; border-radius: var(--radius-pill); background: var(--edge); }
+.sheet-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px 12px; border-bottom: 1px solid var(--line); }
+.sheet-head .avatar { width: 48px; height: 48px; }
+.sheet-head h3 { font-size: var(--text-section); line-height: 1.2; }
+.sheet-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--text-detail); color: var(--ink-2); }
+.sheet-head .grow { flex: 1 1 0; min-width: 0; }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.data > div { padding: 9px 0; border-top: 1px solid var(--line); }
+.data > div:first-child { border-top: 0; padding-top: 0; }
+.data .wide { grid-column: 1 / -1; }
+.data dt { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.data dd { font-size: var(--text-body); line-height: 1.35; overflow-wrap: anywhere; }
+.data dd.with-copy { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.data dd.with-copy .btn { flex-shrink: 0; }
+.copy { min-height: 44px; padding: 6px 16px; font-size: var(--text-detail); }
+.data dd small { display: block; font-size: var(--text-detail); color: var(--ink-2); }
+.note { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--radius-leaf); background: var(--sandbox-bg); color: var(--sandbox-ink); font-size: var(--text-detail); line-height: 1.4; }
+.note .ic { margin-top: 1px; }
+.note b { display: block; font-size: var(--text-body); line-height: 1.3; }
+.note .proposal { margin-top: 6px; }
+.note-plain { background: var(--fog-2); color: var(--ink-2); }
+.purpose { display: flex; gap: 8px; align-items: flex-start; font-size: var(--text-detail); line-height: 1.4; color: var(--ink-2); }
+.purpose .ic { margin-top: 1px; }
+.sheet-foot { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+.big-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.big-step .step-btn { width: 56px; height: 56px; }
+.big-step p { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; }
+.big-step b { font-size: var(--text-lead); }
+.big-step small { font-size: var(--text-detail); color: var(--ink-2); }
+.sheet-foot .help { text-align: center; font-size: var(--text-detail); color: var(--ink-2); }
+
+/* Pantalla C: enviar aviso */
+.c-head { display: flex; align-items: center; gap: 10px; }
+.c-head h3 { font-size: var(--text-section); line-height: 1.2; }
+.c-head h3:focus { outline: none; }
+.c-ctx { font-size: var(--text-detail); line-height: 1.4; color: var(--ink-2); }
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.chips .chip { width: 100%; }
+.msg textarea { min-height: 88px; resize: vertical; line-height: 1.45; }
+.msg .help { margin-top: 4px; font-size: var(--text-detail); color: var(--ink-2); }
+.msg .err { margin-top: 4px; font-size: var(--text-detail); font-weight: 700; color: var(--heliconia); }
+.recips { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px 12px; }
+.recips .who { font-size: var(--text-lead); font-weight: 700; line-height: 1.3; }
+.recips .sub { font-size: var(--text-detail); line-height: 1.4; color: var(--ink-2); }
+.channel { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--text-detail); font-weight: 700; }
+.history { display: flex; align-items: flex-start; gap: 8px; font-size: var(--text-detail); line-height: 1.4; color: var(--ink-2); }
+.history.is-sent { padding: 6px 12px; border: 1px solid var(--fern); border-radius: var(--radius-leaf-sm); background: color-mix(in srgb, var(--fern) 10%, transparent); color: var(--ink); }
+.history.is-sent .ic { color: var(--fern); }
+.history b { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#tablero">Saltar al contenido</a>
+<header class="anno"><h1>Diseño 02 · Modo guía en el celular</h1><span>Día de la salida · sáb, 12 de dic de 2026 · pantallas de 390 × 844 px</span><span>Marco del panel bajo 1024 px: barra superior y barra inferior</span><span>Datos personales inventados</span></header>
+<p class="sr" id="live" role="status" aria-live="polite"></p>
+
+<main class="board" id="tablero">
+
+  <!-- ============ A · Check-in ============ -->
+  <section aria-labelledby="a-h">
+    <div class="cap"><h2 id="a-h">A · Check-in</h2><p>Toca + cuando llega cada persona; el nombre abre sus datos.</p></div>
+    <div class="phone" data-phone="A">
+      <div class="topbar canopy" data-chrome="top"></div>
+      <div class="body" id="a-body">
+        <div>
+          <p class="when"><span class="pill pill-today">Hoy · 9:00 a. m.</span><span>sáb, 12 de dic de 2026</span></p>
+          <h3 class="plan-title" style="margin-top:6px">Comuna 13 + cable tour completo</h3>
+          <p class="meet"><span class="ic" data-icon="pin" data-size="16"></span><span>Estación San Javier, salida 2 (Metro línea J)</span></p>
+        </div>
+        <section class="prog canopy" aria-label="Avance del check-in">
+          <div class="prog-row">
+            <p class="prog-main"><span class="big figure" id="a-count">4 de 7</span><span>llegaron</span></p>
+            <p class="proposal">Propuesta: requiere guardar asistencia</p>
+          </div>
+          <div class="bar" id="a-bar" role="progressbar" aria-label="Personas que llegaron" aria-valuemin="0" aria-valuemax="7" aria-valuenow="4" aria-valuetext="4 de 7 personas llegaron"><i style="width:57%"></i></div>
+        </section>
+        <div class="search">
+          <label class="sr" for="a-q">Buscar por nombre o código</label>
+          <span class="ic" data-icon="search" data-size="20"></span>
+          <input class="field" id="a-q" type="search" placeholder="Buscar por nombre o código" autocomplete="off" enterkeyhint="search">
+        </div>
+        <ul class="trav-list" id="a-list" aria-label="Reservas de la salida"></ul>
+        <div class="empty" id="a-empty" hidden><p>Ninguna reserva coincide con «<span id="a-empty-q"></span>».</p><button type="button" class="btn btn-secondary" id="a-clear">Borrar búsqueda</button></div>
+      </div>
+      <div class="action-bar"><button type="button" class="btn btn-primary btn-lg" id="a-notify"><span class="ic" data-icon="megaphone" data-size="22"></span>Avisar a todos</button></div>
+      <nav class="tabs" data-chrome="tabs"></nav>
+    </div>
+  </section>
+
+  <!-- ============ B · Detalle del viajero ============ -->
+  <section aria-labelledby="b-h">
+    <div class="cap"><h2 id="b-h">B · Detalle del viajero</h2><p>Datos solo de reservas pagadas, y la llegada a un toque.</p></div>
+    <div class="phone" data-phone="B">
+      <div class="topbar canopy" data-chrome="top"></div>
+      <div class="body ghost" id="b-ghost" aria-hidden="true" inert></div>
+      <div class="scrim" id="b-scrim"></div>
+      <div class="ghost-hint" id="b-hint" hidden><p>Ficha cerrada. Elige una reserva en la pantalla A para abrirla otra vez.</p></div>
+      <section class="sheet" id="b-sheet" role="dialog" aria-modal="true" aria-labelledby="b-title">
+        <div class="grab" aria-hidden="true"></div>
+        <header class="sheet-head">
+          <span class="avatar" id="b-avatar" aria-hidden="true">CA</span>
+          <div class="grow">
+            <h3 id="b-title" tabindex="-1">Camilo A.</h3>
+            <p class="meta" id="b-meta"></p>
+          </div>
+          <button type="button" class="icon-button" id="b-close" aria-label="Cerrar detalle"><span class="ic" data-icon="close" data-size="20"></span></button>
+        </header>
+        <div class="sheet-body">
+          <dl class="data" id="b-data"></dl>
+          <div id="b-comp"></div>
+          <p class="purpose"><span class="ic" data-icon="lock" data-size="18"></span><span>Datos compartidos para operar el viaje y el seguro (Ley 1581).</span></p>
+        </div>
+        <div class="sheet-foot">
+          <div class="big-step" role="group" aria-labelledby="b-step-lbl">
+            <button type="button" class="step-btn" id="b-minus" aria-label="Quitar una llegada"><span class="ic" data-icon="minus" data-size="24"></span></button>
+            <p><b id="b-step-lbl">Llegaron 1 de 3</b><small id="b-step-sub">Faltan 2</small></p>
+            <button type="button" class="step-btn" id="b-plus" aria-label="Sumar una llegada"><span class="ic" data-icon="plus" data-size="24"></span></button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-lg" id="b-absent" aria-describedby="b-help">Marcar que no vino</button>
+          <p class="help" id="b-help"></p>
+        </div>
+      </section>
+      <nav class="tabs" data-chrome="tabs"></nav>
+    </div>
+  </section>
+
+  <!-- ============ C · Enviar aviso ============ -->
+  <section aria-labelledby="c-h">
+    <div class="cap"><h2 id="c-h">C · Enviar aviso</h2><p>Elige un modelo, ajusta el texto y avisa a quienes van hoy.</p></div>
+    <div class="phone" data-phone="C">
+      <div class="topbar canopy" data-chrome="top"></div>
+      <div class="body" id="c-body">
+        <div class="c-head">
+          <button type="button" class="icon-button" id="c-back" aria-label="Volver al check-in"><span class="ic" data-icon="back" data-size="22"></span></button>
+          <h3 id="c-title" tabindex="-1">Enviar aviso</h3>
+        </div>
+        <p><span class="proposal">Propuesta: requiere avisos de la plataforma</span></p>
+        <p class="c-ctx"><b>Hoy · 9:00 a. m.</b> · Comuna 13 + cable tour completo</p>
+        <div role="group" aria-labelledby="c-tpl-lbl">
+          <p class="field-label" id="c-tpl-lbl">Tipo de aviso</p>
+          <div class="chips" id="c-chips"></div>
+        </div>
+        <div class="msg">
+          <label class="field-label" for="c-msg">Mensaje</label>
+          <textarea class="field" id="c-msg" rows="3" aria-describedby="c-msg-help c-msg-err" placeholder="Escribe tu mensaje para los viajeros de esta salida"></textarea>
+          <p class="help" id="c-msg-help">Puedes editarlo antes de enviar.</p>
+          <p class="err" id="c-msg-err" role="alert" hidden></p>
+        </div>
+        <section class="card recips" aria-labelledby="c-to-lbl">
+          <h4 class="section-label" id="c-to-lbl">Para</h4>
+          <p class="who">4 reservas confirmadas (7 personas)</p>
+          <p class="sub">Laura V., Santiago G., Camilo A. y Mariana O. No incluye a Valentina R. (pendiente de pago).</p>
+          <p class="channel"><span class="ic" data-icon="mail" data-size="18"></span>Llega en la app y por correo</p>
+        </section>
+        <p class="history" id="c-history"><span class="ic" data-icon="clock" data-size="18"></span><span>Último aviso: <b>Recordatorio</b> · ayer, 6:00 p. m. · 4 reservas</span></p>
+      </div>
+      <div class="action-bar"><button type="button" class="btn btn-primary btn-lg" id="c-send"><span class="ic" data-icon="send" data-size="22"></span><span id="c-send-txt">Enviar aviso</span></button></div>
+      <nav class="tabs" data-chrome="tabs"></nav>
+    </div>
+  </section>
+</main>
+
+<!-- Marco del panel (se clona en cada pantalla) -->
+<template id="tpl-top">
+  <a class="brand" href="#/dashboard" aria-label="Diverso, panel de agencias, ir al resumen"><span class="brand-mark"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M3 5c7-1 13 3 15 11-6-1-12-5-15-11z"/><path d="M16 17c2-4 7-6 12-4-1 7-6 12-13 13 0-4 0-7 1-9z"/><path d="M28 13l3.5-1.8M14 25l-6 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span></a>
+  <div class="bar-end">
+    <p class="sandbox" role="status"><span class="ic" data-icon="info" data-size="16"></span><span>Modo de prueba</span></p>
+    <button type="button" class="flat-btn" aria-label="Actualizar datos"><span class="ic" data-icon="refresh" data-size="20"></span></button>
+    <button type="button" class="acct-btn" aria-label="Cuenta de Comuna 13 Graffiti Tours" aria-expanded="false"><span class="avatar-acct" aria-hidden="true">CG</span><span class="ic" data-icon="chevDown" data-size="16"></span></button>
+  </div>
+</template>
+<template id="tpl-tabs">
+  <ul>
+    <li><a href="#/dashboard"><span class="ico"><span class="ic" data-icon="home" data-size="20"></span></span>Resumen</a></li>
+    <li><a href="#/planes" aria-current="page"><span class="ico"><span class="ic" data-icon="plans" data-size="20"></span></span>Planes</a></li>
+    <li><a href="#/ventas"><span class="ico"><span class="ic" data-icon="sales" data-size="20"></span></span>Ventas</a></li>
+    <li><a href="#/estadisticas" aria-label="Estadísticas"><span class="ico"><span class="ic" data-icon="stats" data-size="20"></span></span><span aria-hidden="true">Cifras</span></a></li>
+    <li><a href="#/liquidaciones"><span class="ico"><span class="ic" data-icon="payouts" data-size="20"></span></span>Liquidaciones</a></li>
+    <li><a href="#/cuenta-dispersiones" aria-label="Cuenta para dispersiones"><span class="ico"><span class="ic" data-icon="account" data-size="20"></span></span><span aria-hidden="true">Cuenta</span></a></li>
+  </ul>
+</template>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Iconos (un solo origen) ---------- */
+  var PATHS = {
+    pin: 'M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+    search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3',
+    chevR: 'M9 6l6 6-6 6', back: 'M15 6l-6 6 6 6', chevDown: 'M6 9l6 6 6-6',
+    check: 'M5 12.5l4.5 4.5L19 7.5', minus: 'M5 12h14', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6L6 18',
+    lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z',
+    send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
+    mail: 'M3 6h18v12H3zM3 7l9 6.5L21 7',
+    clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+    megaphone: 'M3 11v3a1 1 0 001 1h3l8 4V6L7 10H4a1 1 0 00-1 1zM19 9a4 4 0 010 6',
+    users: 'M16 20v-1.5a3.5 3.5 0 00-3.5-3.5h-5A3.5 3.5 0 004 18.5V20M10 12a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM20 20v-1.5a3.5 3.5 0 00-2.5-3.35M15.5 5.2a3.5 3.5 0 010 6.6',
+    info: 'M12 22a10 10 0 100-20 10 10 0 000 20zm0-6v-4m0-4h.01',
+    refresh: 'M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 01-9 9 9.75 9.75 0 01-6.74-2.74L3 16M8 16H3v5',
+    home: 'M2.5 19.5l6-10 3.8 6 2.4-3.2 6.8 7.2zM7.2 12.2l1.3 1.2 1.3-1.2',
+    plans: 'M3.8 18a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0M15.8 6a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0M8.2 18H15a3 3 0 000-6H9a3 3 0 010-6h6.8',
+    sales: 'M3 8a2 2 0 000 8v1.5A1.5 1.5 0 004.5 19h15a1.5 1.5 0 001.5-1.5V16a2 2 0 010-8V6.5A1.5 1.5 0 0019.5 5h-15A1.5 1.5 0 003 6.5zM14.5 5.5v13',
+    stats: 'M3 20.5h18M6 17v-5M10.5 17V7M15 17v-7M19.5 17V4',
+    payouts: 'M3 7a6 2.8 0 1012 0 6 2.8 0 10-12 0M3 7v4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8V7M3 11v4c0 1.5 2.7 2.8 6 2.8 1 0 1.9-.1 2.7-.3M13 16.5a4 4 0 108 0 4 4 0 10-8 0',
+    account: 'M3 9.5L12 4l9 5.5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18'
+  };
+  function icon(name, size) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + PATHS[name] + '"/></svg>';
+  }
+  function paintIcons(root) {
+    root.querySelectorAll('[data-icon]').forEach(function (el) {
+      if (!el.firstChild) el.innerHTML = icon(el.dataset.icon, el.dataset.size || 20);
+    });
+  }
+
+  /* Marco del panel en cada pantalla */
+  document.querySelectorAll('.phone').forEach(function (phone) {
+    var tag = phone.dataset.phone;
+    phone.querySelector('[data-chrome="top"]').appendChild(document.getElementById('tpl-top').content.cloneNode(true));
+    var nav = phone.querySelector('[data-chrome="tabs"]');
+    nav.setAttribute('aria-label', 'Secciones del panel · pantalla ' + tag);
+    nav.appendChild(document.getElementById('tpl-tabs').content.cloneNode(true));
+  });
+  document.querySelectorAll('a[href^="#/"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });
+
+  var live = document.getElementById('live');
+  function announce(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
+  function per(n) { return n === 1 ? '1 persona' : n + ' personas'; }
+  function plain(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- Datos (solo reservas pagadas llevan datos completos) ---------- */
+  var T = {
+    laura: { short: 'Laura V.', ini: 'LV', code: 'DIV-C13A27', people: 2, arrived: 2, comp: 1, full: 'Laura Vélez Restrepo', doc: 'CC 1.037.654.321', birth: '14 de mar de 1996', age: 30, phone: '300 482 1177', email: 'laura.velez@gmail.com' },
+    santiago: { short: 'Santiago G.', ini: 'SG', code: 'DIV-C13A31', people: 1, arrived: 1, comp: 0, full: 'Santiago Gómez Arango', doc: 'CC 1.152.208.774', birth: '2 de ago de 1991', age: 35, phone: '312 640 2290', email: 'santigomez@outlook.com' },
+    camilo: { short: 'Camilo A.', ini: 'CA', code: 'DIV-C13A40', people: 3, arrived: 1, comp: 2, full: 'Camilo Aristizábal Mejía', doc: 'CC 98.765.432', birth: '9 de oct de 1988', age: 38, phone: '301 775 0912', email: 'camilo.aristi@gmail.com' },
+    mariana: { short: 'Mariana O.', ini: 'MO', code: 'DIV-C13A44', people: 1, arrived: 0, comp: 0, full: 'Mariana Ochoa Duque', doc: 'Pasaporte AAF482913 (Argentina)', birth: '22 de may de 1999', age: 27, phone: '+54 9 11 5532 8890', email: 'mariana.ochoa@gmail.com' }
+  };
+  var ORDER = ['laura', 'santiago', 'camilo', 'mariana'];
+  var PENDING = { short: 'Valentina R.', ini: 'VR', code: 'DIV-C13A35', people: 2 };
+  ORDER.forEach(function (id) { T[id].absent = false; });
+  var current = 'camilo';
+
+  function statusLabel(t) {
+    if (t.absent) return 'Ausentes';
+    if (t.arrived === t.people) return t.people === 1 ? 'Llegó' : 'Llegaron';
+    if (t.arrived === 0) return 'Sin llegar';
+    return 'Faltan ' + (t.people - t.arrived);
+  }
+
+  /* ---------- Pantalla A ---------- */
+  var list = $('a-list');
+  ORDER.forEach(function (id) {
+    var t = T[id], li = document.createElement('li');
+    li.className = 'trav'; li.dataset.id = id;
+    li.innerHTML =
+      '<button type="button" class="trav-info" aria-haspopup="dialog" aria-label="Ver datos de ' + t.short + ', ' + per(t.people) + ', ' + t.code + '">' +
+        '<span class="avatar"></span>' +
+        '<span class="trav-txt"><span class="name-row"><span class="name">' + t.short + '</span>' + icon('chevR', 16) + '</span><span>' + per(t.people) + '</span><span class="code figure">' + t.code + '</span></span>' +
+      '</button>' +
+      '<div class="step" role="group" aria-label="Llegadas de ' + t.short + '">' +
+        '<button type="button" class="step-btn" data-act="minus" aria-label="Quitar una llegada de ' + t.short + '">' + icon('minus', 22) + '</button>' +
+        '<p class="step-val"><b class="figure"></b><small></small></p>' +
+        '<button type="button" class="step-btn" data-act="plus" aria-label="Sumar una llegada de ' + t.short + '">' + icon('plus', 22) + '</button>' +
+      '</div>';
+    list.appendChild(li);
+  });
+  var pend = document.createElement('li');
+  pend.className = 'trav is-pending'; pend.dataset.id = 'pending';
+  pend.innerHTML = '<span class="avatar" aria-hidden="true">' + PENDING.ini + '</span>' +
+    '<div class="trav-txt"><span class="name-row"><span class="name">' + PENDING.short + '</span><span class="pill pill-warning">Pendiente de pago</span></span><span>' + per(PENDING.people) + ' · <span class="figure">' + PENDING.code + '</span></span><span>Sin check-in ni seguro hasta pagar.</span></div>';
+  list.appendChild(pend);
+
+  function paintCard(id) {
+    var t = T[id], li = list.querySelector('[data-id="' + id + '"]');
+    var done = t.arrived === t.people && !t.absent;
+    li.classList.toggle('is-done', done);
+    li.querySelector('.avatar').innerHTML = done ? icon('check', 22) : t.ini;
+    li.querySelector('.step-val b').textContent = t.arrived + ' de ' + t.people;
+    li.querySelector('.step-val small').textContent = statusLabel(t);
+    li.querySelector('[data-act="minus"]').setAttribute('aria-disabled', String(t.absent || t.arrived === 0));
+    li.querySelector('[data-act="plus"]').setAttribute('aria-disabled', String(t.absent || t.arrived === t.people));
+  }
+  function totals() {
+    var a = 0, n = 0;
+    ORDER.forEach(function (id) { a += T[id].arrived; n += T[id].people; });
+    return { arrived: a, total: n };
+  }
+  function paintTotals() {
+    var s = totals();
+    $('a-count').textContent = s.arrived + ' de ' + s.total;
+    var bar = $('a-bar');
+    bar.setAttribute('aria-valuenow', s.arrived);
+    bar.setAttribute('aria-valuetext', s.arrived + ' de ' + s.total + ' personas llegaron');
+    bar.firstElementChild.style.width = Math.round(s.arrived / s.total * 100) + '%';
+  }
+
+  function ghostCopy() {
+    var src = $('a-body').cloneNode(true);
+    src.querySelectorAll('[id]').forEach(function (e) { e.removeAttribute('id'); });
+    src.querySelectorAll('[for]').forEach(function (e) { e.removeAttribute('for'); });
+    $('b-ghost').replaceChildren.apply($('b-ghost'), Array.prototype.slice.call(src.childNodes));
+  }
+
+  function change(id, delta) {
+    var t = T[id], next = t.arrived + delta;
+    if (t.absent || next < 0 || next > t.people) return false;
+    t.arrived = next;
+    paintCard(id); paintTotals(); paintSheet(); ghostCopy();
+    announce(t.short + ': ' + t.arrived + ' de ' + t.people + ' llegaron. En total ' + totals().arrived + ' de ' + totals().total + '.');
+    return true;
+  }
+
+  list.addEventListener('click', function (e) {
+    var step = e.target.closest('[data-act]');
+    if (step) { change(step.closest('.trav').dataset.id, step.dataset.act === 'plus' ? 1 : -1); return; }
+    var info = e.target.closest('.trav-info');
+    if (info) { openSheet(info.closest('.trav').dataset.id); }
+  });
+
+  /* Búsqueda por nombre o código */
+  var q = $('a-q');
+  function filter() {
+    var term = plain(q.value.trim()), shown = 0;
+    list.querySelectorAll('.trav').forEach(function (li) {
+      var t = li.dataset.id === 'pending' ? PENDING : T[li.dataset.id];
+      var hit = !term || plain(t.short).indexOf(term) > -1 || plain(t.code).indexOf(term) > -1;
+      li.hidden = !hit; if (hit) shown++;
+    });
+    $('a-empty').hidden = shown > 0;
+    $('a-empty-q').textContent = q.value.trim();
+    if (term) announce(shown ? shown + (shown === 1 ? ' reserva coincide' : ' reservas coinciden') : 'Ninguna reserva coincide');
+  }
+  q.addEventListener('input', filter);
+  $('a-clear').addEventListener('click', function () { q.value = ''; filter(); q.focus(); });
+
+  $('a-notify').addEventListener('click', function () { $('c-title').focus(); });
+
+  /* ---------- Pantalla B ---------- */
+  var sheet = $('b-sheet');
+  function paintSheet() {
+    var t = T[current];
+    $('b-avatar').textContent = t.ini;
+    $('b-title').textContent = t.short;
+    $('b-meta').innerHTML = '<span class="figure">' + t.code + '</span><span>' + per(t.people) + '</span><span class="pill pill-ok">Confirmada</span>';
+    $('b-data').innerHTML =
+      '<div class="wide"><dt>Nombre completo</dt><dd>' + t.full + '</dd></div>' +
+      '<div><dt>Documento</dt><dd class="figure">' + t.doc + '</dd></div>' +
+      '<div><dt>Nacimiento</dt><dd class="figure">' + t.birth + '<small>' + t.age + ' años</small></dd></div>' +
+      '<div class="wide"><dt>Teléfono</dt><dd class="with-copy"><span class="figure">' + t.phone + '</span><button type="button" class="btn btn-secondary copy" data-copy="' + t.phone + '" aria-label="Copiar teléfono">Copiar</button></dd></div>' +
+      '<div class="wide"><dt>Correo</dt><dd class="with-copy"><span>' + t.email + '</span><button type="button" class="btn btn-secondary copy" data-copy="' + t.email + '" aria-label="Copiar correo">Copiar</button></dd></div>';
+    $('b-comp').innerHTML = t.comp
+      ? '<div class="note"><span class="ic">' + icon('users', 20) + '</span><div><b>+' + t.comp + (t.comp === 1 ? ' acompañante sin datos registrados' : ' acompañantes sin datos registrados') + '</b>La reserva guarda los datos de quien reservó, no los de cada acompañante.<br><span class="proposal">Propuesta: pedir nombre y documento de cada acompañante al reservar</span></div></div>'
+      : '<div class="note note-plain"><span class="ic">' + icon('users', 20) + '</span><div>' + (t.people === 1 ? 'Reserva de una sola persona: no hay acompañantes sin datos.' : 'Sin acompañantes en esta reserva.') + '</div></div>';
+    var missing = t.people - t.arrived;
+    $('b-step-lbl').textContent = 'Llegaron ' + t.arrived + ' de ' + t.people;
+    $('b-step-sub').textContent = t.absent ? 'Ausentes: ' + missing : (missing ? 'Faltan ' + missing : 'Están todos');
+    $('b-minus').setAttribute('aria-disabled', String(t.absent || t.arrived === 0));
+    $('b-plus').setAttribute('aria-disabled', String(t.absent || t.arrived === t.people));
+    var absentBtn = $('b-absent');
+    absentBtn.textContent = t.absent ? 'Quitar la marca de ausencia' : 'Marcar que no vino';
+    absentBtn.setAttribute('aria-disabled', String(!t.absent && missing === 0));
+    $('b-help').textContent = t.absent ? 'Registraste ' + missing + (missing === 1 ? ' ausencia.' : ' ausencias.')
+      : (missing ? 'Si ' + (missing === 1 ? 'la persona que falta no llega' : 'quienes faltan no llegan') + ', márcalo para dejar constancia.' : 'Llegaron todos: no hay nadie que marcar.');
+  }
+  function openSheet(id) {
+    current = id; paintSheet();
+    sheet.hidden = false; $('b-scrim').hidden = false; $('b-hint').hidden = true;
+    $('b-title').focus();
+  }
+  $('b-close').addEventListener('click', function () {
+    sheet.hidden = true; $('b-scrim').hidden = true; $('b-hint').hidden = false;
+    var trigger = list.querySelector('[data-id="' + current + '"] .trav-info');
+    if (trigger) trigger.focus();
+  });
+  $('b-minus').addEventListener('click', function () { change(current, -1); });
+  $('b-plus').addEventListener('click', function () { change(current, 1); });
+  $('b-absent').addEventListener('click', function () {
+    var t = T[current];
+    if (!t.absent && t.arrived === t.people) return;
+    t.absent = !t.absent;
+    paintCard(current); paintSheet(); ghostCopy();
+    announce(t.absent ? t.short + ': marcado como ausente' : t.short + ': ausencia retirada');
+  });
+  sheet.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-copy]');
+    if (!btn) return;
+    var value = btn.dataset.copy, label = btn.textContent;
+    function done(ok) {
+      btn.textContent = ok ? 'Copiado' : 'No se pudo copiar';
+      announce(ok ? 'Copiado al portapapeles' : 'No se pudo copiar');
+      setTimeout(function () { btn.textContent = label; }, 1800);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = value; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      ta.remove(); done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(function () { done(true); }, fallback); else fallback();
+  });
+
+  /* ---------- Pantalla C ---------- */
+  var TEMPLATES = [
+    { key: 'reminder', label: 'Recordatorio', text: 'Hola, te recordamos que hoy a las 9:00 a. m. salimos desde Estación San Javier, salida 2 (Metro línea J). ¡Te esperamos!' },
+    { key: 'place', label: 'Cambio de punto de encuentro', text: 'Hola, cambiamos el punto de encuentro de hoy. Nos vemos a las 9:00 a. m. en [escribe el nuevo punto]. Disculpa los inconvenientes.' },
+    { key: 'late', label: 'Vamos con retraso', text: 'Hola, vamos 15 minutos tarde. Nos vemos a las 9:15 a. m. en Estación San Javier, salida 2.' },
+    { key: 'weather', label: 'Cancelación por clima', text: 'Hola, por el clima tuvimos que cancelar la salida de hoy. Te escribiremos con las opciones para reprogramar tu reserva.' },
+    { key: 'free', label: 'Mensaje libre', text: '' }
+  ];
+  var chosen = 'late', drafts = {}, sending = false;
+  var chips = $('c-chips'), msg = $('c-msg'), err = $('c-msg-err'), sendBtn = $('c-send'), hist = $('c-history');
+  var HIST_OLD = hist.innerHTML;
+
+  TEMPLATES.forEach(function (tpl) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.dataset.key = tpl.key;
+    b.innerHTML = '<span class="ic">' + icon('check', 16) + '</span><span>' + tpl.label + '</span>';
+    chips.appendChild(b);
+  });
+  function tplByKey(k) { return TEMPLATES.filter(function (t) { return t.key === k; })[0]; }
+  function clearError() { err.hidden = true; msg.removeAttribute('aria-invalid'); }
+  function showError(text) { err.textContent = text; err.hidden = false; msg.setAttribute('aria-invalid', 'true'); msg.focus(); }
+  function paintChips() {
+    chips.querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.key === chosen)); });
+    sendBtn.classList.toggle('btn-urgent', chosen === 'weather');
+    sendBtn.classList.toggle('btn-primary', chosen !== 'weather');
+  }
+  function choose(key) {
+    chosen = key;
+    msg.value = Object.prototype.hasOwnProperty.call(drafts, key) ? drafts[key] : tplByKey(key).text;
+    clearError(); paintChips(); resetSendState();
+  }
+  chips.addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (!b || sending) return;
+    choose(b.dataset.key);
+    announce('Modelo ' + tplByKey(b.dataset.key).label + ': mensaje actualizado');
+  });
+  msg.addEventListener('input', function () { drafts[chosen] = msg.value; clearError(); resetSendState(); });
+
+  function resetSendState() {
+    if (sending) return;
+    hist.className = 'history'; hist.innerHTML = HIST_OLD;
+    $('c-send-txt').textContent = 'Enviar aviso';
+    sendBtn.classList.remove('btn-secondary');
+    sendBtn.classList.add(chosen === 'weather' ? 'btn-urgent' : 'btn-primary');
+    sendBtn.removeAttribute('aria-busy'); sendBtn.setAttribute('aria-disabled', 'false');
+    sendBtn.firstElementChild.innerHTML = icon('send', 22);
+    sendBtn.dataset.mode = 'send';
+  }
+  sendBtn.dataset.mode = 'send';
+  sendBtn.addEventListener('click', function () {
+    if (sending) return;
+    if (sendBtn.dataset.mode === 'again') { resetSendState(); msg.focus(); return; }
+    var text = msg.value.trim();
+    if (!text) { showError('Escribe un mensaje para enviar el aviso.'); return; }
+    if (/\[[^\]]*\]/.test(text)) { showError('Completa el texto entre corchetes antes de enviar.'); return; }
+    sending = true;
+    sendBtn.setAttribute('aria-busy', 'true'); sendBtn.setAttribute('aria-disabled', 'true');
+    $('c-send-txt').textContent = 'Enviando…';
+    announce('Enviando aviso');
+    setTimeout(function () {
+      sending = false;
+      hist.className = 'history is-sent';
+      hist.innerHTML = '<span class="ic">' + icon('check', 18) + '</span><span><b>Aviso enviado</b> · ' + tplByKey(chosen).label + ' · ahora · 4 reservas</span>';
+      hist.scrollIntoView({ block: 'nearest' });
+      sendBtn.removeAttribute('aria-busy'); sendBtn.setAttribute('aria-disabled', 'false');
+      sendBtn.classList.remove('btn-primary', 'btn-urgent'); sendBtn.classList.add('btn-secondary');
+      sendBtn.firstElementChild.innerHTML = icon('plus', 22);
+      $('c-send-txt').textContent = 'Escribir otro aviso';
+      sendBtn.dataset.mode = 'again';
+      announce('Aviso enviado a 4 reservas, 7 personas');
+    }, 900);
+  });
+  $('c-back').addEventListener('click', function () { var first = list.querySelector('.trav-info'); if (first) first.focus(); });
+
+  /* ---------- Arranque ---------- */
+  paintIcons(document);
+  ORDER.forEach(paintCard);
+  paintTotals(); paintSheet(); paintChips(); choose('late'); ghostCopy();
+  paintIcons($('b-ghost'));
+})();
+</script>
+</body>
+</html>

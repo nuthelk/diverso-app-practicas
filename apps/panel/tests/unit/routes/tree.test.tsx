@@ -18,6 +18,7 @@ vi.mock('@/features/overview/pages/OverviewPage', async () => (await import('@te
 vi.mock('@/features/plans/pages/PlansPage', async () => (await import('@tests/page-spy')).pageSpy('plans/pages/PlansPage'));
 vi.mock('@/features/plans/pages/PlanFormPage', async () => (await import('@tests/page-spy')).pageSpy('plans/pages/PlanFormPage'));
 vi.mock('@/features/plan-insights/pages/PlanInsightsPage', async () => (await import('@tests/page-spy')).pageSpy('plan-insights/pages/PlanInsightsPage'));
+vi.mock('@/features/departures/pages/DeparturePage', async () => (await import('@tests/page-spy')).pageSpy('departures/pages/DeparturePage'));
 vi.mock('@/features/sales/pages/SalesPage', async () => (await import('@tests/page-spy')).pageSpy('sales/pages/SalesPage'));
 vi.mock('@/features/statistics/pages/StatisticsPage', async () => (await import('@tests/page-spy')).pageSpy('statistics/pages/StatisticsPage'));
 vi.mock('@/features/settlements/pages/SettlementsPage', async () => (await import('@tests/page-spy')).pageSpy('settlements/pages/SettlementsPage'));
@@ -71,6 +72,7 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/planes/nuevo': { page: 'plans/pages/PlanFormPage', panel: true },
   '/planes/editar/:id?': { page: 'plans/pages/PlanFormPage', panel: true },
   '/planes/:id': { page: 'plan-insights/pages/PlanInsightsPage', panel: true },
+  '/salidas/:id': { page: 'departures/pages/DeparturePage', panel: true },
   '/ventas': { page: 'sales/pages/SalesPage', panel: true },
   '/estadisticas': { page: 'statistics/pages/StatisticsPage', panel: true },
   '/liquidaciones': { page: 'settlements/pages/SettlementsPage', panel: true },
@@ -124,6 +126,11 @@ describe('árbol de rutas', () => {
     expect(propsOf('plan-insights/pages/PlanInsightsPage')).toBeNull();
   });
 
+  it('la página de la salida recibe el id de la fecha como planDateId', async () => {
+    await openAt('/salidas/f-1');
+    expect(propsOf('departures/pages/DeparturePage')).toEqual({ planDateId: 'f-1' });
+  });
+
   it('legal pasa el documento como doc; sin documento, doc vacío', async () => {
     await openAt('/legal/privacidad');
     expect(propsOf('legal/pages/LegalPage')).toEqual({ doc: 'privacidad' });
@@ -132,7 +139,7 @@ describe('árbol de rutas', () => {
     expect(propsOf('legal/pages/LegalPage')).toEqual({ doc: '' });
   });
 
-  it.each(['/no-existe', '/planes/editar/p-1/otra', '/planes/p-1/otra', '/legal/privacidad/extra'])('%s no existe: 404 dentro del layout raíz', async (u) => {
+  it.each(['/no-existe', '/planes/editar/p-1/otra', '/planes/p-1/otra', '/salidas', '/salidas/f-1/otra', '/legal/privacidad/extra'])('%s no existe: 404 dentro del layout raíz', async (u) => {
     await openAt(u);
     expect(screen.getByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
     expect(document.querySelector('[data-page]')).toBeNull();

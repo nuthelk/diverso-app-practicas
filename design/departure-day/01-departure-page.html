@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="es" class="dark" data-mode="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Página de la salida — sáb, 12 de dic · Panel Diverso</title>
+<style>
+/* Tokens copiados de apps/panel/src/app.css (:root y .dark). Ver design/system.md. */
+:root {
+  --radius-leaf: 6px 20px 6px 20px; --radius-leaf-sm: 4px 14px 4px 14px;
+  --radius-bud: 50% 50% 50% 8px; --radius-pill: 999px; --radius-field: 12px;
+  --text-note: 12px; --text-detail: 14px; --text-body: 16px; --text-lead: 18px; --text-section: 22px; --text-page: 28px; --text-figure-lg: 36px;
+  /* Pila de sistema: la fuente real de la interfaz es Atkinson Hyperlegible Next (ver system.md). */
+  --font-sans: Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fog: #edf0ea; --fog-2: #e1e7df; --surface: #f9fbf7; --line: #ccd6ca; --edge: #66786b;
+  --ink: #17261e; --ink-2: #405146; --ink-3: #566659;
+  --forest: #1d382a; --forest-2: #2b4b3a; --on-forest: #e8f0e4; --on-forest-2: #b9cdbe;
+  --fern: #3a6b43; --on-fern: #ffffff; --moss: #6a8c4b; --filled: #cbddb8;
+  --heliconia: #b5361e; --on-heliconia: #ffffff; --heliconia-bg: #fbe9e2; --peak: #9c6208;
+  --sandbox-bg: #f4e8c6; --sandbox-ink: #55400a; --halo: #0e5f7a; --halo-forest: #a9dceb;
+  color-scheme: light;
+}
+.dark {
+  --fog: #0e1612; --fog-2: #141f19; --surface: #18261f; --line: #2a3d33; --edge: #7c9684;
+  --ink: #e6efe8; --ink-2: #b7c9bc; --ink-3: #97ad9e;
+  --forest: #08100c; --forest-2: #14241b; --on-forest: #e6efe8; --on-forest-2: #a9bfaf;
+  --fern: #8fcb93; --on-fern: #0b1f11; --moss: #7fa35c; --filled: #2d4b35;
+  --heliconia: #ff8f70; --on-heliconia: #2b0d06; --heliconia-bg: #3a1a12; --peak: #f0b94d;
+  --sandbox-bg: #3a3116; --sandbox-ink: #f0dda2; --halo: #8bd3ea; --halo-forest: #8bd3ea;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--fog); }
+body { margin: 0 auto; max-width: 1440px; min-height: 1300px; display: flex; flex-direction: column; background: var(--fog); color: var(--ink); font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.5; font-variant-numeric: lining-nums; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; margin: 0; }
+p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, textarea, input { font: inherit; color: inherit; }
+a { color: inherit; }
+.figure { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.muted { color: var(--ink-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-label { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+:focus-visible { outline: 3px solid var(--focus-halo, var(--halo)); outline-offset: 3px; }
+.canopy { --focus-halo: var(--halo-forest); }
+html[data-mode='before'] .only-day { display: none !important; }
+html[data-mode='day'] .only-before { display: none !important; }
+
+/* Componentes (reglas de apps/panel/src/app.css) */
+.card { border-radius: var(--radius-leaf-sm); border: 1px solid var(--line); background: var(--surface); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-pill); padding: 9px 20px; font-size: var(--text-body); font-weight: 700; cursor: pointer; border: 1px solid transparent; text-decoration: none; }
+.btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--fern); color: var(--on-fern); }
+.btn-primary:not([aria-disabled='true']):hover { filter: brightness(1.12); }
+.btn-secondary { border-color: var(--edge); background: var(--surface); color: var(--ink); }
+.btn-secondary:hover, .btn-text:hover { background: var(--fog-2); }
+.btn-text { background: transparent; padding: 7px 12px; color: var(--ink-2); }
+.btn-sm { min-height: 40px; padding: 6px 16px; font-size: var(--text-detail); }
+.btn svg, .chev { flex-shrink: 0; }
+.link { font-weight: 700; color: var(--fern); text-decoration: underline; text-underline-offset: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: transparent; padding: 6px 14px; font-size: var(--text-detail); font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.chip:hover { background: var(--fog-2); }
+.chip[aria-pressed='true'] { border-color: var(--fern); background: var(--fern); color: var(--on-fern); }
+.chip .count { font-variant-numeric: lining-nums tabular-nums; font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-pill); padding: 1px 10px; font-size: var(--text-note); line-height: 18px; font-weight: 700; white-space: nowrap; }
+.pill-ok { background: color-mix(in srgb, var(--fern) 10%, transparent); color: var(--fern); }
+.pill-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); }
+.pill-error { background: var(--heliconia-bg); color: var(--heliconia); }
+.pill-neutral { background: var(--fog-2); color: var(--ink-2); }
+.pill-today { background: var(--heliconia); color: var(--on-heliconia); }
+.proposal { white-space: normal; line-height: 1.3; padding: 4px 10px; }
+.segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 2px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: var(--fog-2); padding: 3px; }
+.segmented button { min-height: 38px; border: 0; border-radius: var(--radius-pill); padding: 0 14px; background: transparent; color: var(--ink-2); font-size: var(--text-detail); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-checked='true'] { background: var(--fern); color: var(--on-fern); }
+.field { display: block; width: 100%; min-height: 44px; border-radius: var(--radius-field); border: 1px solid var(--edge); background: var(--surface); padding: 9px 14px; font-size: var(--text-body); }
+.field::placeholder { color: var(--ink-3); }
+.field:focus { outline: none; border-color: var(--halo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent); }
+.field-label { display: block; margin-bottom: 6px; font-size: var(--text-detail); font-weight: 700; color: var(--ink-2); line-height: 1.45; }
+.help { margin-top: 4px; font-size: var(--text-detail); color: var(--ink-2); }
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ledger th { padding: 10px 6px; text-align: left; font-size: var(--text-note); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--ink-2); background: var(--fog-2); border-block: 1px solid var(--line); }
+.ledger th:first-child, .ledger td:first-child { padding-left: 20px; }
+.ledger th:last-child, .ledger td:last-child { padding-right: 20px; }
+.ledger td { padding: 10px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+.ledger tbody tr:first-child td { border-top: 0; }
+.ledger tbody tr[data-row]:hover { background: color-mix(in srgb, var(--fog-2) 60%, transparent); }
+.ledger .num { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.ledger-stack { overflow-x: auto; }
+
+/* Marco del panel: barra superior sobre el monte (Shell.tsx), igual que 02-plan-page */
+.topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 8px 32px; background: var(--forest); color: var(--on-forest); --focus-halo: var(--halo-forest); }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: 8px; color: inherit; text-decoration: none; }
+.brand-mark { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: var(--radius-bud); background: var(--forest-2); }
+.brand b { font-size: var(--text-lead); }
+.brand small { display: none; font-size: var(--text-detail); color: var(--on-forest-2); }
+.tabs ul { display: flex; align-items: center; gap: 2px; }
+.tabs a { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-pill); color: var(--on-forest); font-weight: 600; text-decoration: none; transition: background-color 0.15s; }
+.tabs a:hover { background: var(--forest-2); }
+.tabs a[aria-current='page'] { background: var(--forest-2); font-weight: 700; }
+.tabs a[aria-current='page']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: var(--radius-pill); background: var(--on-forest); }
+.tabs .ico, .tabs .full { display: none; }
+.bar-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.sandbox { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; border-radius: var(--radius-pill); border: 1px dashed currentColor; background: var(--sandbox-bg); color: var(--sandbox-ink); font-size: var(--text-detail); font-weight: 700; }
+.bar-actions { display: flex; align-items: center; gap: 4px; }
+.flat-btn { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--on-forest); cursor: pointer; transition: background-color 0.15s; }
+.flat-btn:hover { background: var(--forest-2); }
+.acct { position: relative; }
+.acct-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px 4px 6px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--on-forest); cursor: pointer; transition: background-color 0.15s; }
+.acct-btn:hover { background: var(--forest-2); }
+.acct-btn[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.avatar-acct { display: grid; place-items: center; flex-shrink: 0; border-radius: var(--radius-pill); background: var(--fern); color: var(--on-fern); font-weight: 700; }
+.avatar-acct.bud { border-radius: var(--radius-bud); }
+.acct-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 292px; max-width: calc(100vw - 24px); padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-leaf); background: var(--surface); color: var(--ink); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35); --focus-halo: var(--halo); }
+.acct-who { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; padding: 8px 8px 12px; border-bottom: 1px solid var(--line); }
+.acct-who p { font-weight: 700; line-height: 1.25; }
+.acct-who small { display: block; margin-top: 2px; font-size: var(--text-detail); color: var(--ink-2); }
+.acct-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--ink); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.acct-item:hover { background: var(--fog-2); }
+.acct-theme { padding: 8px 8px 10px; }
+.acct-theme .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+.acct-theme .segmented button { padding: 0 8px; }
+.acct-out { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--filled); border: 1px solid var(--line); color: var(--ink); font-size: var(--text-detail); font-weight: 700; letter-spacing: 0.02em; }
+.avatar.dashed { background: transparent; border: 1px dashed var(--edge); color: var(--ink-2); }
+.main { flex: 1 1 auto; min-width: 0; padding: 8px 32px 20px; }
+.skip-link { position: absolute; left: 12px; top: -80px; z-index: 70; background: var(--fern); color: var(--on-fern); padding: 10px 16px; border-radius: var(--radius-pill); font-weight: 700; }
+.skip-link:focus { top: 12px; }
+
+/* Anotación fuera de la interfaz */
+.anno { margin: 0; padding: 8px 24px; background: var(--fog-2); border-bottom: 1px dashed var(--edge); color: var(--ink-2); font-size: var(--text-detail); display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; }
+.anno b { color: var(--ink); }
+.anno code { font-family: inherit; font-weight: 700; color: var(--fern); }
+.anno .demo { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.anno .segmented button { min-height: 30px; }
+.anno-foot { margin-top: 4px; border: 1px dashed var(--edge); border-radius: var(--radius-leaf-sm); }
+
+/* Migas y cabecera de la salida */
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--text-detail); }
+.crumbs li + li::before { content: '/'; margin-right: 8px; color: var(--ink-3); }
+.crumbs a { display: inline-block; padding: 4px 0; }
+.crumbs [aria-current] { color: var(--ink-2); }
+.dep-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 40px; margin-top: 6px; }
+.dep-info { flex: 1 1 460px; min-width: 0; }
+.dep-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.dep-title h1 { font-size: var(--text-figure-lg); line-height: 1.1; }
+.dep-plan { margin-top: 6px; font-size: var(--text-lead); }
+.dep-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin-top: 4px; color: var(--ink-2); }
+.dep-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.dep-side { flex: 0 1 500px; min-width: 280px; display: grid; gap: 10px; padding-top: 4px; }
+.occ { min-width: 0; }
+.occ-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.occ-top .figure { font-size: var(--text-section); }
+.bar { display: flex; height: 12px; margin-top: 6px; border-radius: var(--radius-pill); overflow: hidden; background: var(--fog-2); border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; }
+.bar .seg-ok { background: var(--fern); }
+.bar .seg-wait { background: repeating-linear-gradient(135deg, var(--sandbox-ink) 0 3px, transparent 3px 6px); }
+.occ-sub { margin-top: 4px; font-size: var(--text-detail); color: var(--ink-2); }
+.dep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.menu-wrap { position: relative; }
+.menu-btn[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.chev { transition: transform 0.15s; }
+.menu-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; width: 320px; max-width: calc(100vw - 40px); padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-leaf-sm); background: var(--surface); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35); }
+.menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 12px; border: 0; border-radius: var(--radius-field); background: transparent; text-align: left; cursor: pointer; }
+.menu-item:hover { background: var(--fog-2); }
+.menu-item b { display: block; line-height: 1.3; }
+.menu-item small { display: block; font-size: var(--text-detail); color: var(--ink-2); line-height: 1.3; }
+.menu-note { margin: 4px 6px 4px; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--text-detail); color: var(--ink-2); }
+
+/* Dos columnas: lista y avisos */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; margin-top: 16px; align-items: start; }
+.stack { display: grid; gap: 12px; min-width: 0; }
+.card.flush { overflow: hidden; }
+.card-head { padding: 12px 20px 10px; border-bottom: 1px solid var(--line); }
+.card-head h2 { font-size: var(--text-section); line-height: 1.25; }
+.card-head p { margin-top: 2px; font-size: var(--text-detail); color: var(--ink-2); max-width: 74ch; }
+.card-head .head-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 16px; }
+.card-body { padding: 12px 20px 16px; }
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+.table-tools .left, .table-tools .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.tools-note { font-size: var(--text-detail); color: var(--ink-2); }
+
+/* Tabla de viajeros */
+.cell-buyer { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cell-buyer .avatar { width: 32px; height: 32px; font-size: var(--text-note); }
+.buyer-name { font-weight: 700; line-height: 1.3; }
+.sub { display: block; font-size: var(--text-detail); font-weight: 400; color: var(--ink-2); line-height: 1.35; }
+.sub.nowrap { white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.age { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.state-line { display: inline-flex; align-items: center; gap: 6px; }
+.no-data { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+.no-data svg { flex-shrink: 0; }
+.no-data b { color: var(--ink); }
+tr.comp td { border-top: 0; padding: 0 20px 8px 66px; }
+tr.comp .comp-note { display: flex; align-items: center; gap: 8px; font-size: var(--text-detail); color: var(--ink-2); }
+tr.comp .comp-note svg { flex-shrink: 0; color: var(--sandbox-ink); }
+tr.comp .comp-note b { color: var(--ink); }
+.step { display: inline-flex; align-items: center; gap: 2px; }
+.step button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--edge); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); cursor: pointer; }
+.step button:hover { background: var(--fog-2); }
+.step button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.step-val { min-width: 46px; text-align: center; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.step-sub { margin-top: 2px; font-size: var(--text-detail); line-height: 1.3; color: var(--ink-2); display: flex; align-items: center; gap: 4px; }
+.step-sub.is-done { color: var(--fern); font-weight: 700; }
+.step-sub.is-noshow { color: var(--heliconia); font-weight: 700; }
+.checkin-later { font-size: var(--text-detail); color: var(--ink-2); }
+.empty-row td { padding: 28px 20px; text-align: center; }
+.empty-row p { color: var(--ink-2); }
+.empty-row b { color: var(--ink); display: block; font-size: var(--text-lead); }
+.table-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding: 10px 20px; border-top: 1px solid var(--line); background: var(--fog-2); font-size: var(--text-body); }
+.table-foot > span + span::before { content: '·'; margin: 0 10px; color: var(--ink-3); }
+.table-foot b { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.table-foot .shown { margin-left: auto; font-size: var(--text-detail); color: var(--ink-2); }
+.table-foot .shown::before { content: none !important; }
+.purpose { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-top: 1px solid var(--line); font-size: var(--text-detail); color: var(--ink-2); }
+.purpose svg { flex-shrink: 0; color: var(--fern); }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border-radius: var(--radius-leaf); border: 1px solid; padding: 12px 16px; }
+.notice .badge { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-bud); flex-shrink: 0; font-weight: 700; }
+.notice-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); border-color: color-mix(in srgb, var(--sandbox-ink) 40%, transparent); }
+.notice-warning .badge { background: var(--sandbox-ink); color: var(--sandbox-bg); }
+.notice .txt { flex: 1 1 320px; min-width: 0; }
+.notice .txt p + p { margin-top: 2px; }
+.notice b { font-weight: 700; }
+
+/* Avisos */
+.avisos .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.tpl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.compose > * + * { margin-top: 10px; }
+.msg-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.msg-row .field-label { margin-bottom: 6px; }
+textarea.field { min-height: 98px; resize: vertical; line-height: 1.45; }
+.counter { font-size: var(--text-detail); color: var(--ink-2); font-variant-numeric: lining-nums tabular-nums; }
+.undo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 6px; font-size: var(--text-detail); color: var(--ink-2); }
+.undo .btn-text { min-height: 36px; padding: 4px 10px; color: var(--fern); font-weight: 700; }
+.preview { border: 1px solid var(--line); border-radius: var(--radius-leaf-sm); background: var(--fog-2); padding: 10px 14px 12px; }
+.pv-head { display: flex; align-items: flex-start; gap: 8px; font-size: var(--text-detail); color: var(--ink-2); line-height: 1.35; }
+.pv-head svg { flex-shrink: 0; margin-top: 2px; color: var(--fern); }
+.pv-head b { color: var(--ink); }
+.pv-body { margin-top: 6px; overflow-wrap: anywhere; }
+.pv-body.is-empty { color: var(--ink-3); }
+.pv-meet { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--text-detail); color: var(--ink-2); }
+.pv-meet svg { flex-shrink: 0; margin-top: 2px; color: var(--fern); }
+.pv-meet b { color: var(--ink); }
+.pv-meet .is-empty { color: var(--ink-3); }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 2px; font-size: var(--text-detail); font-weight: 700; color: var(--ink-2); }
+.check { display: flex; align-items: flex-start; gap: 10px; min-height: 40px; padding: 8px 0; cursor: pointer; }
+.check input { flex-shrink: 0; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--fern); cursor: pointer; }
+.check span { display: block; line-height: 1.35; }
+.check small { display: block; font-size: var(--text-detail); color: var(--ink-2); }
+.channel { display: flex; align-items: flex-start; gap: 8px; font-size: var(--text-detail); color: var(--ink-2); }
+.channel svg { flex-shrink: 0; margin-top: 2px; color: var(--fern); }
+.channel b { color: var(--ink); }
+.send-why { font-size: var(--text-detail); color: var(--ink-2); margin-top: 6px; }
+.send-btn { width: 100%; }
+.confirm { padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--radius-leaf-sm); background: var(--surface); }
+.confirm p + p { margin-top: 2px; }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sent { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border-radius: var(--radius-leaf); border: 1px solid var(--line); background: var(--fog-2); font-size: var(--text-detail); }
+.sent svg { flex-shrink: 0; color: var(--fern); }
+.history { padding-top: 14px; border-top: 1px solid var(--line); }
+.history h3 { margin-bottom: 8px; }
+.hist-item { padding: 8px 0; }
+.hist-item + .hist-item { border-top: 1px solid var(--line); }
+.hist-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.hist-top span { font-size: var(--text-detail); color: var(--ink-2); }
+.hist-item blockquote { margin-top: 4px; padding-left: 10px; border-left: 3px solid var(--line); color: var(--ink-2); font-size: var(--text-detail); line-height: 1.45; }
+.appear { animation: appear 0.35s ease-out; }
+@keyframes appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 80; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: var(--surface); color: var(--ink); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35); }
+.toast svg { flex-shrink: 0; color: var(--fern); }
+
+/* Responsive */
+@media (min-width: 1560px) { .brand small { display: block; } .tabs .short { display: none; } .tabs .full { display: inline; } }
+@media (max-width: 1399px) { .cols { grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (max-width: 1319px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1259px) { .sandbox .more-txt { display: none; } }
+@media (max-width: 1023px) {
+  body { min-height: 0; }
+  .topbar { gap: 12px; padding: 8px 16px; }
+  /* Debajo de 1024 px la misma lista de secciones es la barra inferior fija (como en Shell.tsx). */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); --focus-halo: var(--halo); }
+  .tabs ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; height: 68px; }
+  .tabs li { display: contents; }
+  .tabs a { flex-direction: column; justify-content: flex-start; gap: 3px; min-height: 0; height: 100%; padding: 7px 2px 0; border-radius: 0; color: var(--ink-2); font-size: var(--text-note); line-height: 1.1; text-align: center; }
+  .tabs a:hover { background: transparent; }
+  .tabs a[aria-current='page'] { background: transparent; color: var(--ink); font-weight: 800; }
+  .tabs a[aria-current='page']::after { content: none; }
+  .tabs .ico { display: grid; place-items: center; width: 50px; height: 28px; border-radius: var(--radius-pill); }
+  .tabs a[aria-current='page'] .ico { background: var(--heliconia); color: var(--on-heliconia); }
+  .main { padding: 16px 20px 96px; }
+  .toast { bottom: 84px; }
+  .ledger th, .ledger td { padding-inline: 8px; }
+  .dep-title h1 { font-size: var(--text-page); }
+}
+@media (max-width: 820px) {
+  .ledger-stack { overflow-x: visible; }
+  .ledger-stack table, .ledger-stack thead, .ledger-stack tbody, .ledger-stack tr, .ledger-stack td { display: block; }
+  .ledger-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ledger-stack tbody tr[data-row] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px 16px; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .ledger-stack tbody tr:first-child { border-top: 0; }
+  .ledger-stack td, .ledger-stack td:first-child, .ledger-stack td:last-child { padding: 0; border: 0; min-width: 0; }
+  .ledger-stack td[data-th]::before { content: attr(data-th); display: block; font-size: var(--text-note); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+  .ledger-stack td[data-primary], .ledger-stack td[data-wide] { grid-column: 1 / -1; }
+  .ledger-stack td[data-primary]::before { content: none; }
+  .ledger-stack .num { text-align: left; }
+  .ledger-stack tr.comp td { padding: 0 16px 12px 62px; }
+  .ledger-stack tr.empty-row td { padding: 24px 16px; }
+  .table-foot .shown { margin-left: 0; flex-basis: 100%; }
+  .anno .demo { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media print {
+  .topbar, .anno, .skip-link, .crumbs, .dep-actions, .avisos, .table-tools, .toast, .step button { display: none !important; }
+  body { min-height: 0; }
+  .main { padding: 0; }
+  .cols { display: block; }
+  .ledger-stack { overflow: visible; }
+}
+</style>
+</head>
+<body>
+<p class="anno">
+  <b>Diseño 01 · Página de la salida</b>
+  <span>Ruta <code>#/salidas/:id</code></span>
+  <span>Entradas: «Abrir salida» en <i>Próximas salidas</i> del plan · «Salidas de hoy» en Resumen</span>
+  <span class="demo"><span id="demo-lbl">Vista de ejemplo</span>
+    <span class="segmented" role="radiogroup" aria-labelledby="demo-lbl" id="demo-mode">
+      <button type="button" role="radio" aria-checked="true" tabindex="0" data-value="day">Día de la salida · sáb, 12 de dic</button>
+      <button type="button" role="radio" aria-checked="false" tabindex="-1" data-value="before">5 días antes · lun, 7 de dic</button>
+    </span>
+  </span>
+</p>
+
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="topbar canopy">
+  <a class="brand" href="#/dashboard" aria-label="Diverso, panel de agencias, ir al resumen"><span class="brand-mark"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M3 5c7-1 13 3 15 11-6-1-12-5-15-11z"/><path d="M16 17c2-4 7-6 12-4-1 7-6 12-13 13 0-4 0-7 1-9z"/><path d="M28 13l3.5-1.8M14 25l-6 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span><b>Diverso</b><small>Panel de agencias</small></a>
+
+  <nav class="tabs" aria-label="Secciones del panel">
+    <ul>
+      <li><a href="#/dashboard"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 19.5l6-10 3.8 6 2.4-3.2 6.8 7.2zM7.2 12.2l1.3 1.2 1.3-1.2"/></svg></span>Resumen</a></li>
+      <li><a href="#/planes" aria-current="page"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 18a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0M15.8 6a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0M8.2 18H15a3 3 0 000-6H9a3 3 0 010-6h6.8"/></svg></span>Planes</a></li>
+      <li><a href="#/ventas"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 000 8v1.5A1.5 1.5 0 004.5 19h15a1.5 1.5 0 001.5-1.5V16a2 2 0 010-8V6.5A1.5 1.5 0 0019.5 5h-15A1.5 1.5 0 003 6.5zM14.5 5.5v13"/></svg></span>Ventas</a></li>
+      <li><a href="#/estadisticas" aria-label="Estadísticas"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20.5h18M6 17v-5M10.5 17V7M15 17v-7M19.5 17V4"/></svg></span><span class="short" aria-hidden="true">Cifras</span><span class="full" aria-hidden="true">Estadísticas</span></a></li>
+      <li><a href="#/liquidaciones"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a6 2.8 0 1012 0 6 2.8 0 10-12 0M3 7v4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8V7M3 11v4c0 1.5 2.7 2.8 6 2.8 1 0 1.9-.1 2.7-.3M13 16.5a4 4 0 108 0 4 4 0 10-8 0"/></svg></span>Liquidaciones</a></li>
+      <li><a href="#/cuenta-dispersiones" aria-label="Cuenta para dispersiones"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5L12 4l9 5.5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/></svg></span><span class="short" aria-hidden="true">Cuenta</span><span class="full" aria-hidden="true">Cuenta para dispersiones</span></a></li>
+    </ul>
+  </nav>
+
+  <div class="bar-end">
+    <p class="sandbox" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zm0-6v-4m0-4h.01"/></svg><span>Modo de prueba<span class="more-txt">: los pagos no mueven dinero real</span></span></p>
+    <div class="bar-actions">
+      <button type="button" class="flat-btn" aria-label="Actualizar datos" title="Actualizar datos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 01-9 9 9.75 9.75 0 01-6.74-2.74L3 16M8 16H3v5"/></svg></button>
+      <div class="acct" id="acct">
+        <button type="button" class="acct-btn" id="acct-btn" aria-label="Cuenta de Comuna 13 Graffiti Tours" aria-expanded="false" aria-controls="acct-panel">
+          <span class="avatar-acct" style="width:32px;height:32px;font-size:11.5px" aria-hidden="true">CG</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="acct-panel" id="acct-panel" role="group" aria-label="Cuenta" hidden>
+          <div class="acct-who">
+            <span class="avatar-acct bud" style="width:42px;height:42px;font-size:15px" aria-hidden="true">CG</span>
+            <div><p>Comuna 13 Graffiti Tours</p><small>Medellín</small></div>
+          </div>
+          <a class="acct-item" href="#/perfil"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Perfil de la agencia</a>
+          <a class="acct-item" href="#/legal/terminos-agencias"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12h6m-6 4h6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>Términos y privacidad</a>
+          <div class="acct-theme">
+            <span id="theme-lbl" style="display:block;margin-bottom:6px;font-size:var(--text-detail);font-weight:700;color:var(--ink-2)">Tema</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="theme-lbl" id="theme">
+              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-value="system">Sistema</button>
+              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-value="light">Claro</button>
+              <button type="button" role="radio" aria-checked="true" tabindex="0" data-value="dark">Oscuro</button>
+            </div>
+          </div>
+          <div class="acct-out"><button type="button" class="acct-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4m7 14l5-5-5-5m5 5H9"/></svg>Cerrar sesión</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="main" id="contenido">
+  <!-- Migas -->
+  <nav class="crumbs" aria-label="Ruta de navegación">
+    <ol>
+      <li><a class="link" href="#/planes">Planes</a></li>
+      <li><a class="link" href="#/planes/comuna-13-cable">Comuna 13 + cable tour completo</a></li>
+      <li><span aria-current="page">sáb, 12 de dic</span></li>
+    </ol>
+  </nav>
+
+  <!-- Cabecera de la salida -->
+  <header class="dep-head">
+    <div class="dep-info">
+      <div class="dep-title">
+        <h1 class="figure"><span class="sr">Salida del </span>sáb, 12 de dic · 9:00 a. m.</h1>
+        <span class="pill pill-today only-day">Hoy</span>
+        <span class="pill pill-neutral only-before">Faltan 5 días</span>
+      </div>
+      <p class="dep-plan"><a class="link" href="#/planes/comuna-13-cable">Comuna 13 + cable tour completo</a></p>
+      <p class="dep-meta">
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Punto de encuentro: Estación San Javier, salida 2 (Metro línea J)</span>
+        <span>Medellín · Urbano · 5 horas</span>
+      </p>
+    </div>
+    <div class="dep-side">
+    <div class="occ">
+      <div class="occ-top"><span class="figure">9 de 13</span><span class="muted">cupos ocupados · <b class="figure" style="color:var(--ink)">4 libres</b></span></div>
+      <div class="bar" role="img" aria-label="7 cupos confirmados y 2 por pagar, de 13; quedan 4 libres"><i class="seg-ok" style="width:53.85%"></i><i class="seg-wait" style="width:15.38%"></i></div>
+      <p class="occ-sub">7 confirmados · 2 por pagar (rayado) · 5 reservas</p>
+    </div>
+    <div class="dep-actions">
+      <button type="button" class="btn btn-secondary" id="print-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v7H7z"/></svg>Imprimir lista</button>
+      <div class="menu-wrap" id="dl">
+        <button type="button" class="btn btn-secondary menu-btn" id="dl-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="dl-panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Descargar<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="menu-panel" id="dl-panel" hidden>
+          <div role="menu" aria-labelledby="dl-btn">
+            <button type="button" role="menuitem" class="menu-item" data-file="pdf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12h6m-6 4h6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg><span><b>PDF</b><small>Para imprimir o llevar impreso</small></span></button>
+            <button type="button" role="menuitem" class="menu-item" data-file="csv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg><span><b>CSV</b><small>Para Excel o la aseguradora</small></span></button>
+          </div>
+          <p class="menu-note">Solo reservas pagadas. Lleva datos personales: úsala para operar el viaje y el seguro.</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" id="notice-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>Enviar aviso</button>
+    </div>
+    </div>
+  </header>
+
+  <div class="cols">
+    <!-- Columna izquierda: lista de viajeros -->
+    <div class="stack">
+      <section class="card flush" aria-labelledby="h-lista">
+        <div class="card-head">
+          <h2 id="h-lista">Lista de viajeros</h2>
+          <p>Esta página muestra los datos completos solo de reservas pagadas. Las pendientes de pago muestran solo el nombre corto y no entran en la lista del seguro.</p>
+        </div>
+
+        <div class="table-tools">
+          <div class="left only-day">
+            <div role="group" aria-label="Filtrar por llegada" style="display:flex;flex-wrap:wrap;gap:6px">
+              <button type="button" class="chip" data-filter="all" aria-pressed="true">Todas las reservas <span class="count" id="c-all">5</span></button>
+              <button type="button" class="chip" data-filter="missing" aria-pressed="false">Faltan por llegar <span class="count" id="c-missing">2</span></button>
+            </div>
+          </div>
+          <p class="tools-note only-before">El check-in se abre el día de la salida.</p>
+          <div class="right">
+            <span class="pill pill-warning proposal">Propuesta: requiere guardar asistencia</span>
+            <button type="button" class="btn btn-secondary btn-sm only-day" id="noshow-btn" aria-pressed="false">Marcar no presentados</button>
+          </div>
+        </div>
+
+        <div class="ledger-stack" role="region" aria-label="Tabla de viajeros; se desplaza en horizontal si la pantalla es angosta" tabindex="0">
+          <table class="ledger" id="trav">
+            <caption>Viajeros de la salida del sáb, 12 de dic a las 9:00 a. m.: una fila por reserva, con documento, edad, contacto, estado y check-in.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Comprador</th>
+                <th scope="col" class="num">Personas</th>
+                <th scope="col">Documento</th>
+                <th scope="col">Edad</th>
+                <th scope="col">Contacto</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Check-in</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- 1 · Laura -->
+              <tr data-row data-paid="1" data-people="2" data-here="2" data-who="Laura V.">
+                <td data-primary><div class="cell-buyer"><span class="avatar" aria-hidden="true">LV</span><div><span class="buyer-name">Laura Vélez Restrepo</span><span class="sub figure">DIV-C13A27</span></div></div></td>
+                <td class="num figure" data-th="Personas">2</td>
+                <td data-th="Documento"><span class="figure nowrap">CC 1.037.654.321</span></td>
+                <td data-th="Edad"><span class="age">30 años</span><span class="sub nowrap">14 de mar de 1996</span></td>
+                <td data-th="Contacto" data-wide><span class="figure">300 482 1177</span><span class="sub nowrap">laura.velez@gmail.com</span></td>
+                <td data-th="Estado"><span class="pill pill-ok">Confirmada</span></td>
+                <td data-th="Check-in" data-wide data-checkin></td>
+              </tr>
+              <tr class="comp" data-for="Laura V."><td colspan="7"><p class="comp-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke-dasharray="3 2.4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-dasharray="3 2.4"/></svg><span><b>+1 acompañante</b> sin datos registrados</span></p></td></tr>
+
+              <!-- 2 · Santiago -->
+              <tr data-row data-paid="1" data-people="1" data-here="1" data-who="Santiago G.">
+                <td data-primary><div class="cell-buyer"><span class="avatar" aria-hidden="true">SG</span><div><span class="buyer-name">Santiago Gómez Arango</span><span class="sub figure">DIV-C13A31</span></div></div></td>
+                <td class="num figure" data-th="Personas">1</td>
+                <td data-th="Documento"><span class="figure nowrap">CC 1.152.208.774</span></td>
+                <td data-th="Edad"><span class="age">35 años</span><span class="sub nowrap">2 de ago de 1991</span></td>
+                <td data-th="Contacto" data-wide><span class="figure">312 640 2290</span><span class="sub nowrap">santigomez@outlook.com</span></td>
+                <td data-th="Estado"><span class="pill pill-ok">Confirmada</span></td>
+                <td data-th="Check-in" data-wide data-checkin></td>
+              </tr>
+
+              <!-- 3 · Camilo -->
+              <tr data-row data-paid="1" data-people="3" data-here="1" data-who="Camilo A.">
+                <td data-primary><div class="cell-buyer"><span class="avatar" aria-hidden="true">CA</span><div><span class="buyer-name">Camilo Aristizábal Mejía</span><span class="sub figure">DIV-C13A40</span></div></div></td>
+                <td class="num figure" data-th="Personas">3</td>
+                <td data-th="Documento"><span class="figure nowrap">CC 98.765.432</span></td>
+                <td data-th="Edad"><span class="age">38 años</span><span class="sub nowrap">9 de oct de 1988</span></td>
+                <td data-th="Contacto" data-wide><span class="figure">301 775 0912</span><span class="sub nowrap">camilo.aristi@gmail.com</span></td>
+                <td data-th="Estado"><span class="pill pill-ok">Confirmada</span></td>
+                <td data-th="Check-in" data-wide data-checkin></td>
+              </tr>
+              <tr class="comp" data-for="Camilo A."><td colspan="7"><p class="comp-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke-dasharray="3 2.4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-dasharray="3 2.4"/></svg><span><b>+2 acompañantes</b> sin datos registrados</span></p></td></tr>
+
+              <!-- 4 · Mariana -->
+              <tr data-row data-paid="1" data-people="1" data-here="0" data-who="Mariana O.">
+                <td data-primary><div class="cell-buyer"><span class="avatar" aria-hidden="true">MO</span><div><span class="buyer-name">Mariana Ochoa Duque</span><span class="sub figure">DIV-C13A44</span></div></div></td>
+                <td class="num figure" data-th="Personas">1</td>
+                <td data-th="Documento"><span class="figure">Pasaporte AAF482913</span><span class="sub">Argentina</span></td>
+                <td data-th="Edad"><span class="age">27 años</span><span class="sub nowrap">22 de may de 1999</span></td>
+                <td data-th="Contacto" data-wide><span class="figure">+54 9 11 5532 8890</span><span class="sub nowrap">mariana.ochoa@gmail.com</span></td>
+                <td data-th="Estado"><span class="pill pill-ok">Confirmada</span></td>
+                <td data-th="Check-in" data-wide data-checkin></td>
+              </tr>
+
+              <!-- 5 · Valentina (pendiente de pago) -->
+              <tr data-row data-paid="0" data-people="2" data-who="Valentina R.">
+                <td data-primary><div class="cell-buyer"><span class="avatar" aria-hidden="true">VR</span><div><span class="buyer-name">Valentina R.</span><span class="sub figure">DIV-C13A35</span></div></div></td>
+                <td class="num figure" data-th="Personas">2</td>
+                <td colspan="3" data-th="Datos" data-wide><p class="no-data"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span><b>Sin datos hasta que pague</b><span class="sub">No está en la lista del seguro.</span></span></p></td>
+                <td data-th="Estado"><span class="pill pill-warning">Pendiente de pago</span></td>
+                <td data-th="Check-in" data-wide><span class="checkin-later">Sin check-in hasta que pague</span></td>
+              </tr>
+
+              <tr class="empty-row" id="empty-row" hidden><td colspan="7"><p><b>Ya llegaron todos</b>No falta nadie por llegar entre las reservas pagadas.</p><button type="button" class="btn btn-secondary btn-sm" data-filter="all" style="margin-top:10px">Ver todas las reservas</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="table-foot" id="foot">
+          <span><b>7 viajeros confirmados</b></span>
+          <span class="only-day"><b id="f-arrived">4 de 7</b> llegaron</span>
+          <span class="only-day" id="f-noshow" hidden><b id="f-noshow-n">3</b> no se presentaron</span>
+          <span><b>2 por pagar</b></span>
+          <span class="shown" id="f-shown" hidden></span>
+        </p>
+        <p class="purpose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Datos compartidos para operar el viaje y el seguro (Ley 1581).</p>
+      </section>
+
+      <div class="notice notice-warning" role="note">
+        <span class="badge" aria-hidden="true">!</span>
+        <div class="txt">
+          <p><b>Propuesta: pedir nombre y documento de cada acompañante al reservar</b></p>
+          <p>Hoy solo se guardan los datos de quien reservó: la lista y el seguro tienen a 4 de los 7 viajeros confirmados. Faltan 3 acompañantes (+1 de Laura, +2 de Camilo).</p>
+        </div>
+      </div>
+      <p class="anno anno-foot">Responsive: &lt; 1320 px, Avisos baja bajo la lista (la tabla necesita ~960 px para no cortar datos; entre 1320 y 1399 px la columna se angosta a 320 px) · &lt; 1024 px, las secciones pasan a la barra inferior · &lt; 820 px, la tabla se vuelve una tarjeta por reserva (comprador arriba, «título: valor» debajo, check-in al final).</p>
+    </div>
+
+    <!-- Columna derecha: avisos -->
+    <section class="card avisos" aria-labelledby="h-avisos" id="avisos">
+      <div class="card-head">
+        <h2 id="h-avisos">Avisos</h2>
+        <span class="pill pill-warning proposal">Propuesta: requiere avisos de la plataforma</span>
+      </div>
+      <div class="card-body">
+        <form class="compose" id="compose" novalidate>
+          <div>
+            <p class="field-label" id="tpl-lbl">Plantillas</p>
+            <div class="tpl-chips" id="tpl" role="group" aria-labelledby="tpl-lbl">
+              <button type="button" class="chip" data-tpl="recordatorio" aria-pressed="true">Recordatorio</button>
+              <button type="button" class="chip" data-tpl="retraso" aria-pressed="false">Vamos con retraso</button>
+              <button type="button" class="chip" data-tpl="punto" aria-pressed="false">Cambio de punto de encuentro</button>
+              <button type="button" class="chip" data-tpl="clima" aria-pressed="false">Cancelación por clima</button>
+              <button type="button" class="chip" data-tpl="libre" aria-pressed="false">Mensaje libre</button>
+            </div>
+          </div>
+
+          <div id="np-wrap" hidden>
+            <label class="field-label" for="np">Nuevo punto de encuentro</label>
+            <input class="field" id="np" type="text" autocomplete="off" placeholder="Ej.: Estación San Javier, salida 1" aria-describedby="np-help">
+            <p class="help" id="np-help">Reemplaza el punto de encuentro del aviso; la hora sigue igual.</p>
+          </div>
+
+          <div>
+            <div class="msg-row"><label class="field-label" for="msg">Mensaje</label><p class="counter" id="counter" aria-hidden="true">0 de 300</p></div>
+            <textarea class="field" id="msg" maxlength="300" placeholder="Escribe el mensaje que verán los viajeros"></textarea>
+            <p class="help" id="clima-help" hidden>Este aviso no cancela la salida ni las reservas; solo informa a los viajeros.</p>
+            <p class="undo" id="undo" hidden><span>Se reemplazó tu mensaje por la plantilla.</span><button type="button" class="btn btn-text" id="undo-btn">Deshacer</button></p>
+          </div>
+
+          <div class="preview" aria-labelledby="pv-lbl">
+            <p class="section-label" id="pv-lbl" style="margin-bottom:6px">Así lo verá cada viajero</p>
+            <p class="pv-head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0"/></svg><span><b>Comuna 13 + cable tour completo</b> · sáb, 12 de dic, 9:00 a. m.</span></p>
+            <p class="pv-body" id="pv-body"></p>
+            <p class="pv-meet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span><span id="pv-meet-lbl">Punto de encuentro</span><br><b id="pv-meet">Estación San Javier, salida 2 (Metro línea J)</b></span></p>
+          </div>
+
+          <fieldset>
+            <legend>Para</legend>
+            <label class="check"><input type="checkbox" id="r-ok" checked><span><b>4 reservas confirmadas</b> · 7 viajeros</span></label>
+            <label class="check"><input type="checkbox" id="r-pend"><span><b>1 pendiente de pago</b> · opcional</span></label>
+          </fieldset>
+
+          <p class="channel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span><b>Llega en la app y por correo.</b> Lo envía Diverso.</span></p>
+
+          <div>
+            <button type="submit" class="btn btn-primary send-btn" id="send" aria-describedby="send-why"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg><span id="send-lbl">Enviar aviso a 4 reservas</span></button>
+            <p class="send-why" id="send-why"></p>
+          </div>
+
+          <div class="confirm" id="confirm" role="group" aria-labelledby="confirm-t" hidden>
+            <p id="confirm-t"><b id="confirm-q">¿Enviar a 4 reservas (7 viajeros)?</b></p>
+            <p class="muted">Los viajeros lo reciben de inmediato y no se puede deshacer.</p>
+            <div class="confirm-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="confirm-yes">Sí, enviar</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="confirm-no">Seguir editando</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="history">
+          <h3 class="section-label">Enviados</h3>
+          <p class="sent" id="sent" role="status" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span id="sent-txt"></span></p>
+          <ul id="hist">
+            <li class="hist-item">
+              <div class="hist-top"><b>Recordatorio</b><span>ayer, 6:00 p. m. · 4 reservas</span></div>
+              <blockquote>“Mañana salimos a las 9:00 a. m. desde Estación San Javier, salida 2. Lleva zapatos cómodos, protector solar e hidratación.”</blockquote>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<p class="toast" id="toast" role="status" hidden></p>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var root = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ICON_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  var ICON_MINUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  var ICON_PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  var DEFAULT_MEET = 'Estación San Javier, salida 2 (Metro línea J)';
+
+  // Grupo de opciones (SegmentedControl): solo el elegido entra con Tab; las flechas mueven la elección y el foco.
+  function radioGroup(group, onChange) {
+    function choose(el, focus) {
+      $$('[role=radio]', group).forEach(function (r) { var on = r === el; r.setAttribute('aria-checked', String(on)); r.tabIndex = on ? 0 : -1; });
+      if (focus) el.focus();
+      onChange(el.getAttribute('data-value'));
+    }
+    group.addEventListener('click', function (e) { var r = e.target.closest('[role=radio]'); if (r) choose(r, false); });
+    group.addEventListener('keydown', function (e) {
+      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      var radios = $$('[role=radio]', group);
+      choose(radios[(radios.indexOf(document.activeElement) + step + radios.length) % radios.length], true);
+    });
+  }
+
+  /* ---- Tema ---- */
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  var theme = 'dark';
+  function applyTheme() { root.classList.toggle('dark', theme === 'dark' || (theme === 'system' && mq.matches)); }
+  radioGroup($('#theme'), function (v) { theme = v; applyTheme(); });
+  // Al imprimir siempre se usa el tema claro para no gastar tinta.
+  window.addEventListener('beforeprint', function () { root.classList.remove('dark'); });
+  window.addEventListener('afterprint', applyTheme);
+
+  /* ---- Vista de ejemplo: día de la salida / 5 días antes ---- */
+  radioGroup($('#demo-mode'), function (v) { root.setAttribute('data-mode', v); });
+
+  /* ---- Menú de la cuenta ---- */
+  var acct = $('#acct'), acctBtn = $('#acct-btn'), acctPanel = $('#acct-panel');
+  function setAcct(open, restore) {
+    acctPanel.hidden = !open;
+    acctBtn.setAttribute('aria-expanded', String(open));
+    if (open) acctPanel.querySelector('a[href], button').focus();
+    else if (restore) acctBtn.focus();
+  }
+  acctBtn.addEventListener('click', function () { setAcct(acctPanel.hidden, false); });
+
+  /* ---- Menú Descargar ---- */
+  var dl = $('#dl'), dlBtn = $('#dl-btn'), dlPanel = $('#dl-panel');
+  var toast = $('#toast'), toastTimer;
+  function showToast(text) {
+    toast.innerHTML = ICON_CHECK.replace('width="14" height="14"', 'width="18" height="18"') + '<span></span>';
+    toast.lastChild.textContent = text;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.hidden = true; }, 6000);
+  }
+  function setDl(open, restore) {
+    dlPanel.hidden = !open;
+    dlBtn.setAttribute('aria-expanded', String(open));
+    if (open) $('[role=menuitem]', dlPanel).focus();
+    else if (restore) dlBtn.focus();
+  }
+  dlBtn.addEventListener('click', function () { setDl(dlPanel.hidden, false); });
+  dlBtn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); setDl(true, false); } });
+  dlPanel.addEventListener('keydown', function (e) {
+    var items = $$('[role=menuitem]', dlPanel), i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (e.key === 'Tab') setDl(false, false);
+  });
+  dlPanel.addEventListener('click', function (e) {
+    var it = e.target.closest('[data-file]');
+    if (!it) return;
+    var ext = it.getAttribute('data-file');
+    setDl(false, true);
+    showToast('Se descargó lista-viajeros-2026-12-12.' + ext + ' · 4 reservas pagadas, sin la pendiente de pago.');
+  });
+  $('#print-btn').addEventListener('click', function () { window.print(); });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!acctPanel.hidden) setAcct(false, true);
+    else if (!dlPanel.hidden) setDl(false, true);
+    else if (!$('#confirm').hidden) closeConfirm();
+  });
+  window.addEventListener('click', function (e) {
+    if (!acctPanel.hidden && !acct.contains(e.target)) setAcct(false, false);
+    if (!dlPanel.hidden && !dl.contains(e.target)) setDl(false, false);
+  });
+
+  /* ---- Lista de viajeros: check-in ---- */
+  var rows = $$('tr[data-row]');
+  var filter = 'all', noshow = false;
+  rows.forEach(function (r) {
+    if (r.getAttribute('data-paid') !== '1') return;
+    var cell = $('[data-checkin]', r);
+    var who = r.getAttribute('data-who');
+    cell.innerHTML =
+      '<div class="only-day"><div class="step" role="group" aria-label="Llegadas de ' + who + '">' +
+      '<button type="button" data-dir="-1" aria-label="Quitar una llegada de ' + who + '">' + ICON_MINUS + '</button>' +
+      '<span class="step-val" aria-live="polite"></span>' +
+      '<button type="button" data-dir="1" aria-label="Marcar una llegada más de ' + who + '">' + ICON_PLUS + '</button></div>' +
+      '<p class="step-sub"></p></div>' +
+      '<span class="checkin-later only-before">Se abre el 12 de dic</span>';
+  });
+
+  function render() {
+    var total = 0, arrived = 0, missingRows = 0, missingPeople = 0, shown = 0;
+    rows.forEach(function (r) {
+      var paid = r.getAttribute('data-paid') === '1';
+      var people = +r.getAttribute('data-people'), here = +(r.getAttribute('data-here') || 0);
+      var miss = people - here;
+      if (paid) {
+        total += people; arrived += here;
+        if (miss > 0) { missingRows++; missingPeople += miss; }
+        $('.step-val', r).textContent = here + ' de ' + people;
+        var sub = $('.step-sub', r);
+        sub.className = 'step-sub';
+        if (miss === 0) { sub.classList.add('is-done'); sub.innerHTML = ICON_CHECK + 'Llegaron todos'; if (people === 1) sub.innerHTML = ICON_CHECK + 'Llegó'; }
+        else if (noshow) { sub.classList.add('is-noshow'); sub.textContent = miss === 1 ? 'No se presentó 1 persona' : 'No se presentaron ' + miss + ' personas'; }
+        else sub.textContent = miss === 1 ? 'Falta 1' : (here === 0 ? 'Nadie llegó aún' : 'Faltan ' + miss);
+        $$('[data-dir]', r).forEach(function (b) {
+          var d = +b.getAttribute('data-dir');
+          b.setAttribute('aria-disabled', String((d < 0 && here <= 0) || (d > 0 && here >= people)));
+        });
+      }
+      var visible = filter === 'all' || (paid && miss > 0);
+      r.hidden = !visible;
+      var comp = $('tr.comp[data-for="' + r.getAttribute('data-who') + '"]');
+      if (comp) comp.hidden = !visible;
+      if (visible) shown++;
+    });
+    $('#c-all').textContent = rows.length;
+    $('#c-missing').textContent = missingRows;
+    $('#f-arrived').textContent = arrived + ' de ' + total;
+    $('#f-noshow').hidden = !(noshow && missingPeople > 0);
+    $('#f-noshow-n').textContent = missingPeople;
+    $('#empty-row').hidden = shown !== 0;
+    var fs = $('#f-shown');
+    fs.hidden = filter === 'all';
+    fs.textContent = 'Mostrando ' + shown + ' de ' + rows.length + ' reservas';
+    $('#noshow-btn').setAttribute('aria-pressed', String(noshow));
+    $('#noshow-btn').textContent = noshow ? 'Deshacer no presentados' : 'Marcar no presentados';
+  }
+
+  $('#trav').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dir]');
+    if (!b || b.getAttribute('aria-disabled') === 'true') return;
+    var r = b.closest('tr'), people = +r.getAttribute('data-people'), here = +r.getAttribute('data-here');
+    r.setAttribute('data-here', String(Math.max(0, Math.min(people, here + (+b.getAttribute('data-dir'))))));
+    render();
+  });
+  $$('[data-filter]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      filter = b.getAttribute('data-filter');
+      $$('.table-tools [data-filter]').forEach(function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-filter') === filter)); });
+      render();
+    });
+  });
+  $('#noshow-btn').addEventListener('click', function () { noshow = !noshow; render(); });
+  render();
+
+  /* ---- Avisos ---- */
+  var T = {
+    recordatorio: { label: 'Recordatorio', text: 'Te recordamos la salida de este sábado a las 9:00 a. m. Lleva zapatos cómodos, protector solar e hidratación.' },
+    punto: { label: 'Cambio de punto de encuentro', text: 'Cambiamos el punto de encuentro de la salida. La hora sigue igual: 9:00 a. m.' },
+    retraso: { label: 'Vamos con retraso', text: 'Vamos con unos 15 minutos de retraso. Te esperamos en el punto de encuentro y te avisamos si hay otro cambio.' },
+    clima: { label: 'Cancelación por clima', text: 'Por el mal clima cancelamos la salida del sábado 12 de dic. Te escribiremos para reprogramarla o gestionar la devolución.' },
+    libre: { label: 'Mensaje libre', text: '' }
+  };
+  var msg = $('#msg'), np = $('#np'), sendBtn = $('#send'), current = 'recordatorio', prevText = null, edited = false;
+
+  function recipients() {
+    var ok = $('#r-ok').checked, pend = $('#r-pend').checked;
+    return { n: (ok ? 4 : 0) + (pend ? 1 : 0), people: (ok ? 7 : 0) + (pend ? 2 : 0) };
+  }
+  function problem() {
+    if (current === 'punto' && !np.value.trim()) return 'Escribe el nuevo punto de encuentro para poder enviarlo.';
+    if (!msg.value.trim()) return 'Elige una plantilla o escribe el mensaje para poder enviarlo.';
+    if (!recipients().n) return 'Elige a quién se lo enviamos.';
+    return '';
+  }
+  function update() {
+    var isPoint = current === 'punto';
+    $('#pv-body').textContent = msg.value || 'El mensaje aparecerá aquí.';
+    $('#pv-body').classList.toggle('is-empty', !msg.value);
+    $('#pv-meet-lbl').textContent = isPoint ? 'Nuevo punto de encuentro' : 'Punto de encuentro';
+    var meet = $('#pv-meet');
+    meet.textContent = isPoint ? (np.value.trim() || 'Escribe el nuevo punto de encuentro') : DEFAULT_MEET;
+    meet.classList.toggle('is-empty', isPoint && !np.value.trim());
+    $('#counter').textContent = msg.value.length + ' de 300';
+    $('#np-wrap').hidden = !isPoint;
+    $('#clima-help').hidden = current !== 'clima';
+    var r = recipients();
+    $('#send-lbl').textContent = r.n ? 'Enviar aviso a ' + r.n + (r.n === 1 ? ' reserva' : ' reservas') : 'Enviar aviso';
+    var why = problem();
+    $('#send-why').textContent = why;
+    sendBtn.setAttribute('aria-disabled', String(!!why));
+    $$('#tpl .chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-tpl') === current)); });
+  }
+  function pick(id) {
+    // Si la persona editó el mensaje, se guarda para poder deshacer el reemplazo.
+    var dirty = edited && msg.value.trim() !== '';
+    prevText = dirty ? msg.value : null;
+    edited = false;
+    current = id;
+    msg.value = T[id].text;
+    if (id !== 'punto') np.value = '';
+    $('#undo').hidden = !dirty;
+    update();
+  }
+  $('#tpl').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-tpl]');
+    if (!c || c.getAttribute('data-tpl') === current) return;
+    pick(c.getAttribute('data-tpl'));
+    if (current === 'punto') np.focus();
+  });
+  $('#undo-btn').addEventListener('click', function () {
+    msg.value = prevText; edited = true; $('#undo').hidden = true; update(); msg.focus();
+  });
+  msg.addEventListener('input', function () { edited = true; $('#undo').hidden = true; update(); });
+  np.addEventListener('input', update);
+  $('#r-ok').addEventListener('change', update);
+  $('#r-pend').addEventListener('change', update);
+
+  function closeConfirm() { $('#confirm').hidden = true; sendBtn.hidden = false; $('#send-why').hidden = false; sendBtn.focus(); }
+  $('#compose').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var why = problem();
+    if (why) { (current === 'punto' && !np.value.trim() ? np : (!msg.value.trim() ? msg : sendBtn)).focus(); return; }
+    var r = recipients();
+    $('#confirm-q').textContent = '¿Enviar a ' + r.n + (r.n === 1 ? ' reserva' : ' reservas') + ' (' + r.people + ' viajeros)?';
+    sendBtn.hidden = true; $('#send-why').hidden = true;
+    $('#confirm').hidden = false;
+    $('#confirm-yes').focus();
+  });
+  $('#confirm-no').addEventListener('click', closeConfirm);
+  $('#confirm-yes').addEventListener('click', function () {
+    var r = recipients();
+    var li = document.createElement('li');
+    li.className = 'hist-item appear';
+    var top = document.createElement('div'); top.className = 'hist-top';
+    var b = document.createElement('b'); b.textContent = T[current].label;
+    var s = document.createElement('span'); s.textContent = 'ahora · ' + r.n + (r.n === 1 ? ' reserva' : ' reservas');
+    top.appendChild(b); top.appendChild(s);
+    var q = document.createElement('blockquote');
+    q.textContent = '“' + msg.value.trim() + (current === 'punto' ? ' Nuevo punto de encuentro: ' + np.value.trim() + '.' : '') + '”';
+    li.appendChild(top); li.appendChild(q);
+    $('#hist').insertBefore(li, $('#hist').firstChild);
+    var sent = $('#sent'); sent.hidden = false;
+    $('#sent-txt').textContent = 'Aviso enviado a ' + r.n + (r.n === 1 ? ' reserva' : ' reservas') + '.';
+    current = 'libre'; edited = false; msg.value = ''; np.value = ''; prevText = null;
+    $('#r-pend').checked = false;
+    $('#confirm').hidden = true; sendBtn.hidden = false; $('#send-why').hidden = false;
+    update();
+    sendBtn.focus();
+  });
+
+  $('#notice-btn').addEventListener('click', function () {
+    $('#avisos').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+    msg.focus({ preventScroll: true });
+  });
+  msg.value = T[current].text;
+  update();
+})();
+</script>
+</body>
+</html>

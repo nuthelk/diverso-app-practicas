@@ -475,6 +475,17 @@ describe('ResumenPage · quiénes van', () => {
     expect(b.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('cada fila trae «Abrir salida», que lleva a la página de esa fecha sin pedir nada todavía', async () => {
+    load({}, { bookings: BOOKINGS });
+    const { container } = await renderPage();
+    const link = within(rowOf(container, 'rc5')).getByRole('link', { name: /^Abrir salida/ });
+    expect(link.getAttribute('href')).toBe('#/salidas/rc5');
+    expect(text(link)).toBe('Abrir salida');
+    expect(link.getAttribute('aria-label')).toBe('Abrir salida de Río Claro 2 días con hospedaje, Jueves 5 de noviembre');
+    expect(attendeesMock).not.toHaveBeenCalled();
+    expect(within(rowOf(container, 'sr8')).getByRole('link', { name: /^Abrir salida/ }).getAttribute('href')).toBe('#/salidas/sr8');
+  });
+
   it('al abrirla pide solo esa salida y muestra plan, día, hora, cupos y las reservas', async () => {
     load({}, { bookings: BOOKINGS });
     const { container } = await renderPage();
