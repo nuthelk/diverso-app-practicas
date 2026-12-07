@@ -4,10 +4,11 @@ import StatusPill from '@/shared/ui/StatusPill';
 import { plural, shortDate } from '@/shared/lib/format';
 import { departureTimeText } from '@/features/plan-insights/model/departures';
 import { documentText } from '@/features/plan-insights/model/buyer-details';
-import type { Traveler } from '@/features/plan-insights/model/buyers';
+import { isPaid, type Traveler } from '@/features/plan-insights/model/buyers';
 import {
   ageAtDeparture,
   ageText,
+  checkinNotice,
   missingCompanions,
   type CheckinWindow,
   type DepartureSheet,
@@ -28,6 +29,9 @@ const COLUMNS: Column[] = [
 /** La pantalla cierra con el check-in; la hoja impresa, con las dos columnas vacías para completar a mano. */
 const SCREEN_COLUMNS: Column[] = [...COLUMNS, { key: 'checkin', title: 'Llegada' }];
 const PRINT_COLUMNS: Column[] = [...COLUMNS, { key: 'arrived', title: 'Llegó' }, { key: 'signature', title: 'Firma' }];
+
+/** Una reserva pagada deja de compartir sus datos 30 días después del viaje (0028 y 0030). */
+const NO_DATA_AFTER_30_DAYS = 'Datos no disponibles: se comparten hasta 30 días después del viaje.';
 
 const Missing = ({ text = 'No registrado' }: { text?: string }) => <span className="text-ink-3">{text}</span>;
 
@@ -130,7 +134,10 @@ export default function TravelersTable({
             onChange={(arrived) => onRecord(booking.bookingId, arrived)}
           />
         ) : (
-          <span className="text-detail text-ink-2">Sin check-in hasta que pague</span>
+          <span className="text-detail text-ink-2">
+            {/* Pagada sin datos (más de 30 días): la ventana ya cerró y ese es el motivo que importa. */}
+            {isPaid(booking) ? (checkinNotice(checkin) ?? NO_DATA_AFTER_30_DAYS) : 'Sin check-in hasta que pague'}
+          </span>
         );
       case 'arrived':
         return <span className="block h-9 min-w-20" />;
@@ -141,6 +148,7 @@ export default function TravelersTable({
 
   function detail(booking: DepartureBooking) {
     if (!booking.dataAvailable) {
+      if (isPaid(booking)) return <p className="text-ink-2">{NO_DATA_AFTER_30_DAYS}</p>;
       return (
         <p className="text-ink-2">
           <b className="text-ink">Sin datos hasta que pague.</b> No está en la lista del seguro.

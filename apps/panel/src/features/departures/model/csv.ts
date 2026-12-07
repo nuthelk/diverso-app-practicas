@@ -29,7 +29,6 @@ const STATUS_TEXT: Record<BookingStatus, string> = {
   cancelada: 'Cancelada',
 };
 
-/** Un campo con `;`, comillas o saltos de línea va entre comillas, y las comillas de adentro se duplican. */
 /**
  * Una celda del CSV. Lo que empieza por `=`, `+`, `-`, `@`, tabulador o retorno lleva un apóstrofo delante: los nombres
  * los escribe el viajero y Excel ejecutaría una fórmula al abrir el archivo (inyección de CSV, OWASP). Después se

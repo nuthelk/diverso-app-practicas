@@ -20,7 +20,7 @@ export interface DepartureBooking {
   arrived: number | null;
   /** timestamptz: cuándo se registró la llegada; null sin registrar. */
   checkinAt: string | null;
-  /** Hay datos completos (reserva pagada). Si no, `buyer` solo trae el nombre corto. */
+  /** Hay datos completos: reserva pagada y, si ya se completó, de hace 30 días o menos. Si no, `buyer` solo trae el nombre corto. */
   dataAvailable: boolean;
   buyer: Traveler;
   /** Los registrados, por orden; una reserva vieja puede traer menos de los que pide su `pax`. */
@@ -76,9 +76,12 @@ export function occupancyText(date: Pick<PlanDate, 'cupo_total' | 'cupo_disponib
   return `${reservedSeats(date)} de ${date.cupo_total} · ${free} ${plural(free, 'libre', 'libres')}`;
 }
 
-/** Cuántos acompañantes de una reserva pagada no tienen datos: las personas menos quien compra y los registrados. */
+/**
+ * Cuántos acompañantes de una reserva con datos no están registrados: las personas menos quien compra y los registrados.
+ * Sin datos (sin pagar, o pagada hace más de 30 días) la lista viene vacía por la regla de la base, no porque falten.
+ */
 export function missingCompanions(booking: DepartureBooking): number {
-  return isPaid(booking) ? Math.max(0, booking.pax - 1 - booking.companions.length) : 0;
+  return booking.dataAvailable ? Math.max(0, booking.pax - 1 - booking.companions.length) : 0;
 }
 
 export interface DepartureTotals {

@@ -12,7 +12,7 @@ import {
   occupancyText,
   totalsText,
 } from '@/features/departures/model/departure';
-import { departureBooking, pendingDepartureBooking, planDate, traveler } from '@tests/fixtures';
+import { departureBooking, expiredDataDepartureBooking, pendingDepartureBooking, planDate, traveler } from '@tests/fixtures';
 
 /** Un instante a las 12:00 (hora de Bogotá, UTC−5) del día dado. */
 const noonBogota = (day: string) => new Date(`${day}T17:00:00Z`);
@@ -104,6 +104,10 @@ describe('acompañantes que faltan', () => {
   it('una reserva sin pagar no los reclama: todavía no hay datos', () => {
     expect(missingCompanions(pendingDepartureBooking({ bookingId: 'b', pax: 3 }))).toBe(0);
   });
+
+  it('una reserva pagada cuyos datos ya no se comparten (más de 30 días) no los reclama: no hay datos que comparar', () => {
+    expect(missingCompanions(expiredDataDepartureBooking({ bookingId: 'b', pax: 3 }))).toBe(0);
+  });
 });
 
 describe('totales', () => {
@@ -116,6 +120,11 @@ describe('totales', () => {
 
   it('cuenta personas confirmadas (pagadas), llegadas, por pagar, acompañantes sin datos y reservas', () => {
     expect(departureTotals(bookings)).toEqual({ confirmed: 6, arrived: 2, pending: 2, missingCompanions: 2, reservations: 4 });
+  });
+
+  it('una reserva pagada sin datos cuenta como confirmada pero no suma acompañantes que faltan', () => {
+    const totals = departureTotals([expiredDataDepartureBooking({ bookingId: 'b', pax: 3, arrived: 2 })]);
+    expect(totals).toEqual({ confirmed: 3, arrived: 2, pending: 0, missingCompanions: 0, reservations: 1 });
   });
 
   it('las llegadas de una reserva sin pagar no suman', () => {

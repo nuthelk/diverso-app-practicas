@@ -78,6 +78,18 @@ describe('CSV de la lista de viajeros', () => {
     expect(csv).toContain(';CC 1.037.654.321;');
   });
 
+  it('neutraliza lo que Excel leería como fórmula: con apóstrofo delante, también tras un retorno o con «;» dentro', () => {
+    const csv = travelersCsv(
+      [
+        departureBooking({ bookingId: 'b1', pax: 1, companions: [], buyer: traveler({ fullName: '\r=1+1' }) }),
+        departureBooking({ bookingId: 'b2', pax: 1, companions: [], buyer: traveler({ fullName: '=A1;B1' }) }),
+      ],
+      '2026-10-25',
+    );
+    expect(csv).toContain(`"'\r=1+1"`);
+    expect(csv).toContain(`;"'=A1;B1";`);
+  });
+
   it('sin reservas es solo la cabecera', () => {
     expect(lines(travelersCsv([], '2026-10-25'))).toEqual([HEADER, '']);
   });

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { DepartureSheet } from '@/features/departures/model/departure';
-import { agency, departureBooking, pendingDepartureBooking, plan, planDate, text, TODAY_BOGOTA, traveler } from '@tests/fixtures';
+import { agency, departureBooking, expiredDataDepartureBooking, pendingDepartureBooking, plan, planDate, text, TODAY_BOGOTA, traveler } from '@tests/fixtures';
 
 vi.mock('@/features/departures/api/departures.api', () => ({
   departureSheet: vi.fn(),
@@ -213,6 +213,44 @@ describe('Página de la salida · tabla de viajeros', () => {
     expect(text(row.nextElementSibling)).toBe('Sin datos hasta que pague. No está en la lista del seguro.');
     expect(within(row).queryByRole('button')).toBeNull();
     expect(text(row)).not.toContain('CC ');
+  });
+
+  it('una reserva pagada cuyos datos ya no se comparten no dice «hasta que pague»: explica los 30 días y no pide acompañantes', async () => {
+    const old = expiredDataDepartureBooking({ bookingId: 'b-vieja', code: 'DIV-OLD1', pax: 3 });
+    await mount(sheet({ date: '2026-10-20', bookings: [old] }));
+    const row = rowOf('DIV-OLD1');
+    expect(text(row)).toContain('Completada');
+    expect(text(row)).toContain('El check-in se cerró: solo se puede registrar hasta 2 días después de la salida.');
+    expect(text(row.nextElementSibling)).toBe('Datos no disponibles: se comparten hasta 30 días después del viaje.');
+    expect(within(row).queryByRole('button')).toBeNull();
+    expect(screen.queryByText(/hasta que pague/)).toBeNull();
+    expect(screen.queryByText(/acompañantes por registrar/)).toBeNull();
+    expect(footer()).toBe('3 viajeros confirmados · 0 de 3 llegaron · 0 por pagar');
+  });
+
+  it('una reserva sin pagar conserva sus textos «hasta que pague» aunque haya otra pagada sin datos', async () => {
+    const old = expiredDataDepartureBooking({ bookingId: 'b-vieja', code: 'DIV-OLD1', pax: 1 });
+    await mount(sheet({ bookings: [old, valentina] }));
+    expect(text(rowOf('DIV-C13A35'))).toContain('Sin check-in hasta que pague');
+    expect(text(rowOf('DIV-C13A35').nextElementSibling)).toBe('Sin datos hasta que pague. No está en la lista del seguro.');
+  });
+
+  it('una cuenta borrada llega como «Viajero» sin ningún dato personal: la fila se dibuja con «—» y sin romper', async () => {
+    const deleted = departureBooking({
+      bookingId: 'b-borrada',
+      code: 'DIV-DEL1',
+      pax: 1,
+      companions: [],
+      buyer: traveler({ fullName: 'Viajero', documentType: null, documentNumber: null, birthDate: null, phone: null, emergencyPhone: null, email: null }),
+    });
+    await mount(sheet({ bookings: [deleted] }));
+    const row = text(rowOf('DIV-DEL1'));
+    expect(row).toContain('Viajero');
+    expect(row).toContain('DIV-DEL1');
+    expect(row).toContain('No registrado');
+    expect(row).toContain('No registrada');
+    expect(screen.getByRole('group', { name: 'Llegadas de Viajero' })).toBeTruthy();
+    expect(footer()).toBe('1 viajero confirmado · 0 de 1 llegaron · 0 por pagar');
   });
 
   it('avisa cuántos acompañantes faltan y a cuántos viajeros confirmados llega la lista del seguro', async () => {

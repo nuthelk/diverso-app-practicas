@@ -233,6 +233,11 @@ export function pendingDepartureBooking(partial: Partial<DepartureBooking> & Pic
   });
 }
 
+/** Una reserva completada hace más de 30 días: pagada, pero la base ya no comparte sus datos (solo el nombre corto). */
+export function expiredDataDepartureBooking(partial: Partial<DepartureBooking> & Pick<DepartureBooking, 'bookingId'>): DepartureBooking {
+  return pendingDepartureBooking({ status: 'completada', ...partial });
+}
+
 export function settlement(partial: Partial<Settlement> = {}): Settlement {
   return {
     id: 'liq-1',
