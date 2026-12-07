@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import PageSkeleton from '@/shared/ui/PageSkeleton';
 import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
 import Card from '@/shared/ui/Card';
 import MetricsStrip from '@/shared/ui/MetricsStrip';
 import Metric from '@/shared/ui/Metric';
-import Chips from '@/shared/ui/Chips';
+import Select from '@/shared/ui/Select';
 import DataTable, { type Column } from '@/shared/ui/DataTable';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
@@ -15,9 +15,12 @@ import Spinner from '@/shared/ui/Spinner';
 import { cop, shortDate, plural } from '@/shared/lib/format';
 import type { SaleRow } from '../model/sales';
 import {
+  ALL_PLANS,
   paidSales,
   salesTotals,
   filterSales,
+  filterByPlan,
+  planTitles,
   hasRange,
   rangeIssue,
   NO_RANGE,
@@ -76,6 +79,9 @@ export default function SalesPage() {
   const { loading, updating, error, updateError, data, reload } = useSales(applied);
   const { sales, commissionPct } = data;
   const [filter, setFilter] = useState<SalesFilter>('all');
+  const [plan, setPlan] = useState(ALL_PLANS);
+  const statusLabelId = useId();
+  const planLabelId = useId();
   const fromInput = useRef<HTMLInputElement>(null);
   const issue = rangeIssue(range);
 
@@ -90,13 +96,28 @@ export default function SalesPage() {
     fromInput.current?.focus();
   }
 
+  /** «Ver todas»: quita el filtro de estado y el de plan (las fechas se quedan). */
+  function showAll() {
+    setFilter('all');
+    setPlan(ALL_PLANS);
+  }
+
   if (loading) return <PageSkeleton rows={5} className="h-14" />;
   if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
 
-  const filtered = filterSales(sales, filter);
-  const paid = paidSales(sales);
+  // El plan acota la tabla, las cifras y los conteos de cada estado; el estado solo acota la tabla.
+  const scoped = filterByPlan(sales, plan);
+  const filtered = filterSales(scoped, filter);
+  const paid = paidSales(scoped);
   const totals = salesTotals(paid);
-  const options = FILTERS.map(({ value, label }) => ({ value, label, count: filterSales(sales, value).length }));
+  const statusOptions = FILTERS.map(({ value, label }) => ({
+    value,
+    label: `${label} (${filterSales(scoped, value).length})`,
+  }));
+  const planOptions = [
+    { value: ALL_PLANS, label: 'Todos los planes' },
+    ...planTitles(sales, plan).map((title) => ({ value: title, label: title })),
+  ];
   const emptyTitle = FILTERS.find((f) => f.value === filter)!.emptyTitle;
 
   return (
@@ -114,60 +135,70 @@ export default function SalesPage() {
         }
       />
 
-      <fieldset className="mt-6">
-        {/* Filtran por la fecha del viaje (la columna «Fecha»), no por el día en que se hizo la reserva. */}
-        <legend className="section-label mb-2">Fecha del viaje</legend>
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-          <Field
-            label="Desde"
-            className="w-full sm:w-48"
-            control={(attrs) => (
-              <input
-                {...attrs}
-                ref={fromInput}
-                type="date"
-                className="field"
-                value={range.from}
-                max={range.to || undefined}
-                onChange={(e) => changeRange({ ...range, from: e.target.value })}
-              />
+      <div className="mt-6 flex flex-wrap items-start gap-x-8 gap-y-4">
+        <fieldset>
+          {/* Filtran por la fecha del viaje (la columna «Fecha»), no por el día en que se hizo la reserva. */}
+          <legend className="section-label mb-2">Fecha del viaje</legend>
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+            <Field
+              label="Desde"
+              className="w-full sm:w-48"
+              control={(attrs) => (
+                <input
+                  {...attrs}
+                  ref={fromInput}
+                  type="date"
+                  className="field"
+                  value={range.from}
+                  max={range.to || undefined}
+                  onChange={(e) => changeRange({ ...range, from: e.target.value })}
+                />
+              )}
+            />
+            <Field
+              label="Hasta"
+              className="w-full sm:w-48"
+              error={issue ?? undefined}
+              control={(attrs) => (
+                <input
+                  {...attrs}
+                  type="date"
+                  className="field"
+                  value={range.to}
+                  min={range.from || undefined}
+                  onChange={(e) => changeRange({ ...range, to: e.target.value })}
+                />
+              )}
+            />
+            {hasRange(range) && (
+              <button type="button" className={`btn btn-text ${BESIDE_FIELD}`} onClick={clearRange}>
+                Limpiar fechas
+              </button>
             )}
-          />
-          <Field
-            label="Hasta"
-            className="w-full sm:w-48"
-            error={issue ?? undefined}
-            control={(attrs) => (
-              <input
-                {...attrs}
-                type="date"
-                className="field"
-                value={range.to}
-                min={range.from || undefined}
-                onChange={(e) => changeRange({ ...range, to: e.target.value })}
-              />
+            {updating && (
+              <p className={`flex min-h-11 items-center gap-2 text-detail text-ink-2 ${BESIDE_FIELD}`} role="status">
+                <Spinner className="size-4 motion-reduce:animate-none" /> Buscando las ventas de esas fechas…
+              </p>
             )}
-          />
-          {hasRange(range) && (
-            <button type="button" className={`btn btn-text ${BESIDE_FIELD}`} onClick={clearRange}>
-              Limpiar fechas
-            </button>
-          )}
-          {updating && (
-            <p className={`flex min-h-11 items-center gap-2 text-detail text-ink-2 ${BESIDE_FIELD}`} role="status">
-              <Spinner className="size-4 motion-reduce:animate-none" /> Buscando las ventas de esas fechas…
-            </p>
-          )}
-        </div>
-        {updateError && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <ErrorAlert>No pudimos traer las ventas de esas fechas: {updateError}</ErrorAlert>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={reload}>
-              Reintentar
-            </button>
           </div>
-        )}
-      </fieldset>
+          {updateError && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <ErrorAlert>No pudimos traer las ventas de esas fechas: {updateError}</ErrorAlert>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={reload}>
+                Reintentar
+              </button>
+            </div>
+          )}
+        </fieldset>
+
+        {/* En columna flex: el `mb-2` de la etiqueta y el margen del select se suman en vez de colapsar en uno solo. */}
+        <div className="flex w-full flex-col sm:w-72">
+          <span id={planLabelId} className="section-label mb-2 block">
+            Plan
+          </span>
+          <Select labelledBy={planLabelId} className={BESIDE_FIELD} options={planOptions} value={plan} onChange={setPlan} />
+        </div>
+      </div>
 
       <div className="mt-6">
         <MetricsStrip columns={3}>
@@ -187,7 +218,17 @@ export default function SalesPage() {
             <h2 className="text-section">Detalle por reserva</h2>
             <p className="text-detail text-ink-2">Las cifras de arriba cuentan solo las ventas pagadas (confirmadas y completadas).</p>
           </div>
-          <Chips label="Filtrar ventas" options={options} value={filter} onChange={(v) => setFilter(v as SalesFilter)} />
+          <div className="w-full sm:w-60">
+            <span id={statusLabelId} className="field-label">
+              Estado de la reserva
+            </span>
+            <Select
+              labelledBy={statusLabelId}
+              options={statusOptions}
+              value={filter}
+              onChange={(v) => setFilter(v as SalesFilter)}
+            />
+          </div>
         </div>
 
         <DataTable
@@ -209,7 +250,7 @@ export default function SalesPage() {
               />
             ) : (
               <Empty icon="receipt" title={emptyTitle} message="Ninguna reserva cumple este filtro.">
-                <button type="button" className="btn btn-secondary" onClick={() => setFilter('all')}>
+                <button type="button" className="btn btn-secondary" onClick={showAll}>
                   Ver todas
                 </button>
               </Empty>

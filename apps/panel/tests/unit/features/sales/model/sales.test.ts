@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { filterSales, salesTotals, paidSales, hasRange, rangeIssue, tripRangeQuery, NO_RANGE } from '@/features/sales/model/sales';
+import {
+  filterSales,
+  filterByPlan,
+  planTitles,
+  salesTotals,
+  paidSales,
+  hasRange,
+  rangeIssue,
+  tripRangeQuery,
+  ALL_PLANS,
+  NO_RANGE,
+} from '@/features/sales/model/sales';
 import { sale } from '@tests/fixtures';
 
 const list = [
@@ -49,6 +60,34 @@ describe('filtrarVentas', () => {
 
   it('un estado sin reservas devuelve lista vacía', () => {
     expect(filterSales([list[0]], 'cancelled')).toEqual([]);
+  });
+});
+
+describe('filtro por plan', () => {
+  const byPlan = [
+    sale({ booking_id: 'a', plan_titulo: 'Street food tour' }),
+    sale({ booking_id: 'b', plan_titulo: 'Comuna 13 + cable' }),
+    sale({ booking_id: 'c', plan_titulo: 'Street food tour' }),
+    sale({ booking_id: 'd', plan_titulo: 'Árboles del Arví' }),
+  ];
+
+  it('los planes son los de las ventas, una vez cada uno y en orden alfabético (las tildes no van al final)', () => {
+    expect(planTitles(byPlan)).toEqual(['Árboles del Arví', 'Comuna 13 + cable', 'Street food tour']);
+  });
+
+  it('el plan elegido sigue en la lista aunque ya no tenga ventas (por ejemplo, al cambiar las fechas)', () => {
+    expect(planTitles([byPlan[1]], 'Street food tour')).toEqual(['Comuna 13 + cable', 'Street food tour']);
+    expect(planTitles([byPlan[1]], ALL_PLANS)).toEqual(['Comuna 13 + cable']);
+  });
+
+  it('sin ventas no hay planes', () => {
+    expect(planTitles([])).toEqual([]);
+  });
+
+  it('«todos los planes» no filtra; un plan deja solo sus reservas', () => {
+    expect(ids(filterByPlan(byPlan, ALL_PLANS))).toEqual(['a', 'b', 'c', 'd']);
+    expect(ids(filterByPlan(byPlan, 'Street food tour'))).toEqual(['a', 'c']);
+    expect(filterByPlan(byPlan, 'Plan sin ventas')).toEqual([]);
   });
 });
 
