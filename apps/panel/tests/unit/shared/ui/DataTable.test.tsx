@@ -75,6 +75,22 @@ describe('TablaDatos', () => {
     expect(container.querySelector('tfoot')?.textContent).toContain('Total');
   });
 
+  it('una fila puede llevar una fila de detalle debajo, de todo el ancho, solo donde la pantalla la pide', () => {
+    const detail = (row: Row) => (row.id === 'a' ? <p>Detalle de {row.plan}</p> : null);
+    const { container } = render(table({ detail }));
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(4); // cabecera + 2 filas + 1 detalle
+    expect(rows[2].textContent).toBe('Detalle de Guatapé'); // justo debajo de su fila
+    expect(rows[2].querySelector('td')?.getAttribute('colspan')).toBe('3');
+    expect(rows[3].textContent).toContain('Río Claro');
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+  });
+
+  it('sin detalle la tabla no cambia: ninguna fila extra', () => {
+    render(table({ detail: () => null }));
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+  });
+
   it('su envoltura lleva .tabla-datos, la que activa la vista de tarjetas', () => {
     const { container } = render(table());
     expect(container.querySelector('.ledger-stack table.ledger')).toBeTruthy();

@@ -54,3 +54,11 @@ describe('mensajeError', () => {
     expect(errorMessage(new Error('algo raro'))).toBe('algo raro');
   });
 });
+
+describe('mensajeError · datos de un comprador (0028)', () => {
+  it('DATOS_NO_DISPONIBLES dice que solo se comparten los datos de reservas pagadas de sus salidas', () => {
+    expect(errorMessage(new Error('DATOS_NO_DISPONIBLES'))).toBe(
+      'Los datos de este viajero no están disponibles: solo se comparten los de reservas pagadas de tus salidas.',
+    );
+  });
+});

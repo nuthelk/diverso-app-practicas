@@ -43,6 +43,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   bookings_plan_date_id_fkey: 'Esta fecha tiene reservas en su historial: no se puede eliminar.',
   // unique (plan_id, fecha) de 0001: una salida cancelada no se reactiva ni se vuelve a crear ese día (R12).
   plan_dates_plan_id_fecha_key: 'Este plan ya tiene una fecha ese día (aunque esté cancelada): elige otro día.',
+  // `datos_comprador` (0028): el mismo error para otra agencia, reserva inexistente, sin pagar o cancelada.
+  DATOS_NO_DISPONIBLES:
+    'Los datos de este viajero no están disponibles: solo se comparten los de reservas pagadas de tus salidas.',
   // Respuestas de las Edge Functions (`{ error, mensaje }`); el 401 del gateway llega como NO_AUTENTICADO.
   NO_AUTENTICADO: 'Tu sesión expiró. Vuelve a iniciar sesión e inténtalo de nuevo.',
   SOLICITUD_INVALIDA: 'No pudimos procesar la solicitud. Recarga la página e inténtalo de nuevo.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sale } from '@tests/fixtures';
-import { paymentMethodShares, walletShare } from '@/features/statistics/model/payment-methods';
+import { methodLabel, methodShares, paymentMethodShares, walletShare } from '@/features/statistics/model/payment-methods';
 
 describe('métodos de pago de las reservas pagadas', () => {
   const shares = paymentMethodShares([
@@ -42,5 +42,32 @@ describe('billeteras del celular', () => {
     ]);
     expect(walletShare(shares)).toBe(0.5);
     expect(walletShare([])).toBe(0);
+  });
+});
+
+describe('métodos de una lista de pagos ya filtrada', () => {
+  it('cuenta cada método tal cual llega, de más a menos; el que falta va como «Sin dato» tras los demás de su cantidad', () => {
+    expect(methodShares(['nequi', 'tarjeta', 'nequi', null, undefined])).toEqual([
+      { method: 'nequi', label: 'Nequi', count: 2, share: 0.4 },
+      { method: null, label: 'Sin dato', count: 2, share: 0.4 },
+      { method: 'tarjeta', label: 'Tarjeta', count: 1, share: 0.2 },
+    ]);
+  });
+
+  it('sin pagos no hay métodos', () => {
+    expect(methodShares([])).toEqual([]);
+  });
+});
+
+describe('nombre de un método', () => {
+  it('los del enum con su nombre, uno desconocido tal cual y el que falta «Sin dato»', () => {
+    expect(['tarjeta', 'nequi', 'pse', 'daviplata', 'bancolombia', null].map(methodLabel)).toEqual([
+      'Tarjeta',
+      'Nequi',
+      'PSE',
+      'Daviplata',
+      'bancolombia',
+      'Sin dato',
+    ]);
   });
 });
