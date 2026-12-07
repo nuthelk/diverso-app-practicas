@@ -25,6 +25,13 @@ const KNOWN_CODES = [
   'FECHA_YA_SALIO',
   'RESERVA_YA_SALIO',
   'RNT_VENCIDO',
+  // `guardar_acompanantes` y `crear_intento_pago` (0030): los acompañantes de la reserva.
+  'RESERVA_NO_EDITABLE',
+  'ACOMPANANTES_CANTIDAD',
+  'ACOMPANANTE_INVALIDO',
+  'AUTORIZACION_REQUERIDA',
+  'PERFIL_INCOMPLETO',
+  'ACOMPANANTES_INCOMPLETOS',
   // `bloqueos_eliminacion_cuenta` (0022) con la sesión de una cuenta que ya se eliminó.
   'CUENTA_NO_EXISTE',
 ] as const;

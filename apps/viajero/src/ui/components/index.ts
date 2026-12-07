@@ -7,7 +7,7 @@ export { DiversoLogo } from './DiversoLogo';
 export { Card, type CardProps, type CardVariant } from './Card';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
-export { Field, type FieldAction, type FieldProps, type FieldVariant } from './Field';
+export { Field, type FieldAction, type FieldInput, type FieldProps, type FieldVariant } from './Field';
 export { Checkbox, type CheckboxProps, type CheckboxTextSize } from './Checkbox';
 export { Chip, type ChipProps, type ChipSize } from './Chip';
 export { StatusPill, statusPillColors, type StatusPillProps, type StatusPillSize, type StatusTone } from './StatusPill';

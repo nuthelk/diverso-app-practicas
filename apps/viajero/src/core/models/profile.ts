@@ -8,6 +8,7 @@ export interface ProfileData {
   role: UserRole;
   name: string;
   phone?: string | null;
+  emergencyPhone?: string | null;
   createdAt?: Date | null;
   birthDate?: Date | null;
   documentType?: DocumentType | null;
@@ -23,14 +24,17 @@ const dateOrNull = (v: unknown): Date | null => (v == null ? null : tryParseDate
 
 /**
  * Tabla `profiles`. Las columnas del viajero (`fecha_nacimiento`, `tipo_documento`,
- * `numero_documento`, `foto_path`) llegan con la migración 0019 (D-f, T19): son opcionales al leer,
- * así la fila de antes (`id, rol, nombre, telefono, created_at`) sigue sirviendo.
+ * `numero_documento`, `foto_path`) llegan con la migración 0019 (D-f, T19) y `celular_emergencia` con
+ * la 0030: son opcionales al leer, así la fila de antes (`id, rol, nombre, telefono, created_at`)
+ * sigue sirviendo.
  */
 export class Profile {
   readonly id: string;
   readonly role: UserRole;
   readonly name: string;
   readonly phone: string | null;
+  /** Celular de contacto de emergencia del viajero (colombiano de 10 dígitos o internacional con `+`). */
+  readonly emergencyPhone: string | null;
   /** Alta de la cuenta («Viajero desde noviembre de 2026»). */
   readonly createdAt: Date | null;
   /** Medianoche local del día de nacimiento. */
@@ -48,6 +52,7 @@ export class Profile {
     this.role = d.role;
     this.name = d.name;
     this.phone = d.phone ?? null;
+    this.emergencyPhone = d.emergencyPhone ?? null;
     this.createdAt = d.createdAt ?? null;
     this.birthDate = d.birthDate ?? null;
     this.documentType = d.documentType ?? null;
@@ -56,11 +61,18 @@ export class Profile {
   }
 
   /**
-   * Tiene lo que piden las agencias para el seguro y la lista de viajeros (los cuatro campos de
-   * «Completa tus datos»). Sin esto no se puede pagar (OK-8); la foto no cuenta.
+   * Tiene lo que piden las agencias para el seguro y la lista de viajeros (los cinco campos de
+   * «Completa tus datos», con el contacto de emergencia). Sin esto no se puede pagar (OK-8); la foto
+   * no cuenta.
    */
   get hasTravelerDetails(): boolean {
-    return this.birthDate !== null && this.documentType !== null && filled(this.documentNumber) && filled(this.phone);
+    return (
+      this.birthDate !== null &&
+      this.documentType !== null &&
+      filled(this.documentNumber) &&
+      filled(this.phone) &&
+      filled(this.emergencyPhone)
+    );
   }
 
   static fromMap(map: Row): Profile {
@@ -69,6 +81,7 @@ export class Profile {
       role: enumFromDb(valuesOf(UserRole), map['rol'] as string | null) ?? UserRole.traveler,
       name: asStringOr(map['nombre'], ''),
       phone: asStringOrNull(map['telefono']),
+      emergencyPhone: asStringOrNull(map['celular_emergencia']),
       createdAt: dateOrNull(map['created_at']),
       birthDate: dateOrNull(map['fecha_nacimiento']),
       documentType: enumFromDb(valuesOf(DocumentType), map['tipo_documento'] as string | null),

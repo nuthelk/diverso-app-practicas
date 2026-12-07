@@ -1,9 +1,10 @@
 import { DiversoError } from '../../errors/diverso-error';
 import { Booking } from '../../models/booking';
+import type { Companion } from '../../models/companion';
 import { CreatedBooking } from '../../models/created-booking';
 import { asDouble, asString, asStringOr } from '../../models/row';
 import { CancellationResult, CancellationPreview } from '../../models/refund';
-import { parseDate } from '../../utils/dates';
+import { dateToIso, parseDate } from '../../utils/dates';
 import type { BookingApi } from '../services/booking-api';
 import type { EdgeFunctionsApi } from '../services/edge-functions-api';
 import { callEdgeFunction } from './call-edge-function';
@@ -30,6 +31,30 @@ export class BookingRepository {
         totalAmount: asDouble(map['monto_total']),
         planTitle: asStringOr(map['plan_titulo'], ''),
         date: map['fecha'] == null ? null : parseDate(String(map['fecha'])),
+      });
+    } catch (e) {
+      throw DiversoError.fromPostgrest(e);
+    }
+  }
+
+  /**
+   * Guarda los acompañantes de la reserva (`guardar_acompanantes`, 0030) con la declaración de que
+   * están autorizados: reemplaza los que hubiera y exige `pax − 1`. Aquí vive la traducción modelo →
+   * columnas; las reglas las vuelve a validar la base. Cualquier error → `DiversoError.fromPostgrest`.
+   */
+  async saveCompanions(bookingId: string, companions: readonly Companion[], authorization: boolean): Promise<void> {
+    try {
+      await this.api.saveCompanions({
+        bookingId,
+        authorization,
+        companions: companions.map((c) => ({
+          nombre: c.name,
+          fecha_nacimiento: dateToIso(c.birthDate),
+          tipo_documento: c.documentType,
+          numero_documento: c.documentNumber,
+          celular: c.phone,
+          celular_emergencia: c.emergencyPhone,
+        })),
       });
     } catch (e) {
       throw DiversoError.fromPostgrest(e);

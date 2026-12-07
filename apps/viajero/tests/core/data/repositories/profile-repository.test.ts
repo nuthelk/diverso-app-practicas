@@ -104,21 +104,37 @@ describe('updateTravelerDetails', () => {
     const profile = await repo().updateTravelerDetails({
       birthDate: localDate(1998, 4, 17),
       phone: '3104567890',
+      emergencyPhone: '+34600111222',
       documentType: DocumentType.citizenId,
       documentNumber: '1.020.304.050',
     });
     expect(api.updates).toEqual([
-      { fecha_nacimiento: '1998-04-17', tipo_documento: 'cc', numero_documento: '1020304050', telefono: '3104567890' },
+      {
+        fecha_nacimiento: '1998-04-17',
+        tipo_documento: 'cc',
+        numero_documento: '1020304050',
+        telefono: '3104567890',
+        celular_emergencia: '+34600111222',
+      },
     ]);
     expect(profile.hasTravelerDetails).toBe(true);
     expect(profile.birthDate).toEqual(localDate(1998, 4, 17));
   });
 
   test('un número que no sirve para su tipo, un celular inválido o una fecha futura no llegan al servidor', async () => {
-    const valid = { birthDate: localDate(1998, 4, 17), phone: '3104567890', documentType: DocumentType.citizenId, documentNumber: '1020304050' };
+    const valid = {
+      birthDate: localDate(1998, 4, 17),
+      phone: '3104567890',
+      emergencyPhone: '3109876543',
+      documentType: DocumentType.citizenId,
+      documentNumber: '1020304050',
+    };
     for (const details of [
       { ...valid, documentNumber: 'AB123456' },
       { ...valid, phone: '604456789' },
+      { ...valid, phone: '+34600111222' },
+      { ...valid, emergencyPhone: '' },
+      { ...valid, emergencyPhone: '604456789' },
       { ...valid, birthDate: localDate(2026, 11, 28) },
       { ...valid, birthDate: localDate(1899, 12, 31) },
     ]) {
@@ -130,7 +146,13 @@ describe('updateTravelerDetails', () => {
   test('sin sesión: StateError', async () => {
     api.userId = null;
     await expect(
-      repo().updateTravelerDetails({ birthDate: localDate(1998, 4, 17), phone: '3104567890', documentType: DocumentType.passport, documentNumber: 'AB1234' }),
+      repo().updateTravelerDetails({
+        birthDate: localDate(1998, 4, 17),
+        phone: '3104567890',
+        emergencyPhone: '3109876543',
+        documentType: DocumentType.passport,
+        documentNumber: 'AB1234',
+      }),
     ).rejects.toBeInstanceOf(StateError);
   });
 });

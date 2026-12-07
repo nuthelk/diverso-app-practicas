@@ -3,6 +3,7 @@ import { Profile } from '../../models/profile';
 import {
   documentNumberProblem,
   isValidBirthDate,
+  isValidContactPhone,
   isValidPhone,
   normalizeDocumentNumber,
   type TravelerDetails,
@@ -75,6 +76,7 @@ export class ProfileRepository {
   async updateTravelerDetails(details: TravelerDetails): Promise<Profile> {
     if (!isValidBirthDate(details.birthDate, this.clock())) throw new ArgumentError('Fecha de nacimiento inválida.');
     if (!isValidPhone(details.phone)) throw new ArgumentError('Celular inválido.');
+    if (!isValidContactPhone(details.emergencyPhone)) throw new ArgumentError('Celular de emergencia inválido.');
     if (documentNumberProblem(details.documentType, details.documentNumber) !== null) {
       throw new ArgumentError('Número de documento inválido para su tipo.');
     }
@@ -84,6 +86,7 @@ export class ProfileRepository {
       tipo_documento: details.documentType,
       numero_documento: normalizeDocumentNumber(details.documentNumber),
       telefono: details.phone,
+      celular_emergencia: details.emergencyPhone,
     });
     return Profile.fromMap(row);
   }

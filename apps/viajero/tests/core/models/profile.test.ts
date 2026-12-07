@@ -21,6 +21,7 @@ const completeRow = {
   fecha_nacimiento: '1998-04-17',
   tipo_documento: 'cc',
   numero_documento: '1020304050',
+  celular_emergencia: '3109876543',
   foto_path: 'viajero-1/1764250000000.jpg',
 };
 
@@ -68,7 +69,7 @@ describe('Profile.fromMap', () => {
   });
 });
 
-describe('hasTravelerDetails: los cuatro datos del paso 2', () => {
+describe('hasTravelerDetails: los cinco datos del paso 2 (con el contacto de emergencia)', () => {
   const complete = Profile.fromMap(completeRow);
   const without = (changes: Partial<typeof completeRow> | Record<string, null>) =>
     Profile.fromMap({ ...completeRow, ...changes }).hasTravelerDetails;
@@ -81,6 +82,18 @@ describe('hasTravelerDetails: los cuatro datos del paso 2', () => {
     expect(without({ numero_documento: '' })).toBe(false);
     expect(without({ telefono: null })).toBe(false);
     expect(without({ telefono: '  ' })).toBe(false);
+  });
+
+  test('el celular de contacto de emergencia también es obligatorio (S3): sin él o vacío → false', () => {
+    expect(without({ celular_emergencia: null })).toBe(false);
+    expect(without({ celular_emergencia: '  ' })).toBe(false);
+    const { celular_emergencia: _omitted, ...withoutColumn } = completeRow;
+    expect(Profile.fromMap(withoutColumn).hasTravelerDetails).toBe(false);
+  });
+
+  test('`emergencyPhone` lee `celular_emergencia`; sin la columna (base sin 0030) es null', () => {
+    expect(Profile.fromMap(completeRow).emergencyPhone).toBe('3109876543');
+    expect(Profile.fromMap(currentRow).emergencyPhone).toBeNull();
   });
 
   test('la foto no cuenta (es opcional)', () => {

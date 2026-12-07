@@ -24,6 +24,11 @@ export interface BookingApi {
   currentUserId(): Promise<string | null>;
   /** `create_booking`: decrementa cupos de forma atómica en el servidor. */
   createBooking(p: { planDateId: string; pax: number }): Promise<Row>;
+  /**
+   * `guardar_acompanantes`: reemplaza los acompañantes de la reserva y fija la declaración de
+   * autorización. [companions] son las filas tal como las pide la RPC (`nombre`, `fecha_nacimiento`…).
+   */
+  saveCompanions(p: { bookingId: string; companions: Row[]; authorization: boolean }): Promise<void>;
   /** Reservas del viajero, la más reciente primero. */
   bookingsOf(travelerId: string): Promise<Row[]>;
   /** `booking_id` de las reseñas que ya publicó el viajero. */
@@ -55,6 +60,20 @@ export class BookingApiSupabase implements BookingApi {
       .rpc('create_booking', { p_plan_date_id: planDateId, p_pax: pax })
       .throwOnError();
     return data as Row;
+  }
+
+  async saveCompanions({
+    bookingId,
+    companions,
+    authorization,
+  }: {
+    bookingId: string;
+    companions: Row[];
+    authorization: boolean;
+  }): Promise<void> {
+    await this.client
+      .rpc('guardar_acompanantes', { p_booking_id: bookingId, p_acompanantes: companions, p_autorizacion: authorization })
+      .throwOnError();
   }
 
   async bookingsOf(travelerId: string): Promise<Row[]> {

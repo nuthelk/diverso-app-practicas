@@ -42,6 +42,7 @@ const fullRow = {
   fecha_nacimiento: '1998-04-17',
   tipo_documento: 'pasaporte',
   numero_documento: 'AB123456',
+  celular_emergencia: '3109876543',
   foto_path: `${UID}/100.jpg`,
 };
 
@@ -111,6 +112,7 @@ describe('ProfileApiSupabase: lo que le llega al servidor', () => {
       'fecha_nacimiento',
       'tipo_documento',
       'numero_documento',
+      'celular_emergencia',
       'foto_path',
     ]);
     // Una sola fila (`.single()`): PostgREST responde un objeto, no una lista.
@@ -244,11 +246,18 @@ describe('ProfileRepository sobre ProfileApiSupabase', () => {
     const profile = await repo.updateTravelerDetails({
       birthDate: localDate(1998, 4, 17),
       phone: '3104567890',
+      emergencyPhone: '3109876543',
       documentType: DocumentType.citizenId,
       documentNumber: '1.020.304.050',
     });
     expect(sent().map((p) => p.body)).toEqual([
-      { fecha_nacimiento: '1998-04-17', tipo_documento: 'cc', numero_documento: '1020304050', telefono: '3104567890' },
+      {
+        fecha_nacimiento: '1998-04-17',
+        tipo_documento: 'cc',
+        numero_documento: '1020304050',
+        telefono: '3104567890',
+        celular_emergencia: '3109876543',
+      },
     ]);
     expect(profile).toMatchObject({ documentType: DocumentType.citizenId, documentNumber: '1020304050', hasTravelerDetails: true });
   });
@@ -264,6 +273,7 @@ describe('ProfileRepository sobre ProfileApiSupabase', () => {
         repo.updateTravelerDetails({
           birthDate: localDate(1998, 4, 17),
           phone: '3104567890',
+          emergencyPhone: '3109876543',
           documentType: DocumentType.citizenId,
           documentNumber: '1020304050',
         }),

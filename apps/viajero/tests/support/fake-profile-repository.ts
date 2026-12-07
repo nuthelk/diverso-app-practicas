@@ -19,6 +19,7 @@ import type { Gate } from './gate';
 export const TEST_TRAVELER_DETAILS: TravelerDetails = {
   birthDate: localDate(1998, 4, 17),
   phone: '3104567890',
+  emergencyPhone: '3109876543',
   documentType: DocumentType.citizenId,
   documentNumber: '1020304050',
 };
@@ -36,6 +37,7 @@ export function testProfile({ withDetails = true, ...overrides }: { withDetails?
     createdAt: localDate(2026, 11, 2),
     ...(withDetails
       ? {
+          emergencyPhone: TEST_TRAVELER_DETAILS.emergencyPhone,
           birthDate: TEST_TRAVELER_DETAILS.birthDate,
           documentType: TEST_TRAVELER_DETAILS.documentType,
           documentNumber: TEST_TRAVELER_DETAILS.documentNumber,
@@ -58,6 +60,7 @@ function withChanges(p: Profile, changes: Partial<ProfileData>): Profile {
     role: p.role,
     name: p.name,
     phone: p.phone,
+    emergencyPhone: p.emergencyPhone,
     createdAt: p.createdAt,
     birthDate: p.birthDate,
     documentType: p.documentType,
@@ -120,6 +123,7 @@ export class FakeProfileRepository implements Public<ProfileRepository> {
     this.profile = withChanges(this.profile, {
       birthDate: details.birthDate,
       phone: details.phone,
+      emergencyPhone: details.emergencyPhone,
       documentType: details.documentType,
       documentNumber: normalizeDocumentNumber(details.documentNumber),
     });

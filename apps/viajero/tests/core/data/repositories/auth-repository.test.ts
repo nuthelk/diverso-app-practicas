@@ -117,7 +117,7 @@ describe('registro y consentimientos', () => {
     expect(await repo.pendingConsents()).toEqual(['tratamiento_datos', 'terminos_viajero']);
     await repo.recordConsent('terminos_viajero');
     const p = requests.find((x) => x.path === '/rest/v1/rpc/registrar_consentimiento')!;
-    expect(p.body).toStrictEqual({ p_tipo: 'terminos_viajero', p_version: 'v3-2026-11', p_origen: 'app' });
+    expect(p.body).toStrictEqual({ p_tipo: 'terminos_viajero', p_version: 'v4-2026-12', p_origen: 'app' });
   });
 
   test('pendingConsents: si la RPC no devuelve lista, []', async () => {

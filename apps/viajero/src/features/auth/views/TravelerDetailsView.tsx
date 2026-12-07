@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useEffectEvent } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,11 +7,11 @@ import { useDependencies } from '@/composition';
 import { DocumentType } from '@/core';
 import { useKeyboardHeight } from '@/features/shared/use-keyboard-height';
 import { safeGoBack } from '@/router';
-import { BottomActionBar, Button, Card, Field, Icon, IconButton, Text } from '@/ui/components';
+import { BottomActionBar, Button, Card, Field, Icon, IconButton, Text, type FieldInput } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';
 import { manropeFamily, Radii, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { DOCUMENT_MENU_HEIGHT, DocumentTypeSelect } from '../components/DocumentTypeSelect';
+import { documentMenuHeight, DocumentTypeSelect } from '../components/DocumentTypeSelect';
 import { useTravelerDetailsViewModel } from '../view-models/useTravelerDetailsViewModel';
 
 /** La fila de «Volver» 5 bajo la zona segura (top 52 sobre los 47 de la barra del mockup). */
@@ -26,7 +26,7 @@ const COLUMN_MAX_WIDTH = 420;
  * Con el menú abierto, lo que sobresale de la tarjeta (el menú arranca a 66 del campo y debajo del
  * campo quedan ~200 de tarjeta): se suma al final del scroll para que se pueda ver y tocar entero.
  */
-const MENU_ROOM = DOCUMENT_MENU_HEIGHT - 130;
+const menuRoom = (typeCount: number) => documentMenuHeight(typeCount) - 130;
 
 /** 13/700 de «Paso 2 de 2». */
 const stepType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('700'), letterSpacing: 0 };
@@ -55,6 +55,10 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
   const reduceMotion = useReduceMotion();
   const keyboard = useKeyboardHeight();
   const { profiles } = useDependencies();
+  // «Siguiente» del teclado: de la fecha al celular, al de emergencia y al número (el tipo de documento es un menú).
+  const phoneRef = useRef<FieldInput>(null);
+  const emergencyRef = useRef<FieldInput>(null);
+  const numberRef = useRef<FieldInput>(null);
   const vm = useTravelerDetailsViewModel({ profiles, from, onDone: (destination) => router.dismissTo(destination as Href) });
 
   useEffect(() => {
@@ -93,7 +97,7 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
         style={styles.screen}
         // `flexGrow`: el contenido llena al menos el alto visible, así el fondo que cierra el menú llega
         // hasta la barra también en teléfonos altos (si no, debajo de la tarjeta quedaba un hueco sin él).
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 + (vm.menuOpen ? MENU_ROOM : 0) }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 + (vm.menuOpen ? menuRoom(vm.documentTypes.length) : 0) }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
@@ -120,10 +124,13 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 keyboardType="number-pad"
                 maxLength={10}
                 autoComplete="birthdate-full"
+                returnKeyType="next"
+                onSubmitEditing={() => phoneRef.current?.focus()}
               />
               <Field
                 label="Teléfono celular"
                 prefix="+57"
+                inputRef={phoneRef}
                 value={vm.phone}
                 onChangeText={vm.setPhone}
                 onFocus={vm.closeMenu}
@@ -133,6 +140,21 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 maxLength={12}
                 autoComplete="tel-national"
                 textContentType="telephoneNumber"
+                returnKeyType="next"
+                onSubmitEditing={() => emergencyRef.current?.focus()}
+              />
+              <Field
+                label="Celular de contacto de emergencia"
+                inputRef={emergencyRef}
+                value={vm.emergencyPhone}
+                onChangeText={vm.setEmergencyPhone}
+                onFocus={vm.closeMenu}
+                error={errors.emergencyPhone}
+                placeholder="300 000 0000 o +34 600 000 000"
+                keyboardType="phone-pad"
+                maxLength={20}
+                returnKeyType="next"
+                onSubmitEditing={() => numberRef.current?.focus()}
               />
               <DocumentTypeSelect
                 value={vm.documentType}
@@ -140,9 +162,11 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onToggle={vm.toggleMenu}
                 onPick={vm.setDocumentType}
                 reduceMotion={reduceMotion}
+                types={vm.documentTypes}
               />
               <Field
                 label="Número de documento"
+                inputRef={numberRef}
                 value={vm.documentNumber}
                 onChangeText={vm.setDocumentNumber}
                 onFocus={vm.closeMenu}
@@ -152,6 +176,7 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 autoCapitalize={passport ? 'characters' : 'none'}
                 autoCorrect={false}
                 maxLength={24}
+                returnKeyType="done"
               />
               <View style={styles.notice}>
                 <Icon name="lock" size={15} color={p.brand} />

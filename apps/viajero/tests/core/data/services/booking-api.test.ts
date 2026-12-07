@@ -109,6 +109,28 @@ describe('BookingApiSupabase', () => {
     ]);
   });
 
+  test('RPC guardar_acompanantes con el id de la reserva, la lista y la declaración', async () => {
+    const { client, requests } = createFakeSupabase(() => ({ body: null }));
+    const api = new BookingApiSupabase({ client });
+    const companions = [{ nombre: 'Camila Restrepo', numero_documento: '1020304050' }];
+    await api.saveCompanions({ bookingId: 'b-1', companions, authorization: true });
+    expect(requests.map((p) => [p.path, p.body])).toEqual([
+      [
+        '/rest/v1/rpc/guardar_acompanantes',
+        { p_booking_id: 'b-1', p_acompanantes: companions, p_autorizacion: true },
+      ],
+    ]);
+  });
+
+  test('guardar_acompanantes: el raise exception sale como PostgrestError con su código', async () => {
+    const { client } = createFakeSupabase(() => ({ status: 400, body: postgrestErrorBody('ACOMPANANTE_INVALIDO') }));
+    const e = await new BookingApiSupabase({ client })
+      .saveCompanions({ bookingId: 'b-1', companions: [], authorization: true })
+      .catch((x) => x);
+    expect(e).toBeInstanceOf(PostgrestError);
+    expect(e).toMatchObject({ message: 'ACOMPANANTE_INVALIDO' });
+  });
+
   test('el raise exception del RPC sale como PostgrestError con message y details', async () => {
     const { client } = createFakeSupabase(() => ({
       status: 400,

@@ -18,6 +18,7 @@ export * from './models/enums';
 export * from './models/row';
 export * from './models/profile';
 export * from './models/traveler-details';
+export * from './models/companion';
 export * from './models/agency-summary';
 export * from './models/itinerary';
 export * from './models/plan';
