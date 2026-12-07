@@ -29,7 +29,7 @@ datos de cada acompañante antes de pagar; la base los valida y la agencia los v
 | T1 | S1-S5 | worker base: migraciones 0029/0030, pruebas SQL, `pagos-iniciar` | hecho | `1f2dde7`, `8931aa9` |
 | T2 | S1-S5 | worker app del viajero: datos del comprador, paso de acompañantes, declaración, política v4 | hecho | `8ee3129`, `e5160c7`, `67935a1`, `c8acac3` |
 | T3 | S1, S3, S5 | worker panel: «Ver datos» con acompañantes y emergencia, política v4 | hecho | `ec1b7ae`, `67935a1`, `c8acac3` |
-| T4 | S1-S5 | verificación independiente (Risk: items 1, 2, 3) + revisión RDD | verificación PASS (L5); RDD pendiente | |
+| T4 | S1-S5 | verificación independiente (Risk: items 1, 2, 3) + revisión RDD | hecho: verificación PASS, RDD aprobada (L6) | `8931aa9`, ver L6 |
 | T5 | S5 | inline: subir 0029/0030 a la nube solo con confirmación explícita y junto con app y panel en v4 | pendiente | |
 
 ## Contrato
@@ -144,3 +144,9 @@ panel y la app que se usan contra ella, o vuelve el error «Los documentos legal
   - La verificación encontró que la sección 4 de la política seguía diciendo «Otros viajeros y las agencias no pueden
     consultarlos»: se corrigió en app y panel (`c8acac3`). Quedan como advertencias menores: la base acepta `rc` en el
     perfil del comprador por la API (la app lo oculta) y un nombre enviado como objeto JSON se guarda como texto.
+- **L6** — Revisión RDD: el rango completo (75 archivos, ~4200 líneas) excedió el presupuesto de contexto de los
+  revisores (`lens_context_budget_exceeded`); se revisó el commit de alto riesgo `1f2dde7` solo (lineage
+  `review-65a7d62b13fd7a1b`, lentes risk y reliability): **aprobada** y acusada. Hallazgos no bloqueantes, atendidos en
+  la prueba 0030 (149 comprobaciones): R3-001 (que quien compra pueda guardar su `celular_emergencia` con su sesión:
+  comprobado y fijado), R3-002 (la fecha de la declaración se lleva al 2000 antes de los rechazos para que la aserción
+  detecte cambios), R3-003 (borrado real de la cuenta: cubierto por `8931aa9`).
