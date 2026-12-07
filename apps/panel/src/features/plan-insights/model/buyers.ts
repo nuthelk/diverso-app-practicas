@@ -1,5 +1,5 @@
 /**
- * Las reservas de un plan en su página (funciones `compradores_plan` y `datos_comprador`, migración 0028): el modelo
+ * Las reservas de un plan en su página (funciones `compradores_plan`, migración 0028, y `viajeros_reserva`, 0030): el modelo
  * de cada reserva y las cifras del período. Una reserva cuenta en el período por el día en que se HIZO (`created_at`,
  * día de Bogotá), no por el día del viaje; las ventas son las reservas pagadas: confirmadas y completadas.
  */
@@ -35,17 +35,25 @@ export interface PlanBuyer {
   detailsAvailable: boolean;
 }
 
-/** Los datos completos de un viajero pagado. Nunca trae la foto. */
-export interface BuyerDetails {
-  bookingId: string;
+/** Los datos completos de un viajero de una reserva pagada: quien compra o uno de sus acompañantes. Nunca trae la foto. */
+export interface Traveler {
   fullName: string;
-  /** Valor del enum `document_type`: cc, ce, ti, pasaporte o ppt. Null si no lo ha llenado. */
+  /** Valor del enum `document_type`: cc, ce, ti, pasaporte, ppt o rc. Null si no lo ha llenado. */
   documentType: string | null;
   documentNumber: string | null;
   /** yyyy-mm-dd. */
   birthDate: string | null;
   phone: string | null;
+  /** Celular del contacto de emergencia. */
+  emergencyPhone: string | null;
+  /** Solo quien compra tiene correo: el de sus acompañantes no se pide. */
   email: string | null;
+}
+
+/** Los viajeros de una reserva pagada: quien compra y, por orden, los acompañantes que registró (pueden faltar en reservas viejas). */
+export interface BookingTravelers {
+  buyer: Traveler;
+  companions: Traveler[];
 }
 
 export const isPaid = (buyer: Pick<PlanBuyer, 'status'>) => buyer.status === 'confirmada' || buyer.status === 'completada';

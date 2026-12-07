@@ -6,7 +6,7 @@ import type {
   CancellationPreview,
   CancellationResult,
 } from '@/features/plans/model/departure-cancellation';
-import type { BuyerDetails, PlanBuyer } from '@/features/plan-insights/model/buyers';
+import type { BookingTravelers, PlanBuyer, Traveler } from '@/features/plan-insights/model/buyers';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 
@@ -166,16 +166,34 @@ export function planBuyer(partial: Partial<PlanBuyer> & Pick<PlanBuyer, 'booking
   };
 }
 
-/** Los datos completos de Laura Vélez Restrepo, como los devuelve `datos_comprador`. */
-export function buyerDetails(partial: Partial<BuyerDetails> = {}): BuyerDetails {
+/** Un viajero de `viajeros_reserva`: por defecto Laura Vélez Restrepo, quien compra. */
+export function traveler(partial: Partial<Traveler> = {}): Traveler {
   return {
-    bookingId: 'b-1',
     fullName: 'Laura Vélez Restrepo',
     documentType: 'cc',
     documentNumber: '1037654321',
     birthDate: '1996-03-14',
     phone: '300 482 1177',
+    emergencyPhone: '3115550101',
     email: 'laura.velez@gmail.com',
+    ...partial,
+  };
+}
+
+/** Los viajeros de la reserva de Laura (2 personas), como los arma `viajeros_reserva`: ella y un acompañante adulto. */
+export function bookingTravelers(partial: Partial<BookingTravelers> = {}): BookingTravelers {
+  return {
+    buyer: traveler(),
+    companions: [
+      traveler({
+        fullName: 'Sebastián Vélez Ríos',
+        documentNumber: '1020304050',
+        birthDate: '1994-07-02',
+        phone: '3201112233',
+        emergencyPhone: '3115550101',
+        email: null,
+      }),
+    ],
     ...partial,
   };
 }

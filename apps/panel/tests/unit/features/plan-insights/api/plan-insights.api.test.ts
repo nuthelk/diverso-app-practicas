@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { recorded, reset } from '@tests/fake-supabase';
-import { buyerDetails, latestPlanReview, planBuyers } from '@/features/plan-insights/api/plan-insights.api';
+import { bookingTravelers, latestPlanReview, planBuyers } from '@/features/plan-insights/api/plan-insights.api';
 import { errorMessage } from '@/shared/api/errors';
 
 vi.mock('@/shared/api/supabase', () => import('@tests/fake-supabase'));
@@ -71,60 +71,99 @@ describe('compradores del plan', () => {
   });
 });
 
-describe('datos completos de un comprador', () => {
-  const detailsRow = {
-    booking_id: 'b-1',
+describe('viajeros de una reserva', () => {
+  /** Las filas de `viajeros_reserva` (0030): orden 0 es quien compra, 1..n los acompañantes (sin correo). */
+  const buyerTravelerRow = {
+    orden: 0,
+    rol: 'comprador',
     nombre: 'Laura Vélez Restrepo',
     tipo_documento: 'cc',
     numero_documento: '1037654321',
     fecha_nacimiento: '1996-03-14',
-    telefono: '300 482 1177',
+    celular: '300 482 1177',
+    celular_emergencia: '3115550101',
     correo: 'laura.velez@gmail.com',
   };
-  const details = {
-    bookingId: 'b-1',
+  const companionRow = {
+    orden: 1,
+    rol: 'acompanante',
+    nombre: 'Mateo Vélez Ríos',
+    tipo_documento: 'rc',
+    numero_documento: '1020304050',
+    fecha_nacimiento: '2015-05-20',
+    celular: null,
+    celular_emergencia: '3115550101',
+    correo: null,
+  };
+  const buyer = {
     fullName: 'Laura Vélez Restrepo',
     documentType: 'cc',
     documentNumber: '1037654321',
     birthDate: '1996-03-14',
     phone: '300 482 1177',
+    emergencyPhone: '3115550101',
     email: 'laura.velez@gmail.com',
   };
+  const companion = {
+    fullName: 'Mateo Vélez Ríos',
+    documentType: 'rc',
+    documentNumber: '1020304050',
+    birthDate: '2015-05-20',
+    phone: null,
+    emergencyPhone: '3115550101',
+    email: null,
+  };
 
-  it('pide datos_comprador con el id de esa reserva (una sola llamada) y traduce la fila', async () => {
-    recorded.rpcResponse = { data: [detailsRow], error: null };
-    expect(await buyerDetails('b-1')).toEqual(details);
-    expect(recorded.rpc).toEqual([['datos_comprador', { p_booking_id: 'b-1' }]]);
+  it('pide viajeros_reserva con el id de esa reserva (una sola llamada) y traduce las filas al modelo en inglés', async () => {
+    recorded.rpcResponse = { data: [buyerTravelerRow, companionRow], error: null };
+    expect(await bookingTravelers('b-1')).toEqual({ buyer, companions: [companion] });
+    expect(recorded.rpc).toEqual([['viajeros_reserva', { p_booking_id: 'b-1' }]]);
   });
 
-  it('acepta la fila suelta y deja en null lo que el viajero no ha llenado', async () => {
+  it('los acompañantes quedan por orden aunque lleguen desordenados, y quien compra no depende de su posición', async () => {
+    const second = { ...companionRow, orden: 2, nombre: 'Ana Vélez Ríos' };
+    recorded.rpcResponse = { data: [second, companionRow, buyerTravelerRow], error: null };
+    const travelers = await bookingTravelers('b-1');
+    expect(travelers.buyer.fullName).toBe('Laura Vélez Restrepo');
+    expect(travelers.companions.map((c) => c.fullName)).toEqual(['Mateo Vélez Ríos', 'Ana Vélez Ríos']);
+  });
+
+  it('una reserva de una sola persona no trae acompañantes', async () => {
+    recorded.rpcResponse = { data: [buyerTravelerRow], error: null };
+    expect(await bookingTravelers('b-1')).toEqual({ buyer, companions: [] });
+  });
+
+  it('deja en null lo que el viajero no ha llenado (incluido el contacto de emergencia)', async () => {
     recorded.rpcResponse = {
-      data: { ...detailsRow, tipo_documento: null, numero_documento: null, fecha_nacimiento: null, telefono: null, correo: null },
+      data: [{ ...buyerTravelerRow, tipo_documento: null, numero_documento: null, fecha_nacimiento: null, celular: null, celular_emergencia: null, correo: null }],
       error: null,
     };
-    expect(await buyerDetails('b-1')).toEqual({
-      bookingId: 'b-1',
+    expect((await bookingTravelers('b-1')).buyer).toEqual({
       fullName: 'Laura Vélez Restrepo',
       documentType: null,
       documentNumber: null,
       birthDate: null,
       phone: null,
+      emergencyPhone: null,
       email: null,
     });
   });
 
-  it('sin filas es DATOS_NO_DISPONIBLES, con su mensaje para la agencia', async () => {
+  it('sin filas, o sin la fila de quien compra, es DATOS_NO_DISPONIBLES, con su mensaje para la agencia', async () => {
+    const message =
+      'Los datos de este viajero no están disponibles: solo se comparten los de reservas pagadas de tus salidas.';
     recorded.rpcResponse = { data: [], error: null };
-    const failure = await buyerDetails('b-1').catch((e: unknown) => e);
-    expect(errorMessage(failure)).toBe(
-      'Los datos de este viajero no están disponibles: solo se comparten los de reservas pagadas de tus salidas.',
-    );
+    expect(errorMessage(await bookingTravelers('b-1').catch((e: unknown) => e))).toBe(message);
+    recorded.rpcResponse = { data: null, error: null };
+    expect(errorMessage(await bookingTravelers('b-1').catch((e: unknown) => e))).toBe(message);
+    recorded.rpcResponse = { data: [companionRow], error: null };
+    expect(errorMessage(await bookingTravelers('b-1').catch((e: unknown) => e))).toBe(message);
   });
 
   it('el error de la base se propaga tal cual', async () => {
     const error = { message: 'DATOS_NO_DISPONIBLES' };
     recorded.rpcResponse = { data: null, error };
-    await expect(buyerDetails('b-1')).rejects.toBe(error);
+    await expect(bookingTravelers('b-1')).rejects.toBe(error);
   });
 });
 
