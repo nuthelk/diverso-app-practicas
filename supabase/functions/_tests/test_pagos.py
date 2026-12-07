@@ -304,10 +304,29 @@ class Datos:
         self.plan_dates.append(plan_date[0]["id"])
         return plan_date[0]["id"]
 
-    def book(self, user, plan_date_id, pax=2):
-        """Reserva real vía create_booking, con el JWT del viajero."""
+    def complete_profile(self, user):
+        """Los datos de viajero y el contacto de emergencia que se exigen para pagar (0019, 0030)."""
+        status, rows = rest("PATCH", f"profiles?id=eq.{user['id']}", {
+            "telefono": "3001234567", "tipo_documento": "cc", "numero_documento": "1036123456",
+            "fecha_nacimiento": "1990-05-17", "celular_emergencia": "3109876543"})
+        assert status == 200 and rows, rows
+
+    def save_companions(self, user, booking_id, pax):
+        """Los pax - 1 acompañantes y la declaración, por la función real y con el JWT del viajero."""
+        companions = [{"nombre": f"Acompañante {n}", "fecha_nacimiento": "1985-03-02", "tipo_documento": "cc",
+                       "numero_documento": "1012345678", "celular": "3001112233", "celular_emergencia": "3109998877"}
+                      for n in range(1, pax)]
+        status, r = rpc("guardar_acompanantes", {"p_booking_id": booking_id, "p_acompanantes": companions,
+                                                  "p_autorizacion": True}, jwt=user["jwt"])
+        assert status in (200, 204), r
+
+    def book(self, user, plan_date_id, pax=2, ready_to_pay=True):
+        """Reserva real vía create_booking, con el JWT del viajero. Por defecto con los datos que se exigen para pagar."""
         status, r = rpc("create_booking", {"p_plan_date_id": plan_date_id, "p_pax": pax}, jwt=user["jwt"])
         assert status == 200, r
+        if ready_to_pay:
+            self.complete_profile(user)
+            self.save_companions(user, r["booking_id"], pax)
         return {"id": r["booking_id"], "codigo": r["codigo"], "monto": r["monto_total"], "pax": pax,
                 "plan_date_id": plan_date_id, "cents": int(round(r["monto_total"] * 100))}
 
@@ -493,6 +512,32 @@ class TestPagos(unittest.TestCase):
         self.pagar(r)
         estado, cuerpo = self.iniciar(r)
         self.assertEqual((estado, cuerpo["error"]), (409, "ESTADO_INVALIDO"))
+
+    def test_iniciar_sin_los_datos_de_quien_compra_es_409(self):
+        buyer = self.datos.usuario("sin-datos")  # los demás tests completan los datos de ana
+        r = self.datos.book(buyer, self.datos.departure(), ready_to_pay=False)
+        estado, cuerpo = self.iniciar(r, buyer)
+        self.assertEqual((estado, cuerpo["error"]), (409, "PERFIL_INCOMPLETO"))
+        self.assertTrue(cuerpo["mensaje"])
+        self.assertEqual(self.intentos(r), [], "no se crea ningún intento")
+
+    def test_iniciar_sin_los_acompanantes_o_la_declaracion_es_409(self):
+        buyer = self.datos.usuario("sin-acompanantes")
+        self.datos.complete_profile(buyer)
+        r = self.datos.book(buyer, self.datos.departure(), pax=3, ready_to_pay=False)
+        estado, cuerpo = self.iniciar(r, buyer)
+        self.assertEqual((estado, cuerpo["error"]), (409, "ACOMPANANTES_INCOMPLETOS"), "sin acompañantes")
+        self.assertTrue(cuerpo["mensaje"])
+        # Una lista que no trae exactamente pax - 1 acompañantes tampoco sirve: la base la rechaza y sigue faltando todo.
+        estado, cuerpo = rpc("guardar_acompanantes", {"p_booking_id": r["id"], "p_acompanantes": [],
+                                                       "p_autorizacion": True}, jwt=buyer["jwt"])
+        self.assertEqual(estado, 400, cuerpo)
+        self.assertIn("ACOMPANANTES_CANTIDAD", cuerpo["message"])
+        self.assertEqual(self.iniciar(r, buyer)[1]["error"], "ACOMPANANTES_INCOMPLETOS")
+        self.assertEqual(self.intentos(r), [], "los rechazos no crean intentos")
+        # Completa por la vía real y ya se puede pagar.
+        self.datos.save_companions(buyer, r["id"], 3)
+        self.assertEqual(self.intento(r, buyer)["referencia"], r["codigo"] + "-1")
 
     def test_iniciar_con_retencion_vencida_es_409(self):
         r = self.reserva()

@@ -17,6 +17,8 @@ const MENSAJES: Record<string, string> = {
   ESTADO_INVALIDO: "La reserva no está en un estado que permita esta operación.",
   RESERVA_YA_SALIO: "El viaje ya salió: la reserva ya no se puede pagar ni cancelar.",
   RESERVA_VENCIDA: "La reserva venció (la retención de cupos dura 30 minutos).",
+  PERFIL_INCOMPLETO: "Completa tus datos de viajero, con tu contacto de emergencia, para poder pagar.",
+  ACOMPANANTES_INCOMPLETOS: "Faltan los datos de tus acompañantes o la declaración de autorización para poder pagar.",
   NO_AUTORIZADO: "No tienes permiso para esta operación.",
   FECHA_NO_EXISTE: "La fecha no existe.",
   FECHA_YA_SALIO: "La salida ya ocurrió: ya no se puede cancelar.",
