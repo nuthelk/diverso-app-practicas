@@ -5,11 +5,11 @@ import type { Plan } from '@/core';
 import { AppRoutes } from '@/router/routes';
 
 /**
- * El `extra` de go_router para `/comparar` (Expo Router no lo tiene): el catálogo deja aquí los
+ * Planes para `/comparar`: el catálogo deja aquí los
  * planes que ya tiene en memoria justo antes de navegar y el comparador los lee al montarse. Solo
  * evitan la espera: el comparador los usa únicamente si son EXACTAMENTE los ids de la URL y en el
- * mismo orden (gotcha 5); si no (recarga, deep link, otra selección), carga por id. Vive en
- * memoria: una recarga lo pierde, igual que el `extra`.
+ * mismo orden; si no (recarga, deep link, otra selección), carga por id. Vive en memoria: una
+ * recarga lo pierde.
  */
 let lastPlans: readonly Plan[] | null = null;
 

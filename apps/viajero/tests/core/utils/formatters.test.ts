@@ -9,9 +9,8 @@ import {
 import { localDate } from '@/core/utils/dates';
 
 /**
- * Paridad con `intl` de Dart (locale `es` / `es_CO`). Los valores esperados salen de correr
- * `formatters.dart` con `intl 0.20.2` (no hay tests de formato en el núcleo Dart): `Intl` de
- * Hermes no se usa porque sus abreviaturas difieren.
+ * Formatos en español de Colombia (`es` / `es_CO`): `Intl` de Hermes no se usa porque sus
+ * abreviaturas difieren.
  */
 describe('formatCOP', () => {
   test.each([
@@ -29,7 +28,7 @@ describe('formatCOP', () => {
     expect(formatCOP(amount)).toBe(expected);
   });
 
-  test('sin decimales: redondea la mitad alejándose de cero (como Dart)', () => {
+  test('sin decimales: redondea la mitad alejándose de cero', () => {
     expect(formatCOP(0.5)).toBe('$ 1');
     expect(formatCOP(1.5)).toBe('$ 2');
     expect(formatCOP(2.5)).toBe('$ 3');
@@ -67,7 +66,7 @@ describe('noLineBreaks (montos dentro de una línea que puede partirse)', () => 
     expect(noLineBreaks('cuesta $ y punto')).toBe('cuesta $ y punto');
   });
 
-  test('formatCOP no cambia (paridad con intl de Dart): solo la línea que lo contiene', () => {
+  test('formatCOP no cambia: solo la línea que lo contiene', () => {
     expect(formatCOP(399000)).toBe('$ 399.000');
   });
 });

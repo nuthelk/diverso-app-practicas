@@ -1,5 +1,5 @@
 /**
- * Promesa que el test completa a mano (`Completer` de Dart): sirve para respuestas tardías o
+ * Promesa que el test completa a mano: sirve para respuestas tardías o
  * colgadas.
  */
 export interface Gate<T = void> {
@@ -18,7 +18,7 @@ export function createGate<T = void>(): Gate<T> {
   return { promise, resolve, reject };
 }
 
-/** Deja correr las microtareas pendientes (`Future.delayed(Duration.zero)` de Dart). */
+/** Deja correr las microtareas pendientes. */
 export async function flushMicrotasks(): Promise<void> {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 }

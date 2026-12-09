@@ -12,7 +12,7 @@ describe('Manrope por peso (todas las plataformas, D-d)', () => {
     expect(manropeFamily(undefined)).toBe('Manrope_400Regular');
   });
 
-  it('solo se cargan 400–800: lo más fino cae a 400 y el 900 de la app vieja a 800', () => {
+  it('solo se cargan 400–800: lo más fino cae a 400 y el 900 a 800', () => {
     expect(manropeFamily('300')).toBe('Manrope_400Regular');
     expect(manropeFamily('100')).toBe('Manrope_400Regular');
     expect(manropeFamily('900')).toBe('Manrope_800ExtraBold');
@@ -58,14 +58,14 @@ describe('TypeScale', () => {
 });
 
 /**
- * Lo que hereda TODO texto (`BASE_TEXT_STYLE`, el bodyMedium de Flutter, + el color del tema): altura y
+ * Lo que hereda TODO texto (`BASE_TEXT_STYLE` + el color del tema): altura y
  * letter-spacing se heredan aunque el sitio cambie el tamaño. La familia es Manrope del peso pedido
  * en todas las plataformas.
  */
 describe('resolveTextStyle', () => {
   const base = { ...BASE_TEXT_STYLE, color: '#10261D' };
 
-  it('la base: 14, 400, interlínea ×1.43 y letter-spacing 0.25 (el bodyMedium de Flutter)', () => {
+  it('la base: 14, 400, interlínea ×1.43 y letter-spacing 0.25', () => {
     expect(BASE_TEXT_STYLE).toEqual({ fontSize: 14, fontWeight: '400', height: 1.43, letterSpacing: 0.25 });
   });
 

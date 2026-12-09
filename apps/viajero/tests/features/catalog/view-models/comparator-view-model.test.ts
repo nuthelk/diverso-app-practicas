@@ -8,8 +8,7 @@ import { createGate } from '../../../support/gate';
 
 /**
  * `useComparatorViewModel`: carga por ids en orden, sin ids no consulta, los planes que ya se
- * tenían solo se usan si son los de la URL, y el error se recupera. Port 1:1 de
- * `comparator_view_model_test.dart`.
+ * tenían solo se usan si son los de la URL, y el error se recupera.
  */
 
 const plan = (id: string) =>

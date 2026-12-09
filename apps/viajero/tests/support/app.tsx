@@ -7,8 +7,7 @@ import { testDependencies } from './test-dependencies';
 
 /**
  * Arranca la app tal como la cablea `src/app/_layout.tsx` (providers + guard + todas las rutas
- * reales de `src/app`), pero con dobles en vez de Supabase: el `buildViajeroApp(...)` con fakes de
- * `app_arranque_test.dart`. `renderRouter` usa temporizadores falsos.
+ * reales de `src/app`), pero con dobles en vez de Supabase. `renderRouter` usa temporizadores falsos.
  */
 export async function startApp(url = '/', dependencies: Dependencies = testDependencies()) {
   const r = await renderRouter(

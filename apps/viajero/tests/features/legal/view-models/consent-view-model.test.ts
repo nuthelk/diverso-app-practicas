@@ -5,12 +5,11 @@ import { createGate, flushMicrotasks, type Gate } from '../../../support/gate';
 
 /**
  * El consentimiento como estado de enrutamiento: qué consulta, cuándo la repite y qué nunca
- * hace (dejar pasar un estado desconocido). Sin red ni Supabase. Port 1:1 de
- * `consent_view_model_test.dart`.
+ * hace (dejar pasar un estado desconocido). Sin red ni Supabase.
  *
- * Diferencia con Dart: supabase-js no da la sesión de forma síncrona, así que el VM la lee con
+ * supabase-js no da la sesión de forma síncrona, así que el VM la lee con
  * `currentUserId()` (una microtarea) antes de su primera consulta; por eso algunos tests hacen
- * `await flushMicrotasks()` justo después de crearlo, donde Dart ya tenía la consulta en vuelo.
+ * `await flushMicrotasks()` justo después de crearlo.
  */
 
 const testPendingDocuments = ['tratamiento_datos', 'terminos_viajero'];

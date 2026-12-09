@@ -16,8 +16,8 @@ import { icons } from '../../../ui/support/render-with-theme';
 
 /**
  * Reseña (`/resena/:bookingId`): elegir estrellas, publicar y los avisos cuando el servidor la
- * rechaza (port de `review_view_test.dart`); la carga por id, la reserva no reseñable y el regreso
- * a «Mis reservas» (grupo `/resena/:bookingId` de `router/rutas_con_ids_test.dart`). Con el router
+ * rechaza; la carga por id, la reserva no reseñable y el regreso
+ * a «Mis reservas» (grupo `/resena/:bookingId`). Con el router
  * real. Sin red ni Supabase.
  */
 
@@ -222,7 +222,7 @@ describe('diseño (`FinalResena`)', () => {
 });
 
 describe('/resena/:bookingId', () => {
-  test('tras una recarga (solo la URL, sin extra) carga la reserva y muestra el formulario', async () => {
+  test('tras una recarga (solo la URL, sin reserva adelantada) carga la reserva y muestra el formulario', async () => {
     const { bookings } = await openReview();
 
     expect(bookings.bookingQueries).toEqual(['res-1']);
@@ -238,7 +238,7 @@ describe('/resena/:bookingId', () => {
 
     expect(reviews.createdReviews).toEqual([{ bookingId: 'res-1', rating: 5, comment: '' }]);
     expect(r.getPathname()).toBe('/reservas');
-    // El aviso sobrevive a la navegación (el `ScaffoldMessenger` de Flutter es de toda la app).
+    // El aviso sobrevive a la navegación (es de toda la app).
     expect(screen.getByText('¡Gracias! Tu reseña ayudará a otros viajeros.')).toBeOnTheScreen();
   });
 

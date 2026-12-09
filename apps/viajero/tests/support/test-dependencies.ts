@@ -5,7 +5,7 @@ import { FakeProfileRepository } from './fake-profile-repository';
 
 /**
  * Doble de un repositorio: lo que no se pasa en [partial] rechaza con «no implementado» al
- * llamarse (el `noSuchMethod` de los fakes de Dart). Así un test solo escribe lo que usa y una
+ * llamarse. Así un test solo escribe lo que usa y una
  * llamada inesperada falla con un mensaje claro.
  */
 export function stub<T extends object>(name: string, partial: Partial<T> = {}): T {

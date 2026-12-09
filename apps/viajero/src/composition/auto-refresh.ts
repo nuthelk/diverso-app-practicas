@@ -13,7 +13,7 @@ interface AppStateLike {
 /**
  * supabase-js solo refresca el token por su cuenta en navegador (con la visibilidad de la
  * pestaña). En Android/iOS hay que arrancar el refresco con la app en primer plano y detenerlo en
- * segundo plano (supabase_flutter lo hacía solo). Devuelve la función para desvincular.
+ * segundo plano. Devuelve la función para desvincular.
  */
 export function bindAutoRefresh(
   client: AutoRefreshClient,

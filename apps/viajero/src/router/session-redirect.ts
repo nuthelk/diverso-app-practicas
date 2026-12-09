@@ -9,7 +9,7 @@ function splitLocation(location: string): { path: string; query: string } {
   return i < 0 ? { path: withoutHash, query: '' } : { path: withoutHash.slice(0, i), query: withoutHash.slice(i + 1) };
 }
 
-/** `uri.queryParameters[nombre]` de Dart (el primero, decodificado; `+` = espacio). */
+/** Valor de un parámetro de la query (el primero, decodificado; `+` = espacio). */
 function queryParam(query: string, name: string): string | null {
   for (const pair of query.split('&')) {
     if (pair === '') continue;
@@ -23,7 +23,7 @@ function queryParam(query: string, name: string): string | null {
 /**
  * Decide a dónde mandar al usuario según la sesión y el consentimiento (Ley 1581 de 2012).
  * Devuelve `null` si puede quedarse donde está. Es una función pura: el guard solo le pasa el
- * estado y la ubicación completa (con query). Port 1:1 de `sesion_redirect.dart`.
+ * estado y la ubicación completa (con query).
  *
  * Con sesión, mientras el consentimiento no esté **aceptado** (se está verificando, falta
  * aceptar, o la consulta falló y no se sabe) todo lleva a `/consentimiento?desde=<ubicación>`,
@@ -137,10 +137,9 @@ export function routeLocation(routeName: string, params: Record<string, unknown>
 
 /**
  * Si una pantalla del stack puede montarse: es lo mismo que «el redirect no la sacaría de su
- * ubicación». Con Expo Router el guard no corre ANTES de construir la pantalla (como el `redirect`
- * de go_router), así que cada pantalla se monta solo si esto es `true`; mientras tanto el guard
+ * ubicación». El guard no corre ANTES de construir la pantalla, así que cada pantalla se monta solo si esto es `true`; mientras tanto el guard
  * navega al destino. Así una pantalla protegida no se monta ni carga datos mientras el
- * consentimiento se verifica, está pendiente o falló (gotcha 3), tampoco las que quedan debajo en
+ * consentimiento se verifica, está pendiente o falló, tampoco las que quedan debajo en
  * el stack.
  */
 export function isScreenVisible({

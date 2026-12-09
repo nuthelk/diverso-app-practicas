@@ -12,8 +12,8 @@ import { testPendingBooking, FakeBookings } from '../support/fake-bookings';
 
 /**
  * Estado, comandos y guarda de desmontaje de `useCheckoutViewModel`. Las reglas de la reserva
- * pendiente están en `checkout-pendiente.test.tsx`. Sin red ni Supabase. Port 1:1 de
- * `checkout_view_model_test.dart` (+ la vibración al pagar y los datos del viajero, OK-8).
+ * pendiente están en `checkout-pendiente.test.tsx`. Sin red ni Supabase
+ * (+ la vibración al pagar y los datos del viajero, OK-8).
  */
 
 const planDate = testPlanDate();

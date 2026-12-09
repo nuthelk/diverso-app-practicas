@@ -6,7 +6,7 @@ import { AppRoutes, decodeQueryComponent } from '@/router';
 import { PaymentOutcome } from './payment-outcome';
 
 /**
- * Apertura del pago de Wompi, parte pura (`pago_wompi.dart`): URL de retorno, reconocimiento de la
+ * Apertura del pago de Wompi, parte pura: URL de retorno, reconocimiento de la
  * redirección final en el WebView y la navegación en la misma pestaña en web. La parte con UI
  * (WebView modal) está en `components/WompiPaymentModal.native.tsx` y el cableado en `useOpenPayment`.
  */
@@ -71,7 +71,7 @@ export function redirectTransactionId(url: string): string | null {
 export type NavigationDecision = { kind: 'return'; id: string | null } | { kind: 'allow' } | { kind: 'block' };
 
 /**
- * Qué hace el WebView con cada navegación (`onNavigationRequest` de Dart): la redirección final
+ * Qué hace el WebView con cada navegación: la redirección final
  * se intercepta y NO se carga (`return`); http/https/about se cargan; cualquier otro esquema
  * (intent://, nequi://…) se bloquea.
  */

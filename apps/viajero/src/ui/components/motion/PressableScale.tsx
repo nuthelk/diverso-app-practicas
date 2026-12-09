@@ -43,7 +43,7 @@ export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
 /**
  * `Pressable` que se achica al presionar y vuelve al soltar, con la curva del mockup (S2). Avisa
  * `onPressIn`/`onPressOut` a quien lo usa (las primitivas guardan ahí su estado «presionado», que
- * es lo que alcanzan las pruebas: gotcha 1 de T2). Con reduce motion no escala.
+ * es lo que alcanzan las pruebas). Con reduce motion no escala.
  */
 export function PressableScale({ scale = 'list', timing, style, onPressIn, onPressOut, children, ...rest }: PressableScaleProps) {
   const reduceMotion = useReduceMotion();

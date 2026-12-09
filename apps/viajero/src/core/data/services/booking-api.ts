@@ -8,9 +8,8 @@ import { Refund } from '../../models/refund';
  * Reserva con plan, agencia, pagos y reembolsos embebidos. Los reembolsos se piden con columnas
  * explícitas: `refunds(*)` falla con 403 porque `raw` no se concede al viajero.
  *
- * Bug S5 corregido: Flutter embebía la agencia como `agency:agencies(*)`, pero `Plan.fromMap` lee
- * `agencies`, así que la agencia de una reserva nunca llegaba. Sin alias, la fila tiene la misma
- * forma que en el catálogo.
+ * La agencia se embebe sin alias (`agencies(*)`): `Plan.fromMap` lee `agencies`, así que con otro
+ * alias la agencia de una reserva nunca llegaría. La fila tiene la misma forma que en el catálogo.
  */
 export const BOOKING_SELECT =
   `*, plan_date:plan_dates(*, plan:plans(*, agencies(*))), payments(*), refunds(${Refund.columns})`;

@@ -3,7 +3,7 @@ import { errorMessageFor, loggableError } from '@/features/shared/error-message'
 
 import { postgrestError } from '../../support/errors';
 
-/** `mensaje_de_error.dart`: texto para el viajero de CUALQUIER error que llegue a un view model. */
+/** Texto para el viajero de CUALQUIER error que llegue a un view model. */
 test('un DiversoError usa su mensaje propio', () => {
   expect(errorMessageFor(new DiversoError('SIN_CUPO'))).toBe(
     'Se acabaron los cupos para esa fecha. Prueba otra fecha u otro plan.',

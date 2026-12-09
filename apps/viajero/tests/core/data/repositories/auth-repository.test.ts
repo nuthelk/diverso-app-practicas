@@ -11,7 +11,7 @@ import { capture, httpError, networkError } from '../../../support/errors';
 import { FakeEdgeFunctions } from '../../../support/fake-edge-functions';
 import { createFakeSupabase, fakeSession, postgrestErrorBody, type Responder } from '../../../support/fake-supabase';
 
-/** `AuthRepository` no tiene test en Dart: se prueba contra el Supabase falso (GoTrue + PostgREST). */
+/** `AuthRepository` se prueba contra el Supabase falso (GoTrue + PostgREST). */
 const gotrue: Responder = (p) => {
   if (p.path === '/auth/v1/token') {
     const { password } = p.body as { password: string };
@@ -35,7 +35,7 @@ const setup = () => {
 };
 
 describe('sesión', () => {
-  test('signOut cierra SOLO la sesión de este dispositivo (scope local, como supabase_flutter)', async () => {
+  test('signOut cierra SOLO la sesión de este dispositivo (scope local)', async () => {
     // supabase-js usa `global` por defecto: cerraría la sesión en todos los dispositivos (la web se
     // cayó al cerrar sesión en el celular) y sin red fallaría dejando al usuario adentro.
     const { repo, requests } = setup();
@@ -61,7 +61,7 @@ describe('sesión', () => {
     expect(profileQuery.headers['authorization']).toMatch(/^Bearer .+\..+\.firma$/);
   });
 
-  test('credenciales malas: lanza el AuthError crudo (no se traduce, como en Dart)', async () => {
+  test('credenciales malas: lanza el AuthError crudo (no se traduce)', async () => {
     const { repo } = setup();
     const e = await capture(() => repo.signIn({ email: 'ana@diverso.test', password: 'mala' }));
     expect(e).toBeInstanceOf(AuthError);

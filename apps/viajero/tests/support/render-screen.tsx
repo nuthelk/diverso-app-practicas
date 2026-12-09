@@ -11,8 +11,7 @@ import { testDependencies } from './test-dependencies';
 import { renderWithTheme } from '../ui/support/render-with-theme';
 
 /**
- * Monta una pantalla suelta (sin router) con el tema y la raíz de composición: el
- * `Provider<X>.value(...) + MaterialApp(home: …)` de los tests de vistas de Flutter.
+ * Monta una pantalla suelta (sin router) con el tema y la raíz de composición.
  * Para la navegación usar `fakeRouter` (ver `fake-expo-router.ts`).
  *
  * Las pestañas usan `useTabBarClearance()`, que lee el alto que informa la barra flotante: aquí se

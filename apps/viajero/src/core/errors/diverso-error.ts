@@ -5,8 +5,8 @@ import { userMessageFor } from './user-message';
 import { isRow, type Row } from '../models/row';
 
 /**
- * Códigos que las RPC elevan con `raise exception 'CODIGO'`, en el orden EXACTO en que Dart los
- * busca dentro del mensaje (el primero que aparezca gana).
+ * Códigos que las RPC elevan con `raise exception 'CODIGO'`, en el orden EXACTO en que se
+ * buscan dentro del mensaje (el primero que aparezca gana).
  */
 const KNOWN_CODES = [
   'SIN_CUPO',
@@ -50,7 +50,7 @@ function isPostgrestError(e: unknown): e is PlainPostgrestError {
   return isRow(e) && !(e instanceof Error) && typeof e['message'] === 'string' && 'code' in e && 'details' in e;
 }
 
-/** Texto de un detalle cualquiera (`details?.toString()` de Dart). */
+/** Texto de un detalle cualquiera. */
 function asText(v: unknown): string | null {
   if (v == null) return null;
   if (typeof v === 'string') return v;
@@ -61,7 +61,7 @@ function asText(v: unknown): string | null {
   }
 }
 
-/** Error de dominio con código estable para mostrar mensajes de la app (`DiversoException` de Dart). */
+/** Error de dominio con código estable para mostrar mensajes de la app. */
 export class DiversoError extends Error {
   /** SIN_CUPO, ESTADO_INVALIDO, NO_ES_DUENO, … */
   readonly code: string;
@@ -88,13 +88,13 @@ export class DiversoError extends Error {
     return this.details?.['estado_pago'] === 'aprobado_tarde';
   }
 
-  /** Texto en español para el viajero (`mensajeUsuario` de Dart). */
+  /** Texto en español para el viajero. */
   get userMessage(): string {
     return userMessageFor(this);
   }
 
   /**
-   * Errores de las Edge Functions: `{error, mensaje, ...}` con HTTP 4xx/5xx. Orden de Dart:
+   * Errores de las Edge Functions: `{error, mensaje, ...}` con HTTP 4xx/5xx. Orden:
    * 1) cuerpo con `error` de texto; 2) status 0 → SIN_CONEXION; 3) ≥ 500 → ERROR_SERVIDOR;
    * 4) ERROR_FUNCION.
    */

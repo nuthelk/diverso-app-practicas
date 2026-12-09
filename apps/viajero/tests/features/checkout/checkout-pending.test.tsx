@@ -20,8 +20,7 @@ jest.mock('expo-router', () => require('../../support/fake-expo-router'));
 
 /**
  * Reserva pendiente de pago ya existente: el checkout no debe crear otra (retendría cupos dos
- * veces durante 30 min), sino ofrecer completarla o cancelarla. Sin red ni Supabase. Port 1:1 de
- * `checkout_pendiente_test.dart`.
+ * veces durante 30 min), sino ofrecer completarla o cancelarla. Sin red ni Supabase.
  */
 
 const planDate = testPlanDate();

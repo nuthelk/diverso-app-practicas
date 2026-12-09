@@ -7,7 +7,7 @@ import { RefundStatus, CancellationResult } from '@/core/models/refund';
 import { todayInBogota } from '@/core/utils/bogota-time';
 import { localDate, utcDate } from '@/core/utils/dates';
 
-/** Modelos sin test en el núcleo Dart: mapeo de columnas y valores por defecto. */
+/** Mapeo de columnas y valores por defecto de los modelos. */
 describe('Profile y Agency', () => {
   test('Profile: rol por defecto viajero y nombre vacío', () => {
     const p = Profile.fromMap({ id: 'u' });

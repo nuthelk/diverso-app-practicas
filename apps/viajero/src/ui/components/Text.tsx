@@ -3,19 +3,19 @@ import { StyleSheet, Text as RNText, type TextProps as RNTextProps, type TextSty
 
 import { BASE_TEXT_STYLE, resolveTextStyle, useTheme, type BaseTextStyle } from '@/ui/theme';
 
-/** Estilo que un `Text` deja heredar a los de adentro (como un `TextSpan` de Flutter). */
+/** Estilo que un `Text` deja heredar a los de adentro (un `Text` anidado). */
 const StyleContext = createContext<BaseTextStyle | null>(null);
 
 export interface TextProps extends RNTextProps {
   /**
-   * `TextStyle.height` de Flutter: multiplicador del tamaño. `null` = altura natural de la
+   * Multiplicador del tamaño. `null` = altura natural de la
    * fuente. Sin definir: la heredada (1.43 de `BASE_TEXT_STYLE`).
    */
   height?: number | null;
 }
 
 /**
- * Texto base de la app (gotcha 1). Aplica lo que Flutter hereda a TODO texto: color `ink` del tema,
+ * Texto base de la app. Aplica a TODO texto: color `ink` del tema,
  * Manrope 14 (el peso elige el archivo, ver `resolveTextStyle`), lineHeight ×1.43 y letterSpacing
  * 0.25; un tamaño propio sigue heredando la altura y el interletraje. Un `Text` anidado hereda del
  * padre, como un TextSpan.

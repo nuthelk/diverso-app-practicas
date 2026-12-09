@@ -15,7 +15,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
  * «Intentar de nuevo» en `/pago/resultado`: la vista solo pinta y delega en el view model. Sin
- * red ni Wompi. Port 1:1 de `pago_resultado_view_test.dart` (+ estados de la pantalla).
+ * red ni Wompi (+ estados de la pantalla).
  */
 
 beforeEach(resetFakeRouter);

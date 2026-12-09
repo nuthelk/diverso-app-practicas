@@ -10,7 +10,7 @@ import { createGate, type Gate } from '../support/gate';
 import { testDependencies, stub } from '../support/test-dependencies';
 
 /**
- * Los casos de `router/consentimiento_guard_test.dart` que dependen de las pantallas reales de
+ * Los casos del guard de consentimiento que dependen de las pantallas reales de
  * T7: las aserciones de DATOS de V1 (la pantalla protegida no consulta nada mientras se verifica
  * el consentimiento; aceptado, carga la reserva del enlace; tras aceptar, el perfil muestra el
  * nombre) y J2 (la reseña de una reserva ajena no muestra el formulario). Los de navegación de V1

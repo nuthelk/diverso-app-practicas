@@ -14,8 +14,8 @@ import { testDependencies } from '../support/test-dependencies';
 /**
  * Arranque de la app tal como la cablea `_layout.tsx` (providers + guard + rutas reales) con
  * repositorios falsos en lugar de Supabase. Atrapa lo que las pruebas de cada pantalla no ven:
- * una ruta que no resuelve o un `useDependencies()` sin provider. Port de `app_arranque_test.dart`
- * y `app_test.dart`, más el recorrido de TODAS las rutas de la tabla §1.1.
+ * una ruta que no resuelve o un `useDependencies()` sin provider. Incluye el
+ * recorrido de TODAS las rutas de la tabla.
  */
 
 afterEach(() => jest.useRealTimers());
@@ -123,7 +123,7 @@ describe('cada ruta de la tabla resuelve con sus parámetros', () => {
   });
 });
 
-describe('rutas anteriores (dependían de `extra`, que se pierde al recargar)', () => {
+describe('rutas retiradas (dependían de datos que se pierden al recargar)', () => {
   test('/checkout lleva al inicio', async () => {
     const r = await startApp('/checkout');
     expect(r.getPathname()).toBe('/');

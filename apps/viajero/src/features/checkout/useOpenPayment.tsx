@@ -11,7 +11,7 @@ import { PaymentOutcome, type OpenPayment } from './payment-outcome';
 import { openInSameWindow, paymentReturnUrl } from './wompi-payment';
 
 /**
- * `iniciarPago` de `pago_wompi.dart` como hook: pide el checkout de la reserva a `pagos-iniciar`
+ * Hook que pide el checkout de la reserva a `pagos-iniciar`
  * y lo abre; el `PaymentOutcome` dice cómo terminó.
  * - Web: navega en la MISMA pestaña a Wompi (`redirigido`); la página se descarga y el resultado
  *   llega a `/pago/resultado?id=…`.

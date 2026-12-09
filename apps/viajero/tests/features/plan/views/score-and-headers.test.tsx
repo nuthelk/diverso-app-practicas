@@ -16,7 +16,7 @@ import { setWindowSize, renderScreen, restoreWindowSize } from '../../../support
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
- * Lo que de `puntaje_nueva_test.dart` y `cabeceras_test.dart` toca las pantallas de T5: la
+ * Lo que de la puntuación y las cabeceras toca las pantallas de T5: la
  * ficha dice «Nueva» sin 0.0 (las tarjetas Niebla, en `ui/components/plan`); Agencias (Niebla, T15) lleva el título fijo arriba, fuera
  * de la lista. Ni la ficha (T9) ni la página de la agencia (T15) usan ya la cabecera colapsable: la
  * hoja monta la foto y «Volver» flota encima.

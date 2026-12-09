@@ -34,8 +34,8 @@ test('el comparador dice «Nueva» para un plan sin reseñas y conserva el forma
   expect(rating.values).toEqual(['Nueva', '4.5 ★ (3)']);
 });
 
-describe('buildComparisonRows (extra del port)', () => {
-  test('sin planes no hay filas; con planes, las 10 filas en el orden de Dart', () => {
+describe('buildComparisonRows', () => {
+  test('sin planes no hay filas; con planes, las 10 filas en su orden fijo', () => {
     expect(buildComparisonRows([])).toEqual([]);
     expect(buildComparisonRows([plan()]).map((f) => f.icon)).toEqual([
       'price',

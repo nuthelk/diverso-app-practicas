@@ -7,8 +7,8 @@ import { createGate, flushMicrotasks } from '../../../support/gate';
 import { FakeCatalog, testPlanDate, testPlan } from '../support/fake-catalog';
 
 /**
- * Carga del plan y la fecha de `/checkout/:planId/:fechaId` por id (sin `state.extra`). Sin red
- * ni Supabase. Port 1:1 de `checkout_plan_view_model_test.dart` (+ reloj inyectable).
+ * Carga del plan y la fecha de `/checkout/:planId/:fechaId` por id. Sin red
+ * ni Supabase (+ reloj inyectable).
  */
 
 async function setup(catalog: FakeCatalog, { dateId = 'fecha-1', clock }: { dateId?: string; clock?: () => Date } = {}) {
@@ -114,7 +114,7 @@ test('cargar que termina con la pantalla ya cerrada no avisa a nadie', async () 
   await pendingLoad;
 });
 
-test('la fecha se recalcula con el reloj en cada lectura (gotcha 10): la salida que ya partió deja de estar', async () => {
+test('la fecha se recalcula con el reloj en cada lectura: la salida que ya partió deja de estar', async () => {
   const planDate = testPlanDate('fecha-1', { days: 1 });
   let now = new Date();
   const { result, rerender } = await setup(new FakeCatalog({ details: { 'plan-1': testPlan({ dates: [planDate] }) } }), {

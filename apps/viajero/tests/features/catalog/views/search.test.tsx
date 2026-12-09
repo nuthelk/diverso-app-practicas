@@ -18,8 +18,8 @@ jest.mock('expo-router', () => {
 
 /**
  * Buscador del catálogo: lo que el viajero escribe llega a `CatalogRepository.search` en
- * `CatalogFilters.text`, y solo al enviar o al borrar (gotcha 12). Sin red: el catálogo es un
- * doble que registra los filtros. Port 1:1 de `buscador_test.dart`.
+ * `CatalogFilters.text`, y solo al enviar o al borrar. Sin red: el catálogo es un
+ * doble que registra los filtros.
  */
 
 async function renderCatalog() {

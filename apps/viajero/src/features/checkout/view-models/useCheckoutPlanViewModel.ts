@@ -13,7 +13,7 @@ interface CheckoutPlanState {
 /**
  * ViewModel de la carga de `/checkout/:planId/:fechaId` (`CheckoutPlanViewModel`): trae el plan
  * por id (la pantalla se reconstruye igual tras recargar la página en web) y localiza la fecha
- * pedida. No carga solo: la vista llama a `load()` al montarse (como el `..cargar()` de Dart).
+ * pedida. No carga solo: la vista llama a `load()` al montarse.
  */
 export function useCheckoutPlanViewModel(
   { catalog }: { catalog: Pick<Public<CatalogRepository>, 'planDetail'> },

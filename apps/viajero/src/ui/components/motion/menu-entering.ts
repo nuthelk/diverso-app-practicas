@@ -2,7 +2,7 @@ import { ReduceMotion, withTiming, type EntryAnimationsValues, type LayoutAnimat
 
 import { easingFor, Timings } from '@/ui/theme';
 
-// Fuera del worklet: `easingFor` es JS normal (L16, gotcha 3). Reduce motion lo decide quien lo usa
+// Fuera del worklet: `easingFor` es JS normal (L16). Reduce motion lo decide quien lo usa
 // (sin `entering`), no Reanimated (D-h).
 const config = { duration: Timings.menu.duration, easing: easingFor(Timings.menu.easing), reduceMotion: ReduceMotion.Never };
 

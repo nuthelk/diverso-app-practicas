@@ -9,8 +9,8 @@ import {
 import { testBooking } from '../../support/fake-booking-repository';
 
 /**
- * Lo que en Flutter viajaba con la navegación (`extra` al hacer `push` y el valor de `pop(true)`),
- * que Expo Router no tiene: la reserva adelantada y el «resultado al volver».
+ * Lo que viaja entre pantallas y Expo Router no lleva: la reserva adelantada y el «resultado al
+ * volver».
  */
 
 afterEach(() => {
@@ -18,7 +18,7 @@ afterEach(() => {
   takeResult('/reservas/res-1');
 });
 
-describe('reserva adelantada (el `extra` de go_router)', () => {
+describe('reserva adelantada', () => {
   test('solo vale para el id pedido', () => {
     const b = testBooking({ id: 'res-1' });
     preloadBooking(b);
@@ -45,7 +45,7 @@ describe('reserva adelantada (el `extra` de go_router)', () => {
   });
 });
 
-describe('resultado al volver (el `pop(true)` de go_router)', () => {
+describe('resultado al volver', () => {
   test('sin resultado: undefined (volvió sin decir nada)', () => {
     expect(takeResult('/reservas/res-1')).toBeUndefined();
   });

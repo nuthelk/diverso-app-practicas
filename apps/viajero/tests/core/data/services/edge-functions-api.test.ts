@@ -8,7 +8,7 @@ import { createFakeSupabase } from '../../../support/fake-supabase';
 
 /**
  * supabase-js NO lanza en `functions.invoke`: devuelve `{data, error}`. `EdgeFunctionsApiSupabase`
- * lo normaliza a `FunctionError(status, details)` como el `FunctionException` de supabase_flutter.
+ * lo normaliza a `FunctionError(status, details)`.
  */
 describe('EdgeFunctionsApiSupabase.invocar', () => {
   test('2xx con objeto JSON: lo devuelve; el cuerpo viaja como JSON', async () => {

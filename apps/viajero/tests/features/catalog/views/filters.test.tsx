@@ -13,7 +13,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
  * Hoja de filtros del catálogo: «Aplicar filtros» aplica destino, precio y fecha juntos con UNA
- * sola consulta. Sin red: el catálogo es un doble que cuenta. Port 1:1 de `filtros_test.dart`
+ * sola consulta. Sin red: el catálogo es un doble que cuenta
  * (+ insignia, «Sin límite», fecha y chips que se borran).
  */
 

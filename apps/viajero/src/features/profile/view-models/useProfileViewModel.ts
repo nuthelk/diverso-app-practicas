@@ -33,7 +33,7 @@ const OPEN_FAILED: Record<PhotoSource, string> = {
 const PHONE_ERROR = 'Escribe un celular de 10 dígitos que empiece por 3.';
 
 /**
- * Primera letra de [name] en mayúscula, sin partir el carácter (gotcha 16): el grafema entero
+ * Primera letra de [name] en mayúscula, sin partir el carácter: el grafema entero
  * (un emoji con tono de piel, una letra con tilde combinada); `V` si el nombre está vacío.
  */
 export function initialOf(name: string): string {
@@ -41,7 +41,7 @@ export function initialOf(name: string): string {
   const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
   const first = Segmenter
     ? new Segmenter(undefined, { granularity: 'grapheme' }).segment(name)[Symbol.iterator]().next().value?.segment
-    : Array.from(name)[0]; // Sin Intl.Segmenter: el primer punto de código (el rune de Dart).
+    : Array.from(name)[0]; // Sin Intl.Segmenter: el primer punto de código.
   return (first ?? name).toUpperCase();
 }
 

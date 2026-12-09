@@ -9,7 +9,7 @@ import { createGate } from '../../../support/gate';
 /**
  * `usePlanDetailViewModel` con repositorios falsos: carga plan + reseñas (una consulta de cada
  * una, a la vez), error (también si fallan las reseñas), plan sin fechas, selección de fecha
- * derivada y protección tras desmontar. Port de `plan_detail_view_model_test.dart`; desde L28,
+ * derivada y protección tras desmontar; desde L28,
  * además, el plan que ya tenía la tarjeta se pinta de una y se refresca en segundo plano.
  */
 

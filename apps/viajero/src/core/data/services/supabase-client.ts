@@ -10,8 +10,7 @@
  *   `autoRefreshToken`. `detectSessionInUrl: false`: la app no tiene OAuth, magic link ni deep
  *   links de auth (tampoco en web), así que nunca hay sesión en la URL.
  * - supabase-js solo arranca el refresco automático en navegador: en nativo la composición debe
- *   llamar `client.auth.startAutoRefresh()` / `stopAutoRefresh()` según `AppState` (supabase_flutter
- *   lo hacía solo).
+ *   llamar `client.auth.startAutoRefresh()` / `stopAutoRefresh()` según `AppState`.
  */
 import 'react-native-url-polyfill/auto';
 

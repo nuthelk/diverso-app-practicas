@@ -17,11 +17,10 @@ export const deletableBlockers = (): AccountDeletionBlockers =>
 export type ConsentResponse = string[] | Error;
 
 /**
- * `AuthRepository` sin Supabase para pruebas del router, el consentimiento, el acceso y el perfil
- * (port de `test/support/auth_falso.dart`).
+ * `AuthRepository` sin Supabase para pruebas del router, el consentimiento, el acceso y el perfil.
  *
  * Como supabase-js, `onAuthStateChanged` avisa en cada cambio (`changeSession`); a diferencia de
- * supabase-js, NO repite la sesión inicial al suscribirse (igual que el `Stream` de Dart): la
+ * supabase-js, NO repite la sesión inicial al suscribirse: la
  * sesión inicial se lee con `currentUserId()`.
  */
 export class FakeAuth implements Public<AuthRepository> {

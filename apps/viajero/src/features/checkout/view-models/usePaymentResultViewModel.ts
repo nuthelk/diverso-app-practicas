@@ -71,8 +71,7 @@ export function usePaymentResultViewModel(
     update({ loading: true, result: null, failure: null, attempts: 0 }, !wasLoading);
 
     while (alive.current) {
-      // Cada intento se avisa: la vista muestra «… (intento N)» desde el segundo. (En Dart no se
-      // notificaba y ese texto nunca llegaba a verse.)
+      // Cada intento se avisa: la vista muestra «… (intento N)» desde el segundo.
       update({ attempts: latest.current.attempts + 1 });
       let result: VerifiedPayment;
       try {

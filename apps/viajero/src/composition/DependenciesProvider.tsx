@@ -11,8 +11,7 @@ import type {
 } from '@/core';
 
 /**
- * Todo lo que una pantalla puede pedir a la raíz de composición (`MultiProvider` de
- * `composition_root.dart`). Son contratos (`Publico<…>`): en producción, los repositorios reales
+ * Todo lo que una pantalla puede pedir a la raíz de composición. Son contratos (`Publico<…>`): en producción, los repositorios reales
  * sobre Supabase; en pruebas, dobles.
  */
 export interface Dependencies {
@@ -44,9 +43,8 @@ export function DependenciesProvider({
 }
 
 /**
- * Los repositorios (`context.read<X>()` de Flutter). Sin `DependenciesProvider` arriba falla al
- * montar, como el `ProviderNotFoundException`: `tests/app/startup.test.tsx` recorre las rutas
- * para atraparlo.
+ * Los repositorios. Sin `DependenciesProvider` arriba falla al montar: `tests/app/startup.test.tsx`
+ * recorre las rutas para atraparlo.
  */
 export function useDependencies(): Dependencies {
   const dependencies = useContext(DependenciesContext);

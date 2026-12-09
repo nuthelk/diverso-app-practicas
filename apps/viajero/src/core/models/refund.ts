@@ -4,7 +4,7 @@ import { formatCOP } from '../utils/formatters';
 
 /**
  * Estado de un reembolso de prueba (tabla `refunds` / respuesta de `reservas-cancelar`). No es un
- * enum de la BD: el valor es el nombre de Dart (`noAplica`; el servidor manda `no_aplica`).
+ * enum de la BD: el valor es el nombre en el código (`noAplica`; el servidor manda `no_aplica`).
  */
 export const RefundStatus = {
   approved: 'aprobado',
@@ -14,7 +14,7 @@ export const RefundStatus = {
 } as const;
 export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus];
 
-/** `EstadoReembolso.etiqueta` de Dart. */
+/** Etiqueta de cada estado de reembolso. */
 export const LABEL_REFUND_STATUS: Record<RefundStatus, string> = {
   aprobado: 'Reembolso de prueba aprobado',
   pendiente: 'Reembolso de prueba pendiente',

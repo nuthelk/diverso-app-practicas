@@ -7,7 +7,7 @@ import { dateToIso } from '../../utils/dates';
 import { todayInBogota } from '../../utils/bogota-time';
 import type { CatalogApi } from '../services/catalog-api';
 
-/** Catálogo público. NO traduce errores: salen crudos de PostgREST (como en Dart). */
+/** Catálogo público. NO traduce errores: salen crudos de PostgREST. */
 export class CatalogRepository {
   private readonly api: CatalogApi;
 
@@ -64,7 +64,7 @@ export class CatalogRepository {
 
   /**
    * Destinos distintos con planes publicados (para el filtro), ordenados por unidades de código
-   * como `List.sort()` de Dart (no por locale: «Ánimas» quedaría al final).
+   * (no por locale: «Ánimas» quedaría al final).
    */
   async destinations(): Promise<string[]> {
     const rows = await this.api.publishedDestinations();

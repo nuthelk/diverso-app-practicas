@@ -1,8 +1,7 @@
 import type { TextStyle } from 'react-native';
 
 /**
- * Tipografía. Niebla usa Manrope 400–800 en TODAS las plataformas (D-d; la app anterior usaba otra
- * fuente en Android y web y la del sistema en iOS). Cada peso es su propio archivo y su propia familia
+ * Tipografía. Niebla usa Manrope 400–800 en TODAS las plataformas (D-d). Cada peso es su propio archivo y su propia familia
  * (`Manrope_800ExtraBold`, cargada con expo-font en `fonts.ts`): Android no elige archivo por
  * `fontWeight`, y en web un `fontWeight` sobre un archivo de un solo peso sintetiza negritas. Por
  * eso el peso SIEMPRE se resuelve a una familia y nunca se manda `fontWeight` con Manrope.
@@ -130,7 +129,7 @@ export interface BaseTextStyle {
 }
 
 /**
- * Lo que hereda todo `Text` sin estilo propio (el `bodyMedium` de Flutter): 14, interlínea ×1.43 y
+ * Lo que hereda todo `Text` sin estilo propio : 14, interlínea ×1.43 y
  * letter-spacing 0.25; el color es el `textColor` del tema.
  */
 export const BASE_TEXT_STYLE: Omit<BaseTextStyle, 'color' | 'fontFamily'> = {
@@ -163,7 +162,7 @@ function familyFor(style: TextStyle, base: BaseTextStyle, fontWeight: FontWeight
 }
 
 /**
- * Mezcla como `DefaultTextStyle.of(context).style.merge(style)` de Flutter: lo que el sitio no
+ * Mezcla con el estilo heredado: lo que el sitio no
  * fija (altura, letter-spacing, color…) se hereda. En RN `lineHeight` es absoluto, así que se
  * recalcula con el tamaño final.
  */

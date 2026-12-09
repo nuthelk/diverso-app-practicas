@@ -18,7 +18,7 @@ import { createSupabaseClient } from '@/core/data/services/supabase-client';
 import type { Dependencies } from './DependenciesProvider';
 
 /**
- * Cableado de producción (`main.dart`): el cliente de Supabase se crea una vez y se pasa por
+ * Cableado de producción: el cliente de Supabase se crea una vez y se pasa por
  * constructor a los servicios (Api) y estos a los repositorios; la UI solo ve repositorios.
  *
  * Fuera del barrel `@/composition` a propósito: importa AsyncStorage y el polyfill de URL, y los

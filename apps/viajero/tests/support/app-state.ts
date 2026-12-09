@@ -2,8 +2,7 @@ import { act } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 
 /**
- * Ciclo de vida de la app bajo control del test (el `handleAppLifecycleStateChanged` de
- * `flutter_test`): intercepta `AppState.addEventListener('change')` y deja emitir estados.
+ * Ciclo de vida de la app bajo control del test: intercepta `AppState.addEventListener('change')` y deja emitir estados.
  */
 export function controlAppState() {
   const listeners = new Set<(state: AppStateStatus) => void>();

@@ -90,7 +90,7 @@ export class AgencySummary {
 export const AgencySort = { score: 'score', mostPlans: 'mostPlans', name: 'name' } as const;
 export type AgencySort = (typeof AgencySort)[keyof typeof AgencySort];
 
-/** `OrdenAgencias.label` de Dart. */
+/** Etiqueta de cada orden de la lista de agencias. */
 export const LABEL_AGENCY_SORT: Record<AgencySort, string> = {
   score: 'Puntaje',
   mostPlans: 'Más planes',
@@ -107,7 +107,7 @@ const nameKey = (name: string) =>
     .map((c) => ACCENTS[c] ?? c)
     .join('');
 
-/** `String.compareTo` de Dart: por unidades UTF-16, no por locale. */
+/** Compara por unidades UTF-16 (no por locale). */
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const compareNumber = (a: number, b: number) => (a < b ? -1 : a > b ? 1 : 0);
 

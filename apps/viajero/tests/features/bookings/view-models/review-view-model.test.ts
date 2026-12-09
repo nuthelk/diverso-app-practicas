@@ -8,8 +8,7 @@ import { FakeReviewPublisher, FakeBookingRepository, testBooking } from '../../.
 
 /**
  * `useReviewViewModel` con repositorios falsos: carga la reserva por id (o usa la de la lista),
- * decide si se puede reseñar, guarda la calificación y publica la reseña. Port 1:1 de
- * `review_view_model_test.dart`.
+ * decide si se puede reseñar, guarda la calificación y publica la reseña.
  */
 
 const now = new Date(Date.UTC(2026, 9, 25, 15, 0));

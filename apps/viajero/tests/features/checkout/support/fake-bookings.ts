@@ -14,8 +14,8 @@ import {
 import type { Gate } from '../../../support/gate';
 
 /**
- * [BookingRepository] sin Supabase para los view models y vistas del checkout (port de
- * `reservas_falsas.dart`, solo lo que usa el checkout). Vive en la carpeta de la funcionalidad
+ * [BookingRepository] sin Supabase para los view models y vistas del checkout (solo lo que
+ * usa el checkout). Vive en la carpeta de la funcionalidad
  * para no pisar los dobles de reservas de T7.
  */
 export class FakeBookings
@@ -121,7 +121,7 @@ export class FakeBookings
   }
 }
 
-/** Reserva de prueba confirmada (`reservaDePrueba` de Dart). */
+/** Reserva de prueba confirmada. */
 export function testBooking({
   id = 'res-1',
   code = 'DIV-AAAA0001',

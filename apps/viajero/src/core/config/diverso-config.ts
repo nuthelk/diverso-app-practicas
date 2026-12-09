@@ -3,7 +3,7 @@
  *
  * Se sobreescribe con `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` (ver `.env.example`).
  * Son públicas por diseño (la clave publicable no es secreta); los valores por defecto son los de la
- * instancia LOCAL de `supabase start` (`supabase/config.toml`), igual que `DiversoConfig` de Dart.
+ * instancia LOCAL de `supabase start` (`supabase/config.toml`).
  * Nunca poner aquí claves de producción.
  *
  * En un dispositivo (emulador, simulador o celular con Expo Go), `127.0.0.1` es el propio

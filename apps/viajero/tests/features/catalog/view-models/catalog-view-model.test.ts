@@ -9,8 +9,7 @@ import { createGate } from '../../../support/gate';
 
 /**
  * `useCatalogViewModel` con un catálogo falso: carga, error, vacío, filtros (una sola consulta por
- * comando), selección para comparar y protección tras desmontar. Port 1:1 de
- * `catalog_view_model_test.dart`.
+ * comando), selección para comparar y protección tras desmontar.
  */
 
 let catalog: FakeCatalogRepository;

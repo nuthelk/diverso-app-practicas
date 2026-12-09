@@ -27,7 +27,7 @@ beforeEach(() => {
   mockSystemScheme = 'light';
 });
 
-describe('ThemeProvider (ThemeModeViewModel de Flutter)', () => {
+describe('ThemeProvider', () => {
   it('arranca en «system» y sigue al sistema (claro)', async () => {
     await render(
       <ThemeProvider>

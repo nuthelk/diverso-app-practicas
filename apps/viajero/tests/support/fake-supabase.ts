@@ -4,14 +4,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
  * Supabase falso a nivel HTTP: un cliente REAL de supabase-js cuyo `fetch` no sale a la red. Cada
  * pedido queda registrado y se contesta con lo que diga [responder]. Así se prueba lo que de verdad
  * le llega a PostgREST / GoTrue / Edge Functions (query string, cuerpo) y cómo supabase-js
- * convierte las respuestas de error (equivale al `HttpServer` local de `catalog_api_test.dart`).
+ * convierte las respuestas de error.
  */
 export interface HttpRequest {
   method: string;
   url: URL;
   /** `/rest/v1/plans`, `/auth/v1/token`, `/functions/v1/pagos-iniciar`… */
   path: string;
-  /** Query string con todos los valores de cada clave (`queryParametersAll` de Dart). */
+  /** Query string con todos los valores de cada clave. */
   params: Record<string, string[]>;
   headers: Record<string, string>;
   /** Cuerpo JSON ya parseado (o el texto si no es JSON). */

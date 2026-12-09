@@ -119,7 +119,7 @@ describe('los modelos leen el valor de la BD', () => {
   });
 });
 
-describe('etiquetas de los enums (extra del port)', () => {
+describe('etiquetas de los enums', () => {
   test('medio de pago y categoría con su emoji', () => {
     expect(valuesOf(PaymentMethodOption).map((m) => LABEL_PAYMENT_METHOD[m])).toEqual([
       'PSE',

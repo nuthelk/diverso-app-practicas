@@ -10,7 +10,7 @@ const metrics = {
   insets: { top: 24, left: 0, right: 0, bottom: 0 },
 };
 
-/** Monta [ui] con el tema de la app (como `MaterialApp(theme: viajeroLight/Dark)` en Flutter). */
+/** Monta [ui] con el tema de la app. */
 export function renderWithTheme(ui: ReactElement, { mode = 'light' }: { mode?: ThemeMode } = {}) {
   return render(
     <SafeAreaProvider initialMetrics={metrics}>

@@ -27,10 +27,10 @@ class TimeoutError extends Error {}
  * botón «Reintentar»).
  *
  * Es el único view model que NO es un hook: es global (vive en `ConsentProvider` durante
- * toda la app) y escucha la sesión por su cuenta, como el `ChangeNotifier` de Flutter. Se lee con
+ * toda la app) y escucha la sesión por su cuenta. Se lee con
  * `useSyncExternalStore` a través de [subscribe] / [snapshot].
  *
- * Diferencia con Dart: supabase-js no da el usuario de forma síncrona; la sesión inicial se lee
+ * supabase-js no da el usuario de forma síncrona: la sesión inicial se lee
  * con `currentUserId()` y, si antes llega un evento de `onAuthStateChanged`, gana el evento (es
  * más nuevo).
  */

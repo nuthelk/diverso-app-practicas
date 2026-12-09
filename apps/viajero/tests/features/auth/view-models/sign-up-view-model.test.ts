@@ -103,7 +103,7 @@ test('con la sesión abierta sigue cargando: el guard se lleva la pantalla cuand
 });
 
 test('sin sesión al responder (si GoTrue pidiera confirmar el correo) deja de cargar y se queda en el formulario', async () => {
-  // Con la respuesta en la misma vuelta React junta los renders (L19, gotcha 3): se mira el estado final.
+  // Con la respuesta en la misma vuelta React junta los renders (L19): se mira el estado final.
   const { result } = await setup();
   await acceptBoth(result);
   await submit(result.current);

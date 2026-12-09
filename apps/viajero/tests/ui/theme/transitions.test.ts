@@ -1,6 +1,6 @@
 import { Curves, Durations, screenOptions } from '@/ui/theme';
 
-/** Lo que queda del movimiento de la app anterior (§3.9): el stack nativo y el pulso del esqueleto. */
+/** Movimiento: el stack nativo y el pulso del esqueleto. */
 describe('transiciones del stack nativo', () => {
   it('opciones para Expo Router (native-stack)', () => {
     expect(screenOptions.sharedAxisX).toEqual({

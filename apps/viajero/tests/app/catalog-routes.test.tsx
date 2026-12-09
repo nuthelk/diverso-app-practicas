@@ -12,9 +12,8 @@ import { FakeCatalogRepository, FakeReviews, testPlanDate } from '../support/fak
 import { testDependencies } from '../support/test-dependencies';
 
 /**
- * Las pantallas del catálogo abiertas por URL (recarga en web o deep link, gotcha 5): cada id de
- * la ruta llega a su repositorio. Incluye el grupo `/comparar?ids=…` de
- * `router/rutas_con_ids_test.dart`.
+ * Las pantallas del catálogo abiertas por URL (recarga en web o deep link): cada id de
+ * la ruta llega a su repositorio. Incluye el grupo `/comparar?ids=…`.
  */
 
 const plan = (id: string) =>
@@ -153,7 +152,7 @@ describe('listas de planes (T8)', () => {
 });
 
 describe('/comparar?ids=…', () => {
-  test('tras una recarga (solo la URL, sin extra) muestra los planes', async () => {
+  test('tras una recarga (solo la URL, sin planes precargados) muestra los planes', async () => {
     const { catalog } = await openApp('/comparar?ids=p1,p2');
 
     expect(catalog.requestedPlanIds).toEqual(['p1', 'p2']);
@@ -189,7 +188,7 @@ describe('/comparar?ids=…', () => {
     expect(screen.getByText('Plan p2')).toBeOnTheScreen();
   });
 
-  test('desde el catálogo, el `extra` evita volver a pedir los planes', async () => {
+  test('desde el catálogo, los planes precargados evitan volver a pedirlos', async () => {
     const { r, catalog } = await openApp(AppRoutes.legal('privacidad'));
 
     setPlansToCompare([plan('p1'), plan('p2')]);

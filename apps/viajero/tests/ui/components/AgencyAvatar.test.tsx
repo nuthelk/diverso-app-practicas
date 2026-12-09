@@ -10,10 +10,9 @@ const styleOf = (el: { props: { style?: unknown } }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 
 /**
- * Valores de referencia calculados ejecutando `colorDeAgencia` de Dart (agency_avatar.dart) con
- * `flutter test`: si el hash cambia, cada agencia cambia de color.
+ * Valores de referencia de `agencyColor`: si el hash cambia, cada agencia cambia de color.
  */
-describe('agencyColor (FNV-1a 32 bits sobre UTF-16, idéntico al Dart)', () => {
+describe('agencyColor (FNV-1a 32 bits sobre UTF-16)', () => {
   it.each([
     ['ag-rutas', 3189731663, '#4F4A8A'],
     ['a', 3826002220, '#1F6F7A'],

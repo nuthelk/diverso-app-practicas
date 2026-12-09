@@ -13,16 +13,14 @@ import { testDependencies } from '../support/test-dependencies';
 /**
  * El consentimiento (Ley 1581) es estado de enrutamiento: con sesión y sin la autorización
  * vigente —o sin poder comprobarla— la app muestra `/consentimiento` y NINGUNA pantalla protegida
- * se monta ni carga datos (gotcha 3). Sin red ni Supabase. Port de `router/consentimiento_test.dart`
- * y `router/consentimiento_guard_test.dart` (los casos J1/J2 dependen del comparador y la reseña:
- * los portan T5 y T7).
+ * se monta ni carga datos . Sin red ni Supabase (los casos que dependen del comparador y la reseña están en
+ * `consent-guard-compare.test.tsx` y `consent-guard-review.test.tsx`).
  */
 
 const testPendingDocuments = ['tratamiento_datos', 'terminos_viajero'];
 
 /**
- * Cargas de datos que llegaron a pedirse a los repositorios (`reservas.consultas` en el test de
- * Flutter): «no carga nada» se comprueba aquí, no con un render. Cada llamada queda anotada como
+ * Cargas de datos que llegaron a pedirse a los repositorios: «no carga nada» se comprueba aquí, no con un render. Cada llamada queda anotada como
  * `Repo.metodo(args)` y nunca resuelve, así la pantalla queda cargando y no hay efectos tardíos.
  */
 const loads: string[] = [];

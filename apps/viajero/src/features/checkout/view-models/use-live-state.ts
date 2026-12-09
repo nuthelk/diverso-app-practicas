@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 
 /**
- * Estado de un view model de esta funcionalidad (el `ChangeNotifier` + `NotificaSiVive` de
- * Flutter):
+ * Estado de un view model de esta funcionalidad:
  * - `latest`: la verdad, que leen los comandos (un doble toque con el cierre de un render anterior
  *   ve que ya está procesando).
- * - `update(c)`: actualiza y repinta (`notify()`); `update(c, false)` solo actualiza (los
- *   campos que Dart asigna sin notificar dentro de un comando).
- * - `alive`: false tras desmontar (`desechado`): los bucles largos (sondeo del pago) se cortan y no
+ * - `update(c)`: actualiza y repinta (`notify()`); `update(c, false)` solo actualiza (sin
+ *   notificar a la vista dentro de un comando).
+ * - `alive`: false tras desmontar: los bucles largos (sondeo del pago) se cortan y no
  *   se repinta nada.
  */
 export function useLiveState<T extends object>(initial: () => T) {

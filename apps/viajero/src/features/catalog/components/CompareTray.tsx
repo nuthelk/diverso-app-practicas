@@ -124,7 +124,7 @@ export function AnimatedCompareTray({ bottom, onHeightChange, ...props }: Animat
 }
 
 /**
- * Bandeja de comparación (`bandeja_comparar.dart`, con la forma de las tarjetas flotantes Niebla):
+ * Bandeja de comparación (con la forma de las tarjetas flotantes Niebla):
  * contador, pista, «Limpiar», una miniatura por plan elegido (foto + título, con ✕), lugares libres y
  * «Comparar (n)», habilitado desde 2.
  */

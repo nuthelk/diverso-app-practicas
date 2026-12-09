@@ -1,7 +1,7 @@
 import { safeGoBack } from '@/router';
 
 /**
- * Patrón «volver» (§1.5 y gotcha 6): abierta en frío (recarga web o deep link) no hay historial,
+ * Patrón «volver»: abierta en frío (recarga web o deep link) no hay historial,
  * así que en vez de `back()` se reemplaza por la raíz lógica de la pantalla.
  */
 function fakeRouter(hasHistory: boolean) {

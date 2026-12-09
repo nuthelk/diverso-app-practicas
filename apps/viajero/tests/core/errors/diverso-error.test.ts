@@ -52,8 +52,8 @@ describe('DiversoError.fromPostgrest', () => {
   });
 });
 
-describe('DiversoError.fromPostgrest (extra del port)', () => {
-  test('busca el código por «contiene», en el orden de Dart, y conserva el mensaje recortado', () => {
+describe('DiversoError.fromPostgrest', () => {
+  test('busca el código por «contiene», en el orden de la lista, y conserva el mensaje recortado', () => {
     const e = DiversoError.fromPostgrest(postgrestError('  error: SIN_CUPO y PAX_INVALIDO  '));
     expect(e.code).toBe('SIN_CUPO');
     expect(e.rawMessage).toBe('error: SIN_CUPO y PAX_INVALIDO');
@@ -80,7 +80,7 @@ describe('DiversoError.fromPostgrest (extra del port)', () => {
   });
 });
 
-describe('DiversoError.fromFunction (orden de Dart)', () => {
+describe('DiversoError.fromFunction (orden de las reglas)', () => {
   test('1. cuerpo {error, mensaje} con código: gana sobre el status', () => {
     const e = DiversoError.fromFunction(new FunctionError(500, { error: 'RESERVA_VENCIDA', mensaje: 'x', y: 1 }));
     expect(e.code).toBe('RESERVA_VENCIDA');
@@ -116,7 +116,7 @@ describe('DiversoError.fromFunction (orden de Dart)', () => {
   });
 });
 
-describe('userMessageFor: tabla 1:1 con mensaje_usuario.dart', () => {
+describe('userMessageFor: un mensaje por código', () => {
   test.each([
     ['SIN_CUPO', 'Se acabaron los cupos para esa fecha. Prueba otra fecha u otro plan.'],
     ['ESTADO_INVALIDO', 'La reserva ya no admite esta operación.'],

@@ -27,7 +27,7 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
   const p = useTheme().palette;
   const router = useRouter();
   const { catalog } = useDependencies();
-  // Los ids y el `extra` se fijan al montar (como el `initState` de Flutter).
+  // Los ids y los planes precargados se fijan al montar.
   const [initial] = useState(() => ({ ids, plans: plansToCompare() }));
   const vm = useComparatorViewModel({ catalog, ids: initial.ids, initialPlans: initial.plans });
   const { load } = vm;

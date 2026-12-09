@@ -11,7 +11,7 @@ import { rawText } from '../../support/raw-text';
 jest.mock('expo-router', () => require('../../support/fake-expo-router'));
 
 /**
- * Aviso flotante de toda la app (el SnackBar de Flutter) con el dibujo Niebla: 3,8 s (3,2 s el corto,
+ * Aviso flotante de toda la app con el dibujo Niebla: 3,8 s (3,2 s el corto,
  * S2), uno nuevo reemplaza al anterior.
  */
 

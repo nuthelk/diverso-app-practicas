@@ -1,7 +1,7 @@
 import { diversoConfig } from '@/core';
 
 /**
- * `Uri.encodeQueryComponent` de Dart: todo lo que no sea `A-Z a-z 0-9 - . _ ~` va en %XX (UTF-8)
+ * Codifica un componente de query: todo lo que no sea `A-Z a-z 0-9 - . _ ~` va en %XX (UTF-8)
  * y el espacio como `+`. (`encodeURIComponent` deja sin codificar `! ' ( ) *`.)
  */
 export function encodeQueryComponent(text: string): string {
@@ -45,7 +45,7 @@ export function planSectionFromSlug(slug: string): PlanSectionKey | null {
 }
 
 /**
- * Rutas de la app del viajero (`app_routes.dart`): los patrones de la tabla y los helpers que
+ * Rutas de la app del viajero: los patrones de la tabla y los helpers que
  * arman cada ubicación. Ninguna pantalla escribe una ruta a mano: así un cambio de ruta (y los
  * deep links y recargas en web que dependen de ella) se hace en un solo sitio.
  */

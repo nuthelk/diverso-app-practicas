@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import { themeFor, type Brightness, type Theme } from './theme';
 
-/** `ThemeMode` de Flutter. */
+/** Modo del tema: sigue al sistema o fuerza claro u oscuro. */
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 interface ThemeModeValue {
@@ -17,8 +17,8 @@ const ModeContext = createContext<ThemeModeValue | null>(null);
 const ThemeContext = createContext<Theme | null>(null);
 
 /**
- * Port de `ThemeModeViewModel` + `MaterialApp(theme:, darkTheme:, themeMode:)`. Arranca en
- * «system» y NO se persiste (igual que Flutter: al reiniciar vuelve a «Sistema»). Cambiar el modo
+ * Modo del tema. Arranca en
+ * «system» y NO se persiste (al reiniciar vuelve a «Sistema»). Cambiar el modo
  * solo cambia el valor del contexto: no remonta a los hijos (el router no se recrea).
  */
 export function ThemeProvider({

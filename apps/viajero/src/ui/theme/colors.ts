@@ -183,7 +183,7 @@ export const agencyPalette: readonly string[] = [
   '#4F4A8A', // añil
 ];
 
-/** `color.withValues(alpha: a)` de Flutter para un hex `#RRGGBB`. */
+/** Color `rgba` con opacidad [alpha] para un hex `#RRGGBB`. */
 export function withAlpha(hex: string, alpha: number): string {
   const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;

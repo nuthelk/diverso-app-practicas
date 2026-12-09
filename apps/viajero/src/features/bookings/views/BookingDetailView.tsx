@@ -33,10 +33,10 @@ export interface BookingDetailViewProps {
  * `openPlan`, sin origen (no hay tarjeta desde la que crecer: entra con la animación por defecto).
  * «¿Necesitas ayuda con esta reserva?» abre WhatsApp con el código escrito (T4), solo si hay número.
  *
- * «Resultado al volver» (el `pop(cambio)` de Flutter): en cuanto hay un cambio (cancelación,
+ * «Resultado al volver»: en cuanto hay un cambio (cancelación,
  * aunque el servidor la rechace; pago; reseña) se deja `true` para la lista con
  * `returnResult`; así vale también para el gesto atrás de iOS. El botón atrás de Android
- * (el `PopScope(canPop: false)`) pasa por el mismo «Volver»: sin pantalla previa lleva a «Mis
+ * pasa por el mismo «Volver»: sin pantalla previa lleva a «Mis
  * reservas» en vez de salir de la app.
  */
 export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
@@ -58,7 +58,7 @@ export function BookingDetailView({ bookingId }: BookingDetailViewProps) {
     return () => {
       mounted.current = false;
     };
-    // Solo al montar (el `initState` de Flutter).
+    // Solo al montar.
   }, []);
 
   useEffect(() => {

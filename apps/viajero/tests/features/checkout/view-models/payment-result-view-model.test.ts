@@ -10,8 +10,8 @@ import { testPayment, FakePaymentGateway } from '../support/fake-payment-gateway
 
 /**
  * Verificación del pago en el servidor (`pagos-verificar`): el resultado de la redirección del
- * navegador nunca se da por bueno. Sin red ni Supabase. Port 1:1 de
- * `pago_resultado_view_model_test.dart` (+ contrato de UNA sola clave y aviso de cada intento).
+ * navegador nunca se da por bueno. Sin red ni Supabase
+ * (+ contrato de UNA sola clave y aviso de cada intento).
  */
 
 let profiles: FakeProfileRepository;

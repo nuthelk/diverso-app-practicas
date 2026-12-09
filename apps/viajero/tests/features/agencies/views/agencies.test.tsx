@@ -13,7 +13,7 @@ import { setWindowSize, restoreWindowSize } from '../../../support/render-screen
 /**
  * Pestaña «Agencias» y página `/agencia/:id` con el router real: lista con puntaje («Nueva» sin
  * reseñas), iniciales, orden elegible, estados de carga/vacío/error, recarga, y la página de una
- * agencia con sus planes. Sin red: el catálogo es un doble. Port de `agencias_test.dart` (el grupo
+ * agencia con sus planes. Sin red: el catálogo es un doble (el grupo
  * «logo» y el color estable por agencia ya los cubre `tests/ui/components/AgencyAvatar.test.tsx`).
  */
 

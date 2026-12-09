@@ -15,9 +15,8 @@ import { isScreenVisible, isStickyScreen, routeLocation, sessionRedirect } from 
 import { useLocation } from './location';
 
 /**
- * Aplica el guard (`redirect` de go_router): con la ubicación global (path + query) calcula
- * `sessionRedirect` y, si hay destino, reemplaza la pila por él. Reemplaza la pila entera (como
- * `go`): así al salir de la sesión no queda nada protegido debajo del login.
+ * Aplica el guard: con la ubicación global (path + query) calcula
+ * `sessionRedirect` y, si hay destino, reemplaza la pila por él. Reemplaza la pila entera: así al salir de la sesión no queda nada protegido debajo del login.
  */
 function useGuard({
   appReady,
@@ -44,7 +43,7 @@ function useGuard({
 }
 
 /**
- * Tabla de rutas de la app (`app_router.dart`): el Stack raíz con las transiciones de §1.4
+ * Tabla de rutas de la app: el Stack raíz con las transiciones
  * (fade-through en login, consentimiento, pestañas y resultado del pago; zoom en la confirmación;
  * shared-axis horizontal en los flujos, que es lo que queda por defecto) y el guard de sesión y
  * consentimiento.
@@ -53,7 +52,7 @@ function useGuard({
  * construir la pantalla:
  * 1. `screenLayout`: cada pantalla del stack se monta solo si `isScreenVisible` (el redirect no la
  *    sacaría de su ubicación). Mientras tanto se pinta el fondo vacío: una pantalla protegida no
- *    se monta ni carga datos con el consentimiento verificando/pendiente/error (gotcha 3), tampoco
+ *    se monta ni carga datos con el consentimiento verificando/pendiente/error, tampoco
  *    las que quedan debajo en la pila.
  * 2. `useGuard`: navega al destino de `sessionRedirect`.
  *
