@@ -30,7 +30,7 @@ const previewMock = vi.mocked(departureCancellationPreview);
 const cancelMock = vi.mocked(cancelDeparture);
 
 /** Deja que React termine de dibujar lo que quedó pendiente. */
-const tick = () => act(async () => {});
+const flushRender = () => act(async () => {});
 
 /** Enero de 2099: una con reservas (10) y una libre (17); febrero: una llena (3); y una que ya salió en 2020. */
 const aPlan = () => ({
@@ -108,7 +108,7 @@ describe('FechasModal · diálogo', () => {
   it('al cerrarse el foco vuelve a quien lo abrió', async () => {
     const { onClose } = openDialog();
     cleanup();
-    await tick();
+    await flushRender();
     expect(onClose).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(trigger);
   });
@@ -325,7 +325,7 @@ describe('FechasModal · eliminar una fecha pide confirmación', () => {
     deleteMock.mockResolvedValue();
     const { onClose, dialog } = openDialog();
     await fireEvent.click(deleteButton(dialog, /^Eliminar la fecha del .*17/));
-    await tick();
+    await flushRender();
 
     const question = screen.getByRole('alertdialog', { name: /^¿Eliminar la fecha del .*17/ });
     expect(text(question)).toContain('Se eliminará la fecha con sus cupos');
@@ -340,9 +340,9 @@ describe('FechasModal · eliminar una fecha pide confirmación', () => {
   it('cancelar no elimina nada ni cierra el diálogo', async () => {
     const { onClose, dialog } = openDialog();
     await fireEvent.click(deleteButton(dialog, /^Eliminar la fecha del .*17/));
-    await tick();
+    await flushRender();
     await fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    await tick();
+    await flushRender();
     expect(deleteMock).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -351,9 +351,9 @@ describe('FechasModal · eliminar una fecha pide confirmación', () => {
   it('Escape sobre la pregunta solo cierra la pregunta, no el diálogo de fechas', async () => {
     const { onClose, dialog } = openDialog();
     await fireEvent.click(deleteButton(dialog, /^Eliminar la fecha del .*17/));
-    await tick();
+    await flushRender();
     await fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
-    await tick();
+    await flushRender();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(deleteMock).not.toHaveBeenCalled();
@@ -363,7 +363,7 @@ describe('FechasModal · eliminar una fecha pide confirmación', () => {
     deleteMock.mockRejectedValue(new Error('FECHA_CON_RESERVAS'));
     const { onClose, dialog } = openDialog();
     await fireEvent.click(deleteButton(dialog, /^Eliminar la fecha del .*17/));
-    await tick();
+    await flushRender();
     await fireEvent.click(screen.getByRole('button', { name: 'Eliminar fecha' }));
     const alert = await within(row(dialog, '2099-01-17')).findByRole('alert');
     expect(text(alert)).toContain('Esa fecha tiene reservas activas');
@@ -423,7 +423,7 @@ describe('FechasModal · cancelar una salida', () => {
     await fireEvent.click(within(row(dialog, '2099-01-10')).getByRole('button', { name: /^Cancelar salida/ }));
     const question = await screen.findByRole('alertdialog');
     await fireEvent.click(within(question).getByRole('button', { name: 'Volver' }));
-    await tick();
+    await flushRender();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(cancelMock).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -486,7 +486,7 @@ describe('FechasModal · cancelar una salida', () => {
       late.plan_dates = [{ ...late.plan_dates[0], cancelada_at: '2026-12-01T02:00:00+00:00' }]; // 30-nov 21:00 en Bogotá
       const { dialog } = openDialog(late);
       expect(text(row(dialog, '2099-02-01'))).toContain('Cancelada el 30 de noviembre de 2026');
-      await tick();
+      await flushRender();
     });
 
     it('cuenta en el mes y en el pie, pero no suma cupos libres', async () => {
@@ -494,7 +494,7 @@ describe('FechasModal · cancelar una salida', () => {
       const { dialog } = openDialog(cancelledPlan());
       expect(text(within(dialog).getByRole('region', { name: 'Febrero 2099' }))).toContain('1 salida · 0 cupos libres');
       expect(text(dialog)).toContain('0 salidas activas · 1 cancelada · 0 cupos libres');
-      await tick();
+      await flushRender();
     });
 
     it('mientras consulta los reembolsos lo dice', () => {
