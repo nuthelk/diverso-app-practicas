@@ -1,11 +1,10 @@
-# Arquitectura del Panel de Agencias (React)
+# Arquitectura del Panel de Agencias
 
 Este documento explica cómo está organizado `apps/panel`, el panel web donde las agencias de turismo publican planes,
 gestionan cupos y concilian sus pagos (y donde el administrador verifica agencias y ejecuta dispersiones).
 
-El panel nació en **Svelte 5 + SvelteKit** (`apps/panel_svelte`) y se migró a **React 19**. La migración tiene una regla:
-**no se pierde ninguna función ni ningún detalle de diseño**. Por eso el documento termina con una tabla de
-equivalencias Svelte → React y con las convenciones que se siguieron en cada archivo.
+Está hecho con **React 19 + React Router 7 + Vite + Tailwind CSS 4**, en TypeScript. El documento describe la
+estructura, las convenciones que sigue todo el código y las razones detrás de cada una.
 
 ---
 
@@ -47,8 +46,11 @@ src/features/
   auth/           entrar, salir, decidir a dónde va cada quien
   agencies/       registro (onboarding), perfil, marco del panel (Shell)
   plans/          crear, editar y publicar planes con sus fechas y cupos
+  plan-insights/  vista de un plan: compradores, medios de pago y reseña más reciente
+  departures/     detalle de una salida: reservas y viajeros
   overview/       tablero operativo: por resolver, cifras, salidas del período
   sales/          reservas vendidas y conciliación de comisión
+  statistics/     estadísticas de ingresos, ocupación, cancelaciones y calificaciones
   reviews/        reseñas de los viajeros
   settlements/    pagos semanales a la agencia (liquidaciones) y su cuenta bancaria
   legal/          términos, privacidad y consentimientos
@@ -62,7 +64,7 @@ habitaciones (capas), y comparte con los demás solo lo común: la estructura y 
 Ventajas que se pueden defender:
 
 - **Cambios localizados**: un cambio en las liquidaciones (`settlements/`) toca casi siempre una sola carpeta.
-- **Equipos en paralelo**: cada feature se puede migrar o mantener sin pisar a las demás (así se hizo esta migración).
+- **Equipos en paralelo**: cada feature se puede construir o mantener sin pisar a las demás.
 - **Se lee el dominio**: una persona nueva entiende qué hace el sistema mirando nombres de carpetas.
 
 ---
@@ -81,7 +83,7 @@ apps/panel/
       layouts/
         RootLayout.tsx    Envuelve TODO: tema, guard de sesión, spinner inicial, Toast y Confirmación
         PanelLayout.tsx   Envuelve las secciones de la agencia con el marco (Shell)
-      RouteAnnouncer.tsx  Anuncia el cambio de página a lectores de pantalla (reemplaza el #svelte-announcer de SvelteKit)
+      RouteAnnouncer.tsx  Anuncia el cambio de página a lectores de pantalla
       ErrorPage.tsx       Página de error (404 y errores inesperados)
       HomePage.tsx        «/»: con sesión manda al Starter
       handle-error.ts     Registra los errores inesperados (no los 404)
@@ -135,8 +137,8 @@ Cada feature se divide en capas con una responsabilidad clara. Ejemplo con `auth
 | `components/` | Piezas visuales de la feature. Reciben props y avisan con callbacks. | Sí | `AccountMenu` |
 | `pages/` | Pantallas completas: usan hooks y arman componentes. | Sí | `StarterPage` |
 
-La capa `model/` es **TypeScript puro**: se probó en Svelte y se copió **sin cambios** a React. Es el corazón del
-negocio y no depende del framework; por eso la migración no tocó ninguna regla de negocio.
+La capa `model/` es **TypeScript puro**: es el corazón del negocio y no depende de React ni del router, así que sus
+reglas se prueban sin dibujar nada.
 
 ---
 
@@ -187,7 +189,7 @@ si mañana cambia la fuente de datos, la vista no se entera.
 
 Hay pocos estados que viven fuera de una pantalla: la **sesión**, el **tema**, el **toast**, la **confirmación** en
 curso y la señal **«la agencia cambió»**. No hace falta Redux ni Zustand para eso; basta un store mínimo
-(`src/shared/lib/store.ts`, 40 líneas):
+(`src/shared/lib/store.ts`, unas 40 líneas):
 
 ```ts
 const toast = createStore({ message: '' });     // valor inicial
@@ -200,7 +202,7 @@ const { message } = useStore(toast);            // leer DESDE React: el componen
 `useStore` usa `useSyncExternalStore`, el hook oficial de React para suscribirse a datos externos. El valor es
 inmutable (cada `set` crea un objeto nuevo), así React detecta el cambio comparando referencias.
 
-Cada módulo de estado expone sus funciones (las de Svelte, hoy con nombres en inglés) y suma un hook para los componentes:
+Cada módulo de estado expone sus funciones y suma un hook para los componentes:
 
 | Módulo | Estado | Funciones | Hook |
 | --- | --- | --- | --- |
@@ -233,17 +235,20 @@ RootLayout                         (tema, guard, spinner inicial, Toast, Confirm
     ├── /admin                     AdminAgenciesPage
     ├── /admin/dispersiones        AdminPayoutsPage
     ├── PanelLayout (Shell)        secciones de la agencia, con el marco y la navegación
+    │   ├── /onboarding            OnboardingPage
+    │   ├── /perfil                AgencyProfilePage
+    │   ├── /resenas               ReviewsPage
     │   ├── /dashboard             OverviewPage
     │   ├── /planes                PlansPage
     │   ├── /planes/nuevo          PlanFormPage
     │   ├── /planes/editar/:id?    PlanFormPage planId={id}
+    │   ├── /planes/:id            PlanInsightsPage planId={id}
+    │   ├── /salidas/:id           DeparturePage planDateId={id}
     │   ├── /ventas                SalesPage
-    │   ├── /resenas               ReviewsPage
+    │   ├── /estadisticas          StatisticsPage
     │   ├── /liquidaciones         SettlementsPage
     │   ├── /liquidaciones/:id     SettlementDetailPage id={id}
-    │   ├── /cuenta-dispersiones   PayoutAccountPage
-    │   ├── /onboarding            OnboardingPage
-    │   └── /perfil                AgencyProfilePage
+    │   └── /cuenta-dispersiones   PayoutAccountPage
     └── *                          404
 ```
 
@@ -257,7 +262,7 @@ export function EditPlanRoute() {
 }
 ```
 
-Así una página se prueba dibujándola con sus props, sin router.
+Así una página se prueba dibujándola con sus props, sin router. `routes/tree.test` fija el árbol completo.
 
 ### 7.2 Guard de sesión
 
@@ -293,19 +298,17 @@ cancelDeparture()`:
 
 ---
 
-## 8. Diseño visual: idéntico al de Svelte
+## 8. Diseño visual
 
-- `src/app.css` y `src/fonts.css` (antes `fuentes.css`) vienen de Svelte con los mismos valores; en la migración a
-  inglés (T5 de `odd/tasks/renombre-ingles-panel.md`) cambiaron solo los **nombres**, con un mapeo explícito y sin
-  cambiar ni un valor. Contienen los tokens (colores claro/oscuro, escala tipográfica de 7 pasos, radios «hoja» `leaf*` y
-  «brote» `bud`) y las clases compartidas (`.btn`, `.field`, `.card`, `.chip`, `.ledger`, `.pill`…) dentro de
-  `@layer components`.
-- Nombres de los tokens (la paleta sigue siendo «Bosque de niebla»; el nombre en inglés describe el mismo papel):
+- `src/app.css` y `src/fonts.css` contienen los tokens (colores claro/oscuro, escala tipográfica de 7 pasos, radios
+  «hoja» `leaf*` y «brote» `bud`) y las clases compartidas (`.btn`, `.field`, `.card`, `.chip`, `.ledger`, `.pill`…)
+  dentro de `@layer components`.
+- Nombres de los tokens (la paleta es «Bosque de niebla»; el nombre en inglés describe el papel de cada color):
 
   | Grupo | Tokens |
   |---|---|
   | Colores (`bg-*`, `text-*`, `border-*`…) | `fog`, `fog-2` (niebla), `surface`, `line`, `edge` (contorno de controles), `ink`, `ink-2`, `ink-3` (tinta), `forest`, `forest-2` (bosque), `on-forest`, `on-forest-2`, `fern` (helecho), `on-fern`, `moss` (musgo), `filled` (relleno de cupos), `heliconia`, `on-heliconia`, `heliconia-bg`, `peak` (pico), `sandbox-bg`, `sandbox-ink` (modo de prueba), `halo` (foco) |
-  | Variables sin utilidad | `--halo-forest` (foco sobre el monte), `--haze` (bruma), `--focus-halo` (el anillo que toca; antes `--anillo`), `--strip-columns` |
+  | Variables sin utilidad | `--halo-forest` (foco sobre el monte), `--haze` (bruma), `--focus-halo` (el anillo que toca), `--strip-columns` |
   | Texto (`text-*`) | `note` 12, `detail` 14, `body` 16, `lead` 18, `section` 22, `page` 28, `figure-lg` 36 |
   | Radios (`rounded-*`) | `leaf`, `leaf-sm`, `leaf-lg`, `bud`, `pill`, `field` |
   | Breakpoint | `wide:` (86rem) |
@@ -314,14 +317,12 @@ cancelDeparture()`:
   Ningún nombre choca con Tailwind 4: ni con una utilidad o un variant propios, ni con una
   paleta por defecto (`mist-*` existe desde Tailwind 4.2: por eso la niebla es `fog`), ni con una clave por defecto
   de `--text-*`/`--radius-*`/`--breakpoint-*` (`sm`, `lg`, `full`, `base`…). Las utilidades que fijan la
-  misma propiedad se ordenan por nombre en el CSS generado: al renombrar cambió ese orden, pero ningún elemento lleva a la
-  vez dos de ellas (van en ramas excluyentes de un ternario).
+  misma propiedad se ordenan por nombre en el CSS generado, así que ningún elemento lleva a la vez dos de ellas
+  (van en ramas excluyentes de un ternario).
 - Ganchos del DOM en inglés: `id="main-content"` del `<main>` (el «Saltar al contenido» lo enfoca), atributos `data-*`
   (`data-primary` y `data-th` de `DataTable`, `data-dialog-backdrop`/`data-content`/`data-footer`/`data-close` de
   `Dialog`, `data-field` del formulario de plan, `data-day`/`data-week`/`data-level`/`data-edge` del calendario,
   `data-page`/`data-wrapper` de `page-spy`…) y `data-testid="policy-text"`.
-- Cada componente conserva **exactamente** las mismas clases de Tailwind, atributos `aria-*`, textos y manejo de foco y
-  teclado que su versión Svelte.
 - El tema se decide en un `<script>` dentro de `index.html` **antes** del primer dibujo, para que no haya destello
   blanco en modo oscuro. Después, `initTheme()` lo mantiene en vivo. Los valores guardados son `system` / `light` / `dark`; los viejos
   en español (`sistema` / `claro` / `oscuro`) se siguen leyendo y `initTheme()` los reescribe con el valor nuevo.
@@ -330,121 +331,81 @@ cancelDeparture()`:
 
 ---
 
-## 9. Pruebas: el contrato de la migración
+## 9. Pruebas
 
-Cada prueba de Svelte se portó a React **conservando cada `it(…)` y cada aserción**: mismos nombres, mismas
-expectativas. Solo cambia la mecánica de dibujar (`render(<Componente {...props} />)`) y cómo se simulan el router y
-la sesión. Si las pruebas pasan, el comportamiento es el mismo.
+Cada archivo de código tiene su prueba en `tests/unit/`, con la misma estructura de carpetas que `src/`. Los patrones
+que se usan:
 
-| Necesidad | Svelte | React |
-| --- | --- | --- |
-| Dibujar con props | `render(Comp, { props })` | `render(<Comp {...props} />)` |
-| Contenido de un slot | `createRawSnippet(() => ({ render: () => '<b>x</b>' }))` | JSX directo: `<b>x</b>` |
-| Esperar a que se redibuje | `await tick()` | No hace falta (Testing Library envuelve los eventos en `act`); para cambios fuera de un evento: `await act(async () => …)` |
-| Sesión simulada | `vi.mock('…/auth.svelte', () => ({ auth: {...} }))` | `vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-1' }))` y `auth.set({...})` |
-| Simular navegación | `vi.mock('$app/navigation', () => ({ goto: vi.fn() }))` + `expect(goto).toHaveBeenCalledWith('#/x')` | `const { route } = renderWithRoute(<Page />, { route: '/login' })` + `expect(route()).toBe('/x')` |
-| Cambiar de ruta | `irA('/ventas')` (pagina-falsa) | `await goTo('/ventas')` (devuelto por `renderWithRoute`) |
-| Supabase sin red | `vi.mock('$lib/shared/api/supabase', () => import('$tests/supabase-falso'))` | `vi.mock('@/shared/api/supabase', () => import('@tests/fake-supabase'))` |
+| Necesidad | Patrón |
+| --- | --- |
+| Dibujar con props | `render(<Comp {...props} />)` |
+| Contenido hijo de un componente | JSX directo: `<Comp><b>x</b></Comp>` |
+| Esperar a que se redibuje | No hace falta tras un evento (Testing Library lo envuelve en `act`); para cambios fuera de un evento: `await act(async () => …)` |
+| Sesión simulada | `vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-1' }))` y `auth.set({...})` |
+| Comprobar una navegación | `const { route } = renderWithRoute(<Page />, { route: '/login' })` + `expect(route()).toBe('/x')` |
+| Cambiar de ruta | `await goTo('/ventas')` (lo devuelve `renderWithRoute`) |
+| Supabase sin red | `vi.mock('@/shared/api/supabase', () => import('@tests/fake-supabase'))` |
 
----
+Herramientas en `tests/`: `renderWithRoute`, `fakeAuth`, `pageSpy`/`propsOf`, `fake-supabase`, `fixtures`.
 
-## 10. Tabla de equivalencias Svelte → React
+Dos reglas para las pruebas:
 
-| Svelte 5 / SvelteKit | React 19 / React Router 7 | Dónde se ve |
-| --- | --- | --- |
-| Componente `.svelte` | Función `.tsx` que devuelve JSX | todo `src/` |
-| `let { a, b = 1 } = $props()` | `function C({ a, b = 1 }: Props)` | todos los componentes |
-| `$state(valor)` local | `useState(valor)` | `Select`, `AccountMenu`, `LoginPage` |
-| `$derived(expr)` | Cálculo directo en el cuerpo, o `useMemo` si es costoso | `Avatar`, `StatusPill` |
-| `$effect(() => …)` | `useEffect(() => …, [dependencias])` (o un hook propio) | `RootLayout`, `useStarterDestination` |
-| `untrack(fn)` | Dejar fuera de las dependencias del efecto | `RootLayout` (iniciar tema una vez) |
-| Módulo `x.svelte.ts` con `$state` global | `createStore()` + hook con `useSyncExternalStore` | `auth.ts`, `theme.ts`, `toast.ts`… |
-| `{#if}` / `{:else}` | `cond && <X/>` / `cond ? <X/> : <Y/>` | todos |
-| `{#each lista as x (x.id)}` | `lista.map((x) => <X key={x.id} />)` | `Chips`, `DataTable` |
-| `{#key valor}` | Prop `key={valor}` (rehace el componente) | `ConfirmDialog` |
-| Snippet `children` | Prop `children: ReactNode` | `Card`, `Page` |
-| Snippet con nombre (`action`, `footer`, `empty`) | Prop `ReactNode` | `PageHeader`, `Dialog`, `DataTable` |
-| Snippet con parámetros (`cell(row, col)`) | Función que devuelve JSX: `cell: (row, col) => ReactNode` | `DataTable`, `Field.control`, `AccountMenu.avatar` |
-| `bind:value` | Input controlado: `value` + `onChange` | `LoginPage` |
-| `bind:this={el}` | `useRef` + `ref={el}` | `Select`, `SegmentedControl`, `Dialog` |
-| Prop `$bindable()` | Prop de valor + función para cambiarlo: `x` y `setX` (ver §11) | features plans y admin |
-| `use:accion` | `useLayoutEffect`/`useEffect` con una ref | `Dialog` (foco y Tab atrapado) |
-| Mover un nodo a `<body>` | `createPortal(…, document.body)` | `Dialog` |
-| `$props.id()` | `useId()` | `Field`, `Card`, `Select` |
-| `<svelte:window onkeydown>` | `useEffect` que agrega y quita el oyente en `window` | `AccountMenu` |
-| `class="a {cond ? 'b' : ''}"` / `class:x={cond}` | `` className={`a ${cond ? 'b' : ''}`} `` | todos |
-| `style="width:{n}px"` / `style:--var={v}` | `style={{ width: n }}` / `style={{ '--var': v }}` | `Avatar`, `MetricsStrip` |
-| `onclick`, `oninput`, `onfocusout` | `onClick`, `onChange`, `onBlur` | todos |
-| `await tick()` antes de enfocar, al abrir algo | `useEffect` que enfoca cuando cambia el estado | `Select`, `AccountMenu` |
-| `await tick()` antes de enfocar, tras una acción | `afterRender(() => el.focus())` con `useAfterRender` (ver §11) | `ActivityCalendar`, `usePlanForm`, `useReviews` |
-| Salto de línea entre etiquetas (queda un espacio) | `{' '}` explícito (ver §11) | `Metric`, `Field`, `YourPlans` |
-| `src/routes/**/+page.svelte` | Entradas de `routes` en `app/router.tsx` | `router.tsx` |
-| `routes/+layout.svelte` | `RootLayout` con `<Outlet />` | `app/layouts/` |
-| Grupo `(panel)/+layout.svelte` | Ruta sin `path` con `PanelLayout` | `router.tsx` |
-| `[id]`, `[[id]]` | `:id`, `:id?` | `router.tsx` |
-| Matcher `[[doc=doc]]` (`src/params/doc.ts`) | `loader` que lanza 404 si `match(doc)` es falso | `router.tsx`, `app/params/doc.ts` |
-| `+error.svelte` + `hooks.client.ts` | `errorElement: <ErrorPage />` + `handleError` | `app/ErrorPage.tsx` |
-| `goto('#/x')` | `const navigate = useNavigate(); navigate('/x')` | `LoginPage`, `useStarterDestination` |
-| `page.url` / `currentRoute(page.url)` | `useLocation().pathname` | `AccountMenu`, `RootLayout` |
-| `page.params.id` | `useParams().id` (en el envoltorio de ruta) | `router.tsx` |
-| `$lib/…`, `$tests/…` | `@/…`, `@tests/…` | imports |
-| `static/` | `public/` | archivos servidos |
-| `src/app.html` | `index.html` | documento base |
-| `import.meta.env.DEV` | Igual (Vite) | `LoginPage` (cuentas demo solo en desarrollo) |
+- Describen comportamiento: cada `it(…)` dice qué ve o qué hace la persona usuaria, y sus aserciones comprueban textos,
+  foco, roles y `aria-*` reales.
+- **Una prueba nunca se adapta para tapar una diferencia del componente**: si el texto o el foco no salen como deben,
+  se corrige el componente (ver los puntos 12 y 13 de §10).
 
 ---
 
-## 11. Convenciones (obligatorias para todo el código migrado)
+## 10. Convenciones
 
-1. **`api/*.ts` y `model/*.ts` se copian TAL CUAL** de Svelte (solo cambian los imports `$lib/` → `@/`). Sus pruebas
-   también. Ya están todos copiados en `src/features/*/api` y `src/features/*/model`.
-2. **Estado global**: nunca un `useState` compartido por contexto improvisado; usar `createStore` + un hook `useX()`
-   en el mismo módulo. Los archivos pierden el `.svelte` del nombre
-   (`auth.svelte.ts` → `auth.ts`).
+1. **`api/*.ts` y `model/*.ts` no dependen de React ni del router.** El estado global usa `createStore` + un hook
+   `useX()` en el mismo módulo (`auth.ts`, `theme.ts`, `toast.ts`…); nunca un `useState` compartido por un contexto
+   improvisado.
+2. **Estado local y derivado**: `useState` para el estado de una pantalla; lo derivado se calcula directo en el cuerpo
+   del componente (o con `useMemo` si es costoso). Un efecto que carga datos va en un hook propio de `hooks/` que
+   devuelve `{ loading, error, data, reload }` y lo usa la página (contenedor). Los efectos asíncronos ignoran la
+   respuesta si el efecto se repitió o el componente se desmontó (una bandera local que el `return` del efecto apaga).
 3. **Navegación**:
-   - Los enlaces quedan como en Svelte: `<a href="#/planes">` (el router por hash los entiende y el HTML y el CSS
-     quedan idénticos). **No se usa `<Link>`.**
+   - Los enlaces son `<a href="#/planes">` (el router por hash los entiende). **No se usa `<Link>`.**
    - Navegar desde código: `useNavigate()` y rutas **sin** `#`: `navigate('/planes')`.
    - Ruta actual: `useLocation().pathname`.
-   - Parámetros: SOLO en los envoltorios de `app/router.tsx`; las páginas los reciben como props (`planId`, `id`, `doc`).
-4. **Cerrar sesión**: `signOut()` ya no navega (el modelo no conoce el router). Desde la interfaz se usa
+   - Parámetros: SOLO en los envoltorios de `app/router.tsx` (`useParams()`); las páginas los reciben como props
+     (`planId`, `id`, `doc`).
+4. **Cerrar sesión**: `signOut()` no navega (el modelo no conoce el router). Desde la interfaz se usa
    `useSignOut()` (`features/auth/hooks/`), que cierra la sesión y lleva a `/login`. Además, el guard del layout
    raíz manda a `/login` a quien quede sin sesión en una ruta privada. (El hook hace falta porque `/starter` es una
    ruta pública: ahí el guard no redirige.)
-5. **Slots de Svelte**: `children` → `children: ReactNode`; snippets con nombre → props `ReactNode` (`action`, `footer`,
-   `empty`, `context`, `beside`, `status`); snippets con parámetros → funciones (`cell: (row: T, c: Column) => ReactNode`).
-6. **Clases y diseño**: `class` → `className`; `class:x={cond}` → clase condicional en el string. **Se conservan TODAS
-   las clases** (Tailwind y propias) en el mismo orden. Una prop que recibe clases se llama `className` (antes `clase`).
-7. **Derivados y efectos**: `$derived` → cálculo directo (o `useMemo` si es costoso). Un `$effect` que carga datos →
-   hook propio en `hooks/` que devuelve `{ loading, error, data, reload }`, usado por la página (contenedor). Los
-   efectos asíncronos ignoran la respuesta si el efecto se repitió o se desmontó (bandera `vigente`).
-8. **Acciones y portales**: `use:x` → `useEffect`/`useLayoutEffect` con refs; contenido que va a `<body>` →
-   `createPortal`. `$props.id()` → `useId()`.
-9. **Eventos y callbacks**: `onclick` → `onClick`, `oninput` → `onChange` (inputs controlados). Las props de callback
-   van en inglés y en camelCase (`onClose`, `onChange`…), como todo el código (ver `CLAUDE.md`).
-10. **`$bindable`** → valor + función para cambiarlo, con el nombre del setter de React: `busqueda` + `setBusqueda`
-    (tipo `Dispatch<SetStateAction<T>>`, así el padre pasa directamente su `setX` de `useState`). Para un objeto que
-    los hijos editan (`d: PlanDraft`), el hijo llama `setD((d) => ({ ...d, titulo }))`.
+5. **Contenido de un componente**: el contenido hijo es `children: ReactNode`; las zonas con nombre son props
+   `ReactNode` (`action`, `footer`, `empty`, `context`, `beside`, `status`); cuando el componente decide qué dibujar
+   por cada fila o ítem, la prop es una función (`cell: (row: T, c: Column) => ReactNode`).
+6. **Clases y diseño**: `className` con las clases de Tailwind y las propias; las condicionales se arman en el string
+   (`` `a ${cond ? 'b' : ''}` ``). Una prop que recibe clases se llama `className`. Los valores dinámicos van en
+   `style={{ width: n }}` o `style={{ '--var': v }}`.
+7. **Listas y llaves**: `lista.map((x) => <X key={x.id} />)`; una `key` también sirve para rehacer un componente
+   cuando cambia lo que representa (`ConfirmDialog`, los envoltorios de ruta).
+8. **Referencias, portales e identificadores**: un elemento del DOM se alcanza con `useRef` + `ref={el}`; lo que debe
+   salir a `<body>` (`Dialog`, `Select`) usa `createPortal(…, document.body)`; el foco y el Tab atrapado del `Dialog`,
+   un `useLayoutEffect`; los ids para `aria-*` y `label`, `useId()`; un oyente global (`window`), un `useEffect` que lo
+   agrega y lo quita (`AccountMenu`).
+9. **Eventos y callbacks**: `onClick`, `onChange`, `onBlur`; los campos son controlados (`value` + `onChange`). Las
+   props de callback van en inglés y en camelCase (`onClose`, `onChange`…), como todo el código (ver `CLAUDE.md`).
+10. **Valores que el hijo edita**: el hijo recibe el valor y su función de cambio con el nombre del setter de React
+    (`query` + `setQuery`, tipo `Dispatch<SetStateAction<T>>`, así el padre pasa directamente su `setX` de
+    `useState`). Para un objeto que los hijos editan (`d: PlanDraft`), el hijo llama `setD((d) => ({ ...d, title }))`.
 11. **Nombres en inglés y comentarios en español** (regla de `CLAUDE.md`); los textos de la interfaz y las
     descripciones de los tests siguen en español.
-12. **Pruebas**: cada `tests/unit/**/X.test.ts` de Svelte se porta a `tests/unit/**/X.test.tsx` conservando cada `it`
-    y cada aserción. Herramientas en `tests/`: `renderWithRoute`, `fakeAuth`, `pageSpy`/`propsOf`,
-    `fake-supabase`, `fixtures`. Si una aserción era sobre algo propio de Svelte, se adapta a su equivalente React
-    y se deja un comentario explicando el cambio. **Una prueba nunca se adapta para tapar una diferencia del
-    componente**: si el texto o el foco no salen igual que antes, se corrige el componente (ver los puntos 13 y 14).
-13. **Espacios entre etiquetas: `{' '}`**. Svelte (igual que HTML) convierte el salto de línea entre dos etiquetas en
-    un espacio; JSX, en cambio, **lo borra**. El mismo marcado da textos distintos:
+12. **Espacios entre etiquetas: `{' '}`**. JSX **borra** el salto de línea entre dos etiquetas, así que el mismo marcado
+    que en HTML da «Ventas pagadas $ 300.000» da en JSX «Ventas pagadas$ 300.000»:
 
     ```html
     <dt>Ventas pagadas</dt>
     <dd>$ 300.000</dd>
     ```
 
-    En Svelte el texto es «Ventas pagadas $ 300.000»; en JSX, «Ventas pagadas$ 300.000».
-
     En pantalla casi nunca se nota (entre bloques, o dentro de un `flex` o un `grid`, ese espacio no se dibuja), pero
     sí en lo que lee un lector de pantalla, en lo que se copia y pega, y en las pruebas (`text(container)`). Regla:
-    **donde el original tenía un espacio entre dos elementos con texto, se escribe `{' '}` en ese mismo lugar**:
+    **donde deba haber un espacio entre dos elementos con texto, se escribe `{' '}` en ese mismo lugar**:
 
     ```tsx
     <dt className="…">{label}</dt>{' '}
@@ -454,9 +415,9 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
     No hace falta junto a un ícono (no tiene texto). Está aplicado en `shared/ui` (`Metric`, `Notice`, `Field`,
     `Dialog`, `ConfirmDialog`, `Empty`, `PageHeader`, `Select`, `Card`, `Chips`) y en las features donde el
     texto lo necesita (`YourPlans`, `SettlementsPage`, `Shell`…).
-14. **Enfocar después de dibujar: `useAfterRender`**. En React, `setX(…)` no dibuja en el momento: el cambio se
+13. **Enfocar después de dibujar: `useAfterRender`**. En React, `setX(…)` no dibuja en el momento: el cambio se
     ve cuando termina el evento. Si justo después se hace `ref.current.focus()`, el elemento todavía no existe (o es el
-    viejo). Svelte lo resolvía con `await tick()`. En React hay dos casos:
+    viejo). Hay dos casos:
     - **El foco depende de un estado** («al abrir, el foco entra»): un `useEffect` que mira ese estado
       (`useEffect(() => { if (open) … }, [open])`). Así lo hacen `Select` y `AccountMenu`, porque el menú se
       puede abrir de varias formas y siempre hay que enfocar.
@@ -467,18 +428,18 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
     const afterRender = useAfterRender();
     function save() {
       setAttempted(true);                                  // marca los campos inválidos…
-      afterRender(() => formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      afterRender(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
     }                                                      // …y el foco va al primero, ya dibujado
     ```
 
     Por dentro guarda la función en un estado (eso provoca un dibujo) y un `useEffect` la ejecuta cuando React ya
-    dibujó. La usan `ActivityCalendar`, `PeriodSelector`, `PeriodDepartures`, `usePlanForm`,
-    `useAgencyRegistration`, `useAgencyDetailsEditor`, `useAcceptDocuments` y `useReviews`. La función debe leer el DOM
-    por refs (no estado del componente), porque corre una sola vez con lo que vio al pedirse.
+    dibujó. La usan, entre otros, `ActivityCalendar`, `PeriodSelector`, `PeriodDepartures`, `DatesModal`,
+    `usePlanForm`, `useAgencyRegistration`, `useAgencyDetailsEditor`, `useAcceptDocuments` y `useReviews`. La función
+    debe leer el DOM por refs (no estado del componente), porque corre una sola vez con lo que vio al pedirse.
 
 ---
 
-## 12. Flujo completo de un caso real: «entrar al panel»
+## 11. Flujo completo de un caso real: «entrar al panel»
 
 1. La persona abre `https://…/#/`. `index.html` ya aplicó el tema guardado.
 2. `main.tsx` crea el router por hash y dibuja `RootLayout`. Supabase aún no responde: se ve el spinner.
@@ -490,45 +451,3 @@ la sesión. Si las pruebas pasan, el comportamiento es el mismo.
    `OverviewPage`.
 7. Desde `AccountMenu` la persona elige «Oscuro» (`chooseTheme('dark')`: guarda la preferencia y pone la clase `dark`) o
    «Cerrar sesión» (`useSignOut`: `signOut()` y vuelta a `/login`).
-
----
-
-## 13. Estado de la migración
-
-**Terminada.** No quedan stubs ni `TODO(migracion)`: las 9 features, `shared/` y `app/` están en React, y ni el
-código ni las pruebas importan nada de Svelte. `npm run check` y `npm test` pasan completos.
-
-| Parte | Componentes y páginas (`.tsx`) | Lógica sin JSX (`.ts`) | Archivos de prueba | Pruebas (`it`) |
-| --- | ---: | ---: | ---: | ---: |
-| auth | 4 | 4 | 5 | 34 |
-| agencies | 5 | 13 | 11 | 143 |
-| plans | 12 | 9 | 9 | 124 |
-| overview | 10 | 11 | 11 | 199 |
-| sales | 1 | 3 | 3 | 22 |
-| reviews | 1 | 3 | 2 | 14 |
-| settlements | 4 | 5 | 4 | 68 |
-| legal | 3 | 5 | 4 | 21 |
-| admin | 12 | 4 | 5 | 57 |
-| shared | 23 | 11 | 19 | 126 |
-| app y rutas | 6 | 2 | 7 | 35 |
-| **Total** | | | **80** | **843** |
-
-Las 843 pruebas escritas se ejecutan como **1111 casos**: cada `it.each` corre una vez por fila de su tabla.
-
-Cómo se comprobó que no se perdió nada (un script comparó los dos árboles, `apps/panel_svelte` —ya eliminado— y
-`apps/panel`):
-
-- **Pruebas**: los 76 archivos de prueba de Svelte tienen su par en React con la **misma cantidad de `it`** (820).
-  Dos cambiaron de carpeta: `hooks.client.test` → `app/handle-error.test` y `params/doc.test` → `app/params/doc.test`.
-  React suma 16 pruebas nuevas para lo que en SvelteKit resolvía el framework: `app/RootLayout.test` (6, el guard de
-  sesión y el anunciador montado una vez), `app/RouteAnnouncer.test` (4, el aviso de navegación para lectores de
-  pantalla), `routes/tree.test` (+4, el árbol de rutas) y `routes/error.test` (+2, la página de error en el router).
-- **En el navegador**: con las dos apps levantadas contra el mismo Supabase local se comparó, en 17 rutas y con las
-  tres cuentas demo, una huella del DOM (texto visible + etiquetas, clases, roles, `aria-*` y enlaces). Coincidieron
-  todas. Las únicas diferencias fueron el anunciador de rutas de SvelteKit (replicado en `RouteAnnouncer`) y un
-  espacio que Svelte recortaba por error en «Nuevo plan» y React respeta.
-- **Aserciones**: los textos esperados son los mismos; solo cambian las de navegación (`goto('#/x')` → la ruta
-  `'/x'`, ver §9).
-- **Componentes**: los 75 `.svelte` de `src/lib` tienen su `.tsx` en la misma ruta (sin `lib/`). Los 21 archivos de
-  `src/routes` se convirtieron en el árbol de `app/router.tsx` con sus envoltorios de ruta, `RootLayout`,
-  `PanelLayout`, `ErrorPage` y `HomePage`.

@@ -5,7 +5,7 @@ import Select from '@/shared/ui/Select';
 // El estilo compartido vive solo en app.css, dentro de `@layer components`. Un CSS propio de un componente (un `<style>`
 // dentro del JSX o una hoja `.css` importada por el componente) queda fuera de toda capa y, por la cascada, gana a las
 // utilidades de Tailwind (`w-[74px]`, `px-4`…) sin importar la especificidad: redeclarar `.field` o `.btn` ahí rompe en
-// silencio las utilidades que se le ponen a cada uso. (En Svelte el riesgo era el bloque `<style>` del componente.)
+// silencio las utilidades que se le ponen a cada uso.
 const components = import.meta.glob('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const sheets = import.meta.glob(['/src/**/*.css', '!/src/app.css', '!/src/fonts.css'], {
   query: '?raw',

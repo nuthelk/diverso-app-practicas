@@ -15,7 +15,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-// La página vive en /onboarding; `route()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+// La página vive en /onboarding; `route()` dice a dónde navegó.
 const renderPage = () => renderWithRoute(<OnboardingPage />, { route: '/onboarding' });
 
 const field = (name: string | RegExp) => screen.getByLabelText(name) as HTMLInputElement;

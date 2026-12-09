@@ -157,7 +157,7 @@ describe('AdminDispersiones', () => {
     await openPage();
     await fireEvent.click(screen.getByRole('button', { name: 'Generar anticipos ahora' }));
     await vi.waitFor(() => expect(toast.get().message).toMatch(/Anticipos generados: 1 liquidaciones con 3 reservas/));
-    // React redibuja después de que el aviso ya salió (Svelte lo hacía en la misma vuelta): se espera a que el botón
+    // React redibuja después de que el aviso ya salió: se espera a que el botón
     // vuelva a habilitarse antes del segundo clic.
     await vi.waitFor(() =>
       expect((screen.getByRole('button', { name: 'Generar anticipos ahora' }) as HTMLButtonElement).disabled).toBe(false),
@@ -188,7 +188,7 @@ describe('AdminDispersiones', () => {
     await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar dispersión de prueba' }));
     await vi.waitFor(() => expect(executeMock).toHaveBeenCalledWith('l1'));
     await vi.waitFor(() => expect(toast.get().message).toBe('Dispersión de prueba registrada: PRUEBA-20260209-NEW'));
-    // React redibuja después de que el aviso ya salió: se espera el cierre (en Svelte ocurría en la misma vuelta).
+    // React redibuja después de que el aviso ya salió: se espera el cierre.
     await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(text(container)).not.toContain('Confirmar dispersión de prueba');
   });
@@ -271,7 +271,7 @@ describe('AdminDispersiones', () => {
     await fireEvent.click(within(row('EcoAndes')).getByRole('button', { name: 'Bloquear anticipo' }));
     await vi.waitFor(() => expect(blockMock).toHaveBeenCalledWith('ag-eco', true));
     await vi.waitFor(() => expect(toast.get().message).toBe('Anticipos de EcoAndes bloqueados.'));
-    // React redibuja después de que el aviso ya salió: se espera la fila nueva (en Svelte ocurría en la misma vuelta).
+    // React redibuja después de que el aviso ya salió: se espera la fila nueva.
     await vi.waitFor(() => expect(text(row('EcoAndes'))).toContain('Bloqueados'));
 
     await fireEvent.click(within(row('Graffiti Tours')).getByRole('button', { name: 'Desbloquear anticipo' }));

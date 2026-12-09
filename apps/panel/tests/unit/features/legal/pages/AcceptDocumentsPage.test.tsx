@@ -18,7 +18,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-// La página vive en /consentimiento; `route()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+// La página vive en /consentimiento; `route()` dice a dónde navegó.
 const renderPage = () => renderWithRoute(<AcceptDocumentsPage />, { route: '/consentimiento' });
 
 const acceptAll = async () => {

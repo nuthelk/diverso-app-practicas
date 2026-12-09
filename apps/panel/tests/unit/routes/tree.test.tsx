@@ -34,7 +34,7 @@ import PanelLayout from '@/app/layouts/PanelLayout';
 
 afterEach(cleanup);
 
-/** Todas las rutas del árbol con su patrón completo, y si van dentro del Shell (el grupo `(panel)` de SvelteKit). */
+/** Todas las rutas del árbol con su patrón completo, y si van dentro del Shell (el grupo sin `path` de `PanelLayout`). */
 function flatten(list: RouteObject[], base = '', inPanel = false): { path: string; inPanel: boolean }[] {
   return list.flatMap((r) => {
     const path = r.index ? base || '/' : r.path ? `${base}/${r.path}` : base;
@@ -84,7 +84,7 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
 const url = (pattern: string) => pattern.replace(':doc?', 'privacidad').replace(':id?', 'p-1').replace('/planes/:id', '/planes/p-1').replace(':id', 'liq-1');
 
 describe('árbol de rutas', () => {
-  it('tiene exactamente las rutas de antes de la migración (las de SvelteKit), más / → /starter, el 404 y Estadísticas', () => {
+  it('tiene exactamente las rutas del panel: las de las secciones y las páginas públicas, más / → /starter, el 404 y Estadísticas', () => {
     const treePaths = flatten(routes).map((r) => r.path);
     expect(treePaths.filter((r) => r !== '/*').sort()).toEqual(Object.keys(EXPECTED).sort());
     expect(treePaths).toContain('/*');

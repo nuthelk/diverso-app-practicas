@@ -29,7 +29,7 @@ const deleteMock = vi.mocked(deletePlanDate);
 const previewMock = vi.mocked(departureCancellationPreview);
 const cancelMock = vi.mocked(cancelDeparture);
 
-/** Reemplaza al `await tick()` de Svelte: deja que React termine de dibujar lo que quedó pendiente. */
+/** Deja que React termine de dibujar lo que quedó pendiente. */
 const tick = () => act(async () => {});
 
 /** Enero de 2099: una con reservas (10) y una libre (17); febrero: una llena (3); y una que ya salió en 2020. */

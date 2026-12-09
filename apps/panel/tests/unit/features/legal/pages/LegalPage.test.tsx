@@ -11,7 +11,7 @@ import LegalPage from '@/features/legal/pages/LegalPage';
 const setHistoryLength = (n: number) => Object.defineProperty(window.history, 'length', { configurable: true, value: n });
 let back: ReturnType<typeof vi.spyOn>;
 
-// La página vive en /legal/<doc>; `route()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+// La página vive en /legal/<doc>; `route()` dice a dónde navegó.
 const renderPage = (doc: string) => renderWithRoute(<LegalPage doc={doc} />, { route: `/legal/${doc}` });
 
 beforeEach(() => {

@@ -19,7 +19,7 @@ afterEach(() => {
 /** Hace la pregunta y espera a que el diálogo esté en pantalla; `respuesta` se resuelve cuando la persona contesta. */
 const ask = async (extra: Partial<Question> = {}) => {
   let answer!: Promise<boolean>;
-  // `act` reemplaza al `await tick()` de Svelte: deja que React dibuje la pregunta antes de seguir.
+  // `act` deja que React dibuje la pregunta antes de seguir.
   await act(async () => {
     answer = confirm({ title: '¿Publicar el plan?', message: 'Los viajeros lo verán en la app.', confirmLabel: 'Publicar', ...extra });
   });

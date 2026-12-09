@@ -24,7 +24,7 @@ const publishMock = vi.mocked(publishPlan);
 const previewMock = vi.mocked(departureCancellationPreview);
 const cancelMock = vi.mocked(cancelDeparture);
 
-/** Reemplaza al `await tick()` de Svelte: deja que React termine de dibujar lo que quedó pendiente. */
+/** Deja que React termine de dibujar lo que quedó pendiente. */
 const tick = () => act(async () => {});
 
 const response = (plans: Plan[]) => ({ agency: null, plans: plans, sales: [] });

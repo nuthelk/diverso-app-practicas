@@ -11,8 +11,7 @@ import RouteAnnouncer from '../RouteAnnouncer';
 /**
  * Layout raíz: envuelve TODAS las rutas, también login, admin y la página de error.
  * Arranca el tema, aplica el guard de sesión, muestra un spinner mientras Supabase dice si hay sesión, y monta una
- * sola vez el Toast, el diálogo de confirmación globales y el anunciador de rutas para lectores de pantalla (el que
- * SvelteKit traía de serie).
+ * sola vez el Toast, el diálogo de confirmación globales y el anunciador de rutas para lectores de pantalla.
  */
 export default function RootLayout() {
   const { ready, userId } = useAuth();

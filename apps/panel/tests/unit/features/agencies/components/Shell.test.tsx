@@ -17,7 +17,7 @@ import { toast } from '@/shared/lib/toast';
 
 const children = <p>contenido de la página</p>;
 
-// El router en memoria (`renderWithRoute`): cada test arranca en `/` (antes, `goTo('/')` en afterEach)
+// El router en memoria (`renderWithRoute`): cada test arranca en `/`
 // o en la ruta que pida; `goTo()` navega con el marco montado.
 let goTo: (path: string) => Promise<void>;
 const renderShell = (path = '/') => {
@@ -219,7 +219,7 @@ describe('Shell · cuenta', () => {
     await renderLoaded();
     button().focus();
     await fireEvent.keyDown(button(), { key: 'ArrowDown' });
-    // Sin `await tick()`: Testing Library envuelve el evento en `act`, que ya corre el efecto que enfoca.
+    // Testing Library envuelve el evento en `act`, que ya corre el efecto que enfoca.
     expect(button().getAttribute('aria-expanded')).toBe('true');
     expect(panel().contains(document.activeElement)).toBe(true);
     await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
@@ -335,7 +335,7 @@ describe('lecturas de la agencia que se cruzan', () => {
     vi.mocked(myAgency)
       .mockImplementationOnce(() => new Promise((r) => (releaseOld = r as (a: unknown) => void)) as never)
       .mockResolvedValueOnce(agency({ nombre: 'Comuna 13 Graffiti Tours', logo_url: fresh }));
-    // Cada aviso en su propio `act` (en Svelte, `await tick()` entre los dos): así son dos lecturas, no una.
+    // Cada aviso en su propio `act`: así son dos lecturas, no una.
     await act(async () => notifyAgencyChange()); // primera lectura: queda colgada
     await act(async () => notifyAgencyChange()); // segunda lectura: responde enseguida con el logo nuevo
     await vi.waitFor(() => expect(document.querySelector(`img[src="${fresh}"]`)).not.toBeNull());

@@ -8,8 +8,7 @@ vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-aut
 import { auth } from '@/features/auth/model/auth';
 import ErrorPage, { ErrorScreen } from '@/app/ErrorPage';
 
-// En Svelte la página leía el estado y el error del router; aquí `ErrorScreen` los recibe como props
-// (el contenedor `ErrorPage` los saca de `useRouteError`). `errorProps` conserva la forma de aquel mock.
+// `ErrorScreen` recibe el estado y el error como props (el contenedor `ErrorPage` los saca de `useRouteError`).
 const errorProps = { status: 404, error: { message: 'Not Found' } as { message: string } | null };
 const renderScreen = () => render(<ErrorScreen status={errorProps.status} error={errorProps.error} />);
 

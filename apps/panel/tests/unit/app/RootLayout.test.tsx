@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
-// Prueba nueva de la migración: el guard vivía en el layout raíz de Svelte sin test propio. Aquí se fija que el layout
-// raíz de React lo aplica igual, y que tras cerrar sesión el guard lleva a /login (ya no lo hace `signOut`).
+// Se fija que el layout raíz aplica el guard de sesión y que, tras cerrar sesión, el guard lleva a /login (`signOut` no navega).
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ ready: false }));
 
 import { auth } from '@/features/auth/model/auth';

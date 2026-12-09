@@ -32,7 +32,6 @@ describe('Logo', () => {
   });
 
   it('la máscara servida es la misma que la de la app del viajero', () => {
-    // `public/` de Vite es el `static/` de SvelteKit.
     const panel = readFileSync('public/logo_diverso.png');
     const reference = readFileSync('../viajero/assets/logo_diverso.png');
     expect(panel.equals(reference)).toBe(true);
