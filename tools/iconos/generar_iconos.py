@@ -97,7 +97,7 @@ def guardar(imagen, ruta):
 
 
 def viajero():
-    """Assets de Expo: los mismos íconos y arranque que tenía la app Flutter."""
+    """Assets de Expo: íconos de la app y pantalla de arranque."""
     guardar(icono_opaco(1024, R_ICONO), VIAJERO_ASSETS / "icon.png")
     guardar(primer_plano(1024, R_ADAPTATIVO), VIAJERO_ASSETS / "adaptive-icon.png")
     lado = 288 * 4  # lienzo de 288 dp a 4x

@@ -1,7 +1,7 @@
 # Rediseño «Niebla» de la app del viajero (apps/viajero)
 
 Rediseño visual y de movimiento de toda la app del viajero según los mockups «Final*», sin perder funcionalidad.
-Rama `feat/viajero-rediseno` (worktree `.worktrees/migracion-expo`, sale de 8d34402). Una tarea = un commit revisable
+Rama `feat/viajero-rediseno` (sale de 8d34402). Una tarea = un commit revisable
 (conventional commits en inglés, sin líneas de atribución). TDD estricto: cada tarea escribe primero los tests que lista.
 
 Referencia de diseño (fuente de verdad; estilos inline = especificación exacta, el script de cada archivo = datos e
@@ -315,7 +315,7 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
 - Alcance: `FloatingTabBar` (S3) en `AppShell` (import de `expo-router/tabs`), informa su alto
   (`BottomTabBarHeightCallbackContext`), píldora activa que crece con `LinearTransition` (sin movimiento con reduce
   motion), `tabPress` como hoy (tocar la activa no hace nada); `useTabBarClearance()` para el padding inferior de las
-  listas de las 4 pestañas. Se mantiene `NAVIGATOR_ORDER` (L16 de `migracion-expo.md`).
+  listas de las 4 pestañas. Se mantiene `NAVIGATOR_ORDER`.
 - Archivos: `src/features/shell/components/FloatingTabBar.tsx` (reemplaza `BottomBar.tsx`),
   `src/features/shell/views/AppShell.tsx`, `src/features/shell/use-tab-bar-clearance.ts`.
 - Tests primero: orden Explorar/Agencias/Reservas/Perfil; solo la activa muestra etiqueta y tiene `selected`; tocar otra
@@ -554,8 +554,7 @@ mockup en claro y oscuro; con reduce motion no hay movimiento. Los tests van en 
   lenguaje que no tienen referencias; quitar `@expo-google-fonts/roboto` (OK-2); mover `Tabs` a `expo-router/js-tabs`
   si se prefiere el nombre no deprecado.
   Sumado el 2026-11-28 (decisión del usuario): las horas de salida (reservas, detalle, itinerario) se muestran
-  SIEMPRE en hora de Bogotá, no en la del teléfono (hoy `departureText` de `booking-format.ts` usa `getHours()`, como
-  el `toLocal()` de Flutter; con el emulador en UTC una salida de las 6:00 se ve a las 11:00). Usar
+  SIEMPRE en hora de Bogotá, no en la del teléfono (hoy `departureText` de `booking-format.ts` usa `getHours()`; con el emulador en UTC una salida de las 6:00 se ve a las 11:00). Usar
   `core/utils/bogota-time.ts`. También: el atrás de Android en frío en otras pantallas (agencia…) que cierra la app.
 - Tests primero: ninguno nuevo; los de tokens fallan si queda un color fuera de la paleta (lista blanca). Para la
   hora: una salida 11:00 UTC se lee «6:00 a. m.» con el reloj del proceso en otra zona (`TZ`).
@@ -629,8 +628,7 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
 - R7 Datos sensibles: el número de documento no puede salir en `console.warn`, errores ni analítica; las URLs firmadas
   de la foto vencen (1 h) y la caché usa `foto_path` (desde L27, `foto_path` + la versión del objeto: el avatar no
   cambia de ruta al pisarlo).
-- R8 Rutas tipadas: las rutas nuevas regeneran `.expo/types` y pueden aparecer errores de `tsc` en tests (L12 de
-  `migracion-expo.md`); seguir con `AppRoutes.x(...) as Href`.
+- R8 Rutas tipadas: las rutas nuevas regeneran `.expo/types` y pueden aparecer errores de `tsc` en tests ; seguir con `AppRoutes.x(...) as Href`.
 - R9 Copy: el mockup usaba voseo en «Explorá por categoría» y tuteo en el resto. Resuelto el 2026-11-27 al revisar Explorar en el emulador: pasa a «Explora por categoría» (tuteo, como el resto de la app y el español de Colombia).
 - R10 ~~La carpeta de los mockups es temporal (OK-5).~~ Resuelto: copiados a `odd/diseno/niebla/`.
 - R11 Versión legal desfasada: si la app con `LEGAL_VERSION` nueva habla con una base sin 0019 (nube antes de OK-1),
@@ -2373,8 +2371,8 @@ Respuestas del usuario del 2026-11-27 y 2026-11-28 (OK-1). No queda ninguna pend
   (la base es `BASE_TEXT_STYLE`, el `bodyMedium` de antes); del tema, `colorScheme` (`ColorScheme`, `materialSchemeFrom`,
   `light/darkColorScheme`), `components` (`ThemeComponents`, con `navigationBar` y `dialog`), `diverso`
   (`DiversoColors.light/dark`; la paleta de las agencias queda como `agencyPalette`) y `textTheme`; `AppText`,
-  `AppInsets`, `AppRadii`, las semillas de `AppTheme`, `Radii.cta` y `TypeScale.dateBox`; `Shadows` y
-  `cssBlurFromFlutter`; `PageTransitions`, `interval` y las curvas y duraciones viejas (quedan `Curves.easeInOut` y
+  `AppInsets`, `AppRadii`, las semillas de `AppTheme`, `Radii.cta` y `TypeScale.dateBox`; `Shadows`;
+  `PageTransitions`, `interval` y las curvas y duraciones viejas (quedan `Curves.easeInOut` y
   `Durations.skeleton` del esqueleto); `robotoFamily` y `robotoFiles`; 74 nombres de íconos viejos (quedan
   `explore_off_rounded` y `luggage_rounded`, por eso MaterialIcons se sigue cargando); `LABEL_BOOKING_STATUS`,
   `isValidDocumentNumber`, `AppRoutes.compare` y `reviewBase`, los `XViewModel = ReturnType<…>` de 10 view models que

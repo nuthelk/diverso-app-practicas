@@ -10,10 +10,10 @@
 -- reconocida, y el texto es siempre
 --     <texto canónico de los números> [ + ' ' + <notas> ]
 -- generado igual en SQL (texto_politica_con_notas) y en el panel
--- (apps/panel_svelte/src/lib/politica.ts: textoPoliticaCompleto).
+-- (apps/panel/src/features/plans/model/policy.ts: fullPolicyText).
 --
---  * Edición desde el panel Svelte (números y/o notas): mandan números y notas.
---  * Edición solo del texto (panel Flutter antiguo, seed): se leen los números y las frases
+--  * Edición desde el panel (números y/o notas): mandan números y notas.
+--  * Edición solo del texto (seed, SQL directo): se leen los números y las frases
 --    que no son política pasan a notas — nunca se descarta texto que no sea política.
 --    Las frases de política que se contradicen (ventana parcial >= gratuita) se ignoran:
 --    los números son la fuente de verdad.
@@ -41,7 +41,7 @@ as $$
   select btrim(regexp_replace(coalesce(p_notas, ''), '[ \t\r\n]+', ' ', 'g'), ' ')
 $$;
 
--- Mismas cadenas que textoPoliticaCompleto() de apps/panel_svelte/src/lib/politica.ts; las dos pruebas
+-- Mismas cadenas que fullPolicyText() de apps/panel/src/features/plans/model/policy.ts; las dos pruebas
 -- (SQL y vitest) afirman los mismos vectores.
 create or replace function public.texto_politica_con_notas(p_gratuita int, p_parcial int, p_porcentaje int, p_notas text)
 returns text
@@ -159,7 +159,7 @@ begin
     v_texto := new.politica_cancelacion <> '';
   end if;
 
-  -- Solo cambió el texto (panel Flutter antiguo, seed): el texto es lo que dice la agencia.
+  -- Solo cambió el texto (seed, SQL directo): el texto es lo que dice la agencia.
   if v_texto and not v_numeros and not v_notas then
     select * into v from public.politica_desde_texto(new.politica_cancelacion);
     if v.gratuita is not null then

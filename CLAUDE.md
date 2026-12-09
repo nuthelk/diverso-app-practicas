@@ -22,7 +22,7 @@ Si encuentras un identificador en español, renómbralo con el servicio de lengu
 nunca con buscar y reemplazar a ciegas: un reemplazo de texto cambia strings que son contrato con Supabase.
 
 Si un nombre en español parece «más claro», se traduce igual: no hay excepciones por comodidad ni por
-portar código 1:1 desde otro lado.
+conservar el nombre que tenía otro código.
 
 ## Commits
 

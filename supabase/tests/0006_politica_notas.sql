@@ -106,7 +106,7 @@ begin
                      'vaciar las notas las quita del texto');
   update plans set politica_notas = 'Nota fija.' where id = v_plan;
 
-  -- 3.4 el panel Flutter legado edita SOLO el texto: números leídos y frases extra a notas (nunca se pierden)
+  -- 3.4 una edición que cambia SOLO el texto: números leídos y frases extra a notas (nunca se pierden)
   update plans set politica_cancelacion = 'Reprogramación gratuita por clima. Cancelación gratuita hasta 24 horas antes.' where id = v_plan;
   select * into p from plans where id = v_plan;
   perform pg_temp.ok((p.horas_cancelacion_gratuita, p.horas_reembolso_parcial, p.porcentaje_reembolso_parcial) is not distinct from (24, null, null)
@@ -128,12 +128,12 @@ begin
                      and p.politica_cancelacion = 'Cancelación gratuita hasta 168 horas antes. Menos de 168 horas: reembolso del 50 %. Avisar restricciones alimentarias.',
                      'reescribir el texto canónico completo es idempotente');
 
-  -- quitar la frase extra en el panel legado quita la nota (el texto manda cuando solo cambia el texto)
+  -- quitar la frase extra editando el texto quita la nota (el texto manda cuando solo cambia el texto)
   update plans set politica_cancelacion = 'Cancelación gratuita hasta 24 horas antes.' where id = v_plan;
   select * into p from plans where id = v_plan;
   perform pg_temp.ok(p.politica_notas = '' and p.horas_cancelacion_gratuita = 24
                      and p.politica_cancelacion = 'Cancelación gratuita hasta 24 horas antes. Menos de 24 horas: sin reembolso.',
-                     'el panel legado puede quitar las notas editando el texto');
+                     'editar solo el texto quita las notas');
 
   -- 3.5 texto ilegible: los números no cambian y el texto completo se conserva como notas
   update plans set politica_cancelacion = 'Política flexible, pregunta a la agencia' where id = v_plan;
@@ -155,7 +155,7 @@ begin
   perform pg_temp.ok(p.horas_cancelacion_gratuita = 36 and p.politica_notas = 'Política flexible, pregunta a la agencia',
                      'editar título u hora de salida no altera la política ni las notas');
 
-  -- 3.8 INSERT solo con texto (seed, panel legado): números y notas leídos
+  -- 3.8 INSERT solo con texto (seed): números y notas leídos
   insert into plans (agency_id, titulo, destino, categoria, precio_cop, politica_cancelacion)
   values (v_ag, 'TEST legado notas', 'd', 'aventura', 1000, 'Cancelación gratuita hasta 24 horas antes. Avisar restricciones alimentarias.')
   returning * into p;

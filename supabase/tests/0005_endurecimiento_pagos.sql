@@ -156,12 +156,12 @@ begin
   perform pg_temp.ok(p.politica_cancelacion = 'Cancelación gratuita hasta 96 horas antes. Menos de 96 horas: sin reembolso.',
                      'UPDATE de números: el texto se regenera con el mismo formato que el panel');
 
-  -- 2.2 el panel legado edita SOLO el texto → se leen los números y el texto queda canónico
+  -- 2.2 una edición solo del texto → se leen los números y el texto queda canónico
   update plans set politica_cancelacion = 'Cancelación gratuita hasta 24 horas antes.' where id = v_plan;
   select * into p from plans where id = v_plan;
   perform pg_temp.ok((p.horas_cancelacion_gratuita, p.horas_reembolso_parcial, p.porcentaje_reembolso_parcial) is not distinct from (24, null, null)
                      and p.politica_cancelacion = 'Cancelación gratuita hasta 24 horas antes. Menos de 24 horas: sin reembolso.',
-                     'UPDATE solo del texto (panel legado): números leídos del texto y texto canónico');
+                     'UPDATE solo del texto: números leídos del texto y texto canónico');
 
   update plans set politica_cancelacion = 'Cancelación gratuita hasta 7 días antes. Menos de 7 días: 50%.' where id = v_plan;
   select * into p from plans where id = v_plan;
@@ -203,7 +203,7 @@ begin
                      and p.politica_cancelacion = 'Cancelación gratuita hasta 36 horas antes. Menos de 36 horas: sin reembolso.',
                      'editar título u hora de salida no altera la política');
 
-  -- 2.6 INSERT solo con texto (panel legado / seed): se leen los números
+  -- 2.6 INSERT solo con texto (seed): se leen los números
   insert into plans (agency_id, titulo, destino, categoria, precio_cop, politica_cancelacion)
   values ((select id from agencies where numero_rnt = '85421'), 'TEST legado texto', 'd', 'aventura', 1000,
           'Cancelación gratuita hasta 12 horas antes.') returning * into p;

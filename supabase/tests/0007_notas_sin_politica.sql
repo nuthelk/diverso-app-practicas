@@ -123,7 +123,7 @@ begin
   perform pg_temp.ok(p.politica_cancelacion = 'Cancelación gratuita hasta 96 horas antes. Menos de 96 horas: sin reembolso. Requiere condición física media.',
                      'PRESERVE: cambiar solo los números regenera el texto y conserva las notas');
 
-  -- 2.4 panel Flutter legado (solo el texto): se lee igual que antes
+  -- 2.4 edición solo del texto: se lee igual que antes
   update plans set politica_cancelacion = 'Reprogramación gratuita por clima. Cancelación gratuita hasta 24 horas antes.' where id = v_plan;
   select * into p from plans where id = v_plan;
   perform pg_temp.ok(p.horas_cancelacion_gratuita = 24 and p.politica_notas = 'Reprogramación gratuita por clima.',
@@ -161,7 +161,7 @@ begin
   select string_agg(id || politica_cancelacion || politica_notas, '|' order by id) into v_antes from plans;
   -- Reescribir las notas de TODOS los planes dispara el nuevo chequeo en cada uno
   update plans set politica_notas = politica_notas;
-  -- Y el panel legado reescribiendo el texto tal cual está
+  -- Y una edición que reescribe el texto tal cual está
   update plans set politica_cancelacion = politica_cancelacion;
   select string_agg(id || politica_cancelacion || politica_notas, '|' order by id) into v_despues from plans;
   perform pg_temp.ok(v_antes = v_despues, 'reescribir notas y texto de todos los planes no rechaza ni cambia ninguno');

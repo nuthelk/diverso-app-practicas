@@ -10,11 +10,11 @@
 --    reconoce politica_desde_texto («Cancelación gratuita hasta N …», «Entre N y M …: …», «Menos de N …: …»)
 --    o la redacción libre de una regla de reembolso («Reembolso del 100 % hasta 1 hora antes.»,
 --    «Sin reembolso a menos de 12 horas.», «Cancela gratis hasta 2 horas antes.»). Las mismas expresiones
---    están en apps/panel_svelte/src/lib/politica.ts (notasConPolitica) y las dos pruebas (SQL y vitest)
+--    están en apps/panel/src/features/plans/model/policy.ts (notesHavePolicy) y las dos pruebas (SQL y vitest)
 --    afirman los mismos vectores. Es una guarda de coherencia contra el descuido, no un analizador de
 --    lenguaje: la fuente de verdad de lo que se reembolsa siguen siendo los números.
 --  * plans_sincronizar_politica rechaza con NOTAS_CON_POLITICA las notas que cumplan esa regla, venga el
---    cambio del panel Svelte (notas) o del panel Flutter antiguo (texto): del texto de legado se siguen leyendo
+--    cambio del panel (notas) o de una edición solo del texto: del texto se siguen leyendo
 --    los números y las frases que no son política pasan a notas como hasta ahora; una segunda regla
 --    reconocible (p. ej. otra «gratuita hasta») sigue sin ir a las notas ni cambiar los números.
 --  * reembolso_por_politica devuelve horas_antes TRUNCADO (no redondeado) a 2 decimales: con 48 h − 10 s
@@ -62,8 +62,8 @@ $$;
 -- ---------------------------------------------------------------------
 -- 2. plans: las notas no pueden ser una regla
 -- ---------------------------------------------------------------------
--- Igual que 0006, más el rechazo; se evalúa con las notas ya definitivas (las del panel Svelte o las que salen
--- de leer el texto de legado).
+-- Igual que 0006, más el rechazo; se evalúa con las notas ya definitivas (las del panel o las que salen
+-- de leer el texto).
 create or replace function public.plans_sincronizar_politica()
 returns trigger
 language plpgsql
@@ -93,7 +93,7 @@ begin
     v_texto := new.politica_cancelacion <> '';
   end if;
 
-  -- Solo cambió el texto (panel Flutter antiguo, seed): el texto es lo que dice la agencia.
+  -- Solo cambió el texto (seed, SQL directo): el texto es lo que dice la agencia.
   if v_texto and not v_numeros and not v_notas then
     select * into v from public.politica_desde_texto(new.politica_cancelacion);
     if v.gratuita is not null then

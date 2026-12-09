@@ -14,7 +14,7 @@
 --  +   create_booking rechaza una segunda reserva pendiente (no vencida) del
 --      mismo viajero para la misma fecha (RESERVA_PENDIENTE_EXISTENTE).
 --  +   El texto de la política y sus números nunca se contradicen: los números
---      son la fuente de verdad (mismo formato que apps/panel_svelte/src/lib/politica.ts).
+--      son la fuente de verdad (mismo formato que apps/panel/src/features/plans/model/policy.ts).
 --  +   Versión de los documentos legales v2-2026-10 (los textos describen Wompi
 --      en modo de prueba): los usuarios deben volver a aceptar.
 --
@@ -26,7 +26,7 @@
 -- ---------------------------------------------------------------------
 -- 1. Texto de la política generado desde los números (y su lectura inversa)
 -- ---------------------------------------------------------------------
--- Mismas frases que textoPolitica() de apps/panel_svelte/src/lib/politica.ts; las dos pruebas
+-- Mismas frases que policyText() de apps/panel/src/features/plans/model/policy.ts; las dos pruebas
 -- (SQL y vitest) afirman las mismas cadenas.
 create or replace function public.texto_politica(p_gratuita int, p_parcial int, p_porcentaje int)
 returns text
@@ -54,7 +54,7 @@ begin
 end;
 $$;
 
--- Lee los números de un texto de política: los textos de legado del seed y del panel antiguo
+-- Lee los números de un texto de política: los textos de legado del seed
 -- («hasta 12 horas», «hasta 7 días … Menos de 7 días: 50%», «Entre 48 y 24 horas: reembolso del 50%»)
 -- y los canónicos que genera texto_politica. Sin ventana reconocible, o con números que la tabla
 -- rechazaría (ventana parcial >= gratuita, porcentaje fuera de 0–100), devuelve todo NULL.
@@ -140,7 +140,7 @@ $$;
 -- ---------------------------------------------------------------------
 -- 2. plans: texto y números coherentes SIEMPRE (los números son la fuente de verdad)
 -- ---------------------------------------------------------------------
--- Cambian los números → se regenera el texto. Cambia solo el texto (panel Flutter antiguo, seed) → se
+-- Cambian los números → se regenera el texto. Cambia solo el texto (edición manual, seed) → se
 -- leen los números del texto (si se entienden) y el texto queda en su forma canónica. En un INSERT, los
 -- números «por omisión» (48 h, sin tramo) ceden ante un texto que sí diga otra cosa.
 create or replace function public.plans_sincronizar_politica()
