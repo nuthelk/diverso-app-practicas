@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Paleta oscura del panel · Tierra cálida + ámbar café</title>
+<style>
+:root {
+  --fog: #14110f;
+  --fog-2: #1b1714;
+  --surface: #231e1a;
+  --line: #3b332c;
+  --edge: #928272;
+  --ink: #f1eae2;
+  --ink-2: #c6baad;
+  --ink-3: #a29484;
+  --forest: #0d0b09;
+  --forest-2: #2a231d;
+  --on-forest: #f1eae2;
+  --on-forest-2: #bdaf9f;
+  --fern: #e89a58;
+  --on-fern: #2b1604;
+  --moss: #7ccb8a;
+  --filled: #4d3a24;
+  --heliconia: #ff8d9b;
+  --on-heliconia: #2f0a11;
+  --heliconia-bg: #3e1b21;
+  --peak: #f4de62;
+  --sandbox-bg: #393411;
+  --sandbox-ink: #f5e58e;
+  --halo: #8bd3ea;
+  --halo-forest: #8bd3ea;
+  --haze: rgb(225 185 140 / 0.08);
+  --radius-leaf: 6px 20px 6px 20px;
+  --radius-pill: 999px;
+  --radius-field: 12px;
+  --font: "Atkinson Hyperlegible Next", Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--fog); }
+body { margin: 0; width: 1440px; background: var(--fog); color: var(--ink); font: 400 16px/1.5 var(--font); }
+h1, h2, h3, p, dl, dd, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: var(--fern); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+code { font: 600 14px/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+/* Foco visible */
+:focus-visible, .is-focus { outline: 3px solid var(--halo); outline-offset: 3px; }
+.topbar :focus-visible { outline-color: var(--halo-forest); }
+
+/* Botones */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: var(--radius-pill); border: 1px solid transparent; font: 700 16px/1 var(--font); cursor: pointer; text-decoration: none; }
+.btn-primary { background: var(--fern); color: var(--on-fern); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--edge); }
+.btn-secondary:hover { background: var(--haze); }
+.btn-sm { height: 36px; padding: 0 16px; font-size: 14px; }
+.btn:disabled { background: var(--fog-2); color: var(--ink-3); border-color: var(--line); cursor: not-allowed; }
+
+/* Franja de dirección (fuera del mock) */
+.strip { display: grid; grid-template-columns: 1fr 520px; gap: 40px; padding: 28px 40px; background: var(--fog-2); border-bottom: 1px solid var(--line); }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.strip h1 { font-size: 28px; line-height: 1.2; margin: 4px 0 8px; }
+.strip .strategy { font-size: 16px; color: var(--ink-2); max-width: 760px; }
+.strip .states { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 4px 12px 4px 6px; }
+.chip i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); border: 1px solid var(--edge); }
+.tradeoff { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-leaf); padding: 16px 20px; align-self: start; }
+.tradeoff h2 { font-size: 14px; color: var(--ink-2); margin-bottom: 4px; }
+.tradeoff p { font-size: 14px; color: var(--ink); }
+.tradeoff p + p { margin-top: 8px; color: var(--ink-2); }
+
+/* Barra superior */
+.topbar { background: var(--forest); color: var(--on-forest); height: 64px; display: flex; align-items: center; padding: 0 28px; gap: 8px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; color: var(--on-forest); text-decoration: none; margin-right: 12px; border-radius: var(--radius-field); }
+.brand .mark { width: 36px; height: 36px; border-radius: var(--radius-field); background: var(--forest-2); display: grid; place-items: center; font-size: 22px; }
+.topbar nav { display: flex; gap: 4px; }
+.topbar nav a { position: relative; color: var(--on-forest); text-decoration: none; font-weight: 700; font-size: 16px; padding: 8px 14px; border-radius: var(--radius-pill); }
+.topbar nav a:hover { background: var(--forest-2); }
+.topbar nav a[aria-current="page"] { background: var(--forest-2); }
+.topbar nav a[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--fern); }
+.topbar .spacer { flex: 1; }
+.sandbox { display: inline-flex; align-items: center; gap: 8px; background: var(--sandbox-bg); color: var(--sandbox-ink); border: 1.5px dashed var(--sandbox-ink); border-radius: var(--radius-pill); padding: 6px 16px; font-size: 14px; font-weight: 700; }
+.icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--on-forest); font-size: 20px; cursor: pointer; margin-left: 12px; }
+.icon-btn:hover { background: var(--forest-2); }
+.avatar { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--on-forest-2); cursor: pointer; padding: 4px; border-radius: var(--radius-pill); font-size: 14px; }
+.avatar b { width: 36px; height: 36px; border-radius: 50%; background: var(--filled); color: var(--ink); display: grid; place-items: center; font-size: 14px; }
+
+/* Contenido */
+main { padding: 36px 40px 56px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.page-head h2 { font-size: 36px; line-height: 1.15; font-weight: 700; }
+.page-head p { font-size: 16px; color: var(--ink-2); margin-top: 4px; }
+.page-head .actions { display: flex; gap: 12px; padding-top: 6px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-leaf); overflow: hidden; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 20px 16px; }
+.card-head h3 { font-size: 22px; line-height: 1.25; font-weight: 700; }
+.card-head p { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+
+.resolve { margin-bottom: 24px; }
+.resolve .card-head { align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.resolve h3 { font-size: 16px; display: flex; align-items: center; gap: 10px; }
+.badge { min-width: 24px; height: 24px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--heliconia); color: var(--on-heliconia); font-size: 14px; font-weight: 700; display: inline-grid; place-items: center; }
+.resolve-row { display: flex; align-items: center; gap: 14px; padding: 14px 20px; }
+.tile { width: 40px; height: 40px; border-radius: var(--radius-field); background: var(--forest); border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-2); font-size: 20px; }
+.resolve-row .label { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; color: var(--peak); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.resolve-row p { font-size: 16px; font-weight: 700; flex: 1; }
+
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); margin-bottom: 24px; }
+.kpi { padding: 20px; border-left: 1px solid var(--line); }
+.kpi:first-child { border-left: 0; }
+.kpi dt { font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.kpi .v { font-size: 28px; line-height: 1.3; font-weight: 700; margin: 4px 0; color: var(--ink); }
+.kpi .s { font-size: 14px; color: var(--ink-2); }
+.kpi.hl { background: var(--forest); box-shadow: inset 0 3px 0 var(--fern); }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 28px; align-items: start; }
+.tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--fog-2); border: 1px solid var(--line); border-radius: var(--radius-pill); }
+.tab { height: 36px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid transparent; background: transparent; color: var(--ink); font: 700 14px/1 var(--font); cursor: pointer; }
+.tab:hover { background: var(--haze); }
+.tab[aria-selected="true"] { background: var(--fern); color: var(--on-fern); }
+
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { background: var(--fog-2); color: var(--ink-3); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 12px 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+td { padding: 16px 20px; border-top: 1px solid var(--line); vertical-align: top; }
+tbody tr:first-child td { border-top: 0; }
+th.r, td.r { text-align: right; }
+tbody tr:hover td, tbody tr.is-hover td { background: var(--haze); }
+.when b { display: block; font-size: 16px; }
+.when span { font-size: 14px; color: var(--ink-2); }
+.when a { display: inline-block; font-size: 14px; margin-top: 4px; }
+.plan-name { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.occ { display: flex; align-items: center; gap: 10px; padding-top: 4px; font-size: 14px; font-weight: 700; }
+.bar { flex: 1; height: 10px; border-radius: var(--radius-pill); background: var(--filled); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--fern); border-radius: var(--radius-pill); }
+.cell-num { font-size: 16px; font-weight: 700; padding-top: 18px; }
+.cell-num.dim { color: var(--ink-2); font-weight: 400; }
+.table-foot { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 2px 10px 2px 8px; border-radius: var(--radius-pill); border: 1px solid; font-size: 12px; font-weight: 700; line-height: 1.5; }
+.pill .i { width: 12px; height: 12px; }
+.pill.ok { color: var(--moss); background: var(--fog-2); border-color: var(--moss); }
+.pill.warn { color: var(--peak); background: var(--sandbox-bg); border-color: var(--peak); }
+.pill.bad { color: var(--heliconia); background: var(--heliconia-bg); border-color: var(--heliconia); }
+.pill.neutral { color: var(--ink-2); background: var(--fog-2); border-color: var(--edge); }
+
+.plans li { padding: 16px 20px; border-top: 1px solid var(--line); }
+.plans .top { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; margin-bottom: 8px; }
+.plans .top span:last-child { font-variant-numeric: tabular-nums; }
+.plans small { display: block; font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+.stack { display: grid; gap: 24px; }
+.alert { background: var(--heliconia-bg); border: 1px solid var(--heliconia); border-radius: var(--radius-leaf); padding: 16px 20px; display: flex; gap: 14px; }
+.alert .ic { color: var(--heliconia); font-size: 22px; margin-top: 2px; }
+.alert h3 { font-size: 16px; color: var(--heliconia); }
+.alert p { font-size: 14px; color: var(--ink); margin: 4px 0 8px; }
+
+/* Tokens */
+.tokens { padding: 48px 40px 64px; border-top: 1px solid var(--line); background: var(--fog); }
+.tokens h2 { font-size: 28px; line-height: 1.2; margin-bottom: 8px; }
+.tokens .lead { color: var(--ink-2); max-width: 860px; margin-bottom: 24px; }
+.tokens h3 { font-size: 22px; margin: 40px 0 12px; }
+.rules { display: grid; gap: 6px; margin: 0 0 8px; padding: 16px 20px 16px 40px; list-style: disc; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-leaf); font-size: 14px; color: var(--ink-2); max-width: 1100px; }
+.rules li::marker { color: var(--fern); }
+.rules b { color: var(--ink); }
+.tk { background: var(--surface); border: 1px solid var(--line); }
+.tk th, .tk td { padding: 10px 16px; vertical-align: middle; font-size: 14px; }
+.tk th { font-size: 12px; }
+.tk td { border-top: 1px solid var(--line); }
+.tk code { color: var(--ink); }
+.val { display: inline-flex; align-items: center; gap: 10px; font: 400 14px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink-2); }
+.sw { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--edge); background: linear-gradient(var(--c), var(--c)), var(--surface); flex: none; }
+.new { color: var(--ink); font-weight: 700; }
+.sample { display: inline-grid; place-items: center; min-width: 52px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--edge); font-size: 14px; font-weight: 700; }
+.res { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.res.pass { color: var(--moss); }
+.res.fail { color: var(--heliconia); }
+.summary { display: block; margin: 0 0 12px; }
+td.ratio { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5 22 20H2z"/><path d="M12 10v4.5M12 17.4v.1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5zM5.5 11v7M10 11v7M14 11v7M18.5 11v7M3.5 20.5h17"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></symbol>
+  <symbol id="i-bird" viewBox="0 0 32 32"><path d="M3 7l9.5 3M12.5 10c3-1.6 6.5-.4 7.8 2.6 1.3 3.2-.4 6.800-4.300 8.900L12 27l1-6.300c-2.200-1.800-3.300-4.200-3-6.300.2-1.800 1.200-3.400 2.500-4.400ZM20.300 12.600C23 9 26 7.400 29.500 7.300c-.7 4.200-3.600 8-8 9.700"/></symbol>
+</svg>
+
+<section class="strip" aria-label="Dirección de diseño">
+  <div>
+    <p class="eyebrow">Dirección 3 de 3 · Paleta oscura del panel de agencia</p>
+    <h1>Tierra cálida + ámbar café</h1>
+    <p class="strategy">Carbón cálido (café / tierra antioqueña) con un único acento ámbar‑cobre. El verde queda solo para éxito y la advertencia se separa del acento.</p>
+    <div class="chips" role="list" aria-label="Colores clave"><span class="chip" role="listitem"><i style="--c:var(--surface)"></i>Superficie · #231e1a</span><span class="chip" role="listitem"><i style="--c:var(--fern)"></i>Acento · #e89a58</span><span class="chip" role="listitem"><i style="--c:var(--moss)"></i>Éxito · #7ccb8a</span><span class="chip" role="listitem"><i style="--c:var(--peak)"></i>Advertencia · #f4de62</span><span class="chip" role="listitem"><i style="--c:var(--heliconia)"></i>Peligro · #ff8d9b</span><span class="chip" role="listitem"><i style="--c:var(--halo)"></i>Foco · #8bd3ea</span></div>
+    <p class="eyebrow" style="margin-top:16px">Estados visibles en el mock</p>
+    <p class="states">«Nuevo plan» con foco de teclado (<code>--halo</code>) · fila «Guatapé y Piedra del Peñol» en hover (<code>--haze</code>) · «Exportar CSV» deshabilitado.</p>
+  </div>
+  <div class="tradeoff">
+    <h2>Tradeoff</h2>
+    <p>La más distintiva y regional: se siente a café y tierra, no a SaaS genérico.</p>
+    <p>Un acento cálido puede confundirse con una advertencia: exige disciplina (el acento nunca marca alertas; la advertencia siempre va con ícono ▲, etiqueta y fondo propio).</p>
+  </div>
+</section>
+
+<div class="mock">
+<header class="topbar">
+  <a class="brand" href="#resumen"><span class="mark"><svg class="i" aria-hidden="true"><use href="#i-bird"/></svg></span>Diverso</a>
+  <nav aria-label="Principal">
+    <a href="#resumen" aria-current="page">Resumen</a>
+    <a href="#planes">Planes</a>
+    <a href="#ventas">Ventas</a>
+    <a href="#cifras">Cifras</a>
+    <a href="#liquidaciones">Liquidaciones</a>
+    <a href="#cuenta">Cuenta</a>
+  </nav>
+  <span class="spacer"></span>
+  <p class="sandbox"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Modo de prueba: los pagos no mueven dinero real</p>
+  <button class="icon-btn" type="button" aria-label="Actualizar datos"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+  <button class="avatar" type="button" aria-label="Menú de cuenta, CG"><b aria-hidden="true">CG</b><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+</header>
+
+<main id="resumen">
+  <div class="page-head">
+    <div>
+      <h2>Resumen</h2>
+      <p>Miércoles 9 de diciembre de 2026</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Este mes · 1–31 dic<svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <button class="btn btn-primary is-focus" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nuevo plan</button>
+    </div>
+  </div>
+
+  <section class="card resolve" aria-labelledby="resolve-title">
+    <div class="card-head"><h3 id="resolve-title">Por resolver <span class="badge" aria-label="1 pendiente">1</span></h3></div>
+    <div class="resolve-row">
+      <span class="tile" aria-hidden="true"><svg class="i"><use href="#i-bank"/></svg></span>
+      <p><span class="label"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg>Pendiente</span>Aún no registras la cuenta donde recibirás tus pagos.</p>
+      <button class="btn btn-primary btn-sm" type="button">Registrar cuenta</button>
+    </div>
+  </section>
+
+  <section class="card kpis" aria-label="Cifras del período">
+    <dl class="kpi"><dt>Salidas</dt><dd class="v num">39</dd><dd class="s">10 ya salieron · 29 próximas</dd></dl>
+    <dl class="kpi"><dt>Viajeros</dt><dd class="v num">312</dd><dd class="s">46 % de 675 cupos</dd></dl>
+    <dl class="kpi"><dt>Pagos pendientes</dt><dd class="v num">2 personas</dd><dd class="s">Falta confirmar su pago</dd></dl>
+    <dl class="kpi hl"><dt>Te corresponde</dt><dd class="v num">$ 290.400</dd><dd class="s">Vendido $ 330.000 · comisión 12 %</dd></dl>
+    <dl class="kpi"><dt>Próximo pago</dt><dd class="v num">lun 14 dic</dd><dd class="s"><span class="num">$ 87.120</span> · <a href="#liquidaciones">Ver liquidaciones</a></dd></dl>
+  </section>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="deps-title">
+      <div class="card-head">
+        <div><h3 id="deps-title">Salidas del período</h3><p>Ordenadas por fecha · Diciembre de 2026</p></div>
+        <div class="tabs" role="tablist" aria-label="Filtro de salidas">
+          <button class="tab" role="tab" aria-selected="true" type="button">Próximas <span class="num">30</span></button>
+          <button class="tab" role="tab" aria-selected="false" type="button">Ya salieron <span class="num">10</span></button>
+          <button class="tab" role="tab" aria-selected="false" type="button">Todas <span class="num">40</span></button>
+        </div>
+      </div>
+      <table aria-labelledby="deps-title">
+        <colgroup><col style="width:150px"><col><col style="width:190px"><col style="width:96px"><col style="width:110px"><col style="width:120px"></colgroup>
+        <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Plan</th><th scope="col">Ocupación</th><th scope="col" class="r">Viajeros</th><th scope="col" class="r">Pendientes</th><th scope="col" class="r">Vendido</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="when"><b>vie 11 dic</b><span class="num">06:30</span><br><a href="#salida-1">Abrir salida</a></td>
+            <td><p class="plan-name">Río Claro: cañón y aventura</p><span class="pill ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirmada</span></td>
+            <td><div class="occ"><div class="bar" role="progressbar" aria-label="Ocupación" aria-valuemin="0" aria-valuemax="14" aria-valuenow="9"><i style="width:64%"></i></div><span class="num">9/14</span></div></td>
+            <td class="r cell-num num">9</td><td class="r cell-num dim num">0</td><td class="r cell-num num">$ 270.000</td>
+          </tr>
+          <tr class="is-hover">
+            <td class="when"><b>vie 11 dic</b><span class="num">07:00</span><br><a href="#salida-2">Abrir salida</a></td>
+            <td><p class="plan-name">Guatapé y Piedra del Peñol — día completo</p><span class="pill warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg>Pendiente de pago</span></td>
+            <td><div class="occ"><div class="bar" role="progressbar" aria-label="Ocupación" aria-valuemin="0" aria-valuemax="17" aria-valuenow="6"><i style="width:35%"></i></div><span class="num">6/17</span></div></td>
+            <td class="r cell-num num">6</td><td class="r cell-num num">2</td><td class="r cell-num num">$ 210.000</td>
+          </tr>
+          <tr>
+            <td class="when"><b>sáb 12 dic</b><span class="num">08:30</span><br><a href="#salida-3">Abrir salida</a></td>
+            <td><p class="plan-name">Comuna 13 + cable tour completo</p><span class="pill bad"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancelada</span></td>
+            <td><div class="occ"><div class="bar" role="progressbar" aria-label="Ocupación" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><i style="width:0%"></i></div><span class="num">0/15</span></div></td>
+            <td class="r cell-num dim num">0</td><td class="r cell-num dim num">0</td><td class="r cell-num dim num">$ 0</td>
+          </tr>
+          <tr>
+            <td class="when"><b>dom 13 dic</b><span class="num">06:00</span><br><a href="#salida-4">Abrir salida</a></td>
+            <td><p class="plan-name">Escapada a Guatapé 2 días con hospedaje</p><span class="pill neutral"><svg class="i" aria-hidden="true"><use href="#i-dot"/></svg>Abierta</span></td>
+            <td><div class="occ"><div class="bar" role="progressbar" aria-label="Ocupación" aria-valuemin="0" aria-valuemax="10" aria-valuenow="4"><i style="width:40%"></i></div><span class="num">4/10</span></div></td>
+            <td class="r cell-num num">4</td><td class="r cell-num dim num">0</td><td class="r cell-num num">$ 360.000</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="table-foot"><span>Mostrando 4 de 30 salidas · <a href="#salidas">Ver todas</a></span><button class="btn btn-secondary btn-sm" type="button" disabled>Exportar CSV</button></div>
+    </section>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="plans-title">
+        <div class="card-head"><div><h3 id="plans-title">Tus planes</h3><p>Viajeros por plan en el período</p></div><a href="#planes" style="font-size:14px">Ver todos</a></div>
+        <ul class="plans">
+          <li><div class="top"><span>Escapada a Guatapé 2 días con hospedaje</span><span>28</span></div><div class="bar" role="progressbar" aria-label="Ocupación de Escapada a Guatapé" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><i style="width:62%"></i></div><small>7 salidas · 62 % de los cupos</small></li>
+          <li><div class="top"><span>Guatapé y Piedra del Peñol — día completo</span><span>31</span></div><div class="bar" role="progressbar" aria-label="Ocupación de Guatapé y Piedra del Peñol" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48"><i style="width:48%"></i></div><small>8 salidas · 48 % de los cupos</small></li>
+          <li><div class="top"><span>Parapente San Félix — vuelo de 15 minutos</span><span>24</span></div><div class="bar" role="progressbar" aria-label="Ocupación de Parapente San Félix" aria-valuemin="0" aria-valuemax="100" aria-valuenow="81"><i style="width:81%"></i></div><small>5 salidas · 81 % de los cupos</small></li>
+        </ul>
+      </section>
+      <aside class="alert" role="alert" aria-label="Alerta de cumplimiento">
+        <svg class="i ic" aria-hidden="true"><use href="#i-warn"/></svg>
+        <div><h3>Tu RNT vence en 12 días</h3><p>Renueva tu Registro Nacional de Turismo antes del 21 de diciembre para no pausar tus planes.</p><a href="#rnt" style="font-size:14px">Renovar RNT</a></div>
+      </aside>
+    </div>
+  </div>
+</main>
+</div>
+
+<section class="tokens" aria-labelledby="tokens-title">
+  <h2 id="tokens-title">Tokens</h2>
+  <p class="lead">Mismos nombres que <code>.dark {}</code> en <code>apps/panel/src/app.css</code>: implementar es cambiar valores. El contraste se calcula en esta página con JS, leyendo los valores reales del CSS.</p>
+  <ul class="rules">
+<li><b>Acento (<code>--fern</code>) con moderación:</b> botón primario, ítem activo de la navegación, enlaces, pestaña seleccionada y relleno de progreso. Nada más.</li>
+<li><b>Verde solo como éxito (<code>--moss</code>):</b> pills «Confirmada» / pagado. Cambia de rol: hoy es el acento secundario de gráficos; si algún gráfico lo usa, hay que moverlo a <code>--fern</code> o a un neutro.</li>
+<li><b>Nunca solo color:</b> éxito ✓, advertencia ▲, peligro ✕ y neutro ○ siempre llevan ícono y etiqueta de texto.</li><li><b>Acento ≠ advertencia:</b> acento ámbar‑cobre #e89a58 (tono ≈ 28°) frente a advertencia amarillo limón #f4de62 (tono ≈ 51°). La advertencia nunca va sola: pill con ▲ + «Pendiente de pago» sobre <code>--sandbox-bg</code>, y el banner de prueba es discontinuo con ícono ⓘ.</li><li><b>Peligro:</b> <code>--heliconia</code> pasa de coral a rosa‑rojo (#ff8d9b, ≈ 353°) para no parecerse al acento naranja.</li><li><b>Foco:</b> <code>--halo</code> conserva el cian actual: es el único frío de la paleta y se ve sobre cualquier fondo cálido.</li></ul>
+
+  <h3>Valores</h3>
+  <table class="tk" aria-label="Tokens de color">
+    <thead><tr><th scope="col" style="width:170px">Token</th><th scope="col" style="width:230px">Hoy</th><th scope="col" style="width:230px">Nuevo</th><th scope="col">Rol</th></tr></thead>
+    <tbody>
+      <tr><td><code>--fog</code></td><td><span class="val"><span class="sw" style="--c:#0e1612"></span>#0e1612</span></td><td><span class="val new"><span class="sw" style="--c:#14110f"></span>#14110f</span></td><td>Fondo de la página</td></tr>
+      <tr><td><code>--fog-2</code></td><td><span class="val"><span class="sw" style="--c:#141f19"></span>#141f19</span></td><td><span class="val new"><span class="sw" style="--c:#1b1714"></span>#1b1714</span></td><td>Fondo sutil: encabezado de tabla, pista de pestañas, pills neutras</td></tr>
+      <tr><td><code>--surface</code></td><td><span class="val"><span class="sw" style="--c:#18261f"></span>#18261f</span></td><td><span class="val new"><span class="sw" style="--c:#231e1a"></span>#231e1a</span></td><td>Tarjetas</td></tr>
+      <tr><td><code>--line</code></td><td><span class="val"><span class="sw" style="--c:#2a3d33"></span>#2a3d33</span></td><td><span class="val new"><span class="sw" style="--c:#3b332c"></span>#3b332c</span></td><td>Divisores</td></tr>
+      <tr><td><code>--edge</code></td><td><span class="val"><span class="sw" style="--c:#7c9684"></span>#7c9684</span></td><td><span class="val new"><span class="sw" style="--c:#928272"></span>#928272</span></td><td>Bordes de controles (≥ 3:1 sobre surface)</td></tr>
+      <tr><td><code>--ink</code></td><td><span class="val"><span class="sw" style="--c:#e6efe8"></span>#e6efe8</span></td><td><span class="val new"><span class="sw" style="--c:#f1eae2"></span>#f1eae2</span></td><td>Texto principal</td></tr>
+      <tr><td><code>--ink-2</code></td><td><span class="val"><span class="sw" style="--c:#b7c9bc"></span>#b7c9bc</span></td><td><span class="val new"><span class="sw" style="--c:#c6baad"></span>#c6baad</span></td><td>Texto secundario</td></tr>
+      <tr><td><code>--ink-3</code></td><td><span class="val"><span class="sw" style="--c:#97ad9e"></span>#97ad9e</span></td><td><span class="val new"><span class="sw" style="--c:#a29484"></span>#a29484</span></td><td>Texto terciario</td></tr>
+      <tr><td><code>--forest</code></td><td><span class="val"><span class="sw" style="--c:#08100c"></span>#08100c</span></td><td><span class="val new"><span class="sw" style="--c:#0d0b09"></span>#0d0b09</span></td><td>Fondo de la barra superior y de la tarjeta destacada</td></tr>
+      <tr><td><code>--forest-2</code></td><td><span class="val"><span class="sw" style="--c:#14241b"></span>#14241b</span></td><td><span class="val new"><span class="sw" style="--c:#2a231d"></span>#2a231d</span></td><td>Hover / activo de la navegación</td></tr>
+      <tr><td><code>--on-forest</code></td><td><span class="val"><span class="sw" style="--c:#e6efe8"></span>#e6efe8</span></td><td><span class="val new"><span class="sw" style="--c:#f1eae2"></span>#f1eae2</span></td><td>Texto sobre la barra superior</td></tr>
+      <tr><td><code>--on-forest-2</code></td><td><span class="val"><span class="sw" style="--c:#a9bfaf"></span>#a9bfaf</span></td><td><span class="val new"><span class="sw" style="--c:#bdaf9f"></span>#bdaf9f</span></td><td>Texto secundario sobre la barra superior</td></tr>
+      <tr><td><code>--fern</code></td><td><span class="val"><span class="sw" style="--c:#8fcb93"></span>#8fcb93</span></td><td><span class="val new"><span class="sw" style="--c:#e89a58"></span>#e89a58</span></td><td>ÚNICO acento: botón primario, enlaces, pestaña activa, relleno de progreso</td></tr>
+      <tr><td><code>--on-fern</code></td><td><span class="val"><span class="sw" style="--c:#0b1f11"></span>#0b1f11</span></td><td><span class="val new"><span class="sw" style="--c:#2b1604"></span>#2b1604</span></td><td>Texto sobre el acento</td></tr>
+      <tr><td><code>--moss</code></td><td><span class="val"><span class="sw" style="--c:#7fa35c"></span>#7fa35c</span></td><td><span class="val new"><span class="sw" style="--c:#7ccb8a"></span>#7ccb8a</span></td><td>Hoy acento secundario (gráficos). Nuevo rol: verde de éxito (confirmada / pagada)</td></tr>
+      <tr><td><code>--filled</code></td><td><span class="val"><span class="sw" style="--c:#2d4b35"></span>#2d4b35</span></td><td><span class="val new"><span class="sw" style="--c:#4d3a24"></span>#4d3a24</span></td><td>Superficies rellenas o seleccionadas, pista de progreso, avatar</td></tr>
+      <tr><td><code>--heliconia</code></td><td><span class="val"><span class="sw" style="--c:#ff8f70"></span>#ff8f70</span></td><td><span class="val new"><span class="sw" style="--c:#ff8d9b"></span>#ff8d9b</span></td><td>Peligro: texto, borde y contador</td></tr>
+      <tr><td><code>--on-heliconia</code></td><td><span class="val"><span class="sw" style="--c:#2b0d06"></span>#2b0d06</span></td><td><span class="val new"><span class="sw" style="--c:#2f0a11"></span>#2f0a11</span></td><td>Texto sobre el color de peligro</td></tr>
+      <tr><td><code>--heliconia-bg</code></td><td><span class="val"><span class="sw" style="--c:#3a1a12"></span>#3a1a12</span></td><td><span class="val new"><span class="sw" style="--c:#3e1b21"></span>#3e1b21</span></td><td>Fondo de peligro</td></tr>
+      <tr><td><code>--peak</code></td><td><span class="val"><span class="sw" style="--c:#f0b94d"></span>#f0b94d</span></td><td><span class="val new"><span class="sw" style="--c:#f4de62"></span>#f4de62</span></td><td>Advertencia / pendiente (siempre con ícono y etiqueta)</td></tr>
+      <tr><td><code>--sandbox-bg</code></td><td><span class="val"><span class="sw" style="--c:#3a3116"></span>#3a3116</span></td><td><span class="val new"><span class="sw" style="--c:#393411"></span>#393411</span></td><td>Fondo del banner «Modo de prueba» y de la pill de advertencia</td></tr>
+      <tr><td><code>--sandbox-ink</code></td><td><span class="val"><span class="sw" style="--c:#f0dda2"></span>#f0dda2</span></td><td><span class="val new"><span class="sw" style="--c:#f5e58e"></span>#f5e58e</span></td><td>Texto y borde discontinuo del banner «Modo de prueba»</td></tr>
+      <tr><td><code>--halo</code></td><td><span class="val"><span class="sw" style="--c:#8bd3ea"></span>#8bd3ea</span></td><td><span class="val new"><span class="sw" style="--c:#8bd3ea"></span>#8bd3ea</span></td><td>Anillo de foco</td></tr>
+      <tr><td><code>--halo-forest</code></td><td><span class="val"><span class="sw" style="--c:#8bd3ea"></span>#8bd3ea</span></td><td><span class="val new"><span class="sw" style="--c:#8bd3ea"></span>#8bd3ea</span></td><td>Anillo de foco sobre la barra superior</td></tr>
+      <tr><td><code>--haze</code></td><td><span class="val"><span class="sw" style="--c:rgb(130 170 150 / 0.1)"></span>rgb(130 170 150 / 0.1)</span></td><td><span class="val new"><span class="sw" style="--c:rgb(225 185 140 / 0.08)"></span>rgb(225 185 140 / 0.08)</span></td><td>Lavado de hover (se compone sobre la superficie)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Contraste medido (WCAG 2.x)</h3>
+  <p class="summary" id="summary" role="status"></p>
+  <table class="tk" aria-label="Contraste de pares clave">
+    <thead><tr><th scope="col" style="width:250px">Par (texto / fondo)</th><th scope="col">Uso</th><th scope="col" style="width:90px">Muestra</th><th scope="col" style="width:90px">Hoy</th><th scope="col" style="width:90px">Nuevo</th><th scope="col" style="width:80px">Mínimo</th><th scope="col" style="width:110px">AA</th></tr></thead>
+    <tbody id="contrast-body"></tbody>
+  </table>
+</section>
+
+<script>
+(function () {
+  var TODAY = {"fog":"#0e1612","fog-2":"#141f19","surface":"#18261f","line":"#2a3d33","edge":"#7c9684","ink":"#e6efe8","ink-2":"#b7c9bc","ink-3":"#97ad9e","forest":"#08100c","forest-2":"#14241b","on-forest":"#e6efe8","on-forest-2":"#a9bfaf","fern":"#8fcb93","on-fern":"#0b1f11","moss":"#7fa35c","filled":"#2d4b35","heliconia":"#ff8f70","on-heliconia":"#2b0d06","heliconia-bg":"#3a1a12","peak":"#f0b94d","sandbox-bg":"#3a3116","sandbox-ink":"#f0dda2","halo":"#8bd3ea","halo-forest":"#8bd3ea","haze":"rgb(130 170 150 / 0.1)"};
+  var cs = getComputedStyle(document.documentElement);
+  function parse(c) {
+    var m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (m) return [0, 2, 4].map(function (i) { return parseInt(m[1].substr(i, 2), 16); }).concat(1);
+    m = /rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\s*\)/.exec(c);
+    return [+m[1], +m[2], +m[3], +m[4]];
+  }
+  function over(a, b) { return [0, 1, 2].map(function (i) { return a[i] * a[3] + b[i] * (1 - a[3]); }); }
+  function lum(c) {
+    function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  }
+  function ratio(fg, bg) { var a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  // 'haze+surface' = haze compuesto sobre surface (fondo de una fila en hover)
+  function color(map, spec) {
+    if (spec === 'haze+surface') return over(parse(map.haze), parse(map.surface));
+    return parse(map[spec]);
+  }
+  function cssBg(spec) { return spec === 'haze+surface' ? 'linear-gradient(var(--haze),var(--haze)),var(--surface)' : 'var(--' + spec + ')'; }
+  var NOW = {};
+  Object.keys(TODAY).forEach(function (k) { NOW[k] = cs.getPropertyValue('--' + k).trim(); });
+
+  // [texto, fondo, mínimo, uso]
+  var PAIRS = [
+    ['ink', 'fog', 4.5, 'Texto principal sobre la página'],
+    ['ink', 'surface', 4.5, 'Texto principal en tarjetas'],
+    ['ink-2', 'surface', 4.5, 'Texto secundario en tarjetas'],
+    ['ink-3', 'surface', 4.5, 'Texto terciario en tarjetas'],
+    ['on-fern', 'fern', 4.5, 'Texto del botón primario y pestaña activa'],
+    ['fern', 'surface', 4.5, 'Enlaces sobre tarjetas'],
+    ['edge', 'surface', 3, 'Borde de controles sobre tarjetas (UI)'],
+    ['heliconia', 'heliconia-bg', 4.5, 'Texto de peligro (pill «Cancelada», alerta)'],
+    ['sandbox-ink', 'sandbox-bg', 4.5, 'Banner «Modo de prueba»'],
+    ['halo', 'surface', 3, 'Anillo de foco sobre tarjetas (UI)'],
+    ['halo', 'fog', 3, 'Anillo de foco sobre la página (UI)'],
+    ['halo-forest', 'forest', 3, 'Anillo de foco en la barra superior (UI)'],
+    ['edge', 'fog', 3, 'Borde del botón secundario sobre la página (UI)'],
+    ['edge', 'fog-2', 3, 'Borde de pills neutras (UI)'],
+    ['ink-2', 'fog-2', 4.5, 'Texto secundario en fondo sutil'],
+    ['ink-3', 'fog-2', 4.5, 'Encabezados de tabla'],
+    ['fern', 'fog-2', 4.5, 'Acento sobre fondo sutil'],
+    ['ink', 'filled', 4.5, 'Iniciales del avatar'],
+    ['fern', 'filled', 3, 'Relleno de progreso sobre su pista (UI)'],
+    ['on-forest', 'forest', 4.5, 'Navegación'],
+    ['on-forest-2', 'forest', 4.5, 'Texto secundario de la barra'],
+    ['on-forest', 'forest-2', 4.5, 'Ítem activo / hover de navegación'],
+    ['fern', 'forest', 3, 'Subrayado del ítem activo (UI)'],
+    ['ink', 'forest', 4.5, 'Tarjeta destacada «Te corresponde»'],
+    ['ink-2', 'forest', 4.5, 'Subtexto de la tarjeta destacada'],
+    ['on-heliconia', 'heliconia', 4.5, 'Contador «Por resolver»'],
+    ['heliconia', 'surface', 4.5, 'Peligro sobre tarjetas'],
+    ['peak', 'sandbox-bg', 4.5, 'Pill «Pendiente de pago»'],
+    ['peak', 'surface', 4.5, 'Etiqueta «Pendiente» sobre tarjeta'],
+    ['moss', 'fog-2', 4.5, 'Pill «Confirmada» (éxito)'],
+    ['moss', 'surface', 4.5, 'Éxito sobre tarjetas'],
+    ['ink', 'haze+surface', 4.5, 'Texto en fila con hover'],
+    ['fern', 'haze+surface', 4.5, 'Enlace «Abrir salida» en fila con hover']
+  ];
+  function icon(id) { return '<svg class="i" width="16" height="16" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+  var tbody = document.getElementById('contrast-body');
+  var passed = 0;
+  PAIRS.forEach(function (p) {
+    var before = ratio(color(TODAY, p[0]), color(TODAY, p[1]));
+    var after = ratio(color(NOW, p[0]), color(NOW, p[1]));
+    var ok = after >= p[2];
+    if (ok) passed++;
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><code>' + p[0] + '</code> / <code>' + p[1].replace('+', ' sobre ') + '</code></td>' +
+      '<td>' + p[3] + '</td>' +
+      '<td><span class="sample" style="color:var(--' + p[0] + ');background:' + cssBg(p[1]) + '">Aa</span></td>' +
+      '<td class="ratio">' + before.toFixed(2) + ':1</td>' +
+      '<td class="ratio"><b>' + after.toFixed(2) + ':1</b></td>' +
+      '<td class="ratio">' + p[2] + ':1</td>' +
+      '<td><span class="res ' + (ok ? 'pass' : 'fail') + '">' + icon(ok ? 'i-check' : 'i-x') + (ok ? 'Pasa' : 'Falla') + '</span></td>';
+    tbody.appendChild(tr);
+  });
+  var all = passed === PAIRS.length;
+  document.getElementById('summary').innerHTML = '<span class="res ' + (all ? 'pass' : 'fail') + '">' + icon(all ? 'i-check' : 'i-x') + passed + ' de ' + PAIRS.length + ' pares cumplen AA (texto ≥ 4.5:1, bordes y estados ≥ 3:1)</span>';
+})();
+</script>
+</body>
+</html>
