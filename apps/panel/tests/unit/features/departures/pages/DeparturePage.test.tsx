@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { DepartureSheet } from '@/features/departures/model/departure';
-import { agency, departureBooking, expiredDataDepartureBooking, pendingDepartureBooking, plan, planDate, text, TODAY_BOGOTA, traveler } from '@tests/fixtures';
+import { departureBooking, departureSheet as sheetFixture, expiredDataDepartureBooking, pendingDepartureBooking, text, TODAY_BOGOTA, traveler } from '@tests/fixtures';
 
 vi.mock('@/features/departures/api/departures.api', () => ({
   departureSheet: vi.fn(),
@@ -53,24 +53,9 @@ const camilo = departureBooking({
 });
 const valentina = pendingDepartureBooking({ bookingId: 'b-valentina', code: 'DIV-C13A35', pax: 2 });
 
-/** La salida de hoy (domingo 25-oct, 9:00 a. m.): 13 cupos, 9 ocupados. */
-function sheet(partial: { date?: string; bookings?: DepartureSheet['bookings'] } = {}): DepartureSheet {
-  const date = planDate({ id: 'f-1', plan_id: 'p-1', fecha: partial.date ?? '2026-10-25', cupo_total: 13, cupo_disponible: 4 });
-  return {
-    plan: {
-      ...plan('Comuna 13 + cable tour', [date]),
-      id: 'p-1',
-      hora_salida: '09:00:00',
-      destino: 'Medellín',
-      categoria: 'urbano',
-      duracion_texto: '5 horas',
-      punto_encuentro: 'Estación San Javier, salida 2 (Metro línea J)',
-      agencies: agency({ nombre: 'Aventuras Antioquia', numero_rnt: '123456' }),
-    },
-    date,
-    bookings: partial.bookings ?? [laura, camilo, valentina],
-  };
-}
+/** La salida de hoy con las reservas de Laura, Camilo y Valentina, salvo que el test traiga otras. */
+const sheet = (partial: { date?: string; bookings?: DepartureSheet['bookings'] } = {}) =>
+  sheetFixture({ bookings: [laura, camilo, valentina], ...partial });
 
 async function mount(data: DepartureSheet | null = sheet()) {
   sheetMock.mockResolvedValue(data);
@@ -82,6 +67,8 @@ async function mount(data: DepartureSheet | null = sheet()) {
 const table = () => within(screen.getByRole('table', { name: /^Viajeros de la salida/ }));
 const rowOf = (code: string) => table().getAllByRole('row').find((r) => text(r).includes(code))!;
 const footer = () => text(screen.getByTestId('departure-totals'));
+/** La pantalla de la página: la planilla de impresión también está en el documento (oculta con CSS), así que se busca dentro de ella. */
+const onScreen = () => within(screen.getByRole('button', { name: 'Imprimir lista' }).closest('.print\\:hidden') as HTMLElement);
 
 describe('Página de la salida · carga', () => {
   it('mientras carga muestra marcadores de carga y pide la salida por su id', async () => {
@@ -149,8 +136,8 @@ describe('Página de la salida · cabecera', () => {
 describe('Página de la salida · tabla de viajeros', () => {
   it('tiene título y una nota de qué datos se ven y cuáles no', async () => {
     await mount();
-    expect(screen.getByRole('heading', { level: 2, name: 'Lista de viajeros' })).toBeTruthy();
-    expect(screen.getByText(/solo de reservas pagadas\. Las pendientes de pago muestran solo el nombre corto/)).toBeTruthy();
+    expect(onScreen().getByRole('heading', { level: 2, name: 'Lista de viajeros' })).toBeTruthy();
+    expect(onScreen().getByText(/solo de reservas pagadas\. Las pendientes de pago muestran solo el nombre corto/)).toBeTruthy();
     expect(table().getAllByRole('columnheader').map((c) => text(c))).toEqual([
       'Viajero',
       'Personas',
@@ -266,7 +253,7 @@ describe('Página de la salida · tabla de viajeros', () => {
 
   it('sin reservas dice que todavía nadie reserva', async () => {
     await mount(sheet({ bookings: [] }));
-    expect(screen.getByText('Todavía nadie reserva esta salida.')).toBeTruthy();
+    expect(onScreen().getByText('Todavía nadie reserva esta salida.')).toBeTruthy();
   });
 
   it('el pie dice los viajeros confirmados, cuántos llegaron y cuántos faltan por pagar', async () => {
@@ -276,7 +263,7 @@ describe('Página de la salida · tabla de viajeros', () => {
 
   it('lleva la nota de la Ley 1581 junto a los datos', async () => {
     await mount();
-    expect(screen.getByText('Datos compartidos para operar el viaje y el seguro (Ley 1581).')).toBeTruthy();
+    expect(onScreen().getByText('Datos compartidos para operar el viaje y el seguro (Ley 1581).')).toBeTruthy();
   });
 });
 
@@ -492,34 +479,52 @@ describe('Página de la salida · imprimir y descargar', () => {
 });
 
 describe('Página de la salida · hoja impresa', () => {
-  it('lleva un encabezado propio con la agencia, el RNT, el plan, la fecha, el punto de encuentro y cuándo se generó', async () => {
+  /** Lo que se ve en pantalla: el ancestro con `print:hidden` que envuelve la cabecera y la lista. */
+  const screenView = () => screen.getByRole('button', { name: 'Imprimir lista' }).closest('.print\\:hidden')!;
+
+  it('la planilla es lo único que se imprime: está oculta en pantalla y se muestra al imprimir', async () => {
     await mount();
-    const header = screen.getByTestId('print-header');
-    const words = text(header);
-    expect(words).toContain('Aventuras Antioquia');
-    expect(words).toContain('RNT 123456');
-    expect(words).toContain('Comuna 13 + cable tour');
-    expect(words).toContain('Domingo, 25 de octubre de 2026');
-    expect(words).toContain('Punto de encuentro: Estación San Javier, salida 2 (Metro línea J)');
-    expect(words).toContain('Generada el 25 de octubre de 2026, 12:00 p. m.');
+    const manifest = screen.getByTestId('print-manifest');
+    expect(manifest.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'print:block']));
+    expect(manifest.closest('.print\\:hidden')).toBeNull();
+    expect(text(manifest)).toContain('Aventuras Antioquia');
+    expect(text(manifest)).toContain('RNT 123456');
   });
 
-  it('el encabezado y los controles interactivos se ocultan al imprimir', async () => {
+  it('la cabecera, el aviso, la tabla y el pie de la pantalla se ocultan al imprimir para no repetir nada', async () => {
     await mount();
-    expect(screen.getByTestId('print-header').className).toContain('print:block');
-    expect(screen.getByRole('navigation', { name: 'Ruta de navegación' }).className).toContain('print:hidden');
-    expect(screen.getByRole('button', { name: 'Imprimir lista' }).closest('.print\\:hidden')).toBeTruthy();
+    const view = screenView();
+    expect(view.contains(screen.getByRole('heading', { level: 1 }))).toBe(true);
+    expect(view.contains(screen.getByRole('navigation', { name: 'Ruta de navegación' }))).toBe(true);
+    expect(view.contains(screen.getByRole('table', { name: /^Viajeros de la salida/ }))).toBe(true);
+    expect(view.contains(screen.getByTestId('departure-totals'))).toBe(true);
+    expect(view.contains(screen.getByText(/acompañantes por registrar/))).toBe(true);
+    expect(view.contains(screen.getByTestId('print-manifest'))).toBe(false);
   });
 
-  it('al imprimir la tabla cambia «Llegada» por las columnas vacías «Llegó» y «Firma», y vuelve después', async () => {
+  it('ya no hay un encabezado de impresión aparte: la agencia y «Generada el» salen una sola vez, en la planilla', async () => {
+    await mount();
+    expect(screen.queryByTestId('print-header')).toBeNull();
+    expect(screen.getAllByText('Aventuras Antioquia')).toHaveLength(1);
+    expect(screen.getAllByText('Generada el 25 de octubre de 2026, 12:00 p. m.')).toHaveLength(1);
+  });
+
+  it('al imprimir la tabla de la pantalla no cambia de columnas: sigue con «Llegada» y la planilla trae «Llegó» y «Firma»', async () => {
     await mount();
     act(() => void window.dispatchEvent(new Event('beforeprint')));
-    expect(table().getAllByRole('columnheader').map((c) => text(c)).slice(-2)).toEqual(['Llegó', 'Firma']);
-    expect(table().queryByRole('columnheader', { name: 'Llegada' })).toBeNull();
-    expect(text(rowOf('DIV-C13A27').lastElementChild)).toBe('');
-    expect(within(rowOf('DIV-C13A27')).queryByRole('button')).toBeNull();
+    expect(table().getAllByRole('columnheader').map((c) => text(c)).at(-1)).toBe('Llegada');
+    const manifestHeaders = within(screen.getByTestId('print-manifest')).getAllByRole('columnheader').map((c) => text(c));
+    expect(manifestHeaders.slice(-2)).toEqual(['Llegó', 'Firma']);
     act(() => void window.dispatchEvent(new Event('afterprint')));
     expect(table().getAllByRole('columnheader').map((c) => text(c)).at(-1)).toBe('Llegada');
+  });
+
+  it('la planilla sale de la misma salida: una fila por persona, con los acompañantes sin datos en blanco', async () => {
+    await mount();
+    const manifest = within(screen.getByTestId('print-manifest'));
+    expect(manifest.getAllByRole('row')).toHaveLength(1 + 5);
+    expect(manifest.getByText('5 viajeros · 2 reservas')).toBeTruthy();
+    expect(manifest.getByText('Acompañante 2 de Camilo A.')).toBeTruthy();
   });
 });
 

@@ -10,6 +10,7 @@ import {
   ageText,
   checkinNotice,
   missingCompanions,
+  NO_DATA_AFTER_30_DAYS,
   type CheckinWindow,
   type DepartureSheet,
   type DepartureBooking,
@@ -24,14 +25,8 @@ const COLUMNS: Column[] = [
   { key: 'contact', title: 'Contacto' },
   { key: 'emergency', title: 'Emergencia' },
   { key: 'status', title: 'Estado' },
+  { key: 'checkin', title: 'Llegada' },
 ];
-
-/** La pantalla cierra con el check-in; la hoja impresa, con las dos columnas vacías para completar a mano. */
-const SCREEN_COLUMNS: Column[] = [...COLUMNS, { key: 'checkin', title: 'Llegada' }];
-const PRINT_COLUMNS: Column[] = [...COLUMNS, { key: 'arrived', title: 'Llegó' }, { key: 'signature', title: 'Firma' }];
-
-/** Una reserva pagada deja de compartir sus datos 30 días después del viaje (0028 y 0030). */
-const NO_DATA_AFTER_30_DAYS = 'Datos no disponibles: se comparten hasta 30 días después del viaje.';
 
 const Missing = ({ text = 'No registrado' }: { text?: string }) => <span className="text-ink-3">{text}</span>;
 
@@ -64,12 +59,11 @@ function Companion({ traveler, tripDate }: { traveler: Traveler; tripDate: strin
 
 /**
  * «Lista de viajeros»: una fila por reserva (quien compra) y, justo debajo, sus acompañantes. Las reservas sin pagar
- * solo traen el nombre corto y no tienen check-in. Con `printing`, la columna «Llegada» se cambia por «Llegó» y «Firma».
+ * solo traen el nombre corto y no tienen check-in. Es la vista de pantalla: lo que se imprime es `PrintManifest`.
  */
 export default function TravelersTable({
   sheet,
   checkin,
-  printing,
   saving,
   failures,
   noticeId,
@@ -78,7 +72,6 @@ export default function TravelersTable({
   sheet: DepartureSheet;
   /** La ventana del check-in: solo con `open` se puede registrar. */
   checkin: CheckinWindow;
-  printing: boolean;
   saving: ReadonlySet<string>;
   failures: Readonly<Record<string, string>>;
   /** Id del texto que explica por qué el check-in está deshabilitado. */
@@ -95,7 +88,7 @@ export default function TravelersTable({
       case 'traveler':
         return (
           <span className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="print:hidden">
+            <span aria-hidden="true">
               <Avatar initials={buyer.fullName} size={32} />
             </span>
             <span>
@@ -139,10 +132,8 @@ export default function TravelersTable({
             {isPaid(booking) ? (checkinNotice(checkin) ?? NO_DATA_AFTER_30_DAYS) : 'Sin check-in hasta que pague'}
           </span>
         );
-      case 'arrived':
-        return <span className="block h-9 min-w-20" />;
       default:
-        return <span className="block h-9 min-w-40" />;
+        return null;
     }
   }
 
@@ -178,7 +169,7 @@ export default function TravelersTable({
   return (
     <DataTable
       caption={`Viajeros de la salida del ${shortDate(tripDate)} a las ${departureTimeText(plan.hora_salida)}: una fila por reserva, con documento, edad, contacto, estado y check-in.`}
-      columns={printing ? PRINT_COLUMNS : SCREEN_COLUMNS}
+      columns={COLUMNS}
       rows={bookings}
       rowKey={(booking) => booking.bookingId}
       cell={cell}

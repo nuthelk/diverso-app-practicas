@@ -10,10 +10,9 @@ import PageSkeleton from '@/shared/ui/PageSkeleton';
 import { plural } from '@/shared/lib/format';
 import { useDeparture } from '../hooks/useDeparture';
 import { useNow } from '../hooks/useNow';
-import { usePrintLayout } from '../hooks/usePrintLayout';
 import { checkinNotice, checkinWindow, departureTotals, totalsText } from '../model/departure';
 import DepartureHeader from '../components/DepartureHeader';
-import PrintHeader from '../components/PrintHeader';
+import PrintManifest from '../components/PrintManifest';
 import TravelersTable from '../components/TravelersTable';
 
 /** Cuando no hay salida que mostrar (error o no existe): el mismo marco, con volver a Planes y un título para el lector de pantalla. */
@@ -29,11 +28,10 @@ function Unavailable({ children }: { children: ReactNode }) {
 /**
  * La página de una salida (`#/salidas/:id`): el día de la salida de la agencia. La lista de viajeros por reserva con sus
  * acompañantes (datos completos solo de reservas pagadas), el check-in de cada reserva dentro de su ventana, imprimir (la
- * impresión del navegador, que también guarda PDF) y bajar el CSV.
+ * impresión del navegador, que también guarda PDF: sale la planilla `PrintManifest`, no la pantalla) y bajar el CSV.
  */
 export default function DeparturePage({ planDateId }: { planDateId: string }) {
   const { loading, error, data, retry, record, saving, failures } = useDeparture(planDateId);
-  const printing = usePrintLayout();
   // Cada minuto: el «Hoy» y la ventana del check-in cambian con la medianoche de Bogotá sin recargar la página.
   const now = useNow(60_000);
   const noticeId = useId();
@@ -75,51 +73,41 @@ export default function DeparturePage({ planDateId }: { planDateId: string }) {
 
   return (
     <Page>
-      <PrintHeader sheet={data} now={now} />
-      <DepartureHeader sheet={data} totals={totals} now={now} />
+      {/* Al imprimir sale solo la planilla: la pantalla entera se oculta para no repetir nada. */}
+      <div className="print:hidden">
+        <DepartureHeader sheet={data} totals={totals} now={now} />
 
-      <div className="mt-6 grid gap-4">
-        <Card
-          title="Lista de viajeros"
-          description="Esta página muestra los datos completos solo de reservas pagadas. Las pendientes de pago muestran solo el nombre corto y no entran en la lista del seguro."
-          flush
-        >
-          {reason && (
-            <p id={noticeId} className="border-b border-line px-5 py-2.5 text-detail text-ink-2 print:hidden">
-              {reason}
-            </p>
-          )}
-          <TravelersTable
-            sheet={data}
-            checkin={checkin}
-            printing={printing}
-            saving={saving}
-            failures={failures}
-            noticeId={noticeId}
-            onRecord={record}
-          />
-          <p
-            data-testid="departure-totals"
-            aria-live="polite"
-            className="figure border-t border-line bg-fog-2 px-5 py-2.5"
+        <div className="mt-6 grid gap-4">
+          <Card
+            title="Lista de viajeros"
+            description="Esta página muestra los datos completos solo de reservas pagadas. Las pendientes de pago muestran solo el nombre corto y no entran en la lista del seguro."
+            flush
           >
-            {totalsText(totals, checkin)}
-          </p>
-          <p className="flex items-center gap-2 border-t border-line px-5 py-2.5 text-detail text-ink-2">
-            <Icon path={ICONS.shield} className="size-[18px] text-fern" />
-            Datos compartidos para operar el viaje y el seguro (Ley 1581).
-          </p>
-        </Card>
+            {reason && (
+              <p id={noticeId} className="border-b border-line px-5 py-2.5 text-detail text-ink-2">
+                {reason}
+              </p>
+            )}
+            <TravelersTable sheet={data} checkin={checkin} saving={saving} failures={failures} noticeId={noticeId} onRecord={record} />
+            <p data-testid="departure-totals" aria-live="polite" className="figure border-t border-line bg-fog-2 px-5 py-2.5">
+              {totalsText(totals, checkin)}
+            </p>
+            <p className="flex items-center gap-2 border-t border-line px-5 py-2.5 text-detail text-ink-2">
+              <Icon path={ICONS.shield} className="size-[18px] text-fern" />
+              Datos compartidos para operar el viaje y el seguro (Ley 1581).
+            </p>
+          </Card>
 
-        {totals.missingCompanions > 0 && (
-          <div className="print:hidden">
+          {totals.missingCompanions > 0 && (
             <Notice tone="warning" role="note">
               Faltan {totals.missingCompanions} {plural(totals.missingCompanions, 'acompañante', 'acompañantes')} por registrar: la lista y el
               seguro tienen a {totals.confirmed - totals.missingCompanions} de los {totals.confirmed} viajeros confirmados.
             </Notice>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
+      <PrintManifest sheet={data} now={now} />
     </Page>
   );
 }

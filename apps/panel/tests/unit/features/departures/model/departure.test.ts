@@ -10,6 +10,7 @@ import {
   generatedText,
   missingCompanions,
   occupancyText,
+  shortName,
   totalsText,
 } from '@/features/departures/model/departure';
 import { departureBooking, expiredDataDepartureBooking, pendingDepartureBooking, planDate, traveler } from '@tests/fixtures';
@@ -166,5 +167,21 @@ describe('«Generada el …»', () => {
     // 20:45 UTC es la 15:45 en Bogotá.
     const written = generatedText(new Date('2026-12-07T20:45:00Z')).replace(/[\s\u00a0\u202f]+/g, ' ');
     expect(written).toBe('Generada el 7 de diciembre de 2026, 3:45 p. m.');
+  });
+});
+
+describe('nombre corto', () => {
+  it('es el primer nombre y la inicial del siguiente, como lo da la base a quien no ha pagado', () => {
+    expect(shortName('Laura Vélez Restrepo')).toBe('Laura V.');
+    expect(shortName('Camilo Aristizábal Mejía')).toBe('Camilo A.');
+  });
+
+  it('con una sola palabra la deja como está y ignora los espacios de sobra', () => {
+    expect(shortName('Viajero')).toBe('Viajero');
+    expect(shortName('  Mariana   Ochoa Duque ')).toBe('Mariana O.');
+  });
+
+  it('un nombre que ya es corto («Valentina R.») no se acorta de nuevo', () => {
+    expect(shortName('Valentina R.')).toBe('Valentina R.');
   });
 });

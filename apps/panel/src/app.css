@@ -483,9 +483,10 @@ body {
 
 /*
  * `DataTable` (`.ledger-stack`): con poco ancho la cabecera se oculta y cada fila es una tarjeta: la celda principal arriba y las demás
- * como «título: valor» (el título sale de `data-th`).
+ * como «título: valor» (el título sale de `data-th`). Solo en pantalla: una tabla impresa nunca pasa a tarjetas, aunque la hoja
+ * mida 820 px o menos.
  */
-@media (max-width: 820px) {
+@media screen and (max-width: 820px) {
   .ledger-stack .ledger,
   .ledger-stack .ledger tbody,
   .ledger-stack .ledger tfoot,
@@ -669,8 +670,8 @@ body {
 }
 
 /*
- * Impresión (la lista de viajeros de una salida, `#/salidas/:id`): hoja clara y horizontal —con 820 px o menos la tabla pasa
- * a tarjetas—, sin la barra del panel ni los avisos del marco. Los controles de la página se ocultan con `print:hidden`.
+ * Impresión (la planilla de viajeros de una salida, `#/salidas/:id`): hoja clara y horizontal, sin la barra del panel ni los
+ * avisos del marco. La pantalla de la página se oculta con `print:hidden` y solo sale `PrintManifest`.
  */
 @media print {
   @page {
