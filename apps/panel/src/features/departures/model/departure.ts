@@ -84,6 +84,59 @@ export function missingCompanions(booking: DepartureBooking): number {
   return booking.dataAvailable ? Math.max(0, booking.pax - 1 - booking.companions.length) : 0;
 }
 
+/** Una reserva pagada deja de compartir sus datos 30 días después del viaje (0028 y 0030). */
+export const NO_DATA_AFTER_30_DAYS = 'Datos no disponibles: se comparten hasta 30 días después del viaje.';
+
+/** «Laura Vélez Restrepo» → «Laura V.»: el nombre corto con el que la base identifica a quien aún no paga. Uno que ya es corto no cambia. */
+export function shortName(fullName: string): string {
+  const [first = '', second] = fullName.trim().split(/\s+/);
+  if (!second) return first;
+  return second.endsWith('.') ? `${first} ${second}` : `${first} ${second[0].toUpperCase()}.`;
+}
+
+/** Un renglón de la planilla impresa: una persona. */
+export interface ManifestRow {
+  /** N.º de la planilla: de corrido, por orden de reserva, solo con reservas pagadas. */
+  number: number;
+  /** Quién es; null: un acompañante que Diverso no tiene registrado, para completar a mano. */
+  traveler: Traveler | null;
+  /** 0 es quien compra; 1, 2… sus acompañantes (primero los registrados, luego los que faltan). */
+  companion: number;
+}
+
+export interface ManifestBooking {
+  booking: DepartureBooking;
+  rows: ManifestRow[];
+}
+
+/** Lo que entra a la planilla impresa: las reservas pagadas a un renglón por persona y, aparte, las que faltan por pagar. */
+export interface Manifest {
+  paid: ManifestBooking[];
+  pending: DepartureBooking[];
+  /** Cuántos renglones son de un acompañante sin datos. */
+  blankRows: number;
+}
+
+/**
+ * Arma la planilla: cada reserva pagada con datos son sus personas (quien compra, los acompañantes registrados y un hueco por
+ * cada uno que falta). Una pagada sin datos (más de 30 días) solo tiene el renglón de quien compra, con su nombre corto.
+ * Las pendientes no se numeran ni llevan datos.
+ */
+export function departureManifest(bookings: DepartureBooking[]): Manifest {
+  let number = 0;
+  const paid = bookings.filter(isPaid).map((booking) => {
+    const travelers: (Traveler | null)[] = booking.dataAvailable
+      ? [booking.buyer, ...booking.companions, ...Array<null>(missingCompanions(booking)).fill(null)]
+      : [booking.buyer];
+    return { booking, rows: travelers.map((traveler, companion) => ({ number: ++number, traveler, companion })) };
+  });
+  return {
+    paid,
+    pending: bookings.filter((b) => b.status === 'pendiente_pago'),
+    blankRows: paid.reduce((total, { rows }) => total + rows.filter((row) => !row.traveler).length, 0),
+  };
+}
+
 export interface DepartureTotals {
   /** Personas de reservas pagadas. */
   confirmed: number;

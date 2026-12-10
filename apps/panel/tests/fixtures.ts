@@ -7,7 +7,7 @@ import type {
   CancellationResult,
 } from '@/features/plans/model/departure-cancellation';
 import type { BookingTravelers, PlanBuyer, Traveler } from '@/features/plan-insights/model/buyers';
-import type { DepartureBooking } from '@/features/departures/model/departure';
+import type { DepartureBooking, DepartureSheet } from '@/features/departures/model/departure';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 
@@ -236,6 +236,25 @@ export function pendingDepartureBooking(partial: Partial<DepartureBooking> & Pic
 /** Una reserva completada hace más de 30 días: pagada, pero la base ya no comparte sus datos (solo el nombre corto). */
 export function expiredDataDepartureBooking(partial: Partial<DepartureBooking> & Pick<DepartureBooking, 'bookingId'>): DepartureBooking {
   return pendingDepartureBooking({ status: 'completada', ...partial });
+}
+
+/** La salida de hoy (domingo 25-oct-2026, 9:00 a. m.) de «Comuna 13 + cable tour»: 13 cupos, 9 ocupados, con agencia y punto de encuentro. */
+export function departureSheet(partial: { date?: string; bookings?: DepartureBooking[] } = {}): DepartureSheet {
+  const date = planDate({ id: 'f-1', plan_id: 'p-1', fecha: partial.date ?? '2026-10-25', cupo_total: 13, cupo_disponible: 4 });
+  return {
+    plan: {
+      ...plan('Comuna 13 + cable tour', [date]),
+      id: 'p-1',
+      hora_salida: '09:00:00',
+      destino: 'Medellín',
+      categoria: 'urbano',
+      duracion_texto: '5 horas',
+      punto_encuentro: 'Estación San Javier, salida 2 (Metro línea J)',
+      agencies: agency({ nombre: 'Aventuras Antioquia', numero_rnt: '123456' }),
+    },
+    date,
+    bookings: partial.bookings ?? [],
+  };
 }
 
 export function settlement(partial: Partial<Settlement> = {}): Settlement {

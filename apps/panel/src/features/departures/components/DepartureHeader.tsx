@@ -12,7 +12,7 @@ import { DEPARTURE_ICONS } from './icons';
 function Breadcrumbs({ sheet }: { sheet: DepartureSheet }) {
   const { plan, date } = sheet;
   return (
-    <nav aria-label="Ruta de navegación" className="print:hidden">
+    <nav aria-label="Ruta de navegación">
       <ol className="flex flex-wrap items-center gap-x-2 text-detail">
         <li>
           <a href="#/planes" className="link inline-flex min-h-11 items-center">
@@ -36,7 +36,7 @@ function Breadcrumbs({ sheet }: { sheet: DepartureSheet }) {
 
 /**
  * La cabecera de la salida: migas, fecha y hora grandes con su estado, el plan y el punto de encuentro, la ocupación con sus
- * cupos confirmados y por pagar, y las acciones «Imprimir lista» y «Descargar». Al imprimir se ocultan migas y acciones (`PrintHeader` da el encabezado de la hoja).
+ * cupos confirmados y por pagar, y las acciones «Imprimir lista» y «Descargar». Es la vista de pantalla: al imprimir se oculta entera y sale `PrintManifest`.
  */
 export default function DepartureHeader({ sheet, totals, now }: { sheet: DepartureSheet; totals: DepartureTotals; now: Date }) {
   const { plan, date } = sheet;
@@ -91,7 +91,7 @@ export default function DepartureHeader({ sheet, totals, now }: { sheet: Departu
               {totals.confirmed} confirmados · {totals.pending} por pagar · {totals.reservations} {totals.reservations === 1 ? 'reserva' : 'reservas'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
               <Icon path={DEPARTURE_ICONS.print} />
               Imprimir lista
