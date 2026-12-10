@@ -1,5 +1,6 @@
 import { DocumentType } from './enums';
 import { todayInBogota } from '../utils/bogota-time';
+import { daysInMonth } from '../utils/calendar';
 import { localDate } from '../utils/dates';
 
 /**
@@ -36,11 +37,6 @@ export type BirthDateResult = { ok: true; date: Date } | { ok: false; problem: B
 
 const BIRTH_DATE_PATTERN = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 
-/** Días del mes [month] (1–12) de [year]. */
-function daysInMonth(year: number, month: number): number {
-  return localDate(year, month + 1, 0).getDate();
-}
-
 /**
  * Lee la fecha escrita como `DD/MM/AAAA`. Hoy es válida (no es futura); mañana no. «Hoy» es el
  * de Bogotá según [now], no el del teléfono ni el UTC, como el trigger de la BD.
@@ -61,6 +57,15 @@ export function parseBirthDate(text: string, now: Date = new Date()): BirthDateR
 /** Las mismas reglas sobre una fecha ya leída: desde [BIRTH_DATE_MIN_YEAR] y no futura en Bogotá. */
 export function isValidBirthDate(date: Date, now: Date = new Date()): boolean {
   return date.getFullYear() >= BIRTH_DATE_MIN_YEAR && date.getTime() <= todayInBogota(now).getTime();
+}
+
+/**
+ * Los años que acepta [isValidBirthDate]: del de hoy en Bogotá (según [now]) hasta [BIRTH_DATE_MIN_YEAR],
+ * del más nuevo al más viejo.
+ */
+export function birthDateYears(now: Date = new Date()): number[] {
+  const newest = todayInBogota(now).getFullYear();
+  return Array.from({ length: newest - BIRTH_DATE_MIN_YEAR + 1 }, (_, i) => newest - i);
 }
 
 /**

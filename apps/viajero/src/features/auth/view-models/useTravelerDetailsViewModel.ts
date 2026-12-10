@@ -119,7 +119,7 @@ const initialState: DetailsState = {
 /**
  * ViewModel de «Completa tus datos» (`/registro/datos`, `FinalDatos`, T17): fecha de nacimiento con
  * máscara (D-i), celular, celular de contacto de emergencia (colombiano o internacional, sin máscara
- * porque puede ser de otro país), tipo de documento con su menú (teclado y placeholder según el tipo) y
+ * porque puede ser de otro país), tipo de documento con su menú (teclado según el tipo) y
  * número. Valida antes de enviar (`traveler-details` de `core`) y guarda con
  * `profiles.updateTravelerDetails`.
  *
@@ -229,7 +229,6 @@ export function useTravelerDetailsViewModel({
     error: state.error,
     errors: state.attempted ? fieldErrors(state, clock()) : NO_ERRORS,
     documentLabel: LABEL_DOCUMENT_TYPE[state.documentType],
-    documentPlaceholder: input.placeholder,
     documentKeyboard: input.keyboard,
     /** Sin `desde`: el paso 2 del registro («Paso 2 de 2» y «Completar después»). */
     isSignUpStep: returnsTo === null,

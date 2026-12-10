@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { DocumentType } from '@/core';
+import { BirthDateField } from '@/features/shared/BirthDateField';
 import { useKeyboardHeight } from '@/features/shared/use-keyboard-height';
 import { safeGoBack } from '@/router';
 import { BottomActionBar, Button, Card, Field, Icon, IconButton, Text, type FieldInput } from '@/ui/components';
@@ -114,15 +115,11 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
           </Appear>
           <Appear entrance="form" delay={CARD_DELAY}>
             <Card floating testID="traveler-details-card" style={styles.card}>
-              <Field
-                label="Fecha de nacimiento"
+              <BirthDateField
                 value={vm.birthDate}
                 onChangeText={vm.setBirthDate}
                 onFocus={vm.closeMenu}
                 error={errors.birthDate}
-                placeholder="DD/MM/AAAA"
-                keyboardType="number-pad"
-                maxLength={10}
                 autoComplete="birthdate-full"
                 returnKeyType="next"
                 onSubmitEditing={() => phoneRef.current?.focus()}
@@ -135,7 +132,6 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onChangeText={vm.setPhone}
                 onFocus={vm.closeMenu}
                 error={errors.phone}
-                placeholder="300 000 0000"
                 keyboardType="phone-pad"
                 maxLength={12}
                 autoComplete="tel-national"
@@ -150,7 +146,6 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onChangeText={vm.setEmergencyPhone}
                 onFocus={vm.closeMenu}
                 error={errors.emergencyPhone}
-                placeholder="300 000 0000 o +34 600 000 000"
                 keyboardType="phone-pad"
                 maxLength={20}
                 returnKeyType="next"
@@ -171,7 +166,6 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onChangeText={vm.setDocumentNumber}
                 onFocus={vm.closeMenu}
                 error={errors.documentNumber}
-                placeholder={vm.documentPlaceholder}
                 keyboardType={vm.documentKeyboard}
                 autoCapitalize={passport ? 'characters' : 'none'}
                 autoCorrect={false}

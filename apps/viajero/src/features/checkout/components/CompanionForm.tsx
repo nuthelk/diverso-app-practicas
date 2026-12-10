@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { DocumentType } from '@/core';
 import { DocumentTypeSelect } from '@/features/auth/components/DocumentTypeSelect';
+import { BirthDateField } from '@/features/shared/BirthDateField';
 import { DOCUMENT_INPUT } from '@/features/shared/traveler-fields';
 import { Card, Field, Text, type FieldInput } from '@/ui/components';
 import { useReduceMotion, useTheme } from '@/ui/theme';
@@ -82,14 +83,10 @@ export function CompanionForm({
         maxLength={120}
         {...next('name')}
       />
-      <Field
-        label="Fecha de nacimiento"
+      <BirthDateField
         value={data.birthDate}
         onChangeText={(text) => onChange('birthDate', text)}
         error={errors.birthDate}
-        placeholder="DD/MM/AAAA"
-        keyboardType="number-pad"
-        maxLength={10}
         {...next('birthDate')}
       />
       <DocumentTypeSelect
@@ -107,7 +104,6 @@ export function CompanionForm({
         value={data.documentNumber}
         onChangeText={(text) => onChange('documentNumber', text)}
         error={errors.documentNumber}
-        placeholder={input.placeholder}
         keyboardType={input.keyboard}
         autoCapitalize={passport ? 'characters' : 'none'}
         autoCorrect={false}
@@ -119,7 +115,6 @@ export function CompanionForm({
         value={data.phone}
         onChangeText={(text) => onChange('phone', text)}
         error={errors.phone}
-        placeholder="300 000 0000"
         keyboardType="phone-pad"
         maxLength={20}
         {...next('phone')}
@@ -129,7 +124,6 @@ export function CompanionForm({
         value={data.emergencyPhone}
         onChangeText={(text) => onChange('emergencyPhone', text)}
         error={errors.emergencyPhone}
-        placeholder="300 000 0000 o +34 600 000 000"
         keyboardType="phone-pad"
         maxLength={20}
         {...next('emergencyPhone')}

@@ -14,14 +14,14 @@ import {
 /** Teclado del número según el tipo: las cédulas, la TI, el PPT y el registro civil son solo dígitos; el pasaporte lleva letras. */
 export type DocumentKeyboard = 'number-pad' | 'default';
 
-/** Placeholder y teclado del número por tipo (el script de `FinalDatos`). */
-export const DOCUMENT_INPUT: Record<DocumentType, { placeholder: string; keyboard: DocumentKeyboard }> = {
-  cc: { placeholder: '1.000.000.000', keyboard: 'number-pad' },
-  ce: { placeholder: '1234567', keyboard: 'number-pad' },
-  ti: { placeholder: '1.000.000.000', keyboard: 'number-pad' },
-  pasaporte: { placeholder: 'AB123456', keyboard: 'default' },
-  ppt: { placeholder: '1234567', keyboard: 'number-pad' },
-  rc: { placeholder: '1.000.000.000', keyboard: 'number-pad' },
+/** Teclado del número por tipo (el script de `FinalDatos`). */
+export const DOCUMENT_INPUT: Record<DocumentType, { keyboard: DocumentKeyboard }> = {
+  cc: { keyboard: 'number-pad' },
+  ce: { keyboard: 'number-pad' },
+  ti: { keyboard: 'number-pad' },
+  pasaporte: { keyboard: 'default' },
+  ppt: { keyboard: 'number-pad' },
+  rc: { keyboard: 'number-pad' },
 };
 
 export const BIRTH_DATE_MESSAGES: Record<BirthDateProblem, string> = {

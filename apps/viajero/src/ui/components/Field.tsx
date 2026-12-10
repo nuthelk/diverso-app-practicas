@@ -38,12 +38,13 @@ export interface FieldProps
     | 'value'
     | 'onChangeText'
     | 'editable'
+    | 'placeholder'
     | 'placeholderTextColor'
     | 'accessibilityLabel'
     | 'accessibilityHint'
     | 'testID'
   > {
-  /** Etiqueta de arriba; también es el nombre accesible del campo. */
+  /** Placeholder en reposo y etiqueta de arriba al enfocar o con texto; también es el nombre accesible del campo. */
   label: string;
   variant?: FieldVariant;
   value: string;
@@ -73,10 +74,13 @@ const HEIGHT = 60;
 const valueType: TypeStyle = { fontSize: 16, fontFamily: manropeFamily('600'), letterSpacing: 0 };
 
 /**
- * Campo Niebla: caja de radio 18 con la etiqueta 12/600 arriba y el valor 16/600 abajo. Relleno
- * (`background`) o contorneado (`borderStrong`, `FinalPerfil`). Foco: borde `brand` y halo de 3 px
- * al 16 %; el relleno pasa a `surface` (`FinalDatos`). Con error, todo en `danger` y el mensaje
- * debajo (también como pista del campo). Toda la caja enfoca.
+ * Campo Niebla: caja de radio 18 con etiqueta flotante. En reposo (vacío y sin foco) la etiqueta es
+ * el placeholder 16/600 y no hay prefijo; al enfocar o con texto, pasa arriba como 12/600, aparece
+ * el prefijo y el valor 16/600 queda abajo con el espacio libre para escribir. La caja no cambia de
+ * alto. Relleno (`background`) o contorneado (`borderStrong`, `FinalPerfil`). Foco: borde `brand` y
+ * halo de 3 px al 16 %; el relleno pasa a `surface` (`FinalDatos`). Con error, todo en `danger` y el
+ * mensaje debajo (también como pista del campo). Toda la caja enfoca.
+ * No admite `placeholder`: el ejemplo de formato no va en el campo.
  */
 export function Field({
   label,
@@ -104,6 +108,7 @@ export function Field({
     if (typeof externalRef === 'function') externalRef(node);
     else if (externalRef) externalRef.current = node;
   };
+  const floated = focused || value !== '';
   const hasError = !!error;
   const accent = hasError ? p.danger : p.brand;
   const halo = hasError ? { boxShadow: `0 0 0 3px ${withAlpha(p.danger, 0.16)}` } : theme.shadows.focusRing;
@@ -131,17 +136,19 @@ export function Field({
       >
         {icon ? <Icon name={icon} size={20} color={p.muted} /> : null}
         <View style={styles.column}>
-          <Text
-            height={null}
-            numberOfLines={1}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[TypeScale.caption, { color: p.muted }]}
-          >
-            {label}
-          </Text>
+          {floated ? (
+            <Text
+              height={null}
+              numberOfLines={1}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={[TypeScale.caption, { color: p.muted }]}
+            >
+              {label}
+            </Text>
+          ) : null}
           <View style={styles.valueRow}>
-            {prefix ? (
+            {floated && prefix ? (
               <Text
                 height={null}
                 accessibilityElementsHidden
@@ -159,6 +166,7 @@ export function Field({
               editable={!disabled}
               accessibilityLabel={label}
               accessibilityHint={error ?? undefined}
+              placeholder={floated ? undefined : label}
               placeholderTextColor={p.muted}
               cursorColor={accent}
               selectionColor={accent}

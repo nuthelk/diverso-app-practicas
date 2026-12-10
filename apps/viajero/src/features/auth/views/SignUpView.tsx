@@ -104,7 +104,6 @@ export function SignUpView() {
                 value={fields.name}
                 onChangeText={(v) => updateField('name', v)}
                 error={errors.name}
-                placeholder="Nombres y apellidos"
                 autoCapitalize="words"
                 autoComplete="name"
                 textContentType="name"
@@ -115,7 +114,6 @@ export function SignUpView() {
                 value={fields.email}
                 onChangeText={(v) => updateField('email', v)}
                 error={errors.email}
-                placeholder="tu@correo.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
@@ -127,7 +125,6 @@ export function SignUpView() {
                 value={fields.password}
                 onChangeText={(v) => updateField('password', v)}
                 error={errors.password}
-                placeholder="Mínimo 6 caracteres"
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoComplete="new-password"

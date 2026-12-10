@@ -1,6 +1,7 @@
 import { DocumentType, LABEL_DOCUMENT_TYPE, enumFromDb, valuesOf } from '@/core/models/enums';
 import {
   BIRTH_DATE_MIN_YEAR,
+  birthDateYears,
   documentNumberProblem,
   formatBirthDate,
   isNumericDocument,
@@ -85,6 +86,27 @@ describe('parseBirthDate', () => {
     for (const text of ['', '17/04', '17/04/98', '1998-04-17', '17-04-1998', 'aa/bb/cccc']) {
       expect([text, parseBirthDate(text, now)]).toEqual([text, { ok: false, problem: 'incomplete' }]);
     }
+  });
+});
+
+describe('birthDateYears', () => {
+  test('del año de hoy en Bogotá hasta el primero que acepta la fecha de nacimiento, del más nuevo al más viejo', () => {
+    const years = birthDateYears(now);
+    expect(years[0]).toBe(2026);
+    expect(years.at(-1)).toBe(BIRTH_DATE_MIN_YEAR);
+    expect(years).toHaveLength(2026 - BIRTH_DATE_MIN_YEAR + 1);
+    expect(years.every((year, i) => i === 0 || year === years[i - 1]! - 1)).toBe(true);
+  });
+
+  test('cada año del rango tiene al menos un día válido y los de afuera ninguno', () => {
+    const years = birthDateYears(now);
+    expect(years.every((year) => isValidBirthDate(localDate(year, 1, 1), now))).toBe(true);
+    expect(isValidBirthDate(localDate(years[0]! + 1, 1, 1), now)).toBe(false);
+    expect(isValidBirthDate(localDate(years.at(-1)! - 1, 12, 31), now)).toBe(false);
+  });
+
+  test('en la noche de fin de año en Bogotá, el reloj UTC ya marca el año siguiente: el rango sigue en el de Bogotá', () => {
+    expect(birthDateYears(utcDate(2027, 1, 1, 2))[0]).toBe(2026);
   });
 });
 

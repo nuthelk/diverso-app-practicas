@@ -132,7 +132,7 @@ describe('datos', () => {
     expect(name.props.value).toBe('Ana');
     expect(flat(screen.getByTestId('edit-profile-name'))).toMatchObject({ borderColor: lightPalette.borderStrong, backgroundColor: 'transparent' });
     const phone = screen.getByLabelText('Teléfono');
-    expect(phone.props).toMatchObject({ value: '310 456 7890', keyboardType: 'phone-pad', placeholder: '300 000 0000' });
+    expect(phone.props).toMatchObject({ value: '310 456 7890', keyboardType: 'phone-pad' });
     expect(screen.getByText('+57', hidden)).toBeTruthy();
 
     await fireEvent.changeText(name, 'Bea');
