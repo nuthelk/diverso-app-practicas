@@ -1,7 +1,7 @@
 # Cierre del informe: garantía de reembolso, ayuda, eliminación de cuenta y textos legales
 
 Lo que falta construir para que el producto cumpla lo que el informe final de prácticas presenta como parte de él.
-Rama `feat/cierre-informe` (worktree `.worktrees/migracion-expo`, sale de `origin/main` en ba051e9). Una tarea = uno o
+Rama `feat/cierre-informe` (sale de `origin/main` en ba051e9). Una tarea = uno o
 varios commits revisables (conventional commits en inglés, sin líneas de atribución de IA). TDD estricto: cada tarea
 escribe primero las pruebas que lista. Dos desarrolladores (dev A: base de datos, Edge Functions; dev B: app del viajero
 y panel) y el orquestador (revisión, migraciones a la nube, verificación en el dispositivo). Nada de este plan está
@@ -36,8 +36,8 @@ Cada afirmación de «Hallazgos» se verificó en el código.
 - S4 (P2) **Textos legales**: sin «[correo … por definir]», con los datos del responsable; la nota de borrador solo en
   desarrollo. Sin subir la versión legal (D-j, OK-7).
 - S5 (P3, sujeto a OK-6) **Recordatorio local de salida** con `expo-notifications` (sin Firebase ni servidor).
-- S6 (usuario, sin código) **Informe**: corregir el stack (Flutter → Expo/React Native; Svelte → React 19 + Vite +
-  Tailwind) y sumar lo nuevo.
+- S6 (usuario, sin código) **Informe**: describir el stack actual (Expo/React Native en el viajero; React 19 + Vite +
+  Tailwind en el panel) y sumar lo nuevo.
 
 ## Fuera de alcance hasta el 13 de diciembre
 
@@ -644,8 +644,8 @@ Comunes a todas:
 ### T13 Informe (usuario)
 
 Lista para el Word/PDF:
-- App del viajero: «Flutter» → «Expo SDK 58 + React Native 0.88 + TypeScript + Expo Router, MVVM con repositorios».
-- Panel: «Svelte + Tailwind» → «React 19 + Vite 7 + Tailwind 4».
+- App del viajero: «Expo SDK 58 + React Native 0.88 + TypeScript + Expo Router, MVVM con repositorios».
+- Panel: «React 19 + Vite 7 + Tailwind 4».
 - Diagramas de arquitectura y capturas con el diseño «Niebla».
 - La garantía de reembolso ya implementada (cancelación de salida por la agencia, 100 % en sandbox, descuento del
   anticipo).
@@ -841,7 +841,7 @@ Estimación:
   modelo legal y sus dos pruebas: la rama renombró los identificadores, `main` pasó el texto a `v3-2026-11`). Se
   resolvieron aplicando los mismos renombres de la rama (9 identificadores y 4 claves, con límites de palabra) sobre
   el texto v3 de `main`; el diff contra la versión en inglés solo muestra los párrafos nuevos y la renumeración. El
-  bloque de pruebas «política de datos (OK-9)» de `main` se portó con `texts`/`read`/`MOBILE`/`DOCUMENTS`. Fuera del
+  bloque de pruebas «política de datos (OK-9)» de `main` se adaptó con `texts`/`read`/`MOBILE`/`DOCUMENTS`. Fuera del
   panel el merge solo suma `CLAUDE.md`, una línea del `README` y `odd/tasks/renombre-ingles-panel.md`. Verificación:
   `npx tsc --noEmit` del panel limpio (el `tsconfig` incluye `src` y `tests`) y `npx vitest run` 80 archivos y 1113
   pruebas en verde. Merge 86c18ca, pusheado como `refactor/panel-ingles-merge` (cuenta `nuthelk` de `gh` en el mismo

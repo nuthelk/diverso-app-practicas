@@ -8,7 +8,7 @@ export interface GoToRouter {
 }
 
 /**
- * `context.go(ruta)` de go_router: la pila queda SOLO con [route] (no se apila encima). Lo usan el
+ * Navega a [route] dejando la pila SOLO con ella (no se apila encima). Lo usan el
  * resultado del pago (`/reserva/:id`, `/reservas`), la confirmación y la vuelta del WebView: así
  * «atrás» no devuelve al checkout ni a un pago ya resuelto.
  */

@@ -32,8 +32,6 @@ const accountsMock = vi.mocked(payoutAccountSummaries);
 const attendeesMock = vi.mocked(listAttendees);
 const reviewsMock = vi.mocked(recentReviews);
 
-// El tsconfig de React ya trae los tipos de Node (`process.env.TZ`): no hace falta declarar `process` como en Svelte.
-
 type Data = Awaited<ReturnType<typeof mySales>>;
 
 /** Martes 3-nov-2026, 12:00 en Bogotá: el período por defecto es noviembre (1–30) y la semana, del 2 al 8. */

@@ -10,8 +10,7 @@ import { testDependencies } from '../support/test-dependencies';
 
 /**
  * Rutas con ids (bug J) con el consentimiento al día: `/comparar` sin ids no consulta nada y avisa
- * que no hay qué comparar; con un id inexistente muestra el error en vez de quedar en blanco. Port
- * de los casos J1 de `router/consentimiento_guard_test.dart` (los de la reseña, J2, van aparte).
+ * que no hay qué comparar; con un id inexistente muestra el error en vez de quedar en blanco (los de la reseña, J2, van aparte).
  */
 
 const plan = (id: string) =>
@@ -25,7 +24,7 @@ const plan = (id: string) =>
     status: PlanStatus.published,
   });
 
-/** Como el `_Catalogo` de Flutter: `nope` no existe (el servidor responde «no existe»). */
+/** Catálogo donde `nope` no existe (el servidor responde «no existe»). */
 class CatalogWithMissingPlan extends FakeCatalogRepository {
   constructor() {
     super({ details: { p1: plan('p1') } });

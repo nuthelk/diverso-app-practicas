@@ -8,7 +8,7 @@ import { FakeBookings, testBooking } from '../support/fake-bookings';
 
 /**
  * Carga de `/reserva/:bookingId` por id (confirmación que sobrevive a recargar en web). Sin red
- * ni Supabase. Port 1:1 de `reserva_view_model_test.dart`.
+ * ni Supabase.
  */
 
 async function setup(bookings: FakeBookings, id = 'res-1') {

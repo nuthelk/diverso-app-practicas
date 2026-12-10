@@ -33,8 +33,7 @@ import { rawText } from '../../../support/raw-text';
 
 /**
  * Tarjeta de «Mis reservas» tocable + pantalla «Detalle de la reserva» (`/reservas/:bookingId`).
- * Con el router real para fijar también el registro de la ruta. Sin red ni Supabase. Port 1:1 de
- * `reserva_detalle_test.dart`.
+ * Con el router real para fijar también el registro de la ruta. Sin red ni Supabase.
  */
 
 afterEach(() => {
@@ -222,7 +221,7 @@ describe('tarjeta de «Mis reservas»', () => {
   });
 
   test('a 320 px con textos largos: el título se corta en 2 líneas y lo demás se parte, no desborda', async () => {
-    // Sin motor de layout en jest no se mide el desborde (Flutter usa textScaleFactor 1.6): se
+    // Sin motor de layout en jest no se mide el desborde: se
     // fija lo que lo evita (líneas máximas y filas que se parten).
     const longPlan = plan({
       title: 'Recorrido gastronómico por las plazas de mercado más tradicionales del Valle de Aburrá',
@@ -312,7 +311,7 @@ describe('detalle de la reserva', () => {
     expect(itinerary.queryByText(/pasos? más en la app/)).toBeNull();
   });
 
-  test('carga en frío por id (sin extra) con BookingRepository.reserva', async () => {
+  test('carga en frío por id (sin reserva adelantada) con BookingRepository.reserva', async () => {
     const { queries } = await openApp('/reservas/res-1', [bookingWith()]);
 
     expect(queries).toEqual(['res-1']);
@@ -320,7 +319,7 @@ describe('detalle de la reserva', () => {
     expect(screen.getByText('Estación San Javier')).toBeOnTheScreen();
   });
 
-  test('con la reserva en extra no vuelve a pedirla', async () => {
+  test('con la reserva adelantada no vuelve a pedirla', async () => {
     const { queries } = await openApp('/reservas', [bookingWith()]);
     await tap('Street food tour');
 
@@ -399,8 +398,7 @@ describe('detalle de la reserva', () => {
     expect(screen.queryByText('Reseñar')).toBeNull();
   });
 
-  // Volver de «Tu reseña» sin publicar no cambia nada: recargar devolvía la lista al principio
-  // (en Flutter se recargaba siempre; esto es una mejora deliberada).
+  // Volver de «Tu reseña» sin publicar no cambia nada: recargar devolvía la lista al principio.
   test('volver de «Tu reseña» sin publicar no recarga «Mis reservas» (conserva el desplazamiento)', async () => {
     const bookings = new FakeBookingRepository([bookingWith({ departure: inDays(-5) })]);
     const r = await startApp('/reservas', testDependencies({ bookings, reviews: new FakeReviewPublisher() }));

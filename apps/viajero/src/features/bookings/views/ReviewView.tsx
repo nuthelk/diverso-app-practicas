@@ -18,7 +18,7 @@ export interface ReviewViewProps {
 }
 
 /**
- * `/resena/:bookingId` (`FinalResena`; `ReviewLoader` + `ReviewView` de Flutter): carga la reserva por
+ * `/resena/:bookingId` (`FinalResena`): carga la reserva por
  * id, así la pantalla se reconstruye igual tras recargar la página en web; la reserva adelantada por
  * «Mis reservas» o el detalle solo evita la espera. Si la reserva no se puede reseñar (aún no viajó,
  * ya reseñada, no confirmada) lo dice en vez de dejar escribir una reseña que el servidor rechazaría.

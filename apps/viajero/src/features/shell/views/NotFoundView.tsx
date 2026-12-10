@@ -7,7 +7,7 @@ import { Button, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 /**
- * Pantalla 404 (`+not-found`, el `errorBuilder` de go_router): una URL que no existe. Sin mockup: el
+ * Pantalla 404 (`+not-found`): una URL que no existe. Sin mockup: el
  * `StatusMessage` Niebla con la ubicación como detalle y «Ir al inicio» (T20). Abierta en frío (un
  * enlace roto), el back de Android va al inicio en vez de cerrar la app.
  */

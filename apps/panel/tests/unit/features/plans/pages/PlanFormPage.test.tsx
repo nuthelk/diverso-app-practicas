@@ -28,7 +28,7 @@ afterEach(() => {
 
 /**
  * Dibuja el formulario (nuevo o, con `planId`, el de editar) dentro de un router en memoria, en su ruta real.
- * Reemplaza a `render(PlanFormPage, { planId })` con `goto` simulado: `ruta()` dice a dónde navegó.
+ * `route()` dice a dónde navegó.
  */
 const renderForm = (planId?: string) =>
   renderWithRoute(<PlanFormPage planId={planId} />, { route: planId ? `/planes/editar/${planId}` : '/planes/nuevo' });
@@ -150,7 +150,7 @@ describe('PlanForm · política de cancelación', () => {
       partialRefundPercent: 40,
       departureTime: '07:30',
     });
-    await vi.waitFor(() => expect(route()).toBe('/planes')); // antes: expect(goto).toHaveBeenCalledWith('#/planes')
+    await vi.waitFor(() => expect(route()).toBe('/planes'));
   });
 
   it('un plan existente carga sus valores actuales y no los pisa si no se tocan', async () => {
@@ -362,7 +362,7 @@ describe('PlanForm · resumen de errores', () => {
     expect(text(group)).toContain('Lo que escribiste sigue aquí');
     await vi.waitFor(() => expect(document.activeElement).toBe(group));
     expect((screen.getByLabelText(/^Precio final/) as HTMLInputElement).value).toBe('150000');
-    expect(route()).toBe('/planes/nuevo'); // antes: expect(goto).not.toHaveBeenCalled()
+    expect(route()).toBe('/planes/nuevo');
   });
 });
 

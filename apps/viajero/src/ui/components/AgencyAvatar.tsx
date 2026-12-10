@@ -7,7 +7,7 @@ import { agencyPalette } from '@/ui/theme';
 import { Text } from './Text';
 
 /**
- * FNV-1a de 32 bits sobre las *code units* UTF-16 (igual que `String.codeUnits` de Dart).
+ * FNV-1a de 32 bits sobre las *code units* UTF-16.
  * `Math.imul` + `>>> 0` reproducen `(h * 0x01000193) & 0xFFFFFFFF` sin perder precisión.
  */
 export function hashFnv1a(key: string): number {
@@ -18,7 +18,7 @@ export function hashFnv1a(key: string): number {
   return h;
 }
 
-/** Color estable de una agencia (`colorDeAgencia` de agency_avatar.dart). */
+/** Color estable de una agencia. */
 export function agencyColor(key: string): string {
   return agencyPalette[hashFnv1a(key) % agencyPalette.length]!;
 }

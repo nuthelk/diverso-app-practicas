@@ -9,7 +9,6 @@ import { FakeBookingRepository, testBooking } from '../../../support/fake-bookin
 /**
  * `useReservaDetalleViewModel` con un repositorio falso: carga por id (o usa la reserva que ya
  * tenía la lista), error, marca de cambios para la lista, acciones y protección tras desmontar.
- * Port 1:1 de `reserva_detalle_view_model_test.dart`.
  */
 
 const now = new Date(Date.UTC(2026, 9, 25, 15, 0));

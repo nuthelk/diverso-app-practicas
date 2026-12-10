@@ -26,11 +26,9 @@ const noHold: AuthScreenHold = { hold: () => {}, release: () => {} };
 const AuthScreenHoldContext = createContext<AuthScreenHold>(noHold);
 
 /**
- * Sesión de Supabase como estado global (lo que en Flutter leía el router con
- * `auth.currentUserId` + `GoRouterRefreshStream(auth.onAuthStateChanged)`).
+ * Sesión de Supabase como estado global.
  *
- * supabase_flutter tenía la sesión lista antes de `runApp`; supabase-js la lee de AsyncStorage de
- * forma asíncrona, así que hay un estado «cargando» en el que la app no pinta pantallas. Si llega
+ * supabase-js lee la sesión de AsyncStorage de forma asíncrona, así que hay un estado «cargando» en el que la app no pinta pantallas. Si llega
  * un evento de `onAuthStateChanged` antes que la lectura inicial, gana el evento (es más nuevo).
  *
  * También guarda la pausa de la pantalla de acceso (D-l, [useAuthScreenHold]): vive aquí porque

@@ -12,8 +12,7 @@ import {
 import type { Gate } from '../../../support/gate';
 
 /**
- * [CatalogRepository] sin Supabase, solo con `planDetail` (lo único que usa el checkout; port de
- * la parte de `catalogo_falso.dart` que tocan sus pruebas).
+ * [CatalogRepository] sin Supabase, solo con `planDetail` (lo único que usa el checkout).
  */
 export class FakeCatalog implements Pick<Public<CatalogRepository>, 'planDetail'> {
   readonly details: Map<string, Plan>;

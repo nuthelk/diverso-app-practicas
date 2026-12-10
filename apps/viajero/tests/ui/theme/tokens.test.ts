@@ -231,7 +231,7 @@ describe('paleta de agencias', () => {
 });
 
 describe('withAlpha', () => {
-  it('equivale a Color.withValues(alpha:) de Flutter', () => {
+  it('devuelve un rgba con la opacidad dada', () => {
     expect(withAlpha('#1F6A4F', 0.1)).toBe('rgba(31, 106, 79, 0.1)');
     expect(withAlpha('#BFC9C2', 0.5)).toBe('rgba(191, 201, 194, 0.5)');
     expect(withAlpha('#FFFFFF', 0.05)).toBe('rgba(255, 255, 255, 0.05)');

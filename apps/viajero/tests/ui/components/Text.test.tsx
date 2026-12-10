@@ -7,7 +7,7 @@ import { renderWithTheme } from '../support/render-with-theme';
 
 const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 
-/** Gotcha 1: sin un Text base propio el diseño se ve distinto (RN no hereda 1.43 ni 0.25). */
+/** Sin un Text base propio el diseño se ve distinto (RN no hereda 1.43 ni 0.25). */
 describe('Text base', () => {
   it('claro: ink #10261D, 14, lineHeight 14×1.43, letterSpacing 0.25', async () => {
     await renderWithTheme(<Text testID="t">hola</Text>);

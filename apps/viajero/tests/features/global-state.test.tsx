@@ -12,7 +12,7 @@ import { flushMicrotasks } from '../support/gate';
 import { testDependencies } from '../support/test-dependencies';
 
 /**
- * Estados globales (los `ChangeNotifierProvider` raíz de Flutter): la sesión de Supabase y el
+ * Estados globales: la sesión de Supabase y el
  * consentimiento, como Context providers que comparten todas las pantallas.
  */
 

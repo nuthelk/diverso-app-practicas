@@ -9,8 +9,7 @@ import { createGate, flushMicrotasks } from '../../../support/gate';
 
 /**
  * View models de la pestaña «Agencias» y de la página de una agencia con un catálogo falso:
- * carga, vacío, error, orden (sin re-consultar) y protección tras desmontar. Port 1:1 de
- * `agencias_view_model_test.dart` y `agencia_view_model_test.dart`.
+ * carga, vacío, error, orden (sin re-consultar) y protección tras desmontar.
  */
 
 const rutas = new AgencySummary({

@@ -16,7 +16,7 @@ import type { Gate } from './gate';
 
 /**
  * `CatalogRepository` sin Supabase para pruebas del catálogo, el comparador, la ficha y las
- * agencias (`catalogo_falso.dart`). Registra cada consulta y puede fallar o quedar en espera.
+ * agencias. Registra cada consulta y puede fallar o quedar en espera.
  */
 export class FakeCatalogRepository implements Public<CatalogRepository> {
   plans: Plan[];
@@ -184,7 +184,7 @@ export function testReview({
   return new PublicReview({ id, planId, planTitle, planPhotoUrl, rating, comment, authorName, createdAt, reply });
 }
 
-/** Fecha de hoy + [days] a medianoche local (como `DateTime.now().add(days)` en los tests Dart). */
+/** Fecha de hoy + [days] a medianoche local. */
 function inDays(days: number): Date {
   const today = new Date();
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);

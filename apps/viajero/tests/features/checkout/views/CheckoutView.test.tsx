@@ -26,8 +26,8 @@ jest.mock('react-native-webview', () => ({
 
 /**
  * Pantalla del checkout de punta a punta con dobles: estados de carga, personas, pago en el
- * WebView (Android/iOS) y en la misma pestaña (web), y «Ya pagué, verificar». Complementa los
- * tests portados de Flutter (que nunca abren el WebView).
+ * WebView (Android/iOS) y en la misma pestaña (web), y «Ya pagué, verificar». Los tests de los
+ * view models nunca abren el WebView.
  */
 
 beforeEach(() => {

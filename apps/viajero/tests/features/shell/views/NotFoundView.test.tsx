@@ -8,7 +8,7 @@ import { renderScreen } from '../../../support/render-screen';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
-/** 404 interno (`errorBuilder` de go_router): una URL que no existe (enlace mal escrito o viejo). */
+/** 404 interno: una URL que no existe (enlace mal escrito o viejo). */
 beforeEach(resetFakeRouter);
 
 test('dice que no existe, muestra la ubicación y lleva al inicio', async () => {

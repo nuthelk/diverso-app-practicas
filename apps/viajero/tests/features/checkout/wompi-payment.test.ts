@@ -11,8 +11,8 @@ import {
 import { capture } from '../../support/errors';
 
 /**
- * Apertura del pago de Wompi sin navegador ni WebView. Port 1:1 de `pago_wompi_test.dart` y
- * `pago_abierto_test.dart` (+ la decisión del WebView y la URL de retorno en web).
+ * Apertura del pago de Wompi sin navegador ni WebView, con la
+ * decisión del WebView y la URL de retorno en web.
  */
 
 describe('redirección de retorno de Wompi (WebView en Android/iOS)', () => {

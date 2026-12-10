@@ -21,8 +21,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
  * Comparador (`FinalComparar`, T11): en celulares angostos la comparación no aplasta las columnas
  * (se desliza y el precio no se parte), en pantallas anchas las reparte, marca el más barato,
  * recalcula el total con «¿Cuántos viajan?» (entre 1 y el mínimo de cupos), y la pantalla de
- * `/comparar` carga por ids. Port de `comparador_layout_test.dart`, el widget de
- * `comparison_test.dart` y los estados de `comparator_loader.dart`, con los textos y el diseño Niebla.
+ * `/comparar` carga por ids, con los textos y el diseño Niebla.
  */
 
 const plan = (id: string, price: number, title = `Plan ${id} con un nombre bastante largo`, overrides: Partial<PlanData> = {}) =>

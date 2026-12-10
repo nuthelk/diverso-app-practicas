@@ -10,7 +10,7 @@ import {
 import type { Gate } from '../../../support/gate';
 
 /**
- * [PaymentGateway] sin Wompi ni Supabase (port de `pasarela_falsa.dart`).
+ * [PaymentGateway] sin Wompi ni Supabase.
  *
  * `verify` responde en orden con [responses] (un `VerifiedPayment` o un error que se lanza);
  * cuando se acaban repite la última. Registra también las CLAVES que recibió: el contrato es
@@ -21,7 +21,7 @@ export class FakePaymentGateway implements PaymentGateway {
   gate: Gate | null = null;
 
   /**
-   * Qué hace `start`: lanzar este error (por defecto, como en Dart, las pruebas no abren el
+   * Qué hace `start`: lanzar este error (por defecto, las pruebas no abren el
    * WebView) o, si es una URL (`string`), devolver ese checkout.
    */
   startFailure: unknown = new Error('UnimplementedError');

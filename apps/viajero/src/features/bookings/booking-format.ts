@@ -64,7 +64,7 @@ export function countdown(b: Booking, now: Date = new Date()): string | null {
   if (b.status === BookingStatus.cancelled || !b.isUpcoming(now)) return null;
   const departure = departureDay(b)!;
   const today = todayInBogota(now);
-  // Como Dart: diferencia entre las fechas Y/M/D en UTC (sin saltos de horario de verano).
+  // Diferencia entre las fechas Y/M/D en UTC (sin saltos de horario de verano).
   const days = Math.round(
     (Date.UTC(departure.getFullYear(), departure.getMonth(), departure.getDate()) -
       Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) /

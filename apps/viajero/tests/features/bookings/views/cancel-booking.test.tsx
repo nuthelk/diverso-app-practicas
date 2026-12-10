@@ -12,8 +12,7 @@ import { FakeBookingRepository, testBooking } from '../../../support/fake-bookin
 /**
  * El aviso (snackbar) que sigue a cancelar, desde «Mis reservas» y desde el detalle: lo escribe
  * el view model y la vista solo lo muestra y lo consume; y el «resultado al volver» del detalle
- * (la lista solo se recarga si hubo cambios). Con el router real. Sin red ni Supabase. Port 1:1
- * de `cancelar_reserva_test.dart`.
+ * (la lista solo se recarga si hubo cambios). Con el router real. Sin red ni Supabase.
  */
 
 afterEach(() => {

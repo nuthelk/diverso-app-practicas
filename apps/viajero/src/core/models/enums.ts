@@ -1,12 +1,12 @@
 /**
  * Enums de dominio espejo de los tipos PostgreSQL del esquema.
  *
- * Cada enum es un objeto `as const` cuya clave es el nombre de Dart y cuyo VALOR es el texto exacto
- * que guarda la BD (el `.db` de Dart): `BookingStatus.pendingPayment === 'pendiente_pago'`. El tipo
+ * Cada enum es un objeto `as const` cuya clave es el nombre en el código y cuyo VALOR es el texto exacto
+ * que guarda la BD: `BookingStatus.pendingPayment === 'pendiente_pago'`. El tipo
  * homónimo es la unión de esos textos, así que lo que se lee de la BD es lo que se escribe.
  */
 
-/** Valores de un enum en el orden en que se declararon (`Enum.values` de Dart). */
+/** Valores de un enum en el orden en que se declararon de la declaración. */
 export function valuesOf<T extends Record<string, string>>(e: T): T[keyof T][] {
   return Object.values(e) as T[keyof T][];
 }
@@ -91,7 +91,7 @@ export const LABEL_DOCUMENT_TYPE: Record<DocumentType, string> = {
   rc: 'Registro civil',
 };
 
-/** `ExperienceCategory.label` de Dart. */
+/** Etiqueta de cada categoría de experiencia. */
 export const LABEL_EXPERIENCE_CATEGORY: Record<ExperienceCategory, string> = {
   aventura: 'Aventura',
   naturaleza: 'Naturaleza',
@@ -101,7 +101,7 @@ export const LABEL_EXPERIENCE_CATEGORY: Record<ExperienceCategory, string> = {
   urbano: 'Urbano',
 };
 
-/** `ExperienceCategory.emoji` de Dart. */
+/** Emoji de cada categoría de experiencia. */
 export const EMOJI_EXPERIENCE_CATEGORY: Record<ExperienceCategory, string> = {
   aventura: '🧭',
   naturaleza: '🌿',
@@ -111,7 +111,7 @@ export const EMOJI_EXPERIENCE_CATEGORY: Record<ExperienceCategory, string> = {
   urbano: '🏙️',
 };
 
-/** `PaymentMethodOption.label` de Dart. */
+/** Etiqueta de cada medio de pago. */
 export const LABEL_PAYMENT_METHOD: Record<PaymentMethodOption, string> = {
   pse: 'PSE',
   nequi: 'Nequi',

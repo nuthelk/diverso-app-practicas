@@ -21,7 +21,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 /**
- * Raíz de composición (`composition_root.dart` + `main.dart`): las pantallas piden los repos con
+ * Raíz de composición : las pantallas piden los repos con
  * `useDependencies()`; en producción salen de Supabase y en pruebas son dobles.
  */
 describe('DependenciesProvider / useDependencies', () => {
@@ -34,7 +34,7 @@ describe('DependenciesProvider / useDependencies', () => {
     expect(Object.keys(result.current).sort()).toEqual(['auth', 'bookings', 'catalog', 'gateway', 'profiles', 'reviews', 'supportWhatsApp']);
   });
 
-  test('sin provider falla con un mensaje claro (el ProviderNotFoundException de Flutter)', async () => {
+  test('sin provider falla con un mensaje claro', async () => {
     function Screen() {
       useDependencies();
       return <Text>nunca</Text>;

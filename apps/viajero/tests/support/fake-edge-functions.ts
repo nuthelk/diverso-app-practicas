@@ -3,8 +3,7 @@ import { isRow, type Row } from '@/core/models/row';
 
 /**
  * Edge Functions falsas: registran cada llamada y devuelven (o lanzan) lo que se les indique,
- * igual que `EdgeFunctionsApiSupabase` ya normalizada (sin red). Equivale a
- * `edge_functions_falsas.dart`: si [respond] devuelve un objeto JSON, es la respuesta 2xx; si
+ * igual que `EdgeFunctionsApiSupabase` ya normalizada (sin red): si [respond] devuelve un objeto JSON, es la respuesta 2xx; si
  * devuelve cualquier otra cosa (p. ej. `httpError(409, {...})`), se lanza.
  */
 export class FakeEdgeFunctions implements EdgeFunctionsApi {

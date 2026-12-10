@@ -2,7 +2,7 @@ import { AppRoutes, encodeQueryComponent, idsToCompare, isPaymentLocation } from
 
 /**
  * Las ubicaciones se arman en un solo sitio: estas son las URLs que ven los deep links y la
- * barra del navegador. Port 1:1 de `app_routes_test.dart` (+ `_idsAComparar` de `app_router.dart`).
+ * barra del navegador.
  */
 test('rutas sin parámetros', () => {
   expect(AppRoutes.explore).toBe('/');
@@ -67,7 +67,7 @@ test('los patrones de la tabla coinciden con las ubicaciones', () => {
   expect(AppRoutes.reviewPattern).toBe('/resena/:bookingId');
 });
 
-test('encodeQueryComponent es el Uri.encodeQueryComponent de Dart', () => {
+test('encodeQueryComponent codifica todo salvo A-Z a-z 0-9 - . _ ~', () => {
   expect(encodeQueryComponent('/comparar?ids=a,b')).toBe('%2Fcomparar%3Fids%3Da%2Cb');
   expect(encodeQueryComponent("a b!'()*~._-")).toBe('a+b%21%27%28%29%2A~._-');
   expect(encodeQueryComponent('Jericó')).toBe('Jeric%C3%B3');

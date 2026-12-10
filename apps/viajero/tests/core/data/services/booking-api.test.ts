@@ -43,7 +43,7 @@ describe('BookingApiSupabase', () => {
       p.path === '/rest/v1/bookings' ? { body: [bookingRow] } : { body: [] },
     );
     const select = (await new BookingApiSupabase({ client }).booking('b1'), requests[0]!.params['select']);
-    // En Flutter el alias era `agency:agencies(*)` y Plan.fromMap leía `agencies`: la agencia nunca llegaba.
+    // Sin alias: `Plan.fromMap` lee `agencies`, con otro alias la agencia nunca llegaba.
     expect(select).toEqual([
       '*,plan_date:plan_dates(*,plan:plans(*,agencies(*))),payments(*),' +
         'refunds(id,booking_id,monto,porcentaje,estado,origen,motivo,created_at)',
@@ -65,7 +65,7 @@ describe('BookingApiSupabase', () => {
     expect(b.hasReview).toBe(false);
   });
 
-  test('bookingsOf, reviewsOf y reviewOf piden lo mismo que en Dart', async () => {
+  test('bookingsOf, reviewsOf y reviewOf piden las columnas y filtros esperados', async () => {
     const { client, requests } = createFakeSupabase();
     const api = new BookingApiSupabase({ client });
     await api.bookingsOf('v-1');

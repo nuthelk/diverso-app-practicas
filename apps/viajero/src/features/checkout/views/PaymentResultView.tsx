@@ -52,12 +52,12 @@ export function PaymentResultView({ transactionId, bookingId }: PaymentResultVie
   const goBack = useSafeBack(AppRoutes.bookings);
 
   useEffect(() => {
-    // `addPostFrameCallback` de Dart: tras el primer pintado.
+    // Tras el primer pintado.
     if (vm.noData) goTo(router, AppRoutes.bookings);
     else void vm.verify();
   }, []);
 
-  // El listener de Dart: aprobado y ya sin cargar → confirmación.
+  // Aprobado y ya sin cargar → confirmación.
   const approvedBookingId = !vm.loading && vm.result?.status === VerifiedPaymentStatus.approved ? vm.result.bookingId : null;
   useEffect(() => {
     if (approvedBookingId !== null) goTo(router, AppRoutes.booking(approvedBookingId));

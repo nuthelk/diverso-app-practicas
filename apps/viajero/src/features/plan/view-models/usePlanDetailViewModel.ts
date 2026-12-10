@@ -46,8 +46,8 @@ function samePlan(a: Plan, b: Plan): boolean {
 
 /**
  * ViewModel de la ficha del plan (`PlanDetailViewModel`): carga el plan y sus 4 reseñas más
- * recientes A LA VEZ (si fallan las reseñas, falla toda la ficha: comportamiento preservado,
- * gotcha 13) y guarda la fecha elegida en la barra de reserva.
+ * recientes A LA VEZ (si fallan las reseñas, falla toda la ficha)
+ * y guarda la fecha elegida en la barra de reserva.
  *
  * Abierta desde una tarjeta, [initial] es el plan que ya tenía la lista (`catalog.search` trae la
  * misma fila que `planDetail`: `*, agencies(*), plan_dates(*)`): se pinta en el primer cuadro, sin
@@ -60,7 +60,7 @@ function samePlan(a: Plan, b: Plan): boolean {
  * confirmar la pasa a la barra y cierra; cerrar la descarta. Una agotada se lista pero no se marca.
  *
  * `dates`, `dateGroups`, `selectedDate` y `pendingDate` dependen del reloj (una salida que ya partió
- * deja de ofrecerse): se derivan en cada render, nunca se guardan (gotcha 10). [clock] se inyecta en
+ * deja de ofrecerse): se derivan en cada render, nunca se guardan. [clock] se inyecta en
  * pruebas.
  */
 export function usePlanDetailViewModel({

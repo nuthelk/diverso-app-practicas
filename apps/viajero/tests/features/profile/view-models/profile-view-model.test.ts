@@ -27,7 +27,7 @@ import { createGate } from '../../../support/gate';
  *
  * «Editar perfil» trabaja sobre un borrador: nada toca el perfil hasta «Guardar cambios».
  *
- * Diferencia con Dart: supabase-js no da el correo de forma síncrona (`currentUserEmail()` es una
+ * supabase-js no da el correo de forma síncrona (`currentUserEmail()` es una
  * promesa), así que el VM lo lee en `load()`, aparte del perfil (si el perfil falla, el correo
  * igual se ve).
  */

@@ -57,7 +57,7 @@ describe('las salidas canceladas no salen del servidor (T5)', () => {
   });
 });
 
-describe('CatalogApiSupabase (extra del port)', () => {
+describe('CatalogApiSupabase', () => {
   test('todos los filtros y el orden embebido de las fechas', async () => {
     const { client, requests } = createFakeSupabase();
     await new CatalogApiSupabase({ client }).publishedPlans({

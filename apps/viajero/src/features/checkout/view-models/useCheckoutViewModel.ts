@@ -90,7 +90,7 @@ const DATE_CANCELLED = 'FECHA_CANCELADA';
  * ViewModel del checkout (`CheckoutViewModel`): crea la reserva atómica (cupos retenidos 30 min)
  * y pide a la pasarela abrir el pago de prueba de Wompi.
  *
- * Regla anti-duplicados (gotcha 9): por viajero y fecha hay a lo sumo UNA reserva pendiente de
+ * Regla anti-duplicados: por viajero y fecha hay a lo sumo UNA reserva pendiente de
  * pago. Si ya existe (p. ej. volvió atrás desde Wompi), `pay` no crea otra: expone [pending]
  * para que el viajero la complete (`pay(PENDING_BOOKING, …)`) o la cancele. [vibrate] se inyecta
  * en las pruebas.

@@ -63,7 +63,7 @@ export class BookingRepository {
 
   /**
    * Reservas del viajero autenticado con plan, agencia y pagos embebidos, marcadas si ya tienen
-   * reseña. Sin sesión: `[]` sin consultar. NO traduce errores (como en Dart).
+   * reseña. Sin sesión: `[]` sin consultar. NO traduce errores.
    */
   async myBookings(): Promise<Booking[]> {
     const uid = await this.api.currentUserId();

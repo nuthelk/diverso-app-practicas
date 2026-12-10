@@ -1,4 +1,4 @@
-/** Colibrí de Diverso: la máscara de la app Flutter teñida con `currentColor`. */
+/** Colibrí de Diverso: la máscara de la app del viajero teñida con `currentColor`. */
 export default function Logo({ size = 22, className = '' }: { size?: number; className?: string }) {
   return (
     <span

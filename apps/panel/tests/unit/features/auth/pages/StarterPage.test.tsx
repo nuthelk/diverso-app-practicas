@@ -17,7 +17,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-// La página vive en /starter; `route()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+// La página vive en /starter; `route()` dice a dónde navegó.
 const renderPage = () => renderWithRoute(<StarterPage />, { route: '/starter' });
 
 describe('Starter', () => {
@@ -51,8 +51,8 @@ describe('Starter', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
     expect(signOut).toHaveBeenCalled();
-    // En React `signOut` no navega: lo hace `useSignOut` (lleva a /login). La pantalla sigue montada (el helper la
-    // dibuja en todas las rutas), así que se sigue probando «Reintentar» como en la versión Svelte, donde `goto` era un mock.
+    // `signOut` no navega: lo hace `useSignOut` (lleva a /login). La pantalla sigue montada (el helper la dibuja en
+    // todas las rutas), así que se puede seguir probando «Reintentar».
     await vi.waitFor(() => expect(route()).toBe('/login'));
 
     vi.mocked(currentProfile).mockResolvedValue({ rol: 'admin' } as never);

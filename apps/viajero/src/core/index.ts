@@ -1,5 +1,5 @@
 /**
- * Port de `diverso_core` (TypeScript puro, sin React). Punto de entrada único para pantallas,
+ * Núcleo de la app (TypeScript puro, sin React). Punto de entrada único para pantallas,
  * view-models y la composición: `import { Plan, BookingRepository } from '@/core'`.
  *
  * NO reexporta `data/services/supabase-client` (importa AsyncStorage y el polyfill de URL): la raíz

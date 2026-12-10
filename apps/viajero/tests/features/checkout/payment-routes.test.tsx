@@ -26,7 +26,7 @@ import { FakeBookings } from './support/fake-bookings';
 /**
  * Pruebas de rutas: lo que sobrevive a una recarga en web es que la URL sola (con ids) reconstruya
  * la pantalla cargando todo del backend. Monta la app real (providers + guard + rutas de
- * `src/app`) con dobles. Sin red ni Supabase. Port 1:1 de `router/rutas_pago_test.dart` (las rutas
+ * `src/app`) con dobles. Sin red ni Supabase (las rutas
  * viejas `/exito` y `/checkout` ya las cubre `tests/app/startup.test.tsx`).
  */
 
@@ -97,7 +97,7 @@ async function openApp(url: string, gateway: FakePaymentGateway, profiles = new 
   );
 }
 
-test('/checkout/:planId/:fechaId carga plan y fecha por id (sin extra)', async () => {
+test('/checkout/:planId/:fechaId carga plan y fecha por id (sin datos precargados)', async () => {
   await openApp(AppRoutes.checkout('plan-1', 'fecha-1'), new FakePaymentGateway([verifiedPayment(VerifiedPaymentStatus.approved)]));
   expect(catalog.requestedPlanIds).toEqual(['plan-1']);
   expect(screen.getByText('Guatapé en un día')).toBeOnTheScreen();

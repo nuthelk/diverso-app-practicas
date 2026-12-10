@@ -24,8 +24,8 @@ const publishMock = vi.mocked(publishPlan);
 const previewMock = vi.mocked(departureCancellationPreview);
 const cancelMock = vi.mocked(cancelDeparture);
 
-/** Reemplaza al `await tick()` de Svelte: deja que React termine de dibujar lo que quedó pendiente. */
-const tick = () => act(async () => {});
+/** Deja que React termine de dibujar lo que quedó pendiente. */
+const flushRender = () => act(async () => {});
 
 const response = (plans: Plan[]) => ({ agency: null, plans: plans, sales: [] });
 const withPlans = (...plans: Plan[]) => mySalesMock.mockResolvedValue(response(plans));
@@ -190,7 +190,7 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
     await mount(guatape());
     publishMock.mockResolvedValue();
     await fireEvent.click(within(card('Guatapé')).getByRole('button', { name: 'Publicar' }));
-    await tick();
+    await flushRender();
 
     const dialog = screen.getByRole('alertdialog', { name: '¿Publicar «Guatapé»?' });
     expect(text(dialog)).toContain('Los viajeros lo verán en la app y podrán reservar');
@@ -204,9 +204,9 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
   it('cancelar la pregunta no llama a la API ni recarga', async () => {
     await mount(guatape());
     await fireEvent.click(within(card('Guatapé')).getByRole('button', { name: 'Publicar' }));
-    await tick();
+    await flushRender();
     await fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    await tick();
+    await flushRender();
     expect(publishMock).not.toHaveBeenCalled();
     expect(mySalesMock).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -215,7 +215,7 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
   it('publicar un plan sin fechas con cupos avisa que nadie podrá reservar todavía', async () => {
     await mount(guatape({ plan_dates: [] }));
     await fireEvent.click(within(card('Guatapé')).getByRole('button', { name: 'Publicar' }));
-    await tick();
+    await flushRender();
     expect(text(screen.getByRole('alertdialog'))).toContain('no tiene fechas con cupos');
   });
 
@@ -223,7 +223,7 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
     await mount(guatape({ estado: 'publicado' }));
     publishMock.mockResolvedValue();
     await fireEvent.click(within(card('Guatapé')).getByRole('button', { name: 'Despublicar' }));
-    await tick();
+    await flushRender();
 
     const dialog = screen.getByRole('alertdialog', { name: '¿Despublicar «Guatapé»?' });
     expect(text(dialog)).toContain('Los viajeros dejarán de verlo en la app');
@@ -236,9 +236,9 @@ describe('Planes · publicar y despublicar piden confirmación', () => {
   it('cancelar con Escape tampoco despublica', async () => {
     await mount(guatape({ estado: 'publicado' }));
     await fireEvent.click(within(card('Guatapé')).getByRole('button', { name: 'Despublicar' }));
-    await tick();
+    await flushRender();
     await fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
-    await tick();
+    await flushRender();
     expect(publishMock).not.toHaveBeenCalled();
   });
 });
@@ -254,7 +254,7 @@ describe('Planes · fechas y cupos', () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
 
     await fireEvent.keyDown(document.body, { key: 'Escape' });
-    await tick();
+    await flushRender();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });

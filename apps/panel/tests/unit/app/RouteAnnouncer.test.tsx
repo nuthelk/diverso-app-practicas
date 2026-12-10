@@ -3,8 +3,8 @@ import { cleanup } from '@testing-library/react';
 import { renderWithRoute } from '@tests/render';
 import RouteAnnouncer from '@/app/RouteAnnouncer';
 
-// Prueba nueva de la migración: SvelteKit traía de serie su anunciador de rutas (`#svelte-announcer`) y React Router
-// no. Aquí se fija que el reemplazo se comporta igual: callado al cargar y anuncia el título tras cada navegación.
+// React Router no trae anunciador de rutas. Se fija que el propio se comporta bien: callado al cargar y anuncia el
+// título tras cada navegación.
 const TITLE = 'Diverso — Panel de Agencias';
 
 beforeEach(() => {
@@ -43,7 +43,7 @@ describe('AnunciadorRuta', () => {
     expect(announcer().textContent).toBe(TITLE);
   });
 
-  it('sin título anuncia «untitled page», como SvelteKit', async () => {
+  it('sin título anuncia «untitled page»', async () => {
     document.title = '';
     const { goTo } = renderWithRoute(<RouteAnnouncer />);
     await goTo('/otra');

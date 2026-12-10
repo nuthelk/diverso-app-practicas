@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleError } from '@/app/handle-error';
 
-// Era `tests/unit/hooks.client.test.ts` (el `handleError` de SvelteKit); la entrada se reduce a lo que se usa: error y estado.
+// La entrada de `handleError` se reduce a lo que se usa: error y estado.
 const input = (error: unknown, status: number) => ({ error, status });
 
 afterEach(() => vi.restoreAllMocks());

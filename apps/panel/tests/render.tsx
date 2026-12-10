@@ -6,8 +6,8 @@
  *   await vi.waitFor(() => expect(route()).toBe('/starter'));  // la pantalla navegó
  *   await goTo('/ventas');                                       // simula que la persona navega
  *
- * El componente se dibuja en TODAS las rutas (`path: '*'`): navegar no lo desmonta, igual que en los tests originales,
- * donde el componente seguía montado y solo cambiaba la URL. Con `pattern` se puede limitar a una ruta concreta
+ * El componente se dibuja en TODAS las rutas (`path: '*'`): navegar no lo desmonta
+ * y solo cambia la URL. Con `pattern` se puede limitar a una ruta concreta
  * (por ejemplo `/planes/editar/:id?`) para probar un envoltorio que lee `useParams()`.
  */
 import type { ReactElement } from 'react';
@@ -24,7 +24,7 @@ export interface RouteOptions {
 export interface RouteRender extends RenderResult {
   /** El router en memoria, por si un test necesita mirar su estado completo. */
   router: ReturnType<typeof createMemoryRouter>;
-  /** La ruta actual (`pathname`, sin `#` ni query): reemplaza a `expect(goto).toHaveBeenCalledWith('#/x')`. */
+  /** La ruta actual (`pathname`, sin `#` ni query). */
   route: () => string;
   /** Navega a otra ruta dentro de `act` (como lo haría un enlace). */
   goTo: (to: string) => Promise<void>;

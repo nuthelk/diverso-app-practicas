@@ -49,13 +49,12 @@ tools/iconos          → generador de los íconos de la app y de las webs (Pill
   funcionalidad —`features/<dominio>/{api,model,hooks,components,pages}` más `shared/` y `app/`—,
   patrón Contenedor/Presentacional con hooks propios, rutas con React Router, estado global sin
   librerías, su sistema visual (tokens en `app.css` y componentes de `shared/ui`) y sus pruebas en
-  `tests/unit/`). Migrado desde Svelte; ver ARQUITECTURA.md.
+  `tests/unit/`).
 - **App del viajero** (`apps/viajero/src`): arquitectura por funcionalidad en capas y patrón
   MVVM + Repository + inyección de dependencias por Context. `app/` tiene solo las rutas de Expo
   Router; cada `features/<f>/` tiene `views/` (pantallas que solo pintan), `view-models/` (hooks
   `useXxxViewModel` con el estado y los comandos) y `components/`; `ui/` es el sistema de diseño
-  compartido, y `core/` es TypeScript puro, sin React. Decisiones y tabla de equivalencias en
-  [`odd/tasks/migracion-expo.md`](odd/tasks/migracion-expo.md) (S2 y S3).
+  compartido, y `core/` es TypeScript puro, sin React.
 - **Capa de datos del viajero** (`apps/viajero/src/core/data`): un *service*
   (`services/*-api.ts`: `BookingApiSupabase`, `CatalogApiSupabase`, `EdgeFunctionsApiSupabase`) solo
   hace las consultas a Supabase y devuelve filas; un *repository* (`repositories/*-repository.ts`)
@@ -534,9 +533,7 @@ solo servidor) · `payments` (pago aprobado, con id y método de la transacción
 ## Decisiones y notas
 
 - **App del viajero:** Expo SDK 58 (`expo ~58.0.26`), React Native 0.88.1 y React 19.3.0, con
-  Expo Router (rutas tipadas) y TypeScript `strict` (versiones en `apps/viajero/package.json`). Hasta
-  la migración era una app Flutter; el porqué del cambio y de la arquitectura está en
-  [`odd/tasks/migracion-expo.md`](odd/tasks/migracion-expo.md).
+  Expo Router (rutas tipadas) y TypeScript `strict` (versiones en `apps/viajero/package.json`).
 - **Tokens de diseño del viajero** (`apps/viajero/src/ui/theme/`): `temaClaro` y `temaOscuro`
   (`tema.ts`, con el `ColorScheme` de `colores.ts`), `DiversoColors` (los colores que no están en el
   `ColorScheme`: dorado de las estrellas, píldoras de estado, «pocos cupos», fondos sobre foto),

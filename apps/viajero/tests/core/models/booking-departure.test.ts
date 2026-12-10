@@ -161,7 +161,7 @@ describe('Booking.fromMap', () => {
   });
 });
 
-describe('derivados de la reserva (extra del port)', () => {
+describe('derivados de la reserva', () => {
   test('expiresAt = createdAt + 30 minutos (Booking.holdMs)', () => {
     const b = booking();
     expect(Booking.holdMs).toBe(30 * MIN);

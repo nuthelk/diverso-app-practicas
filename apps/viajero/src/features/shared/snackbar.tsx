@@ -7,7 +7,7 @@ import { Snackbar } from '@/ui/components';
 import { SnackbarDurations } from '@/ui/theme';
 
 /**
- * `ScaffoldMessenger.showSnackBar` de Flutter: un aviso flotante (el `Snackbar` Niebla) que vive a
+ * Aviso flotante (el `Snackbar` Niebla) que vive a
  * nivel de APP, no de pantalla. Por eso sobrevive a la navegación: la reseña dice «¡Gracias!»
  * y vuelve a «Mis reservas», que es donde se lee. Cada pantalla que muestra avisos pinta un
  * `<SnackbarHost />`; solo lo pinta la que tiene el foco (las de debajo en la pila no lo duplican).

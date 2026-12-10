@@ -14,9 +14,8 @@ import { useTheme } from '@/ui/theme';
  * (`storefront-outline`), la estrella llena, el escudo con check o alerta, el matraz y las flechas
  * de comparar y ordenar (D-d).
  *
- * De la versión Flutter (`Icons.luggage_rounded` → `luggage_rounded`) quedan los dos que aún se
- * usan (la 404 y la foto de una reserva sin foto), con el glifo filled de MaterialIcons (MI); T20
- * borró los demás.
+ * Los dos de snake_case (`explore_off_rounded` y `luggage_rounded`) se usan en la 404 y en la foto
+ * de una reserva sin foto, con el glifo filled de MaterialIcons (MI).
  *
  * Cada glifo está tipado contra el mapa de su fuente: un nombre que no existe no compila.
  */
@@ -77,12 +76,12 @@ const iconMap = {
   users: ['FE', 'users'],
   'wifi-off': ['FE', 'wifi-off'],
   x: ['FE', 'x'],
-  // Nombres de la versión Flutter que siguen en uso (MaterialIcons «filled»).
+  // Los que no son de Niebla (MaterialIcons «filled»).
   explore_off_rounded: ['MI', 'explore-off'],
   luggage_rounded: ['MI', 'luggage'],
 } as const satisfies Record<string, Glyph>;
 
-/** Íconos de la app: los de Niebla (kebab-case) y los dos de la versión Flutter (snake_case). */
+/** Íconos de la app: los de Niebla (kebab-case) y los dos de MaterialIcons (snake_case). */
 export type IconName = keyof typeof iconMap;
 
 /** Todos los nombres (para recorrerlos en las pruebas). */

@@ -164,7 +164,7 @@ export class Plan {
   readonly meetingPointCoordinates: Coordinates | null;
   /**
    * Hora de salida (hora de Bogotá) de todas las fechas del plan, `plans.hora_salida`, en minutos
-   * desde la medianoche (en Dart era un `Duration`).
+   * desde la medianoche.
    */
   readonly departureMinutes: number;
   readonly priceCop: number;

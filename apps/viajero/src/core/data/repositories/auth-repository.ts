@@ -11,10 +11,10 @@ import { callEdgeFunction } from './call-edge-function';
 
 /**
  * Sesión, consentimientos y eliminación de la cuenta. Los errores de GoTrue NO se traducen: salen
- * como `AuthError` crudo (como `AuthException` en Dart). supabase-js devuelve `{data, error}`; aquí
+ * como `AuthError` crudo. supabase-js devuelve `{data, error}`; aquí
  * se lanza el `error`. Lo de eliminar la cuenta (T8) sí sale como `DiversoError`, como las reservas.
  *
- * Diferencias con Dart por supabase-js: `currentUserId` / `currentUserEmail` son asíncronos (no hay
+ * Por supabase-js: `currentUserId` / `currentUserEmail` son asíncronos (no hay
  * `currentUser` síncrono; se lee la sesión guardada, sin red) y `onAuthStateChanged` es un callback
  * con función para cancelar en vez de un `Stream`.
  */
@@ -75,7 +75,7 @@ export class AuthRepository {
   }
 
   /**
-   * Cierra la sesión de ESTE dispositivo (`scope: 'local'`, el default de supabase_flutter).
+   * Cierra la sesión de ESTE dispositivo (`scope: 'local'`).
    * supabase-js usa `global` por defecto: cerraría la sesión en todos los dispositivos del usuario
    * y, sin red, fallaría dejándolo adentro.
    */

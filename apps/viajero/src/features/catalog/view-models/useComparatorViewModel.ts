@@ -16,8 +16,8 @@ function startingPlans(ids: readonly string[], initialPlans?: readonly Plan[] | 
 /**
  * ViewModel del comparador (`ComparatorViewModel`): carga los planes por sus ids
  * (`/comparar?ids=a,b`), así la pantalla se reconstruye igual tras recargar en web.
- * [initialPlans] (los que el catálogo ya tenía, el `extra` de go_router) solo se usan si son
- * EXACTAMENTE los de [ids], en el mismo orden (gotcha 5).
+ * [initialPlans] (los que el catálogo ya tenía) solo se usan si son
+ * EXACTAMENTE los de [ids], en el mismo orden.
  */
 export function useComparatorViewModel({
   catalog,

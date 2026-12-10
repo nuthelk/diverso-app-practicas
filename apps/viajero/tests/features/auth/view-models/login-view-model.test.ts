@@ -13,7 +13,7 @@ import { createGate } from '../../../support/gate';
 
 /**
  * `useLoginViewModel` con un `FakeAuth`: entrar, errores con el mismo texto de siempre, cuenta demo
- * solo si el flag lo permite y protección tras desmontar. Port 1:1 de `login_view_model_test.dart`.
+ * solo si el flag lo permite y protección tras desmontar.
  * Crear la cuenta salió a `/registro` (T17): `sign-up-view-model.test.ts`.
  */
 

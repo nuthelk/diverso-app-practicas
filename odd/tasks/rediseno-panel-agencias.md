@@ -1,11 +1,11 @@
-# Rediseño del panel de agencias (apps/panel_svelte)
+# Rediseño del panel de agencias (apps/panel)
 
-Rediseño pantalla por pantalla del panel web Svelte de agencias, empezando por el Resumen.
+Rediseño pantalla por pantalla del panel web de agencias, empezando por el Resumen.
 Rama `feat/rediseno-panel-agencias` (sale de `feat/rediseno-viajero`). Un commit por pantalla.
 
 ## Specs
 
-- S1 Alcance: «rediseñar toda la app de agencias» = el panel web Svelte (`apps/panel_svelte`), no el Flutter legado.
+- S1 Alcance: «rediseñar toda la app de agencias» = el panel web de agencias (`apps/panel`).
 - S2 Problema a resolver: «el resumen esta super mal, dificil de entender para la agencia».
 - S3 Resumen: «Lo urgente arriba, la plata abajo». Boceto aprobado:
   ```
@@ -28,7 +28,7 @@ Rama `feat/rediseno-panel-agencias` (sale de `feat/rediseno-viajero`). Un commit
 
 ## Tasks
 
-- T1 [ ] Resumen (`Dashboard.svelte`) — S2, S3, S5 — worker — commit: pendiente
+- T1 [ ] Resumen (`features/overview`) — S2, S3, S5 — worker — commit: pendiente
 - T2 [ ] Revisión del Resumen por el usuario en el navegador — S4 — usuario — commit: —
 - T3 [ ] Planes (lista y formulario) — S5 — por definir — commit: pendiente
 - T4 [ ] Ventas — S5 — por definir — commit: pendiente
@@ -39,7 +39,7 @@ Rama `feat/rediseno-panel-agencias` (sale de `feat/rediseno-viajero`). Un commit
 ## Log
 
 - L1 (usuario): «haz commit, ahora puedes rediseñar toda la app de agencias? el resumen esta super mal, dificil de entender para la agencia»
-- L2 (usuario, cuestionario): Panel → «Panel web Svelte (Recomendado)»; Resumen → «Lo urgente arriba, la plata abajo (Recomendado)»; Alcance → «Pantalla por pantalla (Recomendado)»; Estilo → «Misma identidad, más orden (Recomendado)».
+- L2 (usuario, cuestionario): Resumen → «Lo urgente arriba, la plata abajo (Recomendado)»; Alcance → «Pantalla por pantalla (Recomendado)»; Estilo → «Misma identidad, más orden (Recomendado)».
 - L3 (decisión): `VentaRow` (vista `agency_sales`) trae la fecha del viaje, no la de compra; «Este mes» = viajes del mes, rotulado explícitamente. Usar fecha de compra exigiría cambiar la vista (contrato), fuera de alcance salvo que el usuario lo pida.
 - L4 (evidencia): problemas del Resumen actual: métricas sin período («Ventas pagadas», «Tu saldo a recibir» suman todo y no es lo pendiente de cobro), salidas ordenadas por ocupación y no por fecha, cargador de logo en medio, jerga («saldo», «pax», código antes del plan).
 - L5 (worker T1): lógica pura en `src/lib/resumen.ts` + componente `AvatarAgencia`; el Resumen carga además `misLiquidaciones` y `cuentasResumen` (ya existen); «Últimas reservas» se reemplaza por un enlace a Ventas. No hay ruta ni canal de soporte para renovar el RNT: ese aviso queda sin botón de acción.

@@ -17,7 +17,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 /**
  * Pantalla de acceso: «Cuenta demo» solo existe cuando el flag lo permite (en la app,
  * `__DEV__`: las builds de producción no regalan la clave de la cuenta de pruebas), entrar y
- * crear cuenta pasan por el view model. Sin red ni Supabase. Port 1:1 de `login_view_test.dart`
+ * crear cuenta pasan por el view model. Sin red ni Supabase
  * (+ enlaces legales). El diseño de `FinalLogin` y sus fases: `login-design.test.tsx`.
  */
 

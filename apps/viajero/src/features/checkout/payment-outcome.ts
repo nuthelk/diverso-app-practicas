@@ -1,5 +1,5 @@
 /**
- * Cómo terminó de abrirse el pago de Wompi (`pago_abierto.dart`). Cada plataforma termina distinto
+ * Cómo terminó de abrirse el pago de Wompi. Cada plataforma termina distinto
  * y quien lo pidió debe poder distinguirlo en vez de esperar una promesa que quizá no termine.
  */
 export const PaymentOutcome = {

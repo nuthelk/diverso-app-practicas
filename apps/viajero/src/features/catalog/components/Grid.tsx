@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 /**
- * Columnas de `SliverGridDelegateWithMaxCrossAxisExtent` de Flutter: tantas como hagan falta para
+ * Columnas: tantas como hagan falta para
  * que ninguna pase de [maxWidth], todas del mismo ancho.
  */
 export function gridMetrics(usableWidth: number, { maxWidth = 430, gap = 14 }: { maxWidth?: number; gap?: number } = {}) {
@@ -13,10 +13,10 @@ export function gridMetrics(usableWidth: number, { maxWidth = 430, gap = 14 }: {
 
 /**
  * Rejilla de tarjetas en pantallas anchas (> 640): filas de [columns] celdas. El ancho útil se
- * calcula con el de la VENTANA (estable al hacer scroll), como en Flutter.
+ * calcula con el de la VENTANA (estable al hacer scroll).
  *
- * Alto: el del contenido. En Flutter era fijo (ancho / childAspectRatio) y aquí fue un mínimo,
- * pero con celdas anchas la tarjeta de plan (~258 px) quedaba con ~130 px vacíos bajo el precio.
+ * Alto: el del contenido. Un alto fijo o mínimo dejaría, con celdas anchas, la tarjeta de plan
+ * (~258 px) con ~130 px vacíos bajo el precio.
  * Las celdas de una fila se estiran al alto de la más alta (alignItems por defecto, `stretch`) y
  * las tarjetas usan flexGrow para llenarlas: la fila queda pareja sin alto fijo ni mínimo.
  */

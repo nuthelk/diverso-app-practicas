@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
 /**
- * Anunciador de rutas para lectores de pantalla. Replica el `#svelte-announcer` que SvelteKit monta de serie y que
- * React Router no trae: sin él, quien usa lector de pantalla no se entera de que cambió de página al navegar en el
- * cliente (no hay recarga que lo anuncie).
+ * Anunciador de rutas para lectores de pantalla: anuncia el título de cada página al navegar. Sin él, quien usa
+ * lector de pantalla no se entera de que cambió de página al navegar en el cliente (no hay recarga que lo anuncie).
  *
- * Igual que en SvelteKit: en la primera carga queda vacío (el lector ya lee la página nueva) y, tras cada navegación
- * (cambio de `pathname`), anuncia el título del documento, o «untitled page» si no hay título. Va oculto a la vista
- * con el mismo estilo en línea que el original.
+ * En la primera carga queda vacío (el lector ya lee la página nueva) y, tras cada navegación (cambio de `pathname`),
+ * anuncia el título del documento, o «untitled page» si no hay título. Va oculto a la vista con un estilo en línea.
  */
 export default function RouteAnnouncer() {
   const { pathname } = useLocation();

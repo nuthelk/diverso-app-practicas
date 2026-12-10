@@ -18,8 +18,7 @@ import {
 import type { Gate } from './gate';
 
 /**
- * [BookingRepository] sin Supabase para pruebas de los view models y las vistas de reservas
- * (port de `test/support/reservas_falsas.dart`).
+ * [BookingRepository] sin Supabase para pruebas de los view models y las vistas de reservas.
  */
 export class FakeBookingRepository implements Public<BookingRepository> {
   list: Booking[];

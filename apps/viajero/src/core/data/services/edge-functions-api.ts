@@ -15,7 +15,7 @@ import { isRow, type Row } from '../../models/row';
 export interface EdgeFunctionsApi {
   /**
    * Llama a [fn] con el cuerpo JSON y devuelve el JSON de la respuesta 2xx. Cualquier fallo
-   * se lanza como [FunctionError] (como `FunctionException` en Dart).
+   * se lanza como [FunctionError].
    */
   invoke(fn: string, body: Row): Promise<Row>;
 }

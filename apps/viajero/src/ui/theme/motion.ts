@@ -2,10 +2,8 @@ import { Easing } from 'react-native';
 import { Easing as ReanimatedEasing, ReduceMotion, type WithTimingConfig } from 'react-native-reanimated';
 
 /**
- * Lenguaje de movimiento. Arriba, lo que queda de la app anterior (§3.9): la curva del pulso del
- * esqueleto (RN Animated) y las opciones de transición del stack nativo. Abajo, el de Niebla (S2).
- * T20 borró las transiciones de página puras (`PageTransitions`), `interval` y las curvas y
- * duraciones que ya nadie usaba.
+ * Lenguaje de movimiento. Arriba, la curva del pulso del esqueleto (RN
+ * Animated) y las opciones de transición del stack nativo. Abajo, el de Niebla (S2).
  */
 
 /** Una curva cubic-bezier: `points` para `Easing.bezier` de Reanimated o CSS; `fn` para RN Animated. */
@@ -23,7 +21,7 @@ export const Curves = {
   easeInOut: cubic(0.42, 0.0, 0.58, 1.0),
 } as const;
 
-/** Duraciones en milisegundos (§3.9). */
+/** Duraciones en milisegundos. */
 export const Durations = {
   /** Pulso del skeleton (repeat reverse, opacidad .45 → 1, easeInOut). */
   skeleton: 1100,

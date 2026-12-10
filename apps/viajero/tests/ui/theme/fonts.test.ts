@@ -30,7 +30,7 @@ describe('appFonts', () => {
     expect(Object.keys(appFonts)).toEqual(expect.arrayContaining(['Manrope_400Regular', 'Manrope_800ExtraBold']));
   });
 
-  it.each(['android', 'web', 'ios'] as const)('sin Roboto (%s): la app vieja la cargaba en Android y web (T20)', (os) => {
+  it.each(['android', 'web', 'ios'] as const)('sin Roboto (%s): no se carga ninguna Roboto', (os) => {
     jest.isolateModules(() => {
       const { Platform: platform } = require('react-native') as typeof import('react-native');
       jest.replaceProperty(platform, 'OS', os);
@@ -40,7 +40,7 @@ describe('appFonts', () => {
     });
   });
 
-  it('trae las fuentes de íconos: Feather (Niebla) y las Material de las pantallas viejas', () => {
+  it('trae las fuentes de íconos: Feather (Niebla) y las Material', () => {
     expect(appFonts).toMatchObject(Feather.font);
     expect(appFonts).toMatchObject(MaterialIcons.font);
     expect(appFonts).toMatchObject(MaterialCommunityIcons.font);

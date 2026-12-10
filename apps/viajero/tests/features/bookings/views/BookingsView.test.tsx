@@ -42,7 +42,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 /**
  * «Mis reservas» (`FinalReservas`) con salidas reales (relativas a hoy): «Cancelar» solo antes de
  * salir, «Reseñar» solo después, los viajes que ya salieron viven en «Historial» y la lista nunca pasa
- * por encima del título ni del segmentado. Sin red ni Supabase. Port de `bookings_view_test.dart` +
+ * por encima del título ni del segmentado. Sin red ni Supabase, con
  * el diseño Niebla de la tarjeta.
  */
 
@@ -172,7 +172,7 @@ test('el viaje de mañana no se puede reseñar todavía', async () => {
 test('la lista queda debajo del título y las pestañas (no se desplazan con ella)', async () => {
   await renderBookings(Array.from({ length: 9 }, (_, i) => bookingIn(`FUT${i}`, 3 + i)));
 
-  // Flutter mide que la lista no pase por encima: aquí el título y las pestañas están FUERA del
+  // El título y las pestañas están FUERA del
   // área desplazable (la lista ocupa el resto de la pantalla, debajo).
   const list = screen.getByTestId('bookings-list');
   expect(within(list).getByText('FUT0')).toBeOnTheScreen();

@@ -6,7 +6,7 @@ import { utcDate } from '@/core/utils/dates';
 import { capture } from '../../../support/errors';
 import { createFakeSupabase, postgrestErrorBody } from '../../../support/fake-supabase';
 
-/** `ReviewRepository` no tiene test en Dart: se prueba contra el Supabase falso (HTTP). */
+/** `ReviewRepository` se prueba contra el Supabase falso (HTTP). */
 const row = (id: string, name: string | null, overrides: Record<string, unknown> = {}) => ({
   id,
   plan_id: 'p-1',
@@ -38,7 +38,7 @@ describe('byPlan (`resenas_publicas` con `p_plan_id`)', () => {
     ]);
   });
 
-  test('límite configurable y errores crudos (no se traducen, como en Dart)', async () => {
+  test('límite configurable y errores crudos (no se traducen)', async () => {
     const { client, requests } = createFakeSupabase(() => ({ status: 401, body: postgrestErrorBody('JWT expired', { code: 'PGRST301' }) }));
     const e = await capture(() => new ReviewRepository({ client }).byPlan('p-1', { limit: 4 }));
     expect(requests[0]!.body).toStrictEqual({ p_plan_id: 'p-1', p_limite: 4 });

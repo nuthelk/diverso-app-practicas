@@ -17,7 +17,7 @@ import { todayInBogota } from '@/core/utils/bogota-time';
 /**
  * Prueba de integración contra el Supabase local de Diverso (docker). Verifica el requisito central
  * del Anexo 6: dos reservas simultáneas que compiten por los últimos cupos nunca generan sobreventa
- * (decremento atómico condicional en la RPC). Port de `test/integration/anti_sobreventa_test.dart`.
+ * (decremento atómico condicional en la RPC).
  *
  * Requiere `supabase start` (migraciones y seed aplicados) en diverso-app/.
  *

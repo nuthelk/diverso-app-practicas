@@ -1,11 +1,11 @@
 /**
- * Lectura de filas de PostgREST / respuestas JSON con las mismas reglas que los `fromMap` de Dart:
- * los números llegan como `num` (`(x as num).toDouble()` / `.toInt()`), y un valor `null` o ausente
+ * Lectura de filas de PostgREST / respuestas JSON con estas reglas:
+ * los números llegan como `number`, y un valor `null` o ausente
  * toma el valor por defecto de cada modelo.
  */
 export type Row = Record<string, unknown>;
 
-/** Objeto JSON (no null ni lista): `x is Map` en Dart. */
+/** Objeto JSON (no null ni lista). */
 export function isRow(v: unknown): v is Row {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }

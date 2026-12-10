@@ -14,7 +14,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-// La página vive en /login; `route()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+// La página vive en /login; `route()` dice a dónde navegó.
 const renderPage = () => renderWithRoute(<LoginPage />, { route: '/login' });
 const emailInput = () => screen.getByLabelText('Correo de la agencia') as HTMLInputElement;
 const passwordInput = () => screen.getByLabelText('Contraseña') as HTMLInputElement;

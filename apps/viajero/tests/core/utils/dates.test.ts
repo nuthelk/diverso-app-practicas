@@ -8,7 +8,7 @@ import {
 } from '@/core/utils/dates';
 
 /**
- * `parseDate` reproduce `DateTime.parse` de Dart: sin zona es hora LOCAL (una `date` de
+ * `parseDate`: sin zona es hora LOCAL (una `date` de
  * Postgres, `'2026-11-02'`, es la medianoche local, no la UTC como `new Date('2026-11-02')`);
  * con `Z` u offset es un instante exacto.
  */
@@ -54,7 +54,7 @@ describe('dateToIso e isSameDay', () => {
     expect(dateToIso(localDate(2026, 11, 2, 23, 59))).toBe('2026-11-02');
   });
 
-  test('localDate normaliza el desbordamiento como DateTime de Dart', () => {
+  test('localDate normaliza el desbordamiento', () => {
     expect(dateToIso(localDate(2026, 12, 31 + 3))).toBe('2027-01-03');
   });
 

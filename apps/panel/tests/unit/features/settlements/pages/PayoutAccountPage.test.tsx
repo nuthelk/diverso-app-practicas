@@ -15,7 +15,7 @@ import { savePayoutAccount, myPayoutAccount } from '@/features/settlements/api/s
 import { myAgency } from '@/features/agencies/api/agencies.api';
 import PayoutAccountPage from '@/features/settlements/pages/PayoutAccountPage';
 
-// La página vive en /cuenta-dispersiones; `ruta()` dice a dónde navegó (reemplaza a `expect(goto)…`).
+// La página vive en /cuenta-dispersiones; `route()` dice a dónde navegó.
 let currentRoute: () => string;
 const renderPage = () => {
   const r = renderWithRoute(<PayoutAccountPage />, { route: '/cuenta-dispersiones' });

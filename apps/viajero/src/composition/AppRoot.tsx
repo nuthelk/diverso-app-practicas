@@ -12,9 +12,9 @@ import { ThemeProvider, useDiversoFonts, type ThemeMode } from '@/ui/theme';
 import { DependenciesProvider, type Dependencies } from './DependenciesProvider';
 
 /**
- * Los providers raíz (`MultiProvider` de `buildViajeroApp`): dependencias, tema, sesión y
+ * Los providers raíz: dependencias, tema, sesión y
  * consentimiento, en ese orden (la sesión y el consentimiento piden `auth` a las dependencias).
- * El tema solo cambia el valor de su contexto: no remonta la navegación (gotcha 4). Todo va dentro
+ * El tema solo cambia el valor de su contexto: no remonta la navegación. Todo va dentro
  * de `GestureHandlerRootView`, que los gestos de Gesture Handler necesitan (hojas, D-c).
  */
 export function AppProviders({

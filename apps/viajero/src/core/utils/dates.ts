@@ -1,12 +1,12 @@
 /**
- * Fechas con la semántica de `DateTime` de Dart, que es la que usaba el núcleo Flutter.
+ * Fechas con hora local y meses de 1 a 12.
  *
  * Un `Date` de JS es un instante. Las `date` de Postgres (`'YYYY-MM-DD'`) se leen como la
- * medianoche LOCAL (igual que `DateTime.parse` de Dart), nunca con `new Date('YYYY-MM-DD')`, que
+ * medianoche LOCAL (ver `parseDate`), nunca con `new Date('YYYY-MM-DD')`, que
  * da la medianoche UTC (en Bogotá cae el día anterior).
  */
 
-/** `DateTime(año, mes, día, …)` de Dart: hora local, mes de 1 a 12; desborda como Dart (día 34 → mes siguiente). */
+/** Fecha (año, mes, día, …) en hora local, mes de 1 a 12; desborda (día 34 → mes siguiente). */
 export function localDate(
   year: number,
   month: number,
@@ -23,7 +23,7 @@ export function localDate(
   return d;
 }
 
-/** `DateTime.utc(año, mes, día, …)` de Dart: mes de 1 a 12. */
+/** Fecha (año, mes, día, …) en UTC, mes de 1 a 12. */
 export function utcDate(
   year: number,
   month: number,
@@ -43,7 +43,7 @@ export function utcDate(
 const ISO_DATE_PATTERN =
   /^([+-]?\d{4,6})-?(\d\d)-?(\d\d)(?:[Tt ](\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d+))?)?)?\s?([zZ]|[+-]\d\d(?::?\d\d)?)?)?$/;
 
-/** `DateTime.tryParse` de Dart: null si el texto no es una fecha ISO 8601. */
+/** Null si el texto no es una fecha ISO 8601. */
 export function tryParseDate(text: string): Date | null {
   const m = ISO_DATE_PATTERN.exec(text);
   if (m === null) return null;
@@ -60,7 +60,7 @@ export function tryParseDate(text: string): Date | null {
   return new Date(utc.getTime() - sign * offsetMin * 60_000);
 }
 
-/** `DateTime.parse` de Dart: lanza si el texto no es una fecha ISO 8601. */
+/** Lanza si el texto no es una fecha ISO 8601. */
 export function parseDate(text: string): Date {
   const d = tryParseDate(text);
   if (d === null) throw new Error(`FormatException: Invalid date format ${text}`);

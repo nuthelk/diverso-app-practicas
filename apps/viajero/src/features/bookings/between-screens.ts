@@ -4,12 +4,12 @@ import { useCallback, useRef } from 'react';
 import type { Booking } from '@/core';
 
 /**
- * Lo que en Flutter viajaba con la navegación y Expo Router no tiene (gotchas 5 y 7):
+ * Lo que viaja entre pantallas y Expo Router no lleva:
  *
- * - `extra` (la reserva que ya tenía la lista): `preloadBooking(b)` antes de navegar y la
+ * - Reserva adelantada (la que ya tenía la lista): `preloadBooking(b)` antes de navegar y la
  *   pantalla destino la toma con `preloadedBooking(id)`, SOLO si es la del id de la URL. Abierta
  *   en frío (recarga web, enlace directo) no hay nada adelantado y la pantalla carga por id.
- * - `pop(resultado)`: la pantalla que se cierra deja su resultado con `returnResult(route, v)`
+ * - Resultado al volver: la pantalla que se cierra deja su resultado con `returnResult(route, v)`
  *   (el detalle, «hubo cambios»; la reseña, «publicada») y quien la abrió lo toma al recuperar el
  *   foco (`useOnReturn`). El detalle lo deja en cuanto cambia algo, no al cerrarse: así también
  *   vale si se sale con el gesto atrás de iOS, que no pasa por ningún código de la pantalla.

@@ -91,7 +91,7 @@ describe('cabecera', () => {
     await renderList(ALL, { catalog });
 
     expect(screen.queryByText(/verificada/)).toBeNull();
-    // Un `radiogroup` no `accessible` no sale en `getByRole` (L6 gotcha 6): se busca por su id.
+    // Un `radiogroup` no `accessible` no sale en `getByRole` (L6): se busca por su id.
     expect(screen.getByTestId('agencies-sort')).toBeOnTheScreen();
     expect(screen.getAllByTestId('skeleton')).toHaveLength(3);
     expect(styleOf(screen.getAllByTestId('skeleton')[0]!)).toMatchObject({ borderRadius: 26 });

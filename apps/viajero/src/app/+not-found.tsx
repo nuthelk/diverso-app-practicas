@@ -1,7 +1,7 @@
 import { NotFoundView } from '@/features/shell/views/NotFoundView';
 import { useLocation } from '@/router/location';
 
-/** Cualquier URL que no está en la tabla (`errorBuilder` de go_router). */
+/** Cualquier URL que no está en la tabla de rutas. */
 export default function NotFoundRoute() {
   return <NotFoundView location={useLocation()} />;
 }

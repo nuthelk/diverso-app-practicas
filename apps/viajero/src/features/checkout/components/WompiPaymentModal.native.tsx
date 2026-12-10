@@ -18,8 +18,7 @@ function webView(): typeof import('react-native-webview').WebView {
 }
 
 /**
- * Android/iOS: checkout de Wompi en un WebView a pantalla completa (`PagoWompiPage`, ruta
- * imperativa de Flutter, no de go_router). Cierra con el id de la transacción al interceptar la
+ * Android/iOS: checkout de Wompi en un WebView a pantalla completa. Cierra con el id de la transacción al interceptar la
  * redirección final `https://diverso.app/pago/resultado?id=…`, que NUNCA se carga; la ✕ (o el
  * botón atrás de Android) cierra sin terminar (`null` = «cerrado»).
  */
@@ -47,7 +46,7 @@ export function WompiPaymentPage({
   const topInset = useSafeAreaInsets().top;
   const [progress, setProgress] = useState(0);
   const WebView = webView();
-  // Una sola salida aunque la redirección llegue dos veces (`_terminado` de Dart).
+  // Una sola salida aunque la redirección llegue dos veces.
   const finished = useRef(false);
 
   const finish = (id: string | null) => {
@@ -98,7 +97,7 @@ export function WompiPaymentPage({
         javaScriptEnabled
         domStorageEnabled
         // Todo pasa por `handleNavigationRequest` (con la lista por defecto, los esquemas raros irían a
-        // `Linking.openURL` y abrirían otra app en vez de bloquearse como en Flutter).
+        // `Linking.openURL` y abrirían otra app en vez de bloquearse).
         originWhitelist={['*']}
         setSupportMultipleWindows={false}
         onShouldStartLoadWithRequest={handleNavigationRequest}

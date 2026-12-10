@@ -18,17 +18,16 @@ interface CancelRequest {
 }
 
 /**
- * Acciones sobre una reserva compartidas por «Mis reservas» y el detalle (`acciones_reserva.dart`):
- * la parte con la hoja y los avisos (en Flutter, la que necesita el `BuildContext`); lo demás vive en
- * el view model.
+ * Acciones sobre una reserva compartidas por «Mis reservas» y el detalle: la parte con
+ * la hoja y los avisos; lo demás vive en el view model.
  *
  * - Muestra como aviso flotante el `message` pendiente del view model y lo consume (`showSnackbar`).
  * - `cancelWithConfirmation(b)`: pide la vista previa; si llegó, abre la hoja `CancelBookingSheet`
  *   con el reembolso y, si el viajero confirma, cancela. Devuelve si confirmó (el resultado del
  *   servidor queda en el aviso).
- * - `completePayment(b)`: retoma el pago de una reserva pendiente con [openPayment] (`iniciarPago`).
+ * - `completePayment(b)`: retoma el pago de una reserva pendiente con [openPayment].
  *
- * [cancelSheet] es lo que la pantalla debe pintar (el `showDialog` de Flutter): la MISMA hoja en la
+ * [cancelSheet] es lo que la pantalla debe pintar: la MISMA hoja en la
  * lista y en el detalle. Su contenido queda montado mientras sale (la hoja anima la salida).
  */
 export function useBookingActions(vm: BookingActionsViewModel, openPayment: OpenPayment) {

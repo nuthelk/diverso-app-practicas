@@ -58,14 +58,12 @@ const noHold: AuthScreenHold = { hold: () => {}, release: () => {} };
  * [hasSession]: si ya hay sesión. Al soltar la pausa la pantalla sigue en «listo» mientras se va;
  * sin sesión nadie la va a sacar, y vuelve al formulario.
  *
- * [demoAccount] decide si se ofrece «Cuenta demo»; por defecto solo en desarrollo (`__DEV__`,
- * el `kDebugMode` de Flutter): en producción la clave de la cuenta de pruebas no debe estar a un
+ * [demoAccount] decide si se ofrece «Cuenta demo»; por defecto solo en desarrollo (`__DEV__`): en producción la clave de la cuenta de pruebas no debe estar a un
  * toque.
  *
  * El estado vive en un `useState` y en un ref espejo que leen los comandos: así un envío hecho
- * con un cierre de un render anterior (doble toque) ve que ya está cargando. No hace falta el
- * mixin `NotificaSiVive` de Flutter: React ignora un `setState` después de desmontar (no lanza
- * como `notifyListeners` tras `dispose`), así que una respuesta tardía no rompe nada.
+ * con un cierre de un render anterior (doble toque) ve que ya está cargando. React ignora
+ * un `setState` después de desmontar (no lanza), así que una respuesta tardía no rompe nada.
  */
 export function useLoginViewModel({
   auth,

@@ -1,6 +1,6 @@
 # Diverso App — viajero (Expo)
 
-App del viajero en React Native + Expo (SDK 58, Expo Router, TypeScript `strict`). Reemplazó a la app Flutter: el inventario de lo migrado está en [`docs/migracion-expo/`](../../docs/migracion-expo/).
+App del viajero en React Native + Expo (SDK 58, Expo Router, TypeScript `strict`).
 
 ## Instalar
 
@@ -87,10 +87,10 @@ npm run typecheck      # tsc --noEmit
 
 ## Arquitectura
 
-Por funcionalidad (Screaming Architecture) en capas, patrón MVVM + Repository + inyección por Context. Detalle y decisiones en [`odd/tasks/migracion-expo.md`](../../odd/tasks/migracion-expo.md) (S2, S3).
+Por funcionalidad (Screaming Architecture) en capas, patrón MVVM + Repository + inyección por Context.
 
 - `src/app/` — Expo Router: solo rutas, layouts y guards; cada ruta re-exporta una pantalla.
-- `src/core/` — port del antiguo paquete Dart `diverso_core`: TypeScript puro sin React (config, modelos, errores, utils, legal, comparación, servicios y repositorios).
+- `src/core/` — TypeScript puro sin React (config, modelos, errores, utils, legal, comparación, servicios y repositorios).
 - `src/ui/` — sistema de diseño compartido (`theme/` tokens claro/oscuro, `components/`).
 - `src/features/<funcionalidad>/` — `views/` (presentación pura), `view-models/` (hooks `useXxxViewModel`), `components/`.
 - `src/router/` — tabla de rutas tipada, guard puro `sesionRedirect`, `destinoSeguro` y `volverSeguro`.

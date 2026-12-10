@@ -3,8 +3,8 @@ import { encodeQueryComponent, safeDestination, isScreenVisible, sessionRedirect
 import { isStickyScreen } from '@/router/session-redirect';
 
 /**
- * La decisión del redirect es una función pura: sesión + consentimiento + ubicación. Port 1:1 de
- * `sesion_redirect_test.dart` (+ `isScreenVisible`, que en Expo Router decide si una pantalla del
+ * La decisión del redirect es una función pura: sesión + consentimiento + ubicación
+ * (+ `isScreenVisible`, que decide si una pantalla del
  * stack se monta).
  */
 
@@ -203,7 +203,7 @@ describe('isScreenVisible (qué pantallas del stack se montan)', () => {
     expect(visible('legal/[doc]', { doc: 'privacidad' })).toBe(true);
   });
 
-  test('sin confirmar el consentimiento NINGUNA protegida se monta (gotcha 3)', () => {
+  test('sin confirmar el consentimiento NINGUNA protegida se monta', () => {
     for (const state of [ConsentState.checking, ConsentState.pending, ConsentState.error]) {
       for (const route of ['(tabs)', 'plan/[id]', 'reservas/[bookingId]', 'comparar', '+not-found', 'login']) {
         expect([state, route, visible(route, { id: 'x', bookingId: 'x' }, { consent: state })]).toEqual([state, route, false]);

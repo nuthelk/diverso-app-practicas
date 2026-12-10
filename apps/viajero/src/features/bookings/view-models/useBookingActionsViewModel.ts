@@ -10,13 +10,12 @@ export type Clock = () => Date;
 export const systemClock: Clock = () => new Date();
 
 /**
- * Lo que comparten «Mis reservas» y el detalle de la reserva (`ReservaAccionesViewModel`, que en
- * Flutter es una clase abstracta): el aviso (snackbar) que la vista muestra y consume, la vista
+ * Lo que comparten «Mis reservas» y el detalle de la reserva: el aviso (snackbar) que la vista muestra y consume, la vista
  * previa y la ejecución de la cancelación, y las reglas de qué se puede hacer con una reserva según
  * el reloj. Cada pantalla decide qué recargar: pasa su [load] (se lee en cada llamada, así puede
  * definirse después de este hook).
  *
- * Las reglas del reloj se calculan en CADA llamada (gotcha 10): nada se cachea.
+ * Las reglas del reloj se calculan en CADA llamada: nada se cachea.
  */
 export function useBookingActionsViewModel({
   bookings,
@@ -42,8 +41,7 @@ export function useBookingActionsViewModel({
   const notify = useCallback((text: string) => setMessage(text), []);
 
   /**
-   * La vista ya mostró el aviso. En Flutter no notifica (el oyente lo volvería a mostrar); aquí
-   * la vista lo muestra desde un efecto sobre el texto, así que volver a null no lo repite.
+   * La vista ya mostró el aviso. No notifica: la vista lo muestra desde un efecto sobre el texto, así que volver a null no lo repite.
    */
   const clearMessage = useCallback(() => setMessage(null), []);
 

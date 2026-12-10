@@ -16,7 +16,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
  * «Crea tu cuenta» (`/registro`, `FinalRegistro`, T17): «Volver», el título con el colibrí, la
  * tarjeta flotante con Nombre completo, Correo y Contraseña, las dos casillas de la Ley 1581, «Crear
  * cuenta», «Ya tengo cuenta — entrar» y los enlaces legales. Sale del modo registro que tenía el
- * login (port de sus pruebas de crear cuenta).
+ * login.
  */
 
 let auth: FakeAuth;

@@ -24,7 +24,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 /**
  * Bandeja de comparación del catálogo: oculta sin selección, con pista y botón deshabilitado con
  * un solo plan, «Comparar (n)» activo desde dos, miniaturas que se quitan con ✕, «Limpiar», tope
- * de planes y lista que nunca queda tapada. Port 1:1 de `bandeja_comparar_test.dart`; en Niebla
+ * de planes y lista que nunca queda tapada. En Niebla
  * (T7) flota sobre la barra de pestañas y la lista suma su alto. Los planes no tienen salidas: sin
  * secciones, Explorar los lista con `PlanListCard` (que compara).
  */
@@ -114,7 +114,7 @@ test('con 2 planes: «Comparar (2)» activo, sin pista, y abre el comparador con
 
   await fireEvent.press(compareButton());
   expect(fakeRouter.push).toHaveBeenCalledWith('/comparar?ids=plan-1,plan-2');
-  // El `extra`: los planes que ya se tenían viajan en memoria.
+  // Los planes que ya se tenían viajan en memoria.
   expect(plansToCompare()!.map((p) => p.id)).toEqual(['plan-1', 'plan-2']);
 });
 

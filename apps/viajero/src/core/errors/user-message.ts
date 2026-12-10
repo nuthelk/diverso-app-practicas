@@ -2,7 +2,7 @@ import { diversoConfig } from '../config/diverso-config';
 import type { DiversoError } from './diverso-error';
 import { RefundStatus, refundStatusFromServer } from '../models/refund';
 
-/** Texto en español que se le muestra al viajero para cada código de [DiversoError] (1:1 con Dart). */
+/** Texto en español que se le muestra al viajero para cada código de [DiversoError]. */
 export function userMessageFor(e: DiversoError): string {
   switch (e.code) {
     case 'SIN_CUPO':
@@ -50,7 +50,7 @@ export function userMessageFor(e: DiversoError): string {
     case 'RESERVA_VENCIDA': {
       if (e.approvedLate) {
         const status = refundStatusFromServer(e.details?.['reembolso']);
-        // Dart usa `estado.name`: aprobado / pendiente / rechazado.
+        // El estado del reembolso se muestra tal cual: aprobado / pendiente / rechazado.
         const text = status === RefundStatus.notApplicable ? 'en proceso' : status;
         return (
           'Tu pago llegó cuando la reserva ya había vencido, así que no se confirmó. ' +

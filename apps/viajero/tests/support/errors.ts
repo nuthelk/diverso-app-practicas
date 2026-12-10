@@ -3,8 +3,7 @@ import { PostgrestError } from '@supabase/supabase-js';
 import { FunctionError } from '@/core/errors/function-error';
 
 /**
- * Error de PostgREST como lo lanza supabase-js con `.throwOnError()` (equivale a
- * `PostgrestException(message: …, code: …, details: …)` de los tests Dart).
+ * Error de PostgREST como lo lanza supabase-js con `.throwOnError()`.
  */
 export function postgrestError(
   message: string,

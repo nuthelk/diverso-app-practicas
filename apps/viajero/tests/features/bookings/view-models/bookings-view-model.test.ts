@@ -18,8 +18,7 @@ import { FakeBookingRepository, testBooking } from '../../../support/fake-bookin
 
 /**
  * Caso real de L22: el 25-oct-2026 «Próximas» mostraba viajes del 3, 6, 12 y 18 de octubre
- * (ya salieron) y sin orden. Reloj fijo; sin red ni Supabase. Port 1:1 de
- * `bookings_view_model_test.dart`.
+ * (ya salieron) y sin orden. Reloj fijo; sin red ni Supabase.
  */
 const now = new Date(Date.UTC(2026, 9, 25, 15, 0));
 const clock = () => now;
@@ -273,7 +272,7 @@ describe('mensaje y cancelación', () => {
     await act(async () => vm.current.notify('Cerraste el pago'));
     expect(vm.current.message).toBe('Cerraste el pago');
 
-    // En Flutter consumir el aviso no notifica (el oyente lo volvería a mostrar). Aquí la vista
+    // Consumir el aviso no notifica: la vista
     // lo muestra desde un efecto sobre el texto: volver a null no lo muestra de nuevo.
     await act(async () => vm.current.clearMessage());
     expect(vm.current.message).toBeNull();
