@@ -12,7 +12,7 @@ import { FakeProfileRepository, testProfile } from '../../../support/fake-profil
 
 /**
  * `useTravelerDetailsViewModel` («Completa tus datos», `/registro/datos`, T17): máscaras, tipo de
- * documento con su teclado y placeholder, validación antes de enviar, guardar y volver a `desde`
+ * documento con su teclado, validación antes de enviar, guardar y volver a `desde`
  * (con la misma validación que el guard), «Completar después» y errores sin datos sensibles en el
  * registro. Navegar es de la vista: el VM avisa el destino con `onDone`.
  */
@@ -108,9 +108,8 @@ describe('campos', () => {
     expect(result.current.phone).toBe('310 456 7890');
   });
 
-  test('el menú se abre y se cierra; elegir un tipo lo cierra y cambia placeholder y teclado', async () => {
+  test('el menú se abre y se cierra; elegir un tipo lo cierra y cambia el teclado', async () => {
     const { result } = await setup();
-    expect(result.current.documentPlaceholder).toBe('1.000.000.000');
     expect(result.current.documentKeyboard).toBe('number-pad');
 
     await act(() => result.current.toggleMenu());
@@ -118,16 +117,15 @@ describe('campos', () => {
     await act(() => result.current.setDocumentType(DocumentType.passport));
     expect(result.current.menuOpen).toBe(false);
     expect(result.current.documentLabel).toBe('Pasaporte');
-    expect(result.current.documentPlaceholder).toBe('AB123456');
     expect(result.current.documentKeyboard).toBe('default');
 
-    for (const [type, placeholder] of [
-      [DocumentType.foreignerId, '1234567'],
-      [DocumentType.identityCard, '1.000.000.000'],
-      [DocumentType.temporaryProtectionPermit, '1234567'],
+    for (const type of [
+      DocumentType.foreignerId,
+      DocumentType.identityCard,
+      DocumentType.temporaryProtectionPermit,
     ] as const) {
       await act(() => result.current.setDocumentType(type));
-      expect([type, result.current.documentPlaceholder, result.current.documentKeyboard]).toEqual([type, placeholder, 'number-pad']);
+      expect([type, result.current.documentKeyboard]).toEqual([type, 'number-pad']);
     }
 
     await act(() => result.current.toggleMenu());

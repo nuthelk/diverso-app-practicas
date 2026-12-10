@@ -39,9 +39,52 @@ describe('Field', () => {
     expect(input.props.placeholderTextColor).toBe(lightPalette.muted);
   });
 
+  describe('etiqueta flotante', () => {
+    it('vacío y sin foco: el placeholder es la etiqueta y no se pintan la etiqueta de arriba ni el prefijo', async () => {
+      await renderWithTheme(<Field label="Teléfono celular" prefix="+57" value="" onChangeText={noop} />);
+      const input = screen.getByLabelText('Teléfono celular');
+      expect(input.props.placeholder).toBe('Teléfono celular');
+      expect(input.props.placeholderTextColor).toBe(lightPalette.muted);
+      expect(screen.queryByText('Teléfono celular', hidden)).toBeNull();
+      expect(screen.queryByText('+57', hidden)).toBeNull();
+    });
+
+    it('al enfocar vacío: la etiqueta pasa arriba, aparece el prefijo y el placeholder se va', async () => {
+      await renderWithTheme(<Field label="Teléfono celular" prefix="+57" value="" onChangeText={noop} />);
+      const input = screen.getByLabelText('Teléfono celular');
+      await fireEvent(input, 'focus');
+      expect(input.props.placeholder).toBeUndefined();
+      expect(styleOf(screen.getByText('Teléfono celular', hidden))).toMatchObject({ fontSize: 12, color: lightPalette.muted });
+      expect(screen.getByText('+57', hidden)).toBeTruthy();
+    });
+
+    it('con texto y sin foco: la etiqueta sigue arriba y no hay placeholder', async () => {
+      await renderWithTheme(<Field label="Correo" value="ana@correo.com" onChangeText={noop} />);
+      expect(screen.getByLabelText('Correo').props.placeholder).toBeUndefined();
+      expect(screen.getByText('Correo', hidden)).toBeTruthy();
+    });
+
+    it('al enfocar y salir sin escribir: vuelve al reposo', async () => {
+      await renderWithTheme(<Field label="Correo" prefix="+57" value="" onChangeText={noop} />);
+      const input = screen.getByLabelText('Correo');
+      await fireEvent(input, 'focus');
+      await fireEvent(input, 'blur');
+      expect(input.props.placeholder).toBe('Correo');
+      expect(screen.queryByText('Correo', hidden)).toBeNull();
+      expect(screen.queryByText('+57', hidden)).toBeNull();
+    });
+
+    it('reposo y flotante miden lo mismo: la caja no salta', async () => {
+      await renderWithTheme(<Field testID="field" label="Correo" value="" onChangeText={noop} />);
+      expect(styleOf(screen.getByTestId('field')).height).toBe(60);
+      await fireEvent(screen.getByLabelText('Correo'), 'focus');
+      expect(styleOf(screen.getByTestId('field')).height).toBe(60);
+    });
+  });
+
   it('escribir avisa el texto nuevo', async () => {
     const onChangeText = jest.fn();
-    await renderWithTheme(<Field label="Correo" value="" onChangeText={onChangeText} placeholder="tu@correo.com" />);
+    await renderWithTheme(<Field label="Correo" value="" onChangeText={onChangeText} />);
     await fireEvent.changeText(screen.getByLabelText('Correo'), 'ana@correo.com');
     expect(onChangeText).toHaveBeenCalledWith('ana@correo.com');
   });

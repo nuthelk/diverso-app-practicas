@@ -87,7 +87,6 @@ export function CompanionForm({
         value={data.birthDate}
         onChangeText={(text) => onChange('birthDate', text)}
         error={errors.birthDate}
-        placeholder="DD/MM/AAAA"
         keyboardType="number-pad"
         maxLength={10}
         {...next('birthDate')}
@@ -107,7 +106,6 @@ export function CompanionForm({
         value={data.documentNumber}
         onChangeText={(text) => onChange('documentNumber', text)}
         error={errors.documentNumber}
-        placeholder={input.placeholder}
         keyboardType={input.keyboard}
         autoCapitalize={passport ? 'characters' : 'none'}
         autoCorrect={false}
@@ -119,7 +117,6 @@ export function CompanionForm({
         value={data.phone}
         onChangeText={(text) => onChange('phone', text)}
         error={errors.phone}
-        placeholder="300 000 0000"
         keyboardType="phone-pad"
         maxLength={20}
         {...next('phone')}
@@ -129,7 +126,6 @@ export function CompanionForm({
         value={data.emergencyPhone}
         onChangeText={(text) => onChange('emergencyPhone', text)}
         error={errors.emergencyPhone}
-        placeholder="300 000 0000 o +34 600 000 000"
         keyboardType="phone-pad"
         maxLength={20}
         {...next('emergencyPhone')}

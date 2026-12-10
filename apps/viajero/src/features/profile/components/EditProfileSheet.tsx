@@ -149,7 +149,6 @@ function EditProfileContent({
         prefix="+57"
         value={draft.phone}
         onChangeText={onChangePhone}
-        placeholder="300 000 0000"
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"

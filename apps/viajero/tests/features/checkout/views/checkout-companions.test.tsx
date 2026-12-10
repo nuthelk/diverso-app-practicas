@@ -133,7 +133,7 @@ describe('cada formulario', () => {
       textContentType: 'name',
     });
     expect(f.getByLabelText('Fecha de nacimiento').props).toMatchObject({
-      placeholder: 'DD/MM/AAAA',
+      placeholder: 'Fecha de nacimiento',
       keyboardType: 'number-pad',
       maxLength: 10,
     });

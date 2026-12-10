@@ -16,7 +16,7 @@ jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
  * «Completa tus datos» (`/registro/datos`, `FinalDatos`, T17): «Paso 2 de 2», fecha con máscara,
- * celular con +57, tipo de documento con su menú (teclado y placeholder según el tipo), número, el
+ * celular con +57, tipo de documento con su menú (teclado según el tipo), número, el
  * aviso de la Ley 1581, «Guardar y continuar» y «Completar después». Con `desde` (el checkout que
  * pidió los datos) vuelve ahí al guardar.
  */
@@ -98,12 +98,15 @@ describe('diseño', () => {
     expect(flat(documentButton())).toMatchObject({ height: 60, borderRadius: 18, backgroundColor: lightPalette.background });
   });
 
-  test('fecha DD/MM/AAAA con teclado numérico; celular con +57 y «300 000 0000»', async () => {
+  test('fecha DD/MM/AAAA con teclado numérico; celular con +57; en reposo el placeholder es la etiqueta', async () => {
     await renderDetails();
     const birth = screen.getByLabelText('Fecha de nacimiento');
-    expect(birth.props).toMatchObject({ placeholder: 'DD/MM/AAAA', keyboardType: 'number-pad', maxLength: 10 });
+    expect(birth.props).toMatchObject({ placeholder: 'Fecha de nacimiento', keyboardType: 'number-pad', maxLength: 10 });
     const phone = screen.getByLabelText('Teléfono celular');
-    expect(phone.props).toMatchObject({ placeholder: '300 000 0000', keyboardType: 'phone-pad' });
+    expect(phone.props).toMatchObject({ placeholder: 'Teléfono celular', keyboardType: 'phone-pad' });
+    // El prefijo aparece cuando el campo se enfoca (etiqueta flotante).
+    expect(screen.queryByText('+57', { includeHiddenElements: true })).toBeNull();
+    await fireEvent(phone, 'focus');
     expect(screen.getByText('+57', { includeHiddenElements: true })).toBeTruthy();
   });
 
@@ -248,10 +251,10 @@ describe('tipo de documento', () => {
     expect(menu()!.props.entering).toBeUndefined();
   });
 
-  test('elegir pasaporte cierra el menú y cambia el teclado y el placeholder del número', async () => {
+  test('elegir pasaporte cierra el menú y cambia solo el teclado del número', async () => {
     await renderDetails();
     expect(screen.getByLabelText('Número de documento').props).toMatchObject({
-      placeholder: '1.000.000.000',
+      placeholder: 'Número de documento',
       keyboardType: 'number-pad',
     });
     await fireEvent.press(documentButton());
@@ -259,7 +262,7 @@ describe('tipo de documento', () => {
     expect(menu()).toBeNull();
     expect(documentButton().props.accessibilityLabel).toBe('Tipo de documento: Pasaporte');
     expect(screen.getByLabelText('Número de documento').props).toMatchObject({
-      placeholder: 'AB123456',
+      placeholder: 'Número de documento',
       keyboardType: 'default',
       autoCapitalize: 'characters',
     });

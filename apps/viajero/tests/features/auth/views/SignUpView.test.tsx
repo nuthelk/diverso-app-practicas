@@ -64,16 +64,16 @@ describe('diseño', () => {
     expect(flat(card).boxShadow).toContain('0 24px 48px');
   });
 
-  test('campos con ícono: «Nombre completo» (no un nombre de ejemplo), Correo y Contraseña de 6 o más', async () => {
+  test('campos con ícono: «Nombre completo», Correo y Contraseña, cada uno con su etiqueta como placeholder (sin ejemplos)', async () => {
     await renderSignUp();
     expect(screen.getByLabelText('Nombre completo').props).toMatchObject({
-      placeholder: 'Nombres y apellidos',
+      placeholder: 'Nombre completo',
       autoCapitalize: 'words',
       autoComplete: 'name',
     });
-    expect(screen.getByLabelText('Correo').props).toMatchObject({ placeholder: 'tu@correo.com', keyboardType: 'email-address' });
+    expect(screen.getByLabelText('Correo').props).toMatchObject({ placeholder: 'Correo', keyboardType: 'email-address' });
     expect(screen.getByLabelText('Contraseña').props).toMatchObject({
-      placeholder: 'Mínimo 6 caracteres',
+      placeholder: 'Contraseña',
       secureTextEntry: true,
       autoComplete: 'new-password',
     });

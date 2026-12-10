@@ -120,7 +120,6 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onChangeText={vm.setBirthDate}
                 onFocus={vm.closeMenu}
                 error={errors.birthDate}
-                placeholder="DD/MM/AAAA"
                 keyboardType="number-pad"
                 maxLength={10}
                 autoComplete="birthdate-full"
@@ -135,7 +134,6 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onChangeText={vm.setPhone}
                 onFocus={vm.closeMenu}
                 error={errors.phone}
-                placeholder="300 000 0000"
                 keyboardType="phone-pad"
                 maxLength={12}
                 autoComplete="tel-national"
@@ -150,7 +148,6 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onChangeText={vm.setEmergencyPhone}
                 onFocus={vm.closeMenu}
                 error={errors.emergencyPhone}
-                placeholder="300 000 0000 o +34 600 000 000"
                 keyboardType="phone-pad"
                 maxLength={20}
                 returnKeyType="next"
@@ -171,7 +168,6 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 onChangeText={vm.setDocumentNumber}
                 onFocus={vm.closeMenu}
                 error={errors.documentNumber}
-                placeholder={vm.documentPlaceholder}
                 keyboardType={vm.documentKeyboard}
                 autoCapitalize={passport ? 'characters' : 'none'}
                 autoCorrect={false}
