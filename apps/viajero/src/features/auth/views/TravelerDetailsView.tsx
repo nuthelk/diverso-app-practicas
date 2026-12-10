@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { DocumentType } from '@/core';
+import { BirthDateField } from '@/features/shared/BirthDateField';
 import { useKeyboardHeight } from '@/features/shared/use-keyboard-height';
 import { safeGoBack } from '@/router';
 import { BottomActionBar, Button, Card, Field, Icon, IconButton, Text, type FieldInput } from '@/ui/components';
@@ -114,14 +115,11 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
           </Appear>
           <Appear entrance="form" delay={CARD_DELAY}>
             <Card floating testID="traveler-details-card" style={styles.card}>
-              <Field
-                label="Fecha de nacimiento"
+              <BirthDateField
                 value={vm.birthDate}
                 onChangeText={vm.setBirthDate}
                 onFocus={vm.closeMenu}
                 error={errors.birthDate}
-                keyboardType="number-pad"
-                maxLength={10}
                 autoComplete="birthdate-full"
                 returnKeyType="next"
                 onSubmitEditing={() => phoneRef.current?.focus()}

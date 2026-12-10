@@ -292,6 +292,57 @@ describe('pagar', () => {
   });
 });
 
+describe('calendario de la fecha de nacimiento', () => {
+  const calendarOf = (index: number) => form(index).getByRole('button', { name: 'Elegir fecha en el calendario' });
+  const pick = (name: string) => fireEvent.press(within(screen.getByTestId('birth-date-sheet')).getByRole('button', { name }));
+
+  test('cada acompañante tiene su ícono de calendario junto a la fecha', async () => {
+    await openCheckout();
+    await addPerson();
+    await addPerson();
+    expect(calendarOf(0)).toBeOnTheScreen();
+    expect(calendarOf(1)).toBeOnTheScreen();
+    expect(screen.queryByTestId('birth-date-sheet')).toBeNull();
+  });
+
+  test('elegir la fecha en el calendario llena solo la de ese acompañante y pasa la validación al pagar', async () => {
+    await openCheckout();
+    await addPerson();
+    await addPerson();
+    await fillCompanionForm(0, ADULT_INPUT);
+    await fillCompanionForm(1, { ...MINOR_INPUT, birthDate: '' });
+    await acceptDeclaration();
+
+    await fireEvent.press(calendarOf(1));
+    await pick('2015');
+    await pick('marzo de 2015');
+    await pick('5 de marzo de 2015');
+
+    expect(form(1).getByLabelText('Fecha de nacimiento').props.value).toBe('05/03/2015');
+    expect(form(0).getByLabelText('Fecha de nacimiento').props.value).toBe('17/04/1998');
+    await pay();
+    expect(bookings.savedCompanions).toEqual([
+      { bookingId: 'nueva-1', companions: [ADULT_COMPANION, MINOR_COMPANION], authorization: true },
+    ]);
+  });
+
+  test('con la fecha en blanco al pagar avisa; al elegirla en el calendario el aviso se va', async () => {
+    await openCheckout();
+    await addPerson();
+    await fillCompanionForm(0, { ...ADULT_INPUT, birthDate: '' });
+    await acceptDeclaration();
+    await pay();
+    expect(form(0).getByText('Escribe la fecha de nacimiento.')).toBeOnTheScreen();
+
+    await fireEvent.press(calendarOf(0));
+    await pick('1998');
+    await pick('abril de 1998');
+    await pick('17 de abril de 1998');
+    expect(form(0).queryByText('Escribe la fecha de nacimiento.')).toBeNull();
+    expect(form(0).getByLabelText('Fecha de nacimiento').props.value).toBe('17/04/1998');
+  });
+});
+
 describe('«Completar pago» de una reserva pendiente con más de una persona', () => {
   test('muestra los formularios de los acompañantes y no abre el pago hasta tenerlos', async () => {
     bookings.pending = testPendingBooking({ pax: 2 });

@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { DocumentType } from '@/core';
 import { DocumentTypeSelect } from '@/features/auth/components/DocumentTypeSelect';
+import { BirthDateField } from '@/features/shared/BirthDateField';
 import { DOCUMENT_INPUT } from '@/features/shared/traveler-fields';
 import { Card, Field, Text, type FieldInput } from '@/ui/components';
 import { useReduceMotion, useTheme } from '@/ui/theme';
@@ -82,13 +83,10 @@ export function CompanionForm({
         maxLength={120}
         {...next('name')}
       />
-      <Field
-        label="Fecha de nacimiento"
+      <BirthDateField
         value={data.birthDate}
         onChangeText={(text) => onChange('birthDate', text)}
         error={errors.birthDate}
-        keyboardType="number-pad"
-        maxLength={10}
         {...next('birthDate')}
       />
       <DocumentTypeSelect

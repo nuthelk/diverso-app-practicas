@@ -7,6 +7,7 @@ import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
 import { FakeProfileRepository, testProfile } from '../../../support/fake-profile-repository';
+import { advanceTime } from '../../../support/reanimated';
 import { enableReduceMotion, settleReduceMotion } from '../../../support/reduce-motion';
 import { renderScreen, restoreWindowSize, setWindowSize } from '../../../support/render-screen';
 import { testDependencies } from '../../../support/test-dependencies';
@@ -98,7 +99,7 @@ describe('diseño', () => {
     expect(flat(documentButton())).toMatchObject({ height: 60, borderRadius: 18, backgroundColor: lightPalette.background });
   });
 
-  test('fecha DD/MM/AAAA con teclado numérico; celular con +57; en reposo el placeholder es la etiqueta', async () => {
+  test('en reposo el placeholder de cada campo es su etiqueta (fecha con teclado numérico, celular con el de teléfono) y el +57 solo aparece al enfocar el celular', async () => {
     await renderDetails();
     const birth = screen.getByLabelText('Fecha de nacimiento');
     expect(birth.props).toMatchObject({ placeholder: 'Fecha de nacimiento', keyboardType: 'number-pad', maxLength: 10 });
@@ -153,6 +154,70 @@ describe('diseño', () => {
     for (const s of within(progress).getAllByTestId('signup-progress-segment', { includeHiddenElements: true })) {
       expect(flat(s).backgroundColor).toBe(darkPalette.brand);
     }
+  });
+});
+
+describe('calendario de la fecha de nacimiento', () => {
+  // La hoja sale con una animación: con el reloj falso se avanza hasta que se desmonta.
+  beforeEach(() => jest.useFakeTimers());
+  const openCalendar = () => fireEvent.press(screen.getByRole('button', { name: 'Elegir fecha en el calendario' }));
+  const pick = (name: string) => fireEvent.press(within(screen.getByTestId('birth-date-sheet')).getByRole('button', { name }));
+
+  test('el campo lleva a la derecha el ícono de calendario y sigue admitiendo escribir la fecha', async () => {
+    await renderDetails();
+    expect(screen.getByRole('button', { name: 'Elegir fecha en el calendario' })).toBeOnTheScreen();
+    expect(icons('calendar')).toHaveLength(1);
+    expect(screen.queryByTestId('birth-date-sheet')).toBeNull();
+    await typeInto('Fecha de nacimiento', '17041998');
+    expect(screen.getByLabelText('Fecha de nacimiento').props.value).toBe('17/04/1998');
+  });
+
+  test('elegir año, mes y día llena DD/MM/AAAA y cierra el calendario', async () => {
+    await renderDetails();
+    await openCalendar();
+    await pick('1998');
+    await pick('abril de 1998');
+    await pick('17 de abril de 1998');
+    expect(screen.getByLabelText('Fecha de nacimiento').props.value).toBe('17/04/1998');
+    await advanceTime(600);
+    expect(screen.queryByTestId('birth-date-sheet')).toBeNull();
+  });
+
+  test('con una fecha ya escrita, el calendario abre en ese mes con el día marcado', async () => {
+    await renderDetails();
+    await typeInto('Fecha de nacimiento', '17041998');
+    await openCalendar();
+    expect(within(screen.getByTestId('birth-date-sheet')).getByText('abril de 1998')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('birth-date-sheet')).getByRole('button', { name: '17 de abril de 1998' }).props.accessibilityState,
+    ).toMatchObject({ selected: true });
+  });
+
+  test('elegir la fecha limpia el aviso de la fecha y deja guardar con la validación de siempre', async () => {
+    await renderDetails();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar y continuar' }));
+    expect(screen.getByText('Escribe tu fecha de nacimiento.')).toBeOnTheScreen();
+
+    await openCalendar();
+    await pick('1998');
+    await pick('abril de 1998');
+    await pick('17 de abril de 1998');
+    expect(screen.queryByText('Escribe tu fecha de nacimiento.')).toBeNull();
+
+    await typeInto('Teléfono celular', '3104567890');
+    await typeInto('Celular de contacto de emergencia', '3109876543');
+    await typeInto('Número de documento', '1.020.304.050');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar y continuar' }));
+    await act(async () => {});
+    expect(profiles.savedDetails.map((d) => d.birthDate)).toEqual([localDate(1998, 4, 17)]);
+  });
+
+  test('cerrar el calendario deja la fecha como estaba', async () => {
+    await renderDetails();
+    await typeInto('Fecha de nacimiento', '17041998');
+    await openCalendar();
+    await pick('Cerrar');
+    expect(screen.getByLabelText('Fecha de nacimiento').props.value).toBe('17/04/1998');
   });
 });
 
