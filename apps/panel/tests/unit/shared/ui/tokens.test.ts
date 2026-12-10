@@ -22,7 +22,7 @@ const dark = block('.dark');
 
 const TOKEN_NAMES = [
   'fog', 'fog-2', 'surface', 'line', 'edge', 'ink', 'ink-2', 'ink-3', 'forest', 'forest-2',
-  'on-forest', 'on-forest-2', 'fern', 'on-fern', 'moss', 'filled', 'heliconia', 'on-heliconia',
+  'on-forest', 'on-forest-2', 'fern', 'on-fern', 'ok', 'on-ok', 'moss', 'filled', 'heliconia', 'on-heliconia',
   'heliconia-bg', 'peak', 'sandbox-bg', 'sandbox-ink', 'halo', 'halo-forest', 'haze',
 ];
 
@@ -45,13 +45,37 @@ describe('tokens de app.css', () => {
 
   it('los valores son los del bloque «Tokens propuestos» del artboard (muestra en ambos temas)', () => {
     expect([light.fog, light.forest, light.fern, light.heliconia, light['sandbox-bg']]).toEqual(['#edf0ea', '#1d382a', '#3a6b43', '#b5361e', '#f4e8c6']);
-    expect([dark.fog, dark.forest, dark.fern, dark.heliconia, dark['sandbox-bg']]).toEqual(['#0e1612', '#08100c', '#8fcb93', '#ff8f70', '#3a3116']);
+  });
+
+  it('el oscuro es el «Grafito neutro + índigo» (design/panel-dark-palette/01): superficies y tinta neutras, un solo acento índigo', () => {
+    expect([dark.fog, dark['fog-2'], dark.surface, dark.line, dark.edge]).toEqual(['#121212', '#191919', '#1f1f1f', '#343434', '#858585']);
+    expect([dark.ink, dark['ink-2'], dark['ink-3']]).toEqual(['#ededed', '#bfbfbf', '#9d9d9d']);
+    expect([dark.forest, dark['forest-2'], dark['on-forest'], dark['on-forest-2']]).toEqual(['#0b0b0b', '#242424', '#ededed', '#b3b3b3']);
+    expect([dark.fern, dark['on-fern'], dark.moss, dark.filled]).toEqual(['#a9b6fb', '#14173d', '#6fcf8e', '#2c3052']);
+    expect([dark.heliconia, dark['on-heliconia'], dark['heliconia-bg'], dark.peak]).toEqual(['#ff9a8c', '#2b0c08', '#3b1b19', '#f0c04e']);
+    expect([dark['sandbox-bg'], dark['sandbox-ink'], dark.halo, dark['halo-forest'], dark.haze]).toEqual(['#352f17', '#f0dfa0', '#7dd3fc', '#7dd3fc', 'rgb(255 255 255 / 0.06)']);
+  });
+
+  it('«ok» es el verde de éxito, aparte del acento: en claro conserva el helecho de siempre y en oscuro es el verde del artboard', () => {
+    expect([light.ok, light['on-ok']]).toEqual([light.fern, light['on-fern']]);
+    expect([dark.ok, dark['on-ok']]).toEqual(['#6fcf8e', '#0b1f11']);
+    expect(dark.ok).not.toBe(dark.fern);
+    expect(css).toMatch(/--color-ok:\s*var\(--ok\);/);
+    expect(css).toMatch(/--color-on-ok:\s*var\(--on-ok\);/);
+  });
+
+  it('el éxito usa «ok», no el acento: la píldora «ok» y la hoja impresa', () => {
+    expect(css).toMatch(/\.pill-ok \{[^}]*color-mix\(in srgb, var\(--ok\) 10%, transparent\);[^}]*color: var\(--ok\);/);
+    expect(css).not.toMatch(/\.pill-ok \{[^}]*var\(--fern\)/);
+    // La hoja impresa es clara aun en oscuro: el verde de éxito se oscurece igual que el acento.
+    const print = css.slice(css.indexOf('@media print'));
+    expect(print).toMatch(/--ok:\s*#1f4d2a;/);
   });
 
   const TEXT_PAIRS: [string, string][] = [
     ['ink', 'fog'], ['ink', 'surface'], ['ink-2', 'fog'], ['ink-2', 'fog-2'], ['ink-2', 'surface'],
     ['ink-3', 'surface'], ['ink-3', 'fog'], ['on-forest', 'forest'], ['on-forest-2', 'forest'], ['on-forest', 'forest-2'],
-    ['on-forest-2', 'forest-2'], ['on-fern', 'fern'], ['fern', 'surface'], ['fern', 'fog'], ['on-heliconia', 'heliconia'],
+    ['on-forest-2', 'forest-2'], ['on-fern', 'fern'], ['fern', 'surface'], ['fern', 'fog'], ['on-ok', 'ok'], ['ok', 'surface'], ['ok', 'fog'], ['ok', 'fog-2'], ['on-heliconia', 'heliconia'],
     ['heliconia', 'heliconia-bg'], ['heliconia', 'fog'], ['sandbox-ink', 'sandbox-bg'], ['peak', 'surface'], ['ink', 'filled'],
   ];
   const CONTROL_PAIRS: [string, string][] = [['edge', 'surface'], ['edge', 'fog'], ['halo', 'fog'], ['halo-forest', 'forest']];

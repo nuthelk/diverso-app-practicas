@@ -303,11 +303,13 @@ cancelDeparture()`:
 - `src/app.css` y `src/fonts.css` contienen los tokens (colores claro/oscuro, escala tipográfica de 7 pasos, radios
   «hoja» `leaf*` y «brote» `bud`) y las clases compartidas (`.btn`, `.field`, `.card`, `.chip`, `.ledger`, `.pill`…)
   dentro de `@layer components`.
-- Nombres de los tokens (la paleta es «Bosque de niebla»; el nombre en inglés describe el papel de cada color):
+- Nombres de los tokens (la paleta es «Bosque de niebla»; el nombre en inglés describe el papel de cada color). En modo
+  oscuro las superficies son grafito neutro y `fern` es índigo (`design/panel-dark-palette/01-graphite-indigo.html`): el
+  verde queda solo para `ok`, así que un estado de éxito usa `ok` y nunca `fern`.
 
   | Grupo | Tokens |
   |---|---|
-  | Colores (`bg-*`, `text-*`, `border-*`…) | `fog`, `fog-2` (niebla), `surface`, `line`, `edge` (contorno de controles), `ink`, `ink-2`, `ink-3` (tinta), `forest`, `forest-2` (bosque), `on-forest`, `on-forest-2`, `fern` (helecho), `on-fern`, `moss` (musgo), `filled` (relleno de cupos), `heliconia`, `on-heliconia`, `heliconia-bg`, `peak` (pico), `sandbox-bg`, `sandbox-ink` (modo de prueba), `halo` (foco) |
+  | Colores (`bg-*`, `text-*`, `border-*`…) | `fog`, `fog-2` (niebla), `surface`, `line`, `edge` (contorno de controles), `ink`, `ink-2`, `ink-3` (tinta), `forest`, `forest-2` (bosque), `on-forest`, `on-forest-2`, `fern` (helecho: el acento de botones, enlaces y selección), `on-fern`, `ok`, `on-ok` (éxito: confirmado, pagado, llegó), `moss` (musgo), `filled` (relleno de cupos), `heliconia`, `on-heliconia`, `heliconia-bg`, `peak` (pico), `sandbox-bg`, `sandbox-ink` (modo de prueba), `halo` (foco) |
   | Variables sin utilidad | `--halo-forest` (foco sobre el monte), `--haze` (bruma), `--focus-halo` (el anillo que toca), `--strip-columns` |
   | Texto (`text-*`) | `note` 12, `detail` 14, `body` 16, `lead` 18, `section` 22, `page` 28, `figure-lg` 36 |
   | Radios (`rounded-*`) | `leaf`, `leaf-sm`, `leaf-lg`, `bud`, `pill`, `field` |

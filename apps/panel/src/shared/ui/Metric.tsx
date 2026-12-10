@@ -1,4 +1,4 @@
-const TONE_TEXT = { neutral: '', accent: 'text-fern', warning: 'text-sandbox-ink', ok: 'text-fern' } as const;
+const TONE_TEXT = { neutral: '', accent: 'text-fern', warning: 'text-sandbox-ink', ok: 'text-ok' } as const;
 
 /**
  * Una cifra con su etiqueta (va dentro de un `<dl>`, suelta o en una `MetricsStrip`). La tinta indica de qué lado de la

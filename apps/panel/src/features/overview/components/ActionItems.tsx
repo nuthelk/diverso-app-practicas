@@ -34,7 +34,7 @@ export default function ActionItems({ notices }: { notices: OverviewNotice[] }) 
 
       {notices.length === 0 ? (
         <p className="flex items-center gap-2 px-4 py-3 text-ink-2" data-all-clear="">
-          <Icon path={ICONS.check} className="size-5 text-fern" />
+          <Icon path={ICONS.check} className="size-5 text-ok" />
           Todo al día
         </p>
       ) : (

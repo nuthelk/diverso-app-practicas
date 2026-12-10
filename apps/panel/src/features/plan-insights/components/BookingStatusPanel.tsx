@@ -11,7 +11,7 @@ export default function BookingStatusPanel({ counts }: { counts: StatusCounts })
     .filter(Boolean)
     .join(' · ');
   const rows = [
-    { key: 'paid', pill: 'pill-ok', label: 'Pagadas', note: paidBreakdown, count: counts.paid, bar: 'bg-fern' },
+    { key: 'paid', pill: 'pill-ok', label: 'Pagadas', note: paidBreakdown, count: counts.paid, bar: 'bg-ok' },
     {
       key: 'pending',
       pill: 'pill-warning',

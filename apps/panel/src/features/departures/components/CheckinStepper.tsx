@@ -61,7 +61,7 @@ export default function CheckinStepper({
         </button>
       </div>
       {summary && (
-        <p className={`flex items-center gap-1 text-detail ${booking.arrived === booking.pax ? 'font-bold text-fern' : 'text-ink-2'}`}>
+        <p className={`flex items-center gap-1 text-detail ${booking.arrived === booking.pax ? 'font-bold text-ok' : 'text-ink-2'}`}>
           {booking.arrived === booking.pax && <Icon path={ICONS.check} className="size-4" />}
           {summary}
         </p>

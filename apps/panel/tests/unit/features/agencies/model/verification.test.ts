@@ -129,7 +129,7 @@ describe('textoVigencia', () => {
   it('vigente: fecha en texto', () => {
     expect(validityText(agency({ rnt_vigente_hasta: '2027-03-31' }), TODAY)).toEqual({
       text: 'RNT vigente hasta el 31 de marzo de 2027',
-      className: 'text-fern',
+      className: 'text-ok',
     });
   });
 });

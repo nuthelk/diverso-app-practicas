@@ -199,7 +199,7 @@ function StateMark({ state }: { state: SectionState }) {
   const base = 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-pill';
   if (state === 'ready') {
     return (
-      <span aria-hidden="true" className={`${base} bg-fern text-on-fern`}>
+      <span aria-hidden="true" className={`${base} bg-ok text-on-ok`}>
         <Icon path={ICONS.check} className="size-3.5" />
       </span>
     );
