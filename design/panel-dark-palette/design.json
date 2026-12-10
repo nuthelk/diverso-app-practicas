@@ -1,0 +1,27 @@
+{
+  "title": "Paleta oscura del panel",
+  "brief": "Alternativas de paleta en modo oscuro para el panel de agencia que reemplacen el verde monocromático saturado por superficies neutras y un único acento no verde.",
+  "artboards": [
+    {
+      "file": "01-graphite-indigo.html",
+      "title": "Grafito neutro + índigo",
+      "tradeoff": "La más calmada y de «herramienta profesional» (tipo Linear/GitHub), con contraste de matiz real entre acento y éxito; pierde la identidad de bosque de la marca.",
+      "width": 1440,
+      "height": 5150
+    },
+    {
+      "file": "02-slate-sky.html",
+      "title": "Pizarra fría + cielo",
+      "tradeoff": "Cohesiva, descansada y confiable; el azul es muy común y el cielo queda más cerca del verde de éxito, así que acento y éxito se distinguen menos de un vistazo.",
+      "width": 1440,
+      "height": 5125
+    },
+    {
+      "file": "03-earth-amber.html",
+      "title": "Tierra cálida + ámbar café",
+      "tradeoff": "La más distintiva y regional (café/tierra); un acento cálido puede confundirse con una advertencia, así que exige disciplina: advertencia siempre con ícono y etiqueta, acento nunca en alertas.",
+      "width": 1440,
+      "height": 5200
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-graphite-indigo.html",
+  "handoffs": {
+    "01-graphite-indigo.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-10T19:29:59.316Z",
+      "startedAt": "2026-12-10T19:30:08.733Z",
+      "implementedAt": "2026-12-10T19:36:37.138Z",
+      "note": ".dark con los 25 tokens del artboard; nuevo token --ok para éxito (claro = verde de hoy, oscuro #6fcf8e). Modo claro idéntico. 2168 pruebas en verde.",
+      "previewUrl": "http://localhost:5199/#/dashboard"
+    }
+  }
+}

@@ -113,7 +113,7 @@ export function validityText(a: Agency, today = new Date()): { text: string; cla
     default:
       return {
         text: `RNT vigente hasta el ${proseDate(a.rnt_vigente_hasta!)}`,
-        className: 'text-fern',
+        className: 'text-ok',
       };
   }
 }

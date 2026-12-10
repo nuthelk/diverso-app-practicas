@@ -11,7 +11,7 @@ const SPOKEN: Partial<Record<Trend, string>> = { up: 'Subió', down: 'Bajó' };
 
 /**
  * El cambio frente al período anterior: flecha, texto con signo («+12 %») y lo de antes («antes $39,1 M»). El color
- * dice si es bueno (helecho) o malo (heliconia) según [goodWhen]; nunca va solo: el signo y la palabra lo dicen.
+ * dice si es bueno (éxito) o malo (heliconia) según [goodWhen]; nunca va solo: el signo y la palabra lo dicen.
  */
 export default function ChangeText({
   change,
@@ -26,7 +26,7 @@ export default function ChangeText({
   className?: string;
 }) {
   const moved = change.trend === 'up' || change.trend === 'down';
-  const tone = !moved ? 'text-ink-2' : change.trend === goodWhen ? 'text-fern' : 'text-heliconia';
+  const tone = !moved ? 'text-ink-2' : change.trend === goodWhen ? 'text-ok' : 'text-heliconia';
   const arrow = ARROWS[change.trend];
   return (
     <span className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-detail text-ink-2 ${className}`} data-change="">

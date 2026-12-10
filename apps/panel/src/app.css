@@ -13,7 +13,8 @@
  *   line / edge                      bordes decorativos / borde de controles (≥ 3:1)
  *   ink / ink-2 / ink-3              tinta: texto principal, secundario, terciario (≥ 4,5:1)
  *   forest / forest-2 / on-*         el monte oscuro (barra superior, tarjeta de dinero) y su texto
- *   fern / on-fern                   helecho: acción principal, enlaces, barras
+ *   fern / on-fern                   helecho: el ÚNICO acento (acción principal, enlaces, selección, barras)
+ *   ok / on-ok                       éxito: hecho, pagado, confirmado, llegó (verde; en claro es el mismo helecho)
  *   moss / filled                    musgo: curvas de nivel; relleno de cupos reservados
  *   heliconia / on-heliconia / heliconia-bg   único acento cálido: hoy, urgente, hito activo, errores
  *   peak                             estrellas de reseñas
@@ -67,6 +68,8 @@
   --on-forest-2: #b9cdbe;
   --fern: #3a6b43;
   --on-fern: #ffffff;
+  --ok: #3a6b43;
+  --on-ok: #ffffff;
   --moss: #6a8c4b;
   --filled: #cbddb8;
   --heliconia: #b5361e;
@@ -81,31 +84,33 @@
   color-scheme: light;
 }
 .dark {
-  --fog: #0e1612;
-  --fog-2: #141f19;
-  --surface: #18261f;
-  --line: #2a3d33;
-  --edge: #7c9684;
-  --ink: #e6efe8;
-  --ink-2: #b7c9bc;
-  --ink-3: #97ad9e;
-  --forest: #08100c;
-  --forest-2: #14241b;
-  --on-forest: #e6efe8;
-  --on-forest-2: #a9bfaf;
-  --fern: #8fcb93;
-  --on-fern: #0b1f11;
-  --moss: #7fa35c;
-  --filled: #2d4b35;
-  --heliconia: #ff8f70;
-  --on-heliconia: #2b0d06;
-  --heliconia-bg: #3a1a12;
-  --peak: #f0b94d;
-  --sandbox-bg: #3a3116;
-  --sandbox-ink: #f0dda2;
-  --halo: #8bd3ea;
-  --halo-forest: #8bd3ea;
-  --haze: rgb(130 170 150 / 0.1);
+  --fog: #121212;
+  --fog-2: #191919;
+  --surface: #1f1f1f;
+  --line: #343434;
+  --edge: #858585;
+  --ink: #ededed;
+  --ink-2: #bfbfbf;
+  --ink-3: #9d9d9d;
+  --forest: #0b0b0b;
+  --forest-2: #242424;
+  --on-forest: #ededed;
+  --on-forest-2: #b3b3b3;
+  --fern: #a9b6fb;
+  --on-fern: #14173d;
+  --ok: #6fcf8e;
+  --on-ok: #0b1f11;
+  --moss: #6fcf8e;
+  --filled: #2c3052;
+  --heliconia: #ff9a8c;
+  --on-heliconia: #2b0c08;
+  --heliconia-bg: #3b1b19;
+  --peak: #f0c04e;
+  --sandbox-bg: #352f17;
+  --sandbox-ink: #f0dfa0;
+  --halo: #7dd3fc;
+  --halo-forest: #7dd3fc;
+  --haze: rgb(255 255 255 / 0.06);
   color-scheme: dark;
 }
 
@@ -124,6 +129,8 @@
   --color-on-forest-2: var(--on-forest-2);
   --color-fern: var(--fern);
   --color-on-fern: var(--on-fern);
+  --color-ok: var(--ok);
+  --color-on-ok: var(--on-ok);
   --color-moss: var(--moss);
   --color-filled: var(--filled);
   --color-heliconia: var(--heliconia);
@@ -593,8 +600,8 @@ body {
   white-space: nowrap;
 }
 .pill-ok {
-  background: color-mix(in srgb, var(--fern) 10%, transparent);
-  color: var(--fern);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--ok);
 }
 .pill-warning {
   background: var(--sandbox-bg);
@@ -690,6 +697,7 @@ body {
     --ink-2: #222;
     --ink-3: #333;
     --fern: #1f4d2a;
+    --ok: #1f4d2a;
     --heliconia: #b5361e;
     --sandbox-bg: #fff;
     --sandbox-ink: #000;
