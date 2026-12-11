@@ -3,14 +3,27 @@ import { useLocation } from 'react-router';
 import Avatar from '@/shared/ui/Avatar';
 import StatusPill from '@/shared/ui/StatusPill';
 import { NOTICE_TONES } from '@/shared/ui/tones';
+import { useUnansweredReviews } from '@/features/reviews/hooks/useUnansweredReviews';
+import { unansweredLabel } from '@/features/reviews/model/summary';
 import { verificationNotice } from '../model/verification';
 import { rntValidity } from '../model/agency';
-import { currentSection, isActive, NAV_GROUPS, TABS } from '../model/navigation';
+import { currentSection, isActive, NAV_GROUPS, TABS, type NavGroup } from '../model/navigation';
 import { useShellAgency } from '../hooks/useShellAgency';
 import AgencyAvatar from './AgencyAvatar';
 import PanelFrame from './rail/PanelFrame';
 
 const BRAND = { href: '#/dashboard', label: 'Diverso, panel de agencias, ir al resumen', subtitle: 'Panel de agencias' };
+
+/** El menú con la insignia de «Reseñas»: cuántas reseñas esperan respuesta (sin ninguna, el menú queda como está). */
+function withUnanswered(groups: NavGroup[], unanswered: number): NavGroup[] {
+  if (unanswered === 0) return groups;
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) =>
+      item.path === '/resenas' ? { ...item, count: unanswered, countLabel: unansweredLabel(unanswered) } : item,
+    ),
+  }));
+}
 
 /**
  * El marco del panel de la agencia: el riel lateral con las secciones y la cuenta (`PanelFrame`), y el aviso de
@@ -19,6 +32,7 @@ const BRAND = { href: '#/dashboard', label: 'Diverso, panel de agencias, ir al r
 export default function Shell({ children }: { children: ReactNode }) {
   const path = useLocation().pathname;
   const agency = useShellAgency(path);
+  const unanswered = useUnansweredReviews(agency?.id, path);
   const section = currentSection(path);
 
   /** Aviso principal sobre el estado de la agencia (uno a la vez, el más urgente). */
@@ -27,7 +41,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <PanelFrame
       brand={BRAND}
-      groups={NAV_GROUPS}
+      groups={withUnanswered(NAV_GROUPS, unanswered)}
       tabs={TABS}
       activePath={section?.path ?? null}
       title={section?.label ?? 'Panel de agencias'}

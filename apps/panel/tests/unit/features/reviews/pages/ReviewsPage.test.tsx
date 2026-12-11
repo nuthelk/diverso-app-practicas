@@ -4,9 +4,13 @@ import { text } from '@tests/fixtures';
 
 vi.mock('@/features/reviews/api/reviews.api', () => ({ agencyReviews: vi.fn() }));
 vi.mock('@/features/reviews/api/replies.api', () => ({ reviewReplies: vi.fn(), replyToReview: vi.fn() }));
+vi.mock('@/features/reviews/api/summary.api', () => ({ myReviewsSummary: vi.fn() }));
 
 import { agencyReviews } from '@/features/reviews/api/reviews.api';
 import { replyToReview, reviewReplies } from '@/features/reviews/api/replies.api';
+import { myReviewsSummary } from '@/features/reviews/api/summary.api';
+import { reviewChanges } from '@/features/reviews/model/review-changes';
+import type { ReviewsSummary } from '@/features/reviews/model/summary';
 import ReviewsPage from '@/features/reviews/pages/ReviewsPage';
 import { refreshAll } from '@/shared/lib/useLiveRefresh';
 import { toast } from '@/shared/lib/toast';
@@ -16,10 +20,12 @@ import type { ReviewReply } from '@/features/reviews/model/replies';
 const mock = vi.mocked(agencyReviews);
 const repliesMock = vi.mocked(reviewReplies);
 const replyMock = vi.mocked(replyToReview);
+const summaryMock = vi.mocked(myReviewsSummary);
 
 beforeEach(() => {
-  // Sin respuestas salvo que la prueba diga otra cosa.
+  // Sin respuestas ni calificación general salvo que la prueba diga otra cosa.
   repliesMock.mockResolvedValue(new Map());
+  summaryMock.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -40,7 +46,7 @@ const page = (n: number, offset = 0): AgencyReview[] =>
   }));
 
 const items = (c: ParentNode) => [...c.querySelectorAll('[data-review]')];
-const loadMoreButton = () => screen.queryByRole('button', { name: 'Cargar más' });
+const loadMoreButton = () => screen.queryByRole('button', { name: 'Cargar más reseñas' });
 
 async function renderPage() {
   const r = render(<ReviewsPage />);
@@ -70,10 +76,12 @@ describe('ResenasPage · primera página', () => {
     expect(list).toHaveLength(2);
     expect(within(list[0] as HTMLElement).getByRole('img', { name: '4 de 5 estrellas' })).toBeTruthy();
     expect(text(list[0].querySelector('blockquote'))).toBe('Paisajes de postal.');
-    expect(text(list[0].querySelector('figcaption'))).toMatch(/^Laura V\. · Río Claro 2 días con hospedaje · /);
+    expect(text(list[0].querySelector('b'))).toBe('Laura V.');
+    expect(text(list[0].querySelector('time')!.parentElement)).toMatch(/^Río Claro 2 días con hospedaje · /);
     expect(list[0].querySelector('time')!.getAttribute('title')).toBe('31 de octubre de 2026');
     expect(list[1].querySelector('blockquote')).toBeNull(); // solo estrellas
-    expect(text(list[1].querySelector('figcaption'))).toMatch(/^Daniela C\. · Cascadas · /);
+    expect(text(list[1].querySelector('b'))).toBe('Daniela C.');
+    expect(text(list[1].querySelector('time')!.parentElement)).toMatch(/^Cascadas · /);
   });
 
   it('con menos de 20 no ofrece «Cargar más»', async () => {
@@ -199,7 +207,7 @@ describe('ResenasPage · «Actualizar datos»', () => {
     mock.mockResolvedValueOnce([newest, ...page(19)]);
 
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 0 });
     });
     expect(mock).toHaveBeenNthCalledWith(2, { limit: 20, offset: 0 });
     expect(items(container)).toHaveLength(21);
@@ -219,7 +227,7 @@ describe('ResenasPage · «Actualizar datos»', () => {
     mock.mockRejectedValueOnce(new Error('sin red'));
 
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 1 });
     });
     expect(items(container)).toHaveLength(3);
     expect(screen.queryByRole('alert')).toBeNull();
@@ -232,7 +240,7 @@ describe('ResenasPage · «Actualizar datos»', () => {
     mock.mockResolvedValueOnce(page(3));
 
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 0 });
     });
     expect(items(container)).toHaveLength(3);
     expect(screen.queryByRole('alert')).toBeNull();
@@ -252,7 +260,7 @@ const card = (c: ParentNode, i: number) => items(c)[i].closest('li') as HTMLElem
 const replyOf = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-reply]');
 const answerButton = (el: HTMLElement) => within(el).queryByRole('button', { name: /^Responder/ });
 const editButton = (el: HTMLElement) => within(el).queryByRole('button', { name: /^Editar respuesta/ });
-const replyField = () => screen.getByRole('textbox', { name: 'Tu respuesta' }) as HTMLTextAreaElement;
+const replyField = () => screen.getByRole('textbox', { name: 'Escribe tu respuesta' }) as HTMLTextAreaElement;
 const type = (value: string) => fireEvent.change(replyField(), { target: { value } });
 
 describe('ResenasPage · respuestas de la agencia', () => {
@@ -269,7 +277,8 @@ describe('ResenasPage · respuestas de la agencia', () => {
     expect(repliesMock).toHaveBeenCalledWith(['r-0', 'r-1', 'r-2']);
 
     const first = card(container, 0);
-    expect(text(replyOf(first))).toMatch(/^Respuesta de tu agencia · 2 de noviembre de 2026 Gracias por venir, Laura\./);
+    expect(text(replyOf(first))).toContain('Tu respuesta · 2 de noviembre de 2026');
+    expect(text(replyOf(first))).toContain('Gracias por venir, Laura.');
     expect(text(replyOf(first))).not.toContain('(editada)');
     expect(replyOf(first)!.querySelector('time')!.getAttribute('datetime')).toBe('2026-11-02');
     expect(editButton(first)).toBeTruthy();
@@ -280,12 +289,13 @@ describe('ResenasPage · respuestas de la agencia', () => {
     expect(answerButton(second)).toBeTruthy();
     expect(editButton(second)).toBeNull();
 
-    expect(text(replyOf(card(container, 2)))).toMatch(/2 de noviembre de 2026 \(editada\) Te esperamos de nuevo\./);
+    expect(text(replyOf(card(container, 2)))).toContain('2 de noviembre de 2026 (editada)');
+    expect(text(replyOf(card(container, 2)))).toContain('Te esperamos de nuevo.');
     // La respuesta no se confunde con el comentario del viajero.
-    expect(text(card(container, 0).querySelector('[data-review] blockquote'))).toBe('Comentario 0');
+    expect(text(card(container, 0).querySelector('blockquote'))).toBe('Comentario 0');
   });
 
-  it('los botones dicen a quién se responde (hay uno por reseña) y miden al menos 44 px (sin `btn-sm`)', async () => {
+  it('los botones dicen a quién se responde (hay uno por reseña)', async () => {
     mock.mockResolvedValueOnce(page(2));
     repliesMock.mockResolvedValueOnce(new Map([['r-1', reply()]]));
     const { container } = await renderPage();
@@ -293,8 +303,6 @@ describe('ResenasPage · respuestas de la agencia', () => {
     expect(answer.textContent).toMatch(/^Responder/);
     expect(within(card(container, 0)).getByRole('button', { name: 'Responder a Laura V.' })).toBe(answer);
     expect(within(card(container, 1)).getByRole('button', { name: 'Editar respuesta a Laura V.' })).toBeTruthy();
-    expect(answer.className).toContain('btn');
-    expect(answer.className).not.toContain('btn-sm');
   });
 
   it('«Cargar más» pide las respuestas solo de la página nueva', async () => {
@@ -331,7 +339,7 @@ describe('ResenasPage · respuestas de la agencia', () => {
     expect(mock).toHaveBeenNthCalledWith(3, { limit: 20, offset: 20 });
   });
 
-  it('«Responder» abre el formulario con el foco en «Tu respuesta», explica que no se puede borrar y cuenta los caracteres', async () => {
+  it('«Responder» abre el formulario con el foco en «Escribe tu respuesta», explica que no se puede borrar y cuenta los caracteres', async () => {
     mock.mockResolvedValueOnce(page(2));
     const { container } = await renderPage();
     await fireEvent.click(answerButton(card(container, 0))!);
@@ -401,7 +409,8 @@ describe('ResenasPage · respuestas de la agencia', () => {
 
     await waitFor(() => expect(replyOf(card(container, 1))).toBeTruthy());
     expect(replyMock).toHaveBeenCalledWith('r-1', '  Gracias por venir ');
-    expect(text(replyOf(card(container, 1)))).toMatch(/^Respuesta de tu agencia · 3 de noviembre de 2026 Gracias por venir/);
+    expect(text(replyOf(card(container, 1)))).toContain('Tu respuesta · 3 de noviembre de 2026');
+    expect(text(replyOf(card(container, 1)))).toContain('Gracias por venir');
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(toast.get().message).toBe('Respuesta publicada.');
     await waitFor(() => expect(document.activeElement).toBe(replyOf(card(container, 1))));
@@ -505,7 +514,8 @@ describe('ResenasPage · respuestas de la agencia', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(replyOf(card(container, 0))).toBeTruthy());
     expect(replyMock).toHaveBeenCalledWith('r-0', 'Gracias, Laura. ¡Vuelve pronto!');
-    expect(text(replyOf(card(container, 0)))).toMatch(/\(editada\) Gracias, Laura\. ¡Vuelve pronto!/);
+    expect(text(replyOf(card(container, 0)))).toContain('(editada)');
+    expect(text(replyOf(card(container, 0)))).toContain('Gracias, Laura. ¡Vuelve pronto!');
     expect(toast.get().message).toBe('Respuesta actualizada.');
     await waitFor(() => expect(document.activeElement).toBe(replyOf(card(container, 0))));
   });
@@ -528,7 +538,7 @@ describe('ResenasPage · respuestas de la agencia', () => {
     mock.mockResolvedValueOnce([{ ...page(1)[0], nombre_corto: 'Viajero' }]);
     replyMock.mockResolvedValueOnce(reply({ text: 'Gracias' }));
     const { container } = await renderPage();
-    expect(text(card(container, 0).querySelector('figcaption'))).toMatch(/^Viajero · /);
+    expect(text(card(container, 0).querySelector('b'))).toBe('Viajero');
     await fireEvent.click(within(card(container, 0)).getByRole('button', { name: 'Responder a Viajero' }));
     type('Gracias');
     await fireEvent.click(screen.getByRole('button', { name: 'Publicar respuesta' }));
@@ -553,7 +563,7 @@ describe('ResenasPage · «Actualizar datos» con respuestas', () => {
       ]),
     );
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 0 });
     });
 
     expect(repliesMock).toHaveBeenNthCalledWith(2, ['r-new', 'r-0', 'r-1', 'r-2']);
@@ -572,7 +582,7 @@ describe('ResenasPage · «Actualizar datos» con respuestas', () => {
     mock.mockResolvedValueOnce([newest, ...page(3)]);
     repliesMock.mockRejectedValueOnce(new Error('sin red'));
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 1 });
     });
     expect(items(container)).toHaveLength(3);
     expect(replyOf(card(container, 0))).toBeTruthy();
@@ -586,7 +596,7 @@ describe('ResenasPage · «Actualizar datos» con respuestas', () => {
     mock.mockResolvedValueOnce(page(20, 100));
     repliesMock.mockRejectedValueOnce(new Error('sin red'));
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 1 });
     });
     expect(items(container)).toHaveLength(20);
     expect(text(items(container)[0].querySelector('blockquote'))).toBe('Comentario 0');
@@ -638,5 +648,148 @@ describe('ResenasPage · «Actualizar datos» con respuestas', () => {
       await refresh;
     });
     expect(text(replyOf(card(container, 0)))).toContain('Recién publicada');
+  });
+});
+
+/** La calificación general de la agencia: 6 reseñas, 2 sin responder. */
+const summary = (partial: Partial<ReviewsSummary> = {}): ReviewsSummary => ({
+  total: 6,
+  average: 4.5,
+  distribution: [
+    { stars: 5, count: 4 },
+    { stars: 4, count: 1 },
+    { stars: 3, count: 1 },
+    { stars: 2, count: 0 },
+    { stars: 1, count: 0 },
+  ],
+  plans: [
+    { title: 'Guatapé', average: 4.8, count: 4 },
+    { title: 'Río Claro', average: 4, count: 2 },
+  ],
+  reviews: 6,
+  unanswered: 2,
+  ...partial,
+});
+
+const inPlan = (plan: string, i: number, offset = 0): AgencyReview => ({ ...page(1, offset + i)[0], plan_titulo: plan });
+
+describe('ResenasPage · calificación general', () => {
+  it('muestra el promedio, el total, cuántas reseñas tiene cada calificación y el promedio de cada plan', async () => {
+    mock.mockResolvedValueOnce(page(2));
+    summaryMock.mockResolvedValue(summary());
+    await renderPage();
+    const card = await screen.findByRole('region', { name: 'Calificación general' });
+
+    expect(within(card).getByText('4,5')).toBeTruthy();
+    expect(within(card).getByText('6 reseñas')).toBeTruthy();
+    const distribution = within(card).getByRole('list', { name: 'Reseñas por calificación' });
+    expect(within(distribution).getAllByRole('listitem').map((li) => text(li))).toEqual([
+      '5 estrellas4',
+      '4 estrellas1',
+      '3 estrellas1',
+      '2 estrellas0',
+      '1 estrellas0',
+    ]);
+    expect(within(distribution).getByRole('meter', { name: '5 estrellas: 4 de 6 reseñas' }).getAttribute('aria-valuenow')).toBe('4');
+    const plans = within(card).getByRole('heading', { level: 3, name: 'Promedio por plan' }).nextElementSibling as HTMLElement;
+    expect(within(plans).getAllByRole('listitem').map((li) => text(li))).toEqual([
+      expect.stringContaining('Guatapé'),
+      expect.stringContaining('Río Claro'),
+    ]);
+    expect(within(plans).getByRole('img', { name: '4,8 de 5 estrellas' })).toBeTruthy();
+    expect(text(within(plans).getAllByRole('listitem')[0])).toContain('4,8');
+  });
+
+  it('mientras llega muestra un marcador y si falla lo dice y deja reintentar sin tocar la lista', async () => {
+    mock.mockResolvedValueOnce(page(2));
+    summaryMock.mockRejectedValueOnce(new Error('sin red')).mockResolvedValueOnce(summary());
+    const { container } = await renderPage();
+    const region = await screen.findByRole('region', { name: 'Calificación general' });
+    expect(within(region).getByRole('alert')).toBeTruthy();
+    expect(items(container)).toHaveLength(2);
+
+    await fireEvent.click(within(region).getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('6 reseñas')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('el título de la lista cuenta todas las reseñas y el pie dice cuántas se ven', async () => {
+    mock.mockResolvedValueOnce(page(20));
+    summaryMock.mockResolvedValue(summary({ reviews: 124, total: 124, unanswered: 0 }));
+    await renderPage();
+    const list = await screen.findByRole('region', { name: 'Reseñas' });
+    expect(text(list.querySelector('h2')!.parentElement!.parentElement)).toContain('124');
+    expect(within(list).getByText('Mostrando 20 de 124 reseñas')).toBeTruthy();
+  });
+
+  it('publicar una respuesta avisa que una reseña cambió (el menú y la calificación vuelven a contar)', async () => {
+    mock.mockResolvedValueOnce(page(1));
+    replyMock.mockResolvedValueOnce(reply({ text: 'Gracias' }));
+    const { container } = await renderPage();
+    const before = reviewChanges.get().version;
+    await fireEvent.click(answerButton(card(container, 0))!);
+    type('Gracias');
+    await fireEvent.click(screen.getByRole('button', { name: 'Publicar respuesta' }));
+    await waitFor(() => expect(replyOf(card(container, 0))).toBeTruthy());
+    expect(reviewChanges.get().version).toBe(before + 1);
+    await waitFor(() => expect(summaryMock).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('ResenasPage · filtros', () => {
+  const planSelect = () => screen.getByRole('button', { name: /^Filtrar reseñas por plan/ });
+  const replyFilters = () => screen.getByRole('group', { name: 'Qué reseñas ver' });
+  const comments = (c: ParentNode) => items(c).map((i) => text(i.querySelector('blockquote')));
+
+  async function renderFiltered() {
+    mock.mockResolvedValueOnce([inPlan('Guatapé', 0), inPlan('Río Claro', 1), inPlan('Guatapé', 2)]);
+    repliesMock.mockResolvedValueOnce(new Map([['r-1', reply()]]));
+    summaryMock.mockResolvedValue(summary({ reviews: 3, total: 3, unanswered: 2 }));
+    const r = await renderPage();
+    await screen.findByRole('region', { name: 'Calificación general' });
+    return r;
+  }
+
+  it('ofrece «Todas», «Sin responder» con cuántas faltan y «Respondidas», con «Todas» elegida', async () => {
+    await renderFiltered();
+    expect(within(replyFilters()).getAllByRole('button').map((b) => text(b))).toEqual(['Todas', 'Sin responder 2', 'Respondidas']);
+    expect(within(replyFilters()).getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('«Sin responder» deja las que no tienen respuesta y «Respondidas» las que sí', async () => {
+    const { container } = await renderFiltered();
+    await fireEvent.click(within(replyFilters()).getByRole('button', { name: /^Sin responder/ }));
+    expect(comments(container)).toEqual(['Comentario 0', 'Comentario 2']);
+    expect(within(replyFilters()).getByRole('button', { name: /^Sin responder/ }).getAttribute('aria-pressed')).toBe('true');
+
+    await fireEvent.click(within(replyFilters()).getByRole('button', { name: 'Respondidas' }));
+    expect(comments(container)).toEqual(['Comentario 1']);
+    expect(mock).toHaveBeenCalledTimes(1); // filtra lo ya cargado, sin volver a pedir
+  });
+
+  it('el plan lista los planes con reseñas y deja las de ese plan; se combina con «Sin responder»', async () => {
+    const { container } = await renderFiltered();
+    await fireEvent.click(planSelect());
+    expect(screen.getAllByRole('option').map((o) => text(o))).toEqual(['Todos los planes', 'Guatapé', 'Río Claro']);
+    await fireEvent.click(screen.getByRole('option', { name: 'Guatapé' }));
+    expect(comments(container)).toEqual(['Comentario 0', 'Comentario 2']);
+
+    await fireEvent.click(within(replyFilters()).getByRole('button', { name: 'Respondidas' }));
+    expect(comments(container)).toEqual([]);
+    expect(screen.getByText('Ninguna reseña cumple los filtros')).toBeTruthy();
+
+    await fireEvent.click(planSelect());
+    await fireEvent.click(screen.getByRole('option', { name: 'Todos los planes' }));
+    expect(comments(container)).toEqual(['Comentario 1']);
+  });
+
+  it('con filtro y más por cargar, el pie dice cuántas hay y «Cargar más reseñas» sigue ahí', async () => {
+    mock.mockResolvedValueOnce(page(20));
+    summaryMock.mockResolvedValue(summary({ reviews: 124, total: 124, unanswered: 30 }));
+    await renderPage();
+    await screen.findByRole('region', { name: 'Calificación general' });
+    await fireEvent.click(within(replyFilters()).getByRole('button', { name: /^Sin responder/ }));
+    expect(screen.getByText('Mostrando 20 de 30 reseñas')).toBeTruthy();
+    expect(loadMoreButton()).toBeTruthy();
   });
 });

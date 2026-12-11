@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { agency, text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
@@ -6,10 +6,13 @@ import { renderWithRoute } from '@tests/render';
 vi.mock('@/features/agencies/api/agencies.api', () => ({
   myAgency: vi.fn(),
 }));
+vi.mock('@/features/reviews/api/summary.api', () => ({ agencyReviewCounts: vi.fn() }));
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-1', email: 'agencia@diverso.app' }));
 
 import { signOut } from '@/features/auth/model/auth';
 import { myAgency } from '@/features/agencies/api/agencies.api';
+import { agencyReviewCounts } from '@/features/reviews/api/summary.api';
+import { notifyReviewChange } from '@/features/reviews/model/review-changes';
 import { RAIL_STORAGE_KEY, rail } from '@/shared/lib/rail';
 import { theme } from '@/shared/lib/theme';
 import Shell from '@/features/agencies/components/Shell';
@@ -28,6 +31,13 @@ const renderShell = (path = '/') => {
   route = r.route;
   return r;
 };
+
+beforeEach(() => {
+  // Sin reseñas por responder salvo que la prueba diga otra cosa; el riel y el tema, los de un dispositivo nuevo.
+  vi.mocked(agencyReviewCounts).mockResolvedValue({ plans: [], replies: 0 });
+  theme.set({ preference: 'system', dark: false });
+  rail.set({ open: false });
+});
 
 afterEach(() => {
   cleanup(); // desmonta antes de reiniciar los mocks: el efecto de Shell vuelve a llamar a myAgency
@@ -168,6 +178,53 @@ describe('Shell · menú lateral', () => {
     const { container } = await renderLoaded({}, '/', { open: true });
     const svgs = [...container.querySelectorAll('svg')].filter((s) => s.getAttribute('aria-hidden') !== 'true');
     expect(svgs).toEqual([]);
+  });
+});
+
+describe('Shell · reseñas sin responder', () => {
+  const reviewsLink = () => within(menu()).getByRole('link', { name: /^Reseñas/ });
+  const pending = (count: number, replies = 0) =>
+    vi.mocked(agencyReviewCounts).mockResolvedValue({ plans: [{ title: 'Guatapé', average: 5, count }], replies });
+
+  it('cuenta las reseñas de la agencia sin respuesta y el enlace lo dice con su nombre accesible', async () => {
+    pending(10, 7);
+    await renderLoaded({ id: 'ag-7' }, '/', { open: true });
+    await vi.waitFor(() => expect(reviewsLink().getAttribute('aria-label')).toBe('Reseñas, 3 reseñas sin responder'));
+    expect(agencyReviewCounts).toHaveBeenCalledWith('ag-7');
+    expect(text(reviewsLink())).toBe('Reseñas3');
+    expect(reviewsLink().getAttribute('href')).toBe('#/resenas');
+  });
+
+  it('con una sola lo dice en singular y contraído la marca es un punto sin número', async () => {
+    pending(2, 1);
+    await renderLoaded();
+    await vi.waitFor(() => expect(reviewsLink().getAttribute('aria-label')).toBe('Reseñas, 1 reseña sin responder'));
+    expect(text(reviewsLink())).toBe('');
+  });
+
+  it('sin reseñas por responder no hay insignia y solo Reseñas la lleva', async () => {
+    pending(4, 4);
+    await renderLoaded({}, '/', { open: true });
+    await vi.waitFor(() => expect(agencyReviewCounts).toHaveBeenCalled());
+    expect(reviewsLink().getAttribute('aria-label')).toBe('Reseñas');
+    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS);
+  });
+
+  it('se vuelve a contar cuando se publica una respuesta', async () => {
+    pending(5, 1);
+    await renderLoaded({}, '/', { open: true });
+    await vi.waitFor(() => expect(text(reviewsLink())).toBe('Reseñas4'));
+    pending(5, 2);
+    act(() => notifyReviewChange());
+    await vi.waitFor(() => expect(text(reviewsLink())).toBe('Reseñas3'));
+  });
+
+  it('si la cuenta no se puede leer el menú sigue igual, sin insignia ni error', async () => {
+    vi.mocked(agencyReviewCounts).mockRejectedValue(new Error('sin red'));
+    await renderLoaded({}, '/', { open: true });
+    await vi.waitFor(() => expect(agencyReviewCounts).toHaveBeenCalled());
+    expect(reviewsLink().getAttribute('aria-label')).toBe('Reseñas');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
