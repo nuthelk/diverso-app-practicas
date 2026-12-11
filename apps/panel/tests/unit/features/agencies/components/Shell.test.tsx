@@ -10,6 +10,7 @@ vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-aut
 
 import { signOut } from '@/features/auth/model/auth';
 import { myAgency } from '@/features/agencies/api/agencies.api';
+import { RAIL_STORAGE_KEY, rail } from '@/shared/lib/rail';
 import { theme } from '@/shared/lib/theme';
 import Shell from '@/features/agencies/components/Shell';
 import { notifyAgencyChange } from '@/features/agencies/model/agency-changes';
@@ -20,62 +21,119 @@ const children = <p>contenido de la página</p>;
 // El router en memoria (`renderWithRoute`): cada test arranca en `/`
 // o en la ruta que pida; `goTo()` navega con el marco montado.
 let goTo: (path: string) => Promise<void>;
+let route: () => string;
 const renderShell = (path = '/') => {
   const r = renderWithRoute(<Shell>{children}</Shell>, { route: path });
   goTo = r.goTo;
+  route = r.route;
   return r;
 };
 
 afterEach(() => {
   cleanup(); // desmonta antes de reiniciar los mocks: el efecto de Shell vuelve a llamar a myAgency
   vi.resetAllMocks();
-  theme.set({ preference: 'system' });
+  vi.unstubAllGlobals();
+  theme.set({ preference: 'system', dark: false });
+  rail.set({ open: false });
   document.documentElement.classList.remove('dark');
   localStorage.clear();
 });
 
-const SECTIONS = ['Resumen', 'Planes', 'Ventas', 'Estadísticas', 'Liquidaciones', 'Cuenta para dispersiones'];
-const PATHS = ['#/dashboard', '#/planes', '#/ventas', '#/estadisticas', '#/liquidaciones', '#/cuenta-dispersiones'];
+const SECTIONS = ['Resumen', 'Planes', 'Ventas', 'Estadísticas', 'Reseñas', 'Liquidaciones', 'Cuenta para dispersiones', 'Perfil de la agencia'];
+const PATHS = [
+  '#/dashboard',
+  '#/planes',
+  '#/ventas',
+  '#/estadisticas',
+  '#/resenas',
+  '#/liquidaciones',
+  '#/cuenta-dispersiones',
+  '#/perfil',
+];
+const BRAND = 'Diverso, panel de agencias, ir al resumen';
 
-/** Pinta el marco y espera a que cargue la agencia (el botón de la cuenta toma su nombre). */
-async function renderLoaded(partial = {}, path = '/') {
+/** Pinta el marco y espera a que cargue la agencia (el renglón de la cuenta toma su nombre). `open`: el riel arranca extendido. */
+async function renderLoaded(partial = {}, path = '/', { open = false } = {}) {
+  rail.set({ open });
   vi.mocked(myAgency).mockResolvedValue(agency({ nombre: 'Comuna 13 Graffiti Tours', ...partial }));
   const r = renderShell(path);
-  await screen.findByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
+  await screen.findByText('Comuna 13 Graffiti Tours');
   return r;
 }
-const sectionsNav = () => screen.getByRole('navigation', { name: 'Secciones del panel' });
+const menu = () => screen.getByRole('navigation', { name: 'Menú principal' });
+const quick = () => screen.getByRole('navigation', { name: 'Accesos rápidos' });
+/** Los enlaces de las secciones del riel (sin la marca ni «Términos y privacidad»). */
+const sectionLinks = () =>
+  within(menu())
+    .getAllByRole('link')
+    .filter((a) => PATHS.includes(a.getAttribute('href')!) && a.getAttribute('aria-label') !== BRAND);
+const handle = () => screen.getByRole('button', { name: /^(Expandir|Contraer) menú$/ });
 
-describe('Shell · navegación', () => {
-  it('ofrece Resumen, Planes, Ventas, Estadísticas, Liquidaciones y Cuenta para dispersiones, en ese orden', async () => {
+describe('Shell · menú lateral', () => {
+  it('es una navegación «Menú principal» con Resumen, Planes, Ventas, Estadísticas, Reseñas, Liquidaciones, Cuenta para dispersiones y Perfil, en ese orden', async () => {
     await renderLoaded();
-    const links = within(sectionsNav()).getAllByRole('link');
-    expect(links.map((a) => a.getAttribute('aria-label') ?? text(a))).toEqual(SECTIONS);
+    const links = sectionLinks();
+    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual(SECTIONS);
     expect(links.map((a) => a.getAttribute('href'))).toEqual(PATHS);
   });
 
-  it('la etiqueta corta «Cuenta» está en el enlace de Cuenta para dispersiones, que conserva el nombre completo', async () => {
+  it('Reseñas y Perfil de la agencia ya están en el menú, y cada sección tiene un solo enlace en el riel', async () => {
     await renderLoaded();
-    const account = within(sectionsNav()).getByRole('link', { name: 'Cuenta para dispersiones' });
-    expect(within(account).getByText('Cuenta')).toBeTruthy();
+    for (const path of PATHS.slice(1)) expect(menu().querySelectorAll(`a[href="${path}"]`)).toHaveLength(1);
+    // el Resumen tiene además el enlace de la marca
+    expect(menu().querySelectorAll('a[href="#/dashboard"]')).toHaveLength(2);
   });
 
-  it('la etiqueta corta «Cifras» está en el enlace de Estadísticas, que conserva el nombre completo', async () => {
+  it('contraído solo muestra íconos, con el nombre de cada sección como globo; las etiquetas y los grupos no se dibujan', async () => {
     await renderLoaded();
-    const statistics = within(sectionsNav()).getByRole('link', { name: 'Estadísticas' });
-    expect(statistics.getAttribute('href')).toBe('#/estadisticas');
-    expect(within(statistics).getByText('Cifras')).toBeTruthy();
+    expect(sectionLinks().map((a) => a.getAttribute('data-tip'))).toEqual(SECTIONS);
+    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS.map(() => ''));
+    expect(within(menu()).queryByText('Pagos')).toBeNull();
+    expect(within(menu()).queryByText('Agencia')).toBeNull();
+    expect(within(menu()).queryByText('Panel de agencias')).toBeNull();
   });
 
-  it('marca la sección activa también en el detalle de una liquidación', async () => {
+  it('extendido muestra las etiquetas y los grupos «Pagos» y «Agencia», y ya no hay globos', async () => {
+    await renderLoaded({}, '/', { open: true });
+    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS);
+    expect(sectionLinks().some((a) => a.hasAttribute('data-tip'))).toBe(false);
+    expect(within(menu()).getByText('Pagos')).toBeTruthy();
+    expect(within(menu()).getByText('Agencia')).toBeTruthy();
+    expect(within(menu()).getByText('Panel de agencias')).toBeTruthy();
+  });
+
+  it('marca la sección activa con aria-current, también en el detalle de una liquidación', async () => {
     await renderLoaded({}, '/liquidaciones/liq-1');
-    const active = screen.getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'));
-    expect(active).toEqual(['#/liquidaciones']);
+    expect(within(menu()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/liquidaciones']);
   });
 
-  it('fuera de las secciones (registro de la agencia) ninguna pestaña queda activa', async () => {
+  it('Reseñas y Perfil de la agencia se marcan como página actual en sus rutas', async () => {
+    await renderLoaded({}, '/resenas');
+    expect(within(menu()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/resenas']);
+    await goTo('/perfil');
+    expect(within(menu()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/perfil']);
+  });
+
+  it('fuera de las secciones (registro de la agencia) ningún renglón queda activo', async () => {
     await renderLoaded({}, '/onboarding');
     expect(screen.queryAllByRole('link', { current: 'page' })).toEqual([]);
+  });
+
+  it('lleva el colibrí real y un solo enlace al Resumen desde la marca, que dice «Diverso / Panel de agencias» al extenderse', async () => {
+    await renderLoaded({}, '/', { open: true });
+    const brand = within(menu()).getByRole('link', { name: BRAND });
+    expect(brand.getAttribute('href')).toBe('#/dashboard');
+    expect(brand.querySelector('span[style*="logo_diverso.png"]')).toBeTruthy(); // el componente Logo, no una letra
+    expect(text(brand)).toBe('DiversoPanel de agencias');
+    expect(screen.getAllByRole('link', { name: BRAND })).toHaveLength(1);
+  });
+
+  it('«Términos y privacidad» está en el riel, contraído o extendido', async () => {
+    await renderLoaded();
+    expect(within(menu()).getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal/terminos-agencias');
+    cleanup();
+    await renderLoaded({}, '/', { open: true });
+    expect(within(menu()).getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal/terminos-agencias');
   });
 
   it('el aviso del RNT va en todas las secciones menos en el Resumen, que ya lo muestra arriba', async () => {
@@ -88,44 +146,81 @@ describe('Shell · navegación', () => {
       cleanup();
 
       renderShell('/dashboard');
-      await screen.findByRole('button', { name: 'Cuenta de Aventuras Antioquia' });
+      await screen.findByText('Aventuras Antioquia');
       expect(screen.queryByText(/Tu RNT vence el/)).toBeNull();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('renderiza el contenido de la página', async () => {
+  it('el aviso de verificación se ve fuera del Resumen', async () => {
+    await renderLoaded({ estado_verificacion: 'pendiente' }, '/planes');
+    expect(screen.getByText(/Tu agencia está en verificación/)).toBeTruthy();
+  });
+
+  it('renderiza el contenido de la página dentro de <main>', async () => {
     vi.mocked(myAgency).mockResolvedValue(agency());
     renderShell();
-    expect(await screen.findByText('contenido de la página')).toBeTruthy();
+    expect(within(await screen.findByRole('main')).getByText('contenido de la página')).toBeTruthy();
+  });
+
+  it('el menú lateral solo lleva decoración aria-hidden: nada de ruido para el lector de pantalla', async () => {
+    const { container } = await renderLoaded({}, '/', { open: true });
+    const svgs = [...container.querySelectorAll('svg')].filter((s) => s.getAttribute('aria-hidden') !== 'true');
+    expect(svgs).toEqual([]);
   });
 });
 
-describe('Shell · barra superior', () => {
-  it('lleva el colibrí real con «Diverso / Panel de agencias» y un solo enlace al Resumen desde la marca', async () => {
-    const { container } = await renderLoaded();
-    expect(screen.getByText('Panel de agencias')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'Diverso, panel de agencias, ir al resumen' }).map((a) => a.getAttribute('href'))).toEqual(['#/dashboard']);
-    const brand = screen.getByRole('link', { name: 'Diverso, panel de agencias, ir al resumen' });
-    expect(brand.querySelector('span[style*="logo_diverso.png"]')).toBeTruthy(); // el componente Logo, no una letra
-    expect(text(brand)).not.toMatch(/^D\b/);
-    expect(container.querySelector('header')).toBeTruthy();
+describe('Shell · el asa del riel', () => {
+  it('arranca contraído: «Expandir menú», aria-expanded falso y apunta al riel', async () => {
+    await renderLoaded();
+    expect(handle().getAttribute('aria-label')).toBe('Expandir menú');
+    expect(handle().getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById(handle().getAttribute('aria-controls')!)!.contains(menu())).toBe(true);
   });
 
-  it('no hay migas ni riel lateral: la ubicación la dice la pestaña activa', async () => {
-    const { container } = await renderLoaded({}, '/planes/nuevo');
-    expect(container.querySelector('[data-breadcrumbs]')).toBeNull();
-    expect(screen.queryByText('Panel · Planes')).toBeNull();
-    expect(container.querySelector('aside')).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Agencia activa' })).toBeNull();
-    expect(within(sectionsNav()).getByRole('link', { current: 'page' }).getAttribute('href')).toBe('#/planes');
+  it('al pulsarla el riel se extiende («Contraer menú»), muestra las etiquetas y lo recuerda en el dispositivo', async () => {
+    await renderLoaded();
+    await fireEvent.click(handle());
+    expect(handle().getAttribute('aria-label')).toBe('Contraer menú');
+    expect(handle().getAttribute('aria-expanded')).toBe('true');
+    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS);
+    expect(localStorage.getItem(RAIL_STORAGE_KEY)).toBe('open');
   });
 
-  it('la barra superior y las pestañas llevan solo decoración aria-hidden: nada de ruido para el lector de pantalla', async () => {
+  it('pulsarla otra vez lo contrae y también lo recuerda', async () => {
+    await renderLoaded({}, '/', { open: true });
+    await fireEvent.click(handle());
+    expect(handle().getAttribute('aria-expanded')).toBe('false');
+    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS.map(() => ''));
+    expect(localStorage.getItem(RAIL_STORAGE_KEY)).toBe('closed');
+  });
+
+  it('con el riel recordado como extendido el marco nace extendido', async () => {
+    await renderLoaded({}, '/', { open: true });
+    expect(handle().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('extender el riel no cambia la ruta ni el contenido de la página', async () => {
+    await renderLoaded({}, '/ventas');
+    await fireEvent.click(handle());
+    expect(route()).toBe('/ventas');
+    expect(screen.getByText('contenido de la página')).toBeTruthy();
+  });
+});
+
+describe('Shell · franja de prueba y herramientas', () => {
+  it('«Modo de prueba» es una nota (role="note") única con el texto completo', async () => {
     const { container } = await renderLoaded();
-    const svgs = [...container.querySelectorAll('svg')].filter((s) => s.getAttribute('aria-hidden') !== 'true');
-    expect(svgs).toEqual([]);
+    expect(screen.getAllByRole('note').map((n) => text(n))).toEqual(['Modo de prueba: los pagos no mueven dinero real.']);
+    expect(container.querySelectorAll('.sandbox')).toHaveLength(1);
+    expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
+  });
+
+  it('la nota va arriba del contenido: antes que <main> en el marcado', async () => {
+    await renderLoaded();
+    const note = screen.getByRole('note');
+    expect(note.compareDocumentPosition(screen.getByRole('main')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('«Saltar al contenido» lleva el foco al contenido sin cambiar la ruta', async () => {
@@ -135,186 +230,255 @@ describe('Shell · barra superior', () => {
     expect(window.location.hash).toBe('');
   });
 
-  it('«Actualizar datos» es un botón de la barra superior, justo antes del menú de la cuenta', async () => {
-    const { container } = await renderLoaded();
-    const header = container.querySelector('header')!;
-    const refresh = within(header).getByRole('button', { name: 'Actualizar datos' });
-    const account = within(header).getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
+  it('«Actualizar datos» es un solo botón con su nombre accesible, fuera del menú', async () => {
+    await renderLoaded();
+    const refresh = screen.getByRole('button', { name: 'Actualizar datos' });
     expect(refresh.getAttribute('title')).toBe('Actualizar datos');
-    expect(refresh.nextElementSibling?.contains(account)).toBe(true);
-  });
-
-  it('un solo «Modo de prueba»: ni en la franja ni en el contenido se repite', async () => {
-    const { container } = await renderLoaded();
-    expect(container.querySelectorAll('.sandbox')).toHaveLength(1);
-    expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
-    expect(text(container.querySelector('.sandbox'))).toBe('Modo de prueba: los pagos no mueven dinero real');
-    expect(container.querySelector('.sandbox')?.getAttribute('role')).toBe('status');
+    expect(menu().contains(refresh)).toBe(false);
+    expect(screen.getAllByRole('button', { name: 'Actualizar datos' })).toHaveLength(1);
   });
 });
 
 describe('Shell · cuenta', () => {
-  const button = () => screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
-  const panel = () => document.getElementById(button().getAttribute('aria-controls')!)!;
-
-  it('un solo botón de cuenta, cerrado al llegar', async () => {
-    await renderLoaded();
-    expect(screen.getAllByRole('button', { name: /^Cuenta de / })).toHaveLength(1);
-    expect(button().getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
-  });
-
-  it('abierto: nombre y estado de la agencia (una vez), Términos y privacidad, tema y Cerrar sesión', async () => {
-    await renderLoaded();
-    await fireEvent.click(button());
-    const menu = panel();
-    expect(within(menu).getAllByText('Comuna 13 Graffiti Tours')).toHaveLength(1);
-    expect(text(menu)).toContain('Medellín');
-    expect(within(menu).getByText('Verificada')).toBeTruthy();
-    expect(within(menu).getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal/terminos-agencias');
-    await fireEvent.click(within(menu).getByRole('button', { name: 'Cerrar sesión' }));
-    expect(signOut).toHaveBeenCalledTimes(1);
-  });
-
-  it('el estado de la agencia aparece una sola vez en todo el marco', async () => {
-    await renderLoaded();
-    expect(screen.getAllByText('Verificada')).toHaveLength(1);
+  it('extendido: nombre (una vez), ciudad y estado de la agencia, y el botón «Cerrar sesión»', async () => {
+    await renderLoaded({}, '/', { open: true });
     expect(screen.getAllByText('Comuna 13 Graffiti Tours')).toHaveLength(1);
+    expect(text(menu())).toContain('Medellín');
+    expect(within(menu()).getByText('Verificada')).toBeTruthy();
+    expect(screen.getAllByText('Verificada')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Cerrar sesión' })).toHaveLength(1);
   });
 
-  it('una agencia con la vigencia del RNT por vencer ve las dos píldoras dentro del menú', async () => {
+  it('contraído: el nombre y el estado quedan para el lector de pantalla y «Cerrar sesión» es un renglón con ícono', async () => {
+    await renderLoaded();
+    expect(screen.getAllByText('Comuna 13 Graffiti Tours')).toHaveLength(1);
+    expect(screen.getAllByText('Verificada')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Cerrar sesión' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' }).getAttribute('data-tip')).toBe('Cerrar sesión');
+  });
+
+  it('«Cerrar sesión» cierra la sesión y lleva a /login (contraído)', async () => {
+    await renderLoaded({}, '/ventas');
+    await fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(signOut).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(route()).toBe('/login'));
+  });
+
+  it('«Cerrar sesión» cierra la sesión y lleva a /login (extendido)', async () => {
+    await renderLoaded({}, '/ventas', { open: true });
+    await fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(signOut).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(route()).toBe('/login'));
+  });
+
+  it('una agencia con la vigencia del RNT por vencer ve las dos píldoras en la cuenta', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 25, 12));
     try {
       await renderLoaded({ rnt_vigente_hasta: '2026-11-10' });
-      expect(screen.getByText('RNT por vencer')).toBeTruthy();
+      expect(screen.getAllByText('Verificada')).toHaveLength(1);
       expect(screen.getAllByText('RNT por vencer')).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('el menú no repite las secciones: es de la cuenta (el perfil de la agencia y los Términos)', async () => {
+  it('el perfil de la agencia está en el menú (#/perfil), no en un menú de cuenta aparte', async () => {
     await renderLoaded();
-    await fireEvent.click(button());
-    expect(within(panel()).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/perfil', '#/legal/terminos-agencias']);
-  });
-
-  it('ofrece «Perfil de la agencia» (#/perfil) en el menú de cuenta y no como pestaña', async () => {
-    const { container } = await renderLoaded();
-    await fireEvent.click(button());
-    expect(within(panel()).getByRole('link', { name: 'Perfil de la agencia' }).getAttribute('href')).toBe('#/perfil');
-    expect(within(sectionsNav()).queryByRole('link', { name: /Perfil/ })).toBeNull();
-    expect(container.querySelectorAll('a[href="#/perfil"]')).toHaveLength(1);
-  });
-
-  it('en /perfil el enlace del menú es la página actual y ninguna pestaña queda activa', async () => {
-    await renderLoaded({}, '/perfil');
-    await fireEvent.click(button());
-    expect(within(panel()).getByRole('link', { name: 'Perfil de la agencia' }).getAttribute('aria-current')).toBe('page');
-    expect(within(sectionsNav()).queryAllByRole('link', { current: 'page' })).toEqual([]);
-  });
-
-  it('con el teclado: se abre, el foco entra, Escape lo cierra y el foco vuelve al botón', async () => {
-    await renderLoaded();
-    button().focus();
-    await fireEvent.keyDown(button(), { key: 'ArrowDown' });
-    // Testing Library envuelve el evento en `act`, que ya corre el efecto que enfoca.
-    expect(button().getAttribute('aria-expanded')).toBe('true');
-    expect(panel().contains(document.activeElement)).toBe(true);
-    await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    expect(button().getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(button());
-  });
-
-  it('al navegar a otra sección se cierra', async () => {
-    await renderLoaded();
-    await fireEvent.click(button());
-    await goTo('/ventas');
-    expect(button().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getAllByRole('link', { name: 'Perfil de la agencia' }).map((a) => a.getAttribute('href'))).toEqual(['#/perfil']);
+    expect(screen.queryByRole('button', { name: /^Cuenta de / })).toBeNull();
   });
 });
 
 describe('Shell · avatar de la cuenta', () => {
-  it('en el botón, el logo de la agencia va en un círculo; dentro del menú conserva su forma', async () => {
+  it('con logo, la imagen decorativa va en el riel y en la barra del celular', async () => {
     const logo = 'https://cdn.diverso.app/agency-logos/ag-1/logo.png';
     await renderLoaded({ logo_url: logo });
-    const button = screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
-    const [inButton, inPanel] = [...document.querySelectorAll<HTMLImageElement>(`img[src="${logo}"]`)];
-    expect(button.contains(inButton)).toBe(true);
-    expect(inButton.className).toContain('rounded-full');
-    expect(inButton.className).not.toContain('rounded-block');
-    expect(inPanel.className).toContain('rounded-block');
+    const images = [...document.querySelectorAll<HTMLImageElement>(`img[src="${logo}"]`)];
+    expect(images).toHaveLength(2);
+    expect(images.every((img) => img.getAttribute('alt') === '')).toBe(true);
+    expect(menu().contains(images[0])).toBe(true);
   });
 
-  it('sin logo, las iniciales del botón también van en un círculo', async () => {
+  it('sin logo, el avatar lleva las iniciales de la agencia', async () => {
     await renderLoaded();
-    const button = screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
-    expect(button.querySelector('div')!.className).toContain('rounded-full');
+    expect(within(menu()).getByText('C1')).toBeTruthy(); // las dos primeras palabras: «Comuna» y «13»
   });
 });
 
 describe('Shell · tema', () => {
-  it('hay UN solo control de tema (Sistema / Claro / Oscuro) en todo el marco, dentro del menú de cuenta', async () => {
-    const { container } = await renderLoaded();
-    expect(screen.getAllByRole('radiogroup', { hidden: true })).toHaveLength(1);
-    expect(screen.getAllByRole('radio', { hidden: true })).toHaveLength(3);
-    expect(screen.queryByRole('button', { name: /modo (oscuro|claro)/i, hidden: true })).toBeNull();
-    expect(container.querySelector('[aria-pressed]')).toBeNull(); // el interruptor de la barra de antes
-    const button = screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' });
-    expect(document.getElementById(button.getAttribute('aria-controls')!)!.contains(screen.getByRole('radiogroup', { hidden: true }))).toBe(true);
+  it('contraído hay un solo botón que alterna entre claro y oscuro, sin grupo de radios', async () => {
+    await renderLoaded();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem('diverso-panel-theme')).toBe('dark');
+    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem('diverso-panel-theme')).toBe('light');
   });
 
-  it('elegir «Oscuro» en el menú de cuenta pone la página en oscuro', async () => {
-    await renderLoaded();
-    await fireEvent.click(screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' }));
+  it('extendido hay «Tema» con Sistema / Claro / Oscuro como radios y ningún botón de alternar', async () => {
+    await renderLoaded({}, '/', { open: true });
+    const group = screen.getByRole('radiogroup', { name: 'Tema' });
+    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Sistema', 'Claro', 'Oscuro']);
+    expect(within(group).getByRole('radio', { name: 'Sistema' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('button', { name: /^Cambiar a modo/ })).toBeNull();
+  });
+
+  it('elegir «Oscuro» pone la página en oscuro y guarda la preferencia', async () => {
+    await renderLoaded({}, '/', { open: true });
     await fireEvent.click(screen.getByRole('radio', { name: 'Oscuro' }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(localStorage.getItem('diverso-panel-theme')).toBe('dark');
+    expect(screen.getByRole('radio', { name: 'Oscuro' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('las flechas eligen el radio vecino y le pasan el foco; solo el elegido entra con Tab', async () => {
+    await renderLoaded({}, '/', { open: true });
+    const system = screen.getByRole('radio', { name: 'Sistema' });
+    expect(system.getAttribute('tabindex')).toBe('0');
+    expect(screen.getByRole('radio', { name: 'Claro' }).getAttribute('tabindex')).toBe('-1');
+    system.focus();
+    await fireEvent.keyDown(system, { key: 'ArrowRight' });
+    expect(screen.getByRole('radio', { name: 'Claro' }).getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Claro' }));
+    expect(localStorage.getItem('diverso-panel-theme')).toBe('light');
+  });
+
+  it('hay un solo control de tema en todo el marco', async () => {
+    await renderLoaded({}, '/', { open: true });
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
   });
 });
 
 describe('Shell · celular', () => {
-  it('sin botón de hamburguesa: las seis secciones están en una sola barra de navegación', async () => {
+  it('la barra de arriba trae «Abrir menú», el colibrí y la sección actual', async () => {
+    const { container } = await renderLoaded({}, '/ventas');
+    const bar = container.querySelector('header')!;
+    expect(within(bar).getByRole('button', { name: 'Abrir menú' })).toBeTruthy();
+    expect(text(bar)).toContain('Ventas');
+    expect(bar.querySelector('span[style*="logo_diverso.png"]')).toBeTruthy();
+  });
+
+  it('la sección actual de la barra sigue a la ruta; fuera del menú dice «Panel de agencias»', async () => {
+    const { container } = await renderLoaded({}, '/planes/nuevo');
+    expect(text(container.querySelector('header'))).toContain('Planes');
+    await goTo('/onboarding');
+    expect(text(container.querySelector('header'))).toContain('Panel de agencias');
+  });
+
+  it('la barra de abajo lleva Resumen, Planes, Ventas, Pagos (a Liquidaciones) y «Más»', async () => {
     await renderLoaded();
-    expect(screen.queryByRole('button', { name: /menú/i })).toBeNull();
-    expect(screen.getAllByRole('navigation')).toHaveLength(1);
+    const links = within(quick()).getAllByRole('link');
+    expect(links.map((a) => text(a))).toEqual(['Resumen', 'Planes', 'Ventas', 'Pagos']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['#/dashboard', '#/planes', '#/ventas', '#/liquidaciones']);
+    expect(within(quick()).getByRole('button', { name: 'Más' }).getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('la barra inferior tiene una columna por sección', async () => {
+  it('la barra de abajo marca la pestaña de la sección actual', async () => {
+    await renderLoaded({}, '/liquidaciones/liq-1');
+    expect(within(quick()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/liquidaciones']);
+  });
+
+  it('«Abrir menú» abre el riel como menú deslizable: las etiquetas se ven, el foco entra y hay telón', async () => {
     await renderLoaded();
-    expect(sectionsNav().querySelector('ul')!.getAttribute('class')).toContain('grid-cols-6');
+    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('rail-scrim')).toBeNull();
+    await fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('rail-scrim')).toBeTruthy();
+    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS);
+    expect(document.activeElement).toBe(within(menu()).getByRole('link', { name: BRAND }));
+    // el riel de escritorio sigue contraído: abrir el menú del celular no lo recuerda
+    expect(rail.get().open).toBe(false);
+    expect(localStorage.getItem(RAIL_STORAGE_KEY)).toBeNull();
   });
 
-  it('las secciones no se duplican en el marcado: cada una tiene un solo enlace', async () => {
-    const { container } = await renderLoaded();
-    for (const path of PATHS.slice(1)) expect(container.querySelectorAll(`a[href="${path}"]`)).toHaveLength(1);
-    // el Resumen tiene además el enlace de la marca
-    expect(container.querySelectorAll('a[href="#/dashboard"]')).toHaveLength(2);
-  });
-
-  it('esa barra se fija abajo en pantallas angostas, respeta la zona segura del teléfono y marca la sección actual', async () => {
-    await renderLoaded({}, '/ventas');
-    const nav = sectionsNav();
-    expect(nav.getAttribute('class')).toContain('max-lg:fixed');
-    expect(nav.getAttribute('class')).toContain('max-lg:pb-[env(safe-area-inset-bottom)]');
-    expect(within(nav).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/ventas']);
-  });
-
-  it('el menú de cuenta se alcanza desde la barra superior, sin pasar por la navegación', async () => {
-    const { container } = await renderLoaded();
-    const header = container.querySelector('header')!;
-    expect(within(header).getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' })).toBeTruthy();
-  });
-
-  it('el contenido deja sitio a la barra inferior', async () => {
+  it('con el menú abierto, el resto de la página queda inerte', async () => {
     await renderLoaded();
-    expect(screen.getByRole('main').getAttribute('class')).toContain('max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]');
+    expect(screen.getByRole('main').closest('[inert]')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
+    expect(screen.getByRole('main').closest('[inert]')).not.toBeNull();
+    expect(menu().closest('[inert]')).toBeNull();
+  });
+
+  it('Escape cierra el menú y el foco vuelve a «Abrir menú»', async () => {
+    await renderLoaded();
+    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
+    await fireEvent.click(trigger);
+    await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('rail-scrim')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('pulsar el telón cierra el menú y el foco vuelve al botón', async () => {
+    await renderLoaded();
+    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
+    await fireEvent.click(trigger);
+    await fireEvent.click(screen.getByTestId('rail-scrim'));
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('«Más» de la barra de abajo también abre el menú y el foco vuelve a «Más» al cerrar', async () => {
+    await renderLoaded();
+    const more = within(quick()).getByRole('button', { name: 'Más' });
+    await fireEvent.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(within(menu()).getByRole('link', { name: BRAND }));
+    await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(more);
+  });
+
+  it('al elegir una sección el menú se cierra', async () => {
+    await renderLoaded();
+    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
+    await fireEvent.click(trigger);
+    await goTo('/ventas');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('rail-scrim')).toBeNull();
+  });
+
+  it('Escape sin el menú abierto no hace nada', async () => {
+    await renderLoaded();
+    const more = within(quick()).getByRole('button', { name: 'Más' });
+    more.focus();
+    await fireEvent.keyDown(more, { key: 'Escape' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(more);
+  });
+
+  it('al ensanchar la pantalla a escritorio el menú deslizable se cierra', async () => {
+    const listeners = new Set<() => void>();
+    const state = { matches: false };
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      get matches() {
+        return state.matches;
+      },
+      media,
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+    }));
+    await renderLoaded();
+    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
+    await fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => {
+      state.matches = true;
+      listeners.forEach((listener) => listener());
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('rail-scrim')).toBeNull();
   });
 });
 
 describe('cuando la agencia cambia dentro de una página', () => {
-  it('el marco la vuelve a leer sin navegar: el logo nuevo del perfil se ve en el menú de cuenta', async () => {
+  it('el marco la vuelve a leer sin navegar: el logo nuevo del perfil se ve en la cuenta', async () => {
     await renderLoaded();
     const before = vi.mocked(myAgency).mock.calls.length;
     const logo = 'https://cdn.diverso.app/agency-logos/ag-1/nuevo.png';
@@ -370,6 +534,6 @@ describe('Shell · «Actualizar datos»', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
     });
     await vi.waitFor(() => expect(toast.get().message).toBe('No se pudo actualizar. Revisa tu conexión.'));
-    expect(screen.getByRole('button', { name: 'Cuenta de Comuna 13 Graffiti Tours' })).toBeTruthy();
+    expect(screen.getByText('Comuna 13 Graffiti Tours')).toBeTruthy();
   });
 });
