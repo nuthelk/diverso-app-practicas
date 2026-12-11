@@ -77,6 +77,33 @@ cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=x86_64
 adb install -r app/build/outputs/apk/debug/app-debug.apk   # -r conserva los datos (sesión, host de Metro)
 ```
 
+### APK de release: firma y publicación
+
+El APK que descarga la gente se publica en **GitHub Releases** con el nombre fijo `diverso.apk`. La landing lo enlaza
+con `releases/latest/download/diverso.apk` y lo usa en su código QR. Está firmado con la **llave de release de
+Diverso**, no con la de depuración:
+
+- **Dónde está la llave:** en `C:\Users\omega\OneDrive\Documentos\Diverso-firma\`, fuera del repositorio. Allí están
+  `diverso-release.jks` (PKCS12, alias `diverso`) y `keystore.properties`, con la contraseña. **Nunca se versionan.**
+- **Huella SHA-256 del certificado:** `88:DE:83:9A:50:41:FA:B2:07:A7:C1:0D:E5:87:3E:74:A7:5C:4F:C5:79:DB:95:48:87:A3:5E:9C:26:84:0E:22`
+  (`apksigner` la muestra en minúsculas y sin `:`, `88de839a…0e22`).
+- **Si la llave se pierde, no se pueden publicar actualizaciones:** quien tenga la app instalada tendría que
+  desinstalarla. Guárdala con su contraseña en un gestor de contraseñas o en un USB.
+
+Pasos para una versión nueva:
+
+1. Sube `version` en `app.json`.
+2. Genera el APK release apuntando a la nube: `gradlew app:assembleRelease`, con `EXPO_PUBLIC_SUPABASE_URL` y
+   `EXPO_PUBLIC_SUPABASE_KEY` (la llave publicable). Sale firmado con la llave de depuración.
+3. Fírmalo con la llave de Diverso:
+   `tools/release/sign-apk.sh app-release.apk diverso.apk`. El script imprime la verificación (el DN y la huella
+   del certificado, que debe ser la de arriba) y falla si no queda exactamente un firmante. `DIVERSO_SIGNING_DIR`
+   cambia la carpeta de la llave. Para probar el script sin la llave real: `tools/release/sign-apk.test.sh <cualquier.apk>`.
+4. Publícalo: `gh release create vX.Y.Z diverso.apk --title "Diverso X.Y.Z" --latest`.
+5. Actualiza `VERSION`, `SIZE_MB` y `RELEASE_DATE` en `apps/landing/src/config/site.ts`.
+
+Un APK firmado con otra llave no se instala encima de este: Android exige la misma firma para actualizar.
+
 ## Testear
 
 ```bash

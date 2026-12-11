@@ -20,8 +20,8 @@ Desde `apps/landing/` (Node 22.23 o superior):
 ## Variables que se cambian: `src/config/site.ts`
 
 Es el único archivo que hay que tocar para publicar. Los componentes lo importan y los valores quedan escritos en el
-HTML al construir. Lo que está entre llaves (`{FECHA}`) es un marcador que la página muestra tal cual hasta que lo
-reemplaces.
+HTML al construir. Hoy todos tienen su valor de producción; si alguno vuelve a quedar entre llaves (`{FECHA}`), la
+página muestra ese marcador tal cual.
 
 | Constante | Nombre en el brief | Qué es |
 |---|---|---|
@@ -30,10 +30,10 @@ reemplaces.
 | `SIZE_MB` | `{TAMAÑO}` | Peso del APK en MB |
 | `RELEASE_DATE` | `{FECHA}` | Fecha de publicación del APK |
 | `ANDROID_MIN` | `{ANDROID_MIN}` | Requisito mínimo de Android |
-| `PANEL_URL` | `{URL_PANEL}` | Panel de agencias, al que lleva «Quiero publicar» |
-| `TERMS_URL` | | Términos y condiciones |
-| `PRIVACY_URL` | | Política de tratamiento de datos (Ley 1581 de 2012) |
-| `CONTACT_EMAIL` | | Correo de contacto |
+| `PANEL_URL` | `{URL_PANEL}` | Panel de agencias, al que llevan «Iniciar sesión» y «Quiero publicar» |
+| `TERMS_URL` | | Términos y condiciones para viajeros (página pública del panel) |
+| `PRIVACY_URL` | | Política de tratamiento de datos, Ley 1581 de 2012 (página pública del panel) |
+| `CONTACT_EMAIL` | | Correo de contacto; con `null` la página no muestra correo |
 | `SITE_URL` | `{URL_SITIO}` | Dominio donde se publica, con `https` y sin barra final |
 
 ## Estructura
@@ -91,12 +91,23 @@ fotos definitivas.
 
 ## Publicar
 
-1. En `src/config/site.ts` reemplaza al menos `APK_URL` y `SITE_URL`, y los demás marcadores que sigan entre llaves
-   (`RELEASE_DATE`, `PANEL_URL`, `TERMS_URL`, `PRIVACY_URL`, `CONTACT_EMAIL`).
-2. Con `SITE_URL` real, Astro define `site`, las URLs de Open Graph y Twitter quedan absolutas y sale el `canonical`.
-3. Pon las capturas en `src/assets/screens/` (ver arriba).
-4. `npm run check && npm test && npm run build`.
-5. Sube el contenido de `dist/` a cualquier hosting estático.
+La landing está en **Vercel**, proyecto `diverso-landing` (cuenta `nuthelk`), conectado a GitHub:
+
+- **Producción:** <https://diverso-landing.vercel.app>. Cada fusión a `main` la publica sola.
+- **Vistas previas:** cada PR recibe su propia URL de vista previa en Vercel.
+- **Proyecto:** raíz `apps/landing`, framework Astro, `npm ci` y `npm run build`, salida `dist/`. No necesita variables
+  de entorno: todo está en `src/config/site.ts`.
+
+Antes de fusionar un cambio: `npm run check && npm test && npm run build`.
+
+### Publicar una versión nueva del APK
+
+`APK_URL` apunta a `releases/latest/download/diverso.apk`, así que **la landing no cambia** al publicar otra versión:
+
+1. Genera el APK release y fírmalo con `tools/release/sign-apk.sh` (ver `apps/viajero/README.md`).
+2. Crea el release en GitHub con el archivo llamado exactamente `diverso.apk`, por ejemplo
+   `gh release create v1.0.1 diverso.apk --title "Diverso 1.0.1" --latest`.
+3. Actualiza aquí `VERSION`, `SIZE_MB` y `RELEASE_DATE` en `src/config/site.ts`, y fusiona.
 
 ## Reglas de honestidad (no se rompen)
 

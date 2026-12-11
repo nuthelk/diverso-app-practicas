@@ -27,7 +27,7 @@ const photoCredits = [
     <nav class="footer-links" aria-label="Legal y contacto">
       <a href={TERMS_URL}>Términos y condiciones</a>
       <a href={PRIVACY_URL}>Política de tratamiento de datos (Ley 1581 de 2012)</a>
-      <a href={`mailto:${CONTACT_EMAIL}`}>Contacto: {CONTACT_EMAIL}</a>
+      {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`}>Contacto: {CONTACT_EMAIL}</a>}
     </nav>
   </div>
 </footer>
