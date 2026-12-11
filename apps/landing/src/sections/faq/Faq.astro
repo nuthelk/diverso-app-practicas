@@ -10,8 +10,8 @@ import SectionHead from '@/components/ui/SectionHead.astro';
       <details class="faq-item">
         <summary>¿Es seguro instalar el APK?</summary>
         <div class="faq-answer">
-          <p>El APK lo descargas desde esta misma página, no desde un tercero. Como no viene de Google Play, Android te va a pedir permiso para instalar desde esta fuente: es un aviso normal para cualquier app que se instala por fuera de la tienda.</p>
-          <p>Descarga el archivo solo desde este sitio y concede el permiso únicamente a la app con la que lo abriste (tu navegador o tu gestor de archivos). Si tienes dudas, escríbenos a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+          <p>El botón de esta página descarga el archivo oficial, publicado por Diverso en GitHub y firmado con nuestra llave: cada versión nueva lleva la misma firma, así que se instala como actualización. Como no viene de Google Play, Android te va a pedir permiso para instalar desde esta fuente: es un aviso normal para cualquier app que se instala por fuera de la tienda.</p>
+          <p>Descarga el archivo solo con el botón o el código QR de esta página y concede el permiso únicamente a la app con la que lo abriste (tu navegador o tu gestor de archivos).{CONTACT_EMAIL && <Fragment> Si tienes dudas, escríbenos a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</Fragment>}</p>
         </div>
       </details>
       <details class="faq-item">
