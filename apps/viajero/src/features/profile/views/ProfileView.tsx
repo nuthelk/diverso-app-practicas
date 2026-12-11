@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LEGAL_VERSION } from '@/core';
 import { useDependencies } from '@/composition';
-import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
+import { SnackbarHost, showSnackbar } from '@/features/shared/components/snackbar';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { openSupportChat } from '@/features/support/open-support-chat';
 import { generalHelpMessage } from '@/features/support/support-link';

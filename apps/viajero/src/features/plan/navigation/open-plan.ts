@@ -5,7 +5,7 @@ import type { Plan } from '@/core';
 // funcionalidades, y las tarjetas de `@/ui/components/plan` importan este módulo.
 import { AppRoutes } from '@/router/routes';
 
-import { forgetPlanPreview, rememberPlanPreview } from './plan-preview';
+import { forgetPlanPreview, rememberPlanPreview } from '../model/plan-preview';
 import {
   forgetOrigin,
   measureNow,

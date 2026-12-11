@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
 import { goTo } from '@/features/checkout/navigation/go-to';
-import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
+import { SnackbarHost, showSnackbar } from '@/features/shared/components/snackbar';
 import { AppRoutes, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';

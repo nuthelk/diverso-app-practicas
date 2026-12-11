@@ -5,7 +5,7 @@ import type { Plan } from '@/core';
 import { ON_PHOTO, PlanPhoto } from '@/ui/components/plan';
 import { useReduceMotion } from '@/ui/theme';
 
-import type { PlanPhotoRef } from '../plan-transition';
+import type { PlanPhotoRef } from '../navigation/plan-transition';
 
 /** Alto de la foto de la ficha (`FinalPlan`: 390 × 340). */
 export const HERO_HEIGHT = 340;

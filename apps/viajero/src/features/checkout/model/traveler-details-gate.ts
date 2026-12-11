@@ -1,5 +1,5 @@
 import type { ProfileRepository, Public } from '@/core';
-import { loggableError } from '@/features/shared/error-message';
+import { loggableError } from '@/features/shared/model/error-message';
 
 /**
  * ¿Hay que pedir «Completa tus datos» antes de abrir Wompi? (OK-8). Pregunta al perfil EN CADA

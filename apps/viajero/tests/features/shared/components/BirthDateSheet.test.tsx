@@ -2,10 +2,10 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { bogotaInstant } from '@/core';
-import { BirthDateSheet } from '@/features/shared/BirthDateSheet';
+import { BirthDateSheet } from '@/features/shared/components/BirthDateSheet';
 
-import { advanceTime } from '../../support/reanimated';
-import { renderWithTheme } from '../../ui/support/render-with-theme';
+import { advanceTime } from '../../../support/reanimated';
+import { renderWithTheme } from '../../../ui/support/render-with-theme';
 
 /**
  * Calendario de la fecha de nacimiento: una hoja con tres pasos (año, mes y día) que escribe la fecha

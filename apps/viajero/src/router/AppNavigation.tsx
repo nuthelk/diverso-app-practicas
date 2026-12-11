@@ -7,7 +7,7 @@ import { useSession } from '@/features/auth/view-models/SessionProvider';
 import { useClearComparedOnSessionChange } from '@/features/catalog/model/compare-selection';
 import { useConsent } from '@/features/legal/view-models/ConsentProvider';
 import type { ConsentState } from '@/features/legal/view-models/consent-view-model';
-import { planPresentsWithTransform, planScreenOptions } from '@/features/plan/plan-transition';
+import { planPresentsWithTransform, planScreenOptions } from '@/features/plan/navigation/plan-transition';
 import { screenOptions, useTheme } from '@/ui/theme';
 
 import { StickyScreenLayout } from './StickyScreenLayout';

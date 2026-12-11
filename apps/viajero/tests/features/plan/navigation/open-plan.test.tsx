@@ -3,17 +3,17 @@ import { createRef, type ComponentRef } from 'react';
 import { Platform, type View } from 'react-native';
 
 import type { Plan } from '@/core';
-import { openPlan, useOpenPlan, type PlanPhotoRef } from '@/features/plan/open-plan';
-import { forgetPlanPreview, rememberPlanPreview, takePlanPreview } from '@/features/plan/plan-preview';
-import { forgetOrigin, rememberOrigin, takeOrigin, type PlanOrigin } from '@/features/plan/plan-transition';
+import { openPlan, useOpenPlan, type PlanPhotoRef } from '@/features/plan/navigation/open-plan';
+import { forgetPlanPreview, rememberPlanPreview, takePlanPreview } from '@/features/plan/model/plan-preview';
+import { forgetOrigin, rememberOrigin, takeOrigin, type PlanOrigin } from '@/features/plan/navigation/plan-transition';
 import { AppRoutes } from '@/router';
 import { PlanCompactCard } from '@/ui/components/plan';
 
-import { fakeRouter, resetFakeRouter } from '../../support/fake-expo-router';
-import { cardPlan } from '../../ui/components/plan/plan-fixtures';
-import { renderWithTheme } from '../../ui/support/render-with-theme';
+import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
+import { cardPlan } from '../../../ui/components/plan/plan-fixtures';
+import { renderWithTheme } from '../../../ui/support/render-with-theme';
 
-jest.mock('expo-router', () => require('../../support/fake-expo-router'));
+jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 beforeEach(resetFakeRouter);
 afterEach(() => {

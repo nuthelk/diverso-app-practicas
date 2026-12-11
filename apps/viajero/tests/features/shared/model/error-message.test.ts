@@ -1,7 +1,7 @@
 import { DiversoError } from '@/core';
-import { errorMessageFor, loggableError } from '@/features/shared/error-message';
+import { errorMessageFor, loggableError } from '@/features/shared/model/error-message';
 
-import { postgrestError } from '../../support/errors';
+import { postgrestError } from '../../../support/errors';
 
 /** Texto para el viajero de CUALQUIER error que llegue a un view model. */
 test('un DiversoError usa su mensaje propio', () => {

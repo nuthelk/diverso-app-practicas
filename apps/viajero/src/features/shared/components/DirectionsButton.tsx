@@ -3,7 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import type { Coordinates } from '@/core';
 import { Button } from '@/ui/components';
 
-import { openDirections } from './directions';
+import { openDirections } from '../device/directions';
 
 /**
  * «Cómo llegar» (botón de texto de la marca con la flecha de navegación): abre las rutas de Google

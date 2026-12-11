@@ -17,13 +17,13 @@ import {
   type ProfileRepository,
   type Public,
 } from '@/core';
-import { loggableError } from '@/features/shared/error-message';
+import { loggableError } from '@/features/shared/model/error-message';
 import {
   BIRTH_DATE_MESSAGES,
   CONTACT_PHONE_INVALID,
   DOCUMENT_INPUT,
   DOCUMENT_NUMBER_MESSAGES,
-} from '@/features/shared/traveler-fields';
+} from '@/features/shared/model/traveler-fields';
 import { AppRoutes, isPaymentLocation, safeDestination } from '@/router';
 
 /** El texto de `FinalDatos` (paso 2 del registro, o desde Perfil). */

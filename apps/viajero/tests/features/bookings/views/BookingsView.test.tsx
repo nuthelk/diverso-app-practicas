@@ -26,7 +26,7 @@ import {
 import { bookingAccessibilityLabel } from '@/features/bookings/model/booking-format';
 import { BookingsView } from '@/features/bookings/views/BookingsView';
 import { lightPalette } from '@/ui/theme';
-import { hideSnackbar, showSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar, showSnackbar } from '@/features/shared/components/snackbar';
 import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 
 import { testDependencies, stub } from '../../../support/test-dependencies';

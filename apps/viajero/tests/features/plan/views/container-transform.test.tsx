@@ -4,7 +4,7 @@ import { BackHandler, StyleSheet, type View } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
 import { Agency, ExperienceCategory, ItineraryStep, localDate, Plan, PlanDate, PlanStatus, utcDate, VerificationStatus } from '@/core';
-import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/plan-preview';
+import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/model/plan-preview';
 import {
   containerTransformFrame,
   forgetOrigin,
@@ -12,9 +12,9 @@ import {
   type PlanPhotoRef,
   type PlanTransitionSupport,
   type Rect,
-} from '@/features/plan/plan-transition';
+} from '@/features/plan/navigation/plan-transition';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
-import { hideSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar } from '@/features/shared/components/snackbar';
 import { PlanOpen } from '@/ui/theme';
 
 import { FakeCatalogRepository, FakeReviews } from '../../../support/fake-catalog-repository';
@@ -35,8 +35,8 @@ jest.mock('expo-status-bar', () => {
 
 /** El corte por plataforma: Android salvo que una prueba diga otra cosa. */
 let mockSupport: PlanTransitionSupport = { transform: true, animatedReturn: true };
-jest.mock('@/features/plan/plan-transition', () => ({
-  ...jest.requireActual('@/features/plan/plan-transition'),
+jest.mock('@/features/plan/navigation/plan-transition', () => ({
+  ...jest.requireActual('@/features/plan/navigation/plan-transition'),
   planTransitionSupport: () => mockSupport,
 }));
 /**
@@ -398,7 +398,7 @@ describe('apertura por etapas: la foto, el primer viewport y lo de abajo (A/B de
   /** Retiene el cuadro siguiente (`afterNextFrame`): lo que se monte ahí espera a `release()`. */
   function holdFrames() {
     const frames: (() => void)[] = [];
-    jest.spyOn(require('@/features/plan/after-next-frame'), 'afterNextFrame').mockImplementation(((callback: () => void) => {
+    jest.spyOn(require('@/features/plan/navigation/after-next-frame'), 'afterNextFrame').mockImplementation(((callback: () => void) => {
       frames.push(callback);
       return () => {};
     }) as never);
@@ -814,7 +814,7 @@ describe('la vuelta (atrás, botón y back de Android)', () => {
 
 describe('corte por plataforma', () => {
   test('iOS (plan B): aunque haya origen entra con la entrada por defecto y atrás no espera', async () => {
-    mockSupport = jest.requireActual('@/features/plan/plan-transition').planTransitionSupport('ios');
+    mockSupport = jest.requireActual('@/features/plan/navigation/plan-transition').planTransitionSupport('ios');
     openedFromCard();
     await renderPlan();
 
@@ -827,7 +827,7 @@ describe('corte por plataforma', () => {
   });
 
   test('web: crece desde la tarjeta, pero atrás no espera', async () => {
-    mockSupport = jest.requireActual('@/features/plan/plan-transition').planTransitionSupport('web');
+    mockSupport = jest.requireActual('@/features/plan/navigation/plan-transition').planTransitionSupport('web');
     openedFromCard();
     await renderPlan();
 

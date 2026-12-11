@@ -5,8 +5,8 @@ import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, type PlanDat
 import { PlanComparator } from '@/features/catalog/components/PlanComparator';
 import { setPlansToCompare, forgetPlansToCompare } from '@/features/catalog/navigation/plans-to-compare';
 import { ComparatorView } from '@/features/catalog/views/ComparatorView';
-import { takePlanPreview } from '@/features/plan/plan-preview';
-import { rememberOrigin, takeOrigin } from '@/features/plan/plan-transition';
+import { takePlanPreview } from '@/features/plan/model/plan-preview';
+import { rememberOrigin, takeOrigin } from '@/features/plan/navigation/plan-transition';
 import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';

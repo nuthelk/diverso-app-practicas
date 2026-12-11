@@ -4,7 +4,7 @@ import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimate
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { planTopBarMetrics } from './components/PlanTopBar';
+import { planTopBarMetrics } from '../../plan/components/PlanTopBar';
 
 /**
  * Lo que comparten las pantallas con una foto arriba y una hoja que la monta 28 y scrollea con ella

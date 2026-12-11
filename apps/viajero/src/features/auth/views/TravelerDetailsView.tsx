@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { DocumentType } from '@/core';
-import { BirthDateField } from '@/features/shared/BirthDateField';
-import { useKeyboardHeight } from '@/features/shared/use-keyboard-height';
+import { BirthDateField } from '@/features/shared/components/BirthDateField';
+import { useKeyboardHeight } from '@/features/shared/hooks/use-keyboard-height';
 import { safeGoBack } from '@/router';
 import { BottomActionBar, Button, Card, Field, Icon, IconButton, Text, type FieldInput } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';

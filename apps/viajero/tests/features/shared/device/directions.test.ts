@@ -1,9 +1,9 @@
 import { Linking } from 'react-native';
 
-import { DIRECTIONS_FAILED_MESSAGE, directionsUrl, openDirections } from '@/features/shared/directions';
-import { showSnackbar } from '@/features/shared/snackbar';
+import { DIRECTIONS_FAILED_MESSAGE, directionsUrl, openDirections } from '@/features/shared/device/directions';
+import { showSnackbar } from '@/features/shared/components/snackbar';
 
-jest.mock('@/features/shared/snackbar', () => ({ showSnackbar: jest.fn() }));
+jest.mock('@/features/shared/components/snackbar', () => ({ showSnackbar: jest.fn() }));
 
 /**
  * «Cómo llegar» al punto de encuentro: la URL de rutas de Google Maps (sin clave de API) con el

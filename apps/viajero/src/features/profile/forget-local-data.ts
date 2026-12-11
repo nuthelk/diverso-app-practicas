@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 
 import { forgetBetweenScreens } from '@/features/bookings/navigation/between-screens';
-import { loggableError } from '@/features/shared/error-message';
+import { loggableError } from '@/features/shared/model/error-message';
 
 /**
  * Olvida lo que la app guarda en el teléfono de la persona (T8, al eliminar su cuenta). La sesión de

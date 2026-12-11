@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatCOP, formatLongDate, noLineBreaks, type Booking } from '@/core';
-import { DirectionsButton } from '@/features/shared/DirectionsButton';
+import { DirectionsButton } from '@/features/shared/components/DirectionsButton';
 import { Card, Icon, Text, type IconName } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 

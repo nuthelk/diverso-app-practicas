@@ -6,8 +6,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { PlanOpen, timingConfig, Timings, useReduceMotion } from '@/ui/theme';
 
-import { afterNextFrame } from './after-next-frame';
-import { HERO_HEIGHT, SHEET_OVERLAP } from './components/PlanGallery';
+import { afterNextFrame } from '../navigation/after-next-frame';
+import { HERO_HEIGHT, SHEET_OVERLAP } from '../components/PlanGallery';
 import {
   containerTransformFrame,
   measureNow,
@@ -19,7 +19,7 @@ import {
   type PlanPhotoRef,
   type Rect,
   type Size,
-} from './plan-transition';
+} from '../navigation/plan-transition';
 
 /**
  * Cómo entra y sale la ficha: crece desde la tarjeta (`transform`), fundido + subida de 24 px (la

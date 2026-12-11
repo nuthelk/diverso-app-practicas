@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CatalogRepository, Plan, PlanDate, Public, PublicReview, ReviewRepository } from '@/core';
 
-import { confirmDateLabel, dateGroups, type DateMonthGroup } from '../date-options';
+import { confirmDateLabel, dateGroups, type DateMonthGroup } from '../model/date-options';
 
 /** Cuántas reseñas se muestran en la ficha (no hay «ver todas»). */
 export const MAX_REVIEWS = 4;

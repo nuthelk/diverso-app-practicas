@@ -2,7 +2,7 @@ import { Linking } from 'react-native';
 
 import type { Coordinates } from '@/core';
 
-import { showSnackbar } from './snackbar';
+import { showSnackbar } from '../components/snackbar';
 
 /** Decimales del destino: 6 son ~10 cm, de sobra para un punto de encuentro. */
 const DECIMALS = 6;

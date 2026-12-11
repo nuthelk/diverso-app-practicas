@@ -2,7 +2,7 @@ import { memo, useRef, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Plan } from '@/core';
-import { useOpenPlan } from '@/features/plan/open-plan';
+import { useOpenPlan } from '@/features/plan/navigation/open-plan';
 import { manropeFamily, Radii, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { Card } from '../Card';

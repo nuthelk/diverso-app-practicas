@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { ReviewItem } from '@/features/plan/components/ReviewItem';
-import { openPlan } from '@/features/plan/open-plan';
+import { openPlan } from '@/features/plan/navigation/open-plan';
 import { AppRoutes, useSafeBack } from '@/router';
 import { Button, Icon, ScreenHeader, Skeleton, StatusMessage, Text } from '@/ui/components';
 import { PressableScale } from '@/ui/components/motion';

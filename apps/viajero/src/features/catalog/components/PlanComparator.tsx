@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Plan } from '@/core';
-import { openPlan } from '@/features/plan/open-plan';
+import { openPlan } from '@/features/plan/navigation/open-plan';
 import { Card, StatusMessage, Stepper, Text } from '@/ui/components';
 import { manropeFamily, tracking, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 

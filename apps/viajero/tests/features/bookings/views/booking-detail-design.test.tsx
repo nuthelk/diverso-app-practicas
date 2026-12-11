@@ -21,7 +21,7 @@ import {
 } from '@/core';
 import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 import { BookingDetailView } from '@/features/bookings/views/BookingDetailView';
-import { hideSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar } from '@/features/shared/components/snackbar';
 import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
 
 import { FakeBookingRepository } from '../../../support/fake-booking-repository';

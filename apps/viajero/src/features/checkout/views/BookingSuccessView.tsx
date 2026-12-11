@@ -4,8 +4,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Booking } from '@/core';
-import { copyText } from '@/features/shared/clipboard';
-import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
+import { copyText } from '@/features/shared/device/clipboard';
+import { showSnackbar, SnackbarHost } from '@/features/shared/components/snackbar';
 import { AppRoutes } from '@/router';
 import { BottomActionBar, Button, Text } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';

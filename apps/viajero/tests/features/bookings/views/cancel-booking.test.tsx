@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import { DiversoError } from '@/core';
-import { hideSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar } from '@/features/shared/components/snackbar';
 import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 
 import { startApp, settle } from '../../../support/app';

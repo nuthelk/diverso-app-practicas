@@ -6,7 +6,7 @@ import { Button, Icon, StatusPill, Text } from '@/ui/components';
 import { BottomSheet, PressableScale } from '@/ui/components/motion';
 import { manropeFamily, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import type { DateMonthGroup, DateOption } from '../date-options';
+import type { DateMonthGroup, DateOption } from '../model/date-options';
 
 /** `max-height: 640px` del mockup (y nunca más que la ventana menos la barra de estado y 24 de velo). */
 const MAX_HEIGHT = 640;

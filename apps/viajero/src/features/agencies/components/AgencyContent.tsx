@@ -8,7 +8,7 @@ import type { AgencySummary, Plan, PublicReview, RatingDistribution } from '@/co
 import { SECTION_RAIL_LIMIT } from '@/features/catalog/model/catalog-sections';
 import { SHEET_OVERLAP } from '@/features/plan/components/PlanGallery';
 import { GLASS_INSET, GLASS_SIZE, PlanTopBar } from '@/features/plan/components/PlanTopBar';
-import { useHeroTopBar } from '@/features/plan/use-hero-top-bar';
+import { useHeroTopBar } from '@/features/shared/hooks/use-hero-top-bar';
 import { Icon, IconButton, Text } from '@/ui/components';
 import { Rail, RAIL_PADDING } from '@/ui/components/motion';
 import { PLAN_RAIL_CARD_WIDTH, PlanRailCard } from '@/ui/components/plan';

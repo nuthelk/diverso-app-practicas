@@ -16,7 +16,7 @@ import {
 } from '@/core';
 import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/model/compare-selection';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
-import { hideSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar } from '@/features/shared/components/snackbar';
 import { agencyColor } from '@/ui/components';
 import { darkPalette, lightPalette } from '@/ui/theme';
 

@@ -10,7 +10,7 @@ import {
   type ProfileRepository,
   type Public,
 } from '@/core';
-import { loggableError } from '@/features/shared/error-message';
+import { loggableError } from '@/features/shared/model/error-message';
 
 import { devicePhotoPicker, type PhotoPicker, type PhotoSource, type PickedPhoto } from '../photo-picker';
 import { phoneText, travelerSinceText } from '../profile-format';

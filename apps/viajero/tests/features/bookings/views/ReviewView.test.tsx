@@ -3,7 +3,7 @@ import { act } from '@testing-library/react-native';
 import { Keyboard, Platform, StyleSheet, type KeyboardEvent } from 'react-native';
 
 import { bogotaDay, BookingStatus, DiversoError, ExperienceCategory, formatLongDate, Plan, PlanStatus } from '@/core';
-import { hideSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar } from '@/features/shared/components/snackbar';
 import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 import { lightPalette, lightTheme } from '@/ui/theme';
 

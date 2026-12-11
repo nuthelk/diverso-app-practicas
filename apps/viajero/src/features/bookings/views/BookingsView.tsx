@@ -7,7 +7,7 @@ import { BookingStatus, type Booking } from '@/core';
 import { useDependencies } from '@/composition';
 import { useOpenPayment } from '@/features/checkout/hooks/use-open-payment';
 import { goTo } from '@/features/checkout/navigation/go-to';
-import { SnackbarHost } from '@/features/shared/snackbar';
+import { SnackbarHost } from '@/features/shared/components/snackbar';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { openSupportChat } from '@/features/support/open-support-chat';
 import { bookingHelpMessage } from '@/features/support/support-link';

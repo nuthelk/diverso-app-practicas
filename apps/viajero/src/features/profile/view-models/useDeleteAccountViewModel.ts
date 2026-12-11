@@ -9,7 +9,7 @@ import {
   type Public,
 } from '@/core';
 import { leaveLoginNotice } from '@/features/auth/model/login-notice';
-import { errorMessageFor, loggableError } from '@/features/shared/error-message';
+import { errorMessageFor, loggableError } from '@/features/shared/model/error-message';
 
 import {
   ACCOUNT_DELETED_NOTICE,

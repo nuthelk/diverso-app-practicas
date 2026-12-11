@@ -12,7 +12,7 @@ import {
   takeOrigin,
   visibleRect,
   type PlanOrigin,
-} from '@/features/plan/plan-transition';
+} from '@/features/plan/navigation/plan-transition';
 
 /**
  * El *container transform* de la tarjeta a la ficha (D-a): el almacén del origen entre pantallas, el

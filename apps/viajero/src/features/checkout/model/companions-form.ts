@@ -7,7 +7,7 @@ import {
   type CompanionProblems,
   type DocumentType,
 } from '@/core';
-import { BIRTH_DATE_MESSAGES, CONTACT_PHONE_INVALID, DOCUMENT_NUMBER_MESSAGES } from '@/features/shared/traveler-fields';
+import { BIRTH_DATE_MESSAGES, CONTACT_PHONE_INVALID, DOCUMENT_NUMBER_MESSAGES } from '@/features/shared/model/traveler-fields';
 
 /** Los campos de texto del formulario de un acompañante (el tipo de documento se elige en su menú). */
 export type CompanionField = 'name' | 'birthDate' | 'documentNumber' | 'phone' | 'emergencyPhone';

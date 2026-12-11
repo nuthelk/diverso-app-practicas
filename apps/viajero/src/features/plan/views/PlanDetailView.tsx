@@ -9,8 +9,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useDependencies } from '@/composition';
 import type { Plan, PublicReview } from '@/core';
 import { toggleCompared, useCompareSelection } from '@/features/catalog/model/compare-selection';
-import { DirectionsButton } from '@/features/shared/DirectionsButton';
-import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
+import { DirectionsButton } from '@/features/shared/components/DirectionsButton';
+import { showSnackbar, SnackbarHost } from '@/features/shared/components/snackbar';
 import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';
 import { Button, IconButton, StatusMessage, Text } from '@/ui/components';
 import { CompareToggle } from '@/ui/components/plan';
@@ -34,8 +34,8 @@ import {
 import { PlanAgencyCard } from '../components/PlanAgencyCard';
 import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '../components/PlanTopBar';
 import { ReviewItem } from '../components/ReviewItem';
-import { takePlanPreview } from '../plan-preview';
-import { useContainerTransform, type PlanStage } from '../use-container-transform';
+import { takePlanPreview } from '../model/plan-preview';
+import { useContainerTransform, type PlanStage } from '../hooks/use-container-transform';
 import { usePlanDetailViewModel } from '../view-models/usePlanDetailViewModel';
 
 /** Aire entre el aviso y la barra de reserva. */

@@ -2,13 +2,13 @@ import { act, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { SnackbarHost, SNACKBAR_DURATION_MS, showSnackbar, hideSnackbar } from '@/features/shared/snackbar';
+import { SnackbarHost, SNACKBAR_DURATION_MS, showSnackbar, hideSnackbar } from '@/features/shared/components/snackbar';
 import { lightPalette, SnackbarDurations } from '@/ui/theme';
 
-import { renderWithTheme } from '../../ui/support/render-with-theme';
-import { rawText } from '../../support/raw-text';
+import { renderWithTheme } from '../../../ui/support/render-with-theme';
+import { rawText } from '../../../support/raw-text';
 
-jest.mock('expo-router', () => require('../../support/fake-expo-router'));
+jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 /**
  * Aviso flotante de toda la app con el dibujo Niebla: 3,8 s (3,2 s el corto,

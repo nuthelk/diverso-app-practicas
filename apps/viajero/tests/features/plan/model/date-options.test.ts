@@ -7,7 +7,7 @@ import {
   FEW_SPOTS,
   longDateLabel,
   spotsTone,
-} from '@/features/plan/date-options';
+} from '@/features/plan/model/date-options';
 
 /**
  * Opciones de «Elige la fecha» (`FinalPlan`): salidas agrupadas por mes, etiquetas de cupos

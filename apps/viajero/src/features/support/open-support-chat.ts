@@ -1,6 +1,6 @@
 import { Linking } from 'react-native';
 
-import { showSnackbar } from '@/features/shared/snackbar';
+import { showSnackbar } from '@/features/shared/components/snackbar';
 
 import { chatFailedMessage, whatsAppUrl } from './support-link';
 
