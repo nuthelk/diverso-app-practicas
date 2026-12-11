@@ -92,18 +92,14 @@ async function renderPage() {
 }
 
 const norm = (s: string | null) => (s ?? '').replace(/[\s\xa0]+/g, ' ').trim();
-const chip = (name: string) => within(screen.getByRole('group', { name: 'Período' })).getByRole('button', { name });
+const chip = (name: string) => within(screen.getByRole('radiogroup', { name: 'Período' })).getByRole('radio', { name });
 
-/** Una cifra clave: su valor, su cambio, lo de antes y su aclaración. */
+/** Una cifra clave: su valor y todo lo que dice su celda (el cambio, lo de antes y su aclaración), con su línea de tendencia si la tiene. */
 function figure(label: string) {
   const dt = [...document.querySelectorAll('[data-figures] dt')].find((x) => text(x) === label);
   expect(dt, `cifra «${label}»`).toBeTruthy();
   const cell = dt!.parentElement!;
-  return {
-    value: text(cell.querySelector('[data-value]')),
-    change: text(cell.querySelector('[data-change]')),
-    note: text(cell.querySelector('[data-note]')),
-  };
+  return { value: text(cell.querySelector('dd > span')), text: text(cell), sparkline: cell.querySelector('svg[viewBox="0 0 200 28"]') };
 }
 
 const chart = (name: RegExp) => norm(screen.getByRole('img', { name }).getAttribute('aria-label'));
@@ -127,9 +123,9 @@ describe('Estadísticas · encabezado y período', () => {
     expect(text(container.querySelector('header p'))).toBe(
       'EcoAndes Viajes: viajes de junio a noviembre de 2026, comparados con los seis meses anteriores (dic 2025 – may 2026).',
     );
-    const chips = within(screen.getByRole('group', { name: 'Período' })).getAllByRole('button');
-    expect(chips.map((b) => text(b))).toEqual(['30 días', '3 meses', '6 meses', 'Personalizado']);
-    expect(chips.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
+    const options = within(screen.getByRole('radiogroup', { name: 'Período' })).getAllByRole('radio');
+    expect(options.map((b) => text(b))).toEqual(['30 días', '3 meses', '6 meses', 'Personalizado']);
+    expect(options.map((b) => b.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true', 'false']);
     expect(text(container)).not.toMatch(/Datos de ejemplo/);
   });
 
@@ -163,22 +159,45 @@ describe('Estadísticas · encabezado y período', () => {
 });
 
 describe('Estadísticas · cifras clave', () => {
-  it('las cinco cifras con su cambio frente al período anterior (con texto, no solo color)', async () => {
+  it('las cinco cifras con su cambio frente al período anterior (con flecha y texto, no solo color)', async () => {
     load();
     await renderPage();
-    expect(figure('Ingresos netos')).toEqual({ value: '$3,5 M', change: 'Subió +100 % antes $1,8 M', note: 'Ventas $4 M menos 12 % de comisión' });
-    expect(figure('Reservas')).toEqual({ value: '2', change: 'Subió +100 % antes 1', note: 'Pagadas y no canceladas · anticipación media: 14 días' });
-    expect(figure('Viajeros')).toEqual({ value: '5', change: 'Subió +150 % antes 2', note: '2,5 viajeros por reserva' });
-    expect(figure('Ocupación media')).toEqual({ value: '57 %', change: 'Subió +7 pts antes 50 %', note: '17 de 30 cupos en 2 salidas' });
-    expect(figure('Ticket promedio')).toEqual({ value: '$ 2.000.000', change: 'Sin cambio antes $ 2.000.000', note: 'Lo que paga una reserva en total' });
+    expect(figure('Ingresos netos')).toMatchObject({ value: '$3,5 M' });
+    expect(figure('Ingresos netos').text).toMatch(/Subió 100 %\s*antes \$1,8 M$/);
+    expect(figure('Reservas pagadas').value).toBe('2');
+    expect(figure('Reservas pagadas').text).toMatch(/Subió 100 %\s*antes 1$/);
+    expect(figure('Viajeros').value).toBe('5');
+    expect(figure('Viajeros').text).toMatch(/Subió 150 %\s*antes 2$/);
+    expect(figure('Ocupación promedio').value).toBe('57 %');
+    expect(figure('Ocupación promedio').text).toMatch(/Subió 7 pts\s*antes 50 % · 17 de 30 cupos$/);
+    expect(figure('Calificación promedio').value).toBe('4,5');
+    expect(figure('Calificación promedio').text).toMatch(/Subió 1,5\s*antes 3,0 · 2 reseñas$/);
   });
 
-  it('sin nada en el período anterior, el cambio es «—»', async () => {
+  it('cada cifra con datos de varios tramos dibuja su línea de tendencia', async () => {
+    load();
+    await renderPage();
+    expect(figure('Ingresos netos').sparkline).toBeTruthy();
+    expect(figure('Viajeros').sparkline).toBeTruthy();
+    // Ocupación y calificación solo ponen punto en los meses con salidas o reseñas (aquí, octubre y noviembre).
+    expect(figure('Ocupación promedio').sparkline).toBeTruthy();
+    expect(figure('Calificación promedio').sparkline).toBeTruthy();
+  });
+
+  it('con un solo mes con reseñas, la calificación no dibuja línea (un punto no hace tendencia)', async () => {
+    load();
+    reviewsMock.mockResolvedValue([REVIEWS[0], REVIEWS[2]]);
+    await renderPage();
+    expect(figure('Calificación promedio').sparkline).toBeNull();
+    expect(figure('Viajeros').sparkline).toBeTruthy();
+  });
+
+  it('sin nada en el período anterior, el cambio es «—» y se dice «Sin comparación»', async () => {
     load();
     salesFor({ '2026-06-01..2026-11-30': CURRENT });
     await renderPage();
-    expect(figure('Ingresos netos').change).toBe('— Sin comparación antes $0');
-    expect(figure('Ticket promedio').change).toBe('— Sin comparación sin ventas antes');
+    expect(figure('Ingresos netos').text).toMatch(/Sin comparación · antes \$0$/);
+    expect(figure('Reservas pagadas').text).toMatch(/Sin comparación · antes 0$/);
   });
 });
 
@@ -190,11 +209,17 @@ describe('Estadísticas · gráficos', () => {
     expect(chart(/^Gráfico de barras\. Ingresos netos por mes/)).toBe(
       'Gráfico de barras. Ingresos netos por mes de viaje: junio, 0 pesos; julio, 0 pesos; agosto, 0 pesos; septiembre, 0 pesos; ' +
         'octubre, 2,6 millones de pesos; noviembre, 880 mil pesos. En total, 3,5 millones de pesos. ' +
+        'El mes en curso (noviembre) lleva 880 mil pesos. ' +
         'Promedio mensual del período anterior: 293 mil pesos. Reservas por mes: 0, 0, 0, 0, 1 y 1. Viajeros por mes: 0, 0, 0, 0, 3 y 2.',
     );
     const svg = screen.getByRole('img', { name: /^Gráfico de barras/ });
     expect([...svg.querySelectorAll('[data-bar-label]')].map((t) => norm(t.textContent))).toEqual(['Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov']);
     expect(norm(svg.querySelector('[data-bar-value="4"]')!.textContent)).toBe('$2,6 M');
+    // Hoy es 3 de noviembre: noviembre sigue en curso, con su valor en la etiqueta y su barra resaltada.
+    expect(norm(svg.querySelector('[data-bar-value="5"]')!.textContent)).toBe('$880 mil');
+    expect(norm(svg.textContent)).toContain('Noviembre · en curso');
+    expect(svg.querySelectorAll('.fill-bar-hi')).toHaveLength(1);
+    expect(screen.getByText('Mes en curso')).toBeTruthy();
     expect(svg.querySelector('[data-reference]')).toBeTruthy();
     expect(norm(screen.getByText(/^Promedio mensual del período anterior/).textContent)).toBe('Promedio mensual del período anterior: $293 mil');
   });
@@ -202,7 +227,12 @@ describe('Estadísticas · gráficos', () => {
   it('ocupación por plan, con la media de la agencia', async () => {
     load();
     await renderPage();
-    expect(chart(/^Ocupación por plan/)).toBe('Ocupación por plan: Río Claro, 75 %; Guatapé, 20 %. Promedio de la agencia: 57 %.');
+    const section = screen.getByRole('region', { name: 'Ocupación por plan' });
+    const meters = within(section).getAllByRole('meter');
+    expect(meters.map((m) => norm(m.getAttribute('aria-label')))).toEqual(['Río Claro: 75 %, 15 de 20 cupos', 'Guatapé: 20 %, 2 de 10 cupos']);
+    expect(meters.map((m) => [m.getAttribute('aria-valuenow'), m.getAttribute('aria-valuemax')])).toEqual([['15', '20'], ['2', '10']]);
+    expect(text(section)).toContain('Río Claro 75 % · 15/20 cupos');
+    expect(text(section)).toContain('Promedio de la agencia: 57 %');
     expect(screen.getByRole('link', { name: 'Ver salidas por plan' }).getAttribute('href')).toBe('#/planes');
   });
 
@@ -210,6 +240,9 @@ describe('Estadísticas · gráficos', () => {
     load();
     await renderPage();
     expect(chart(/^Métodos de pago/)).toBe('Métodos de pago de las 2 reservas pagadas: Tarjeta, 50 % (1 reserva); Nequi, 50 % (1 reserva).');
+    const section = screen.getByRole('region', { name: 'Métodos de pago' });
+    expect([...section.querySelectorAll('li')].map((li) => norm(li.textContent))).toEqual(['Tarjeta 50 % · 1', 'Nequi 50 % · 1']);
+    expect(norm(screen.getByRole('img', { name: /^Métodos de pago/ }).textContent)).toBe('2 reservas');
     expect(norm(screen.getByText(/billeteras del celular/).textContent)).toBe('Nequi y Daviplata, las billeteras del celular, suman el 50 % de las reservas.');
   });
 
@@ -219,8 +252,9 @@ describe('Estadísticas · gráficos', () => {
     const section = screen.getByRole('region', { name: 'Cancelaciones' });
     expect(text(section)).toContain('1 de 3 reservas pagadas');
     expect(text(within(section).getByTestId('cancellation-rate'))).toBe('33 % Subió +33 pts antes 0 %');
-    expect(chart(/^Cancelaciones por origen/)).toBe(
-      'Cancelaciones por origen: por el viajero, 0 % (0 reservas); por salida cancelada, 33 % (1 reserva).',
+    expect(text(within(section).getByRole('region', { name: 'Cancelaciones por plan' }))).toBe('Por plan Río Claro 1');
+    expect(text(within(section).getByRole('region', { name: 'Cancelaciones por origen' }))).toBe(
+      'Por origen Por el viajero 0 % · 0 reservas Por salida cancelada 33 % · 1 reserva',
     );
     expect(text(section)).toContain('Salida cancelada: Río Claro, dom 13 sep.');
     expect(text(section)).toContain('Reembolsos: $500 mil · 1 aprobado.');
@@ -233,7 +267,15 @@ describe('Estadísticas · gráficos', () => {
     const section = screen.getByRole('region', { name: 'Calificaciones' });
     expect(text(section)).toContain('2 reseñas de viajeros');
     expect(text(within(section).getByTestId('rating-average'))).toBe('4,5 de 5 Subió +1,5 antes 3,0');
-    expect(chart(/^Reseñas por calificación/)).toBe('Reseñas por calificación: 5 estrellas, 1; 4 estrellas, 1; 3 estrellas, 0; 2 estrellas, 0; 1 estrella, 0.');
+    const meters = within(within(section).getByRole('list', { name: 'Reseñas por calificación' })).getAllByRole('meter');
+    expect(meters.map((m) => m.getAttribute('aria-label'))).toEqual([
+      '5 estrellas: 1 reseña',
+      '4 estrellas: 1 reseña',
+      '3 estrellas: 0 reseñas',
+      '2 estrellas: 0 reseñas',
+      '1 estrella: 0 reseñas',
+    ]);
+    expect(within(section).getByRole('img', { name: '4,5 de 5 estrellas' })).toBeTruthy();
     expect(text(section)).toContain('Mejor calificado: Río Claro (5,0).');
   });
 
@@ -256,7 +298,7 @@ describe('Estadísticas · cambiar el período', () => {
     await act(async () => {
       fireEvent.click(chip('3 meses'));
     });
-    await waitFor(() => expect(chip('3 meses').getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(chip('3 meses').getAttribute('aria-checked')).toBe('true'));
     expect(salesRequests()).toEqual([
       ['ag-1', '2026-09-01', '2026-11-30'],
       ['ag-1', '2026-06-01', '2026-08-31'],
@@ -325,7 +367,7 @@ describe('Estadísticas · rango personalizado', () => {
 
   it('abre los campos «Desde» y «Hasta» con el período que se ve, y el foco va a «Desde»', async () => {
     const { from, to } = await openCustom();
-    expect(chip('Personalizado').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('Personalizado').getAttribute('aria-checked')).toBe('true');
     expect([from.value, to.value]).toEqual(['2026-06-01', '2026-11-30']);
     await waitFor(() => expect(document.activeElement).toBe(from));
   });
@@ -378,7 +420,7 @@ describe('Estadísticas · rango personalizado', () => {
       fireEvent.click(chip('6 meses'));
     });
     expect(screen.queryByLabelText('Desde')).toBeNull();
-    expect(chip('6 meses').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('6 meses').getAttribute('aria-checked')).toBe('true');
   });
 });
 
@@ -390,7 +432,7 @@ describe('Estadísticas · estados', () => {
     reviewsMock.mockResolvedValue([]);
     render(<StatisticsPage />);
     expect(await screen.findByText('Todavía no hay estadísticas')).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Período' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Período' })).toBeTruthy();
     expect(document.querySelector('[data-figures]')).toBeNull();
   });
 

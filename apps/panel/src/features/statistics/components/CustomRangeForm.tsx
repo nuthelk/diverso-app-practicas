@@ -32,7 +32,7 @@ export default function CustomRangeForm({ initial, onApply }: { initial: DateRan
   }
 
   return (
-    <form className="mt-5" onSubmit={submit} noValidate>
+    <form className="card mt-4 p-4" onSubmit={submit} noValidate>
       <fieldset>
         {/* Acotan por la fecha del viaje, como el resto de la página. */}
         <legend className="section-label mb-2">Rango personalizado · fecha del viaje</legend>

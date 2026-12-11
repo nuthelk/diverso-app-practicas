@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decimalChange, percentChange, pointsChange, type Change } from '@/features/statistics/model/comparison';
+import { decimalChange, deltaAmount, percentChange, pointsChange, type Change } from '@/features/statistics/model/comparison';
 import { compactCop, percentText, spokenCop } from '@/features/statistics/model/format';
 
 /** Como lo lee la persona: el espacio duro del formato es un espacio. */
@@ -77,5 +77,19 @@ describe('cambio con un decimal (calificación)', () => {
     expect(shown(decimalChange(3.8, 4.4))).toEqual({ trend: 'down', text: '−0,6' });
     expect(shown(decimalChange(4.52, 4.5))).toEqual({ trend: 'flat', text: 'Sin cambio' });
     expect(shown(decimalChange(4.5, null))).toEqual({ trend: 'none', text: '—' });
+  });
+});
+
+describe('la magnitud del cambio, sin signo', () => {
+  it('quita el signo cuando subió o bajó (la flecha y el «Subió»/«Bajó» dicen el sentido)', () => {
+    expect(plain(deltaAmount(percentChange(120, 100))!)).toBe('20 %');
+    expect(plain(deltaAmount(percentChange(80, 100))!)).toBe('20 %');
+    expect(plain(deltaAmount(pointsChange(0.7, 0.62))!)).toBe('8 pts');
+    expect(deltaAmount(decimalChange(4.6, 4.5))).toBe('0,1');
+  });
+
+  it('sin cambio o sin comparación no hay magnitud', () => {
+    expect(deltaAmount(percentChange(100, 100))).toBeNull();
+    expect(deltaAmount(percentChange(100, 0))).toBeNull();
   });
 });

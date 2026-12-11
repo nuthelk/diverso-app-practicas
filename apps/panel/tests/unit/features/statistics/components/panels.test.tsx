@@ -14,6 +14,10 @@ const cancellations = (partial: Partial<StatisticsView['cancellations']> = {}): 
   traveler: 3,
   departure: 1,
   unpaid: 2,
+  byPlan: [
+    { title: 'Río Claro', count: 3 },
+    { title: 'Guatapé', count: 1 },
+  ],
   refunds: { total: 1_200_000, approved: 2, pending: 1, rejected: 1 },
   previousRate: null,
   change: { trend: 'none', text: '—' },
@@ -57,6 +61,23 @@ describe('panel de cancelaciones', () => {
     expect(section).toContain('sin ventas antes');
   });
 
+  it('dice cuántas canceladas tuvo cada plan y el origen de las cancelaciones, en porcentaje de las pagadas', () => {
+    render(<CancellationsPanel cancellations={cancellations()} />);
+    const byPlan = screen.getByRole('region', { name: 'Cancelaciones por plan' });
+    expect([...byPlan.querySelectorAll('dt')].map((dt) => text(dt))).toEqual(['Río Claro', 'Guatapé']);
+    expect([...byPlan.querySelectorAll('dd')].map((dd) => text(dd))).toEqual(['3', '1']);
+    const origins = screen.getByRole('region', { name: 'Cancelaciones por origen' });
+    expect(text(origins)).toContain('Por el viajero 15 % · 3 reservas');
+    expect(text(origins)).toContain('Por salida cancelada 5 % · 1 reserva');
+    expect(text(screen.getByTestId('cancellation-rate'))).toContain('20 %');
+  });
+
+  it('con reservas pagadas pero ninguna cancelada, lo dice en vez de listar planes vacíos', () => {
+    render(<CancellationsPanel cancellations={cancellations({ cancelled: 0, rate: 0, traveler: 0, departure: 0, unpaid: 0, byPlan: [] })} />);
+    expect(screen.getByText('Ninguna reserva pagada se canceló.')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Cancelaciones por plan' })).toBeNull();
+  });
+
   it('canceladas sin reembolso lo dicen; sin reservas pagadas, no hay tasa', () => {
     render(<CancellationsPanel cancellations={cancellations({ refunds: { total: 0, approved: 0, pending: 0, rejected: 0 }, unpaid: 0 })} />);
     expect(text(screen.getByRole('region', { name: 'Cancelaciones' }))).toContain('Sin reembolsos.');
@@ -81,7 +102,7 @@ describe('gráfico de ingresos netos', () => {
   it('sin ventas en el período anterior: sin línea de referencia, y lo dice', () => {
     render(
       <NetRevenueChart
-        revenue={{ unit: 'month', buckets: [bucket('2026-10-01', 500_000, 1)], total: 500_000, previousTotal: 0, reference: 0 }}
+        revenue={{ unit: 'month', buckets: [bucket('2026-10-01', 500_000, 1)], current: null, total: 500_000, previousTotal: 0, reference: 0 }}
       />,
     );
     const svg = screen.getByRole('img', { name: /^Gráfico de barras/ });
@@ -91,7 +112,7 @@ describe('gráfico de ingresos netos', () => {
   });
 
   it('sin reservas pagadas no dibuja barras vacías', () => {
-    render(<NetRevenueChart revenue={{ unit: 'week', buckets: [bucket('2026-10-05', 0, 0)], total: 0, previousTotal: 0, reference: 0 }} />);
+    render(<NetRevenueChart revenue={{ unit: 'week', buckets: [bucket('2026-10-05', 0, 0)], current: null, total: 0, previousTotal: 0, reference: 0 }} />);
     expect(screen.getByRole('heading', { name: 'Ingresos netos por semana' })).toBeTruthy();
     expect(screen.getByText('No hubo reservas pagadas con viaje en este período.')).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();
@@ -103,6 +124,7 @@ describe('gráfico de ingresos netos', () => {
         revenue={{
           unit: 'month',
           buckets: [bucket('2026-10-01', 10_000_000, 5), bucket('2026-11-01', 100_000, 1)],
+          current: null,
           total: 10_100_000,
           previousTotal: 0,
           reference: 0,
@@ -110,7 +132,43 @@ describe('gráfico de ingresos netos', () => {
       />,
     );
     const values = [...document.querySelectorAll('[data-bar-value]')];
-    expect(values[0].getAttribute('class')).toBe('fill-on-primary');
-    expect(values[1].getAttribute('class')).toBe('fill-ink');
+    const tops = [...document.querySelectorAll('rect')].map((r) => Number(r.getAttribute('y')));
+    // La barra alta lleva su valor adentro (debajo de su borde) y la corta, encima de su borde.
+    expect(Number(values[0].getAttribute('y'))).toBeGreaterThan(tops[0]);
+    expect(Number(values[1].getAttribute('y'))).toBeLessThan(tops[1]);
+  });
+
+  describe('tramo en curso', () => {
+    const revenue = (current: number | null) => ({
+      unit: 'week' as const,
+      buckets: [
+        { ...bucket('2026-10-26', 1_000_000, 2), spokenLabel: 'del 26 de octubre al 1 de noviembre' },
+        { ...bucket('2026-11-02', 700_000, 1), spokenLabel: 'del 2 al 8 de noviembre' },
+      ],
+      current,
+      total: 1_700_000,
+      previousTotal: 0,
+      reference: 0,
+    });
+
+    it('resalta su barra, la nombra en una etiqueta con su valor y lo dice en el texto alternativo', () => {
+      render(<NetRevenueChart revenue={revenue(1)} />);
+      const svg = screen.getByRole('img', { name: /^Gráfico de barras/ });
+      const bars = [...svg.querySelectorAll('rect')].filter((r) => r.getAttribute('class')?.includes('fill-bar'));
+      expect(bars.map((r) => r.getAttribute('class'))).toEqual(['fill-bar', 'fill-bar-hi']);
+      expect(text(svg)).toContain('$700 mil');
+      expect(text(svg)).toContain('Semana del 2 al 8 de noviembre · en curso');
+      expect(svg.getAttribute('aria-label')).toContain('La semana en curso (del 2 al 8 de noviembre) lleva 700 mil pesos.');
+      expect(text(screen.getByText('Semana en curso'))).toBe('Semana en curso');
+    });
+
+    it('sin tramo en curso no hay etiqueta ni leyenda ni frase', () => {
+      render(<NetRevenueChart revenue={revenue(null)} />);
+      const svg = screen.getByRole('img', { name: /^Gráfico de barras/ });
+      expect(svg.querySelector('.fill-bar-hi')).toBeNull();
+      expect(text(svg)).not.toContain('en curso');
+      expect(svg.getAttribute('aria-label')).not.toContain('en curso');
+      expect(screen.queryByText('Semana en curso')).toBeNull();
+    });
   });
 });

@@ -92,6 +92,12 @@ export function revenueBuckets(rows: SaleRow[], range: DateRange): RevenueBucket
   return buckets;
 }
 
+/** El tramo que contiene el día de hoy (el que sigue en curso); null si hoy cae fuera del período. */
+export function currentBucketIndex(buckets: RevenueBucket[], today: string): number | null {
+  const index = buckets.findIndex((b) => today >= b.from && today <= b.to);
+  return index === -1 ? null : index;
+}
+
 /**
  * Cuánto fue [total] por mes o por semana a lo largo de [range]: con meses completos, entre el número de meses; si no,
  * entre los meses (o semanas) que equivalen sus días.

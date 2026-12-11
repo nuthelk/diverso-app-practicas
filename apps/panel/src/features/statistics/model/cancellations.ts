@@ -64,6 +64,8 @@ export interface CancellationSummary {
   departure: number;
   /** Canceladas sin haberse pagado nunca: aparte, no cuentan en la tasa. */
   unpaid: number;
+  /** Las canceladas después de pagar, por plan: de más a menos y, a igual cantidad, por nombre. */
+  byPlan: { title: string; count: number }[];
   refunds: { total: number; approved: number; pending: number; rejected: number };
 }
 
@@ -74,6 +76,9 @@ export function cancellationSummary(rows: SaleRow[], cancellations: BookingCance
     .filter((r) => r.booking_estado === 'cancelada')
     .map((r) => ({ id: r.booking_id, cause: cancellationCause(r, originOf.get(r.booking_id) ?? null, refunds) }));
   const counted = new Set(causes.filter((c) => c.cause !== 'unpaid').map((c) => c.id));
+  const planOf = new Map(bookings.map((r) => [r.booking_id, r.plan_titulo]));
+  const cancelledByPlan = new Map<string, number>();
+  for (const id of counted) cancelledByPlan.set(planOf.get(id)!, (cancelledByPlan.get(planOf.get(id)!) ?? 0) + 1);
   const own = refunds.filter((r) => r.origin === 'cancelacion' && counted.has(r.bookingId));
   const paid = paidSales(bookings).length + counted.size;
   return {
@@ -83,6 +88,9 @@ export function cancellationSummary(rows: SaleRow[], cancellations: BookingCance
     traveler: causes.filter((c) => c.cause === 'traveler').length,
     departure: causes.filter((c) => c.cause === 'departure').length,
     unpaid: causes.filter((c) => c.cause === 'unpaid').length,
+    byPlan: [...cancelledByPlan.entries()]
+      .map(([title, count]) => ({ title, count }))
+      .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title, 'es')),
     refunds: {
       total: own.filter((r) => r.status !== 'rechazado').reduce((s, r) => s + r.amount, 0),
       approved: own.filter((r) => r.status === 'aprobado').length,

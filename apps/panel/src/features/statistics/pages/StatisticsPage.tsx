@@ -20,17 +20,17 @@ import RatingsPanel from '../components/RatingsPanel';
 function StatisticsSkeleton() {
   return (
     <Page>
-      <div className="space-y-6" role="status" aria-label="Cargando">
+      <div className="space-y-4" role="status" aria-label="Cargando">
         <Skeleton className="h-14 w-96 max-w-full rounded-card" />
         <Skeleton className="h-32 rounded-card" />
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Skeleton className="h-[440px] rounded-sheet" />
-          <Skeleton className="h-[440px] rounded-sheet" />
+        <div className="grid gap-4 xl:grid-cols-12">
+          <Skeleton className="h-[440px] rounded-card xl:col-span-8" />
+          <Skeleton className="h-[440px] rounded-card xl:col-span-4" />
         </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Skeleton className="h-64 rounded-sheet" />
-          <Skeleton className="h-64 rounded-sheet" />
-          <Skeleton className="h-64 rounded-sheet" />
+        <div className="grid gap-4 xl:grid-cols-12">
+          <Skeleton className="h-64 rounded-card xl:col-span-6" />
+          <Skeleton className="h-64 rounded-card xl:col-span-3" />
+          <Skeleton className="h-64 rounded-card xl:col-span-3" />
         </div>
       </div>
     </Page>
@@ -38,9 +38,9 @@ function StatisticsSkeleton() {
 }
 
 /**
- * Estadísticas de la agencia («Tablero ejecutivo», contenedor): cinco cifras clave contra el período anterior del
- * mismo largo, los ingresos netos por mes, la ocupación por plan, los métodos de pago, las cancelaciones y las
- * calificaciones. Los datos salen de `useStatistics`; las cuentas, de `statisticsView`.
+ * Estadísticas de la agencia (contenedor): cinco cifras clave con su cambio y su tendencia contra el período anterior
+ * del mismo largo, los ingresos netos por mes o semana, los métodos de pago, la ocupación por plan, las cancelaciones
+ * y las calificaciones. Los datos salen de `useStatistics`; las cuentas, de `statisticsView`.
  */
 export default function StatisticsPage() {
   // «Hoy» queda fijo mientras la página está abierta: los atajos no se corren a medianoche.
@@ -65,7 +65,7 @@ export default function StatisticsPage() {
     );
   if (!data.agency) return <Empty icon="building" title="Aún no tienes agencia" message="Registra tu agencia para empezar." />;
 
-  const view = statisticsView(data);
+  const view = statisticsView(data, today);
 
   return (
     <Page>
@@ -91,7 +91,7 @@ export default function StatisticsPage() {
       </p>
 
       {updateError && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <ErrorAlert>
             No pudimos cargar las estadísticas de ese período: {updateError} Seguimos mostrando las anteriores.
           </ErrorAlert>
@@ -108,16 +108,16 @@ export default function StatisticsPage() {
           message="No hay ventas, salidas ni reseñas en este período ni en el anterior. Prueba con un período más largo."
         />
       ) : (
-        <div className={`mt-6 grid gap-6 transition-opacity ${updating ? 'opacity-60' : ''}`} aria-busy={updating} data-statistics="">
+        <div className={`mt-5 grid gap-4 transition-opacity ${updating ? 'opacity-60' : ''}`} aria-busy={updating} data-statistics="">
           <KeyFigures figures={view.figures} />
-          <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <NetRevenueChart revenue={view.revenue} />
-            <OccupancyPanel occupancy={view.occupancy} />
+          <div className="grid items-stretch gap-4 xl:grid-cols-12">
+            <NetRevenueChart revenue={view.revenue} className="xl:col-span-8" />
+            <PaymentMethodsPanel methods={view.methods} className="xl:col-span-4" />
           </div>
-          <div className="grid items-stretch gap-6 lg:grid-cols-3">
-            <PaymentMethodsPanel methods={view.methods} />
-            <CancellationsPanel cancellations={view.cancellations} />
-            <RatingsPanel ratings={view.ratings} />
+          <div className="grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-12">
+            <OccupancyPanel occupancy={view.occupancy} className="lg:col-span-2 xl:col-span-6" />
+            <CancellationsPanel cancellations={view.cancellations} className="xl:col-span-3" />
+            <RatingsPanel ratings={view.ratings} className="xl:col-span-3" />
           </div>
         </div>
       )}

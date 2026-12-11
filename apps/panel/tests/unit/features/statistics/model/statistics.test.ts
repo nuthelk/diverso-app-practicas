@@ -31,10 +31,10 @@ function data(partial: Partial<StatisticsData> = {}): StatisticsData {
 }
 
 /** Como lo lee la persona. */
-const plain = (s: string) => s.replace(/\xa0/g, ' ');
+const plain = (s: string) => s.replace(/ /g, ' ');
 const figure = (view: ReturnType<typeof statisticsView>, key: string) => {
   const f = view.figures.find((x) => x.key === key)!;
-  return { label: f.label, value: plain(f.value), change: plain(f.change.text), trend: f.change.trend, before: plain(f.before), note: plain(f.note) };
+  return { label: f.label, value: plain(f.value), change: plain(f.change.text), trend: f.change.trend, sub: plain(f.sub) };
 };
 
 describe('las cinco cifras clave', () => {
@@ -55,43 +55,57 @@ describe('las cinco cifras clave', () => {
           id: 'rio',
         },
       ],
+      reviews: [review('a', 5, '2026-07-01T15:00:00Z'), review('b', 4, '2026-07-02T15:00:00Z'), review('c', 3, '2026-01-02T15:00:00Z')],
     }),
   );
 
-  it('Ingresos netos, Reservas, Viajeros, Ocupación media y Ticket promedio, en ese orden', () => {
-    expect(view.figures.map((f) => f.label)).toEqual(['Ingresos netos', 'Reservas', 'Viajeros', 'Ocupación media', 'Ticket promedio']);
+  it('Ingresos netos, Reservas pagadas, Viajeros, Ocupación promedio y Calificación promedio, en ese orden', () => {
+    expect(view.figures.map((f) => f.label)).toEqual([
+      'Ingresos netos',
+      'Reservas pagadas',
+      'Viajeros',
+      'Ocupación promedio',
+      'Calificación promedio',
+    ]);
   });
 
-  it('ingresos netos: el saldo de la agencia, contra el período anterior, y de dónde sale', () => {
+  it('ingresos netos: el saldo de la agencia, contra el período anterior, y lo que había antes', () => {
     expect(figure(view, 'net')).toEqual({
       label: 'Ingresos netos',
       value: '$2,6 M',
       change: '+50 %',
       trend: 'up',
-      before: 'antes $1,8 M',
-      note: 'Ventas $3 M menos 12 % de comisión',
+      sub: 'antes $1,8 M',
     });
   });
 
-  it('reservas con su anticipación media; viajeros por reserva', () => {
-    expect(figure(view, 'bookings')).toMatchObject({ value: '2', change: '+100 %', before: 'antes 1', note: 'Pagadas y no canceladas · anticipación media: 10 días' });
-    expect(figure(view, 'travelers')).toMatchObject({ value: '5', change: '+25 %', before: 'antes 4', note: '2,5 viajeros por reserva' });
+  it('reservas pagadas y viajeros, contra el período anterior', () => {
+    expect(figure(view, 'bookings')).toMatchObject({ value: '2', change: '+100 %', sub: 'antes 1' });
+    expect(figure(view, 'travelers')).toMatchObject({ value: '5', change: '+25 %', sub: 'antes 4' });
   });
 
-  it('ocupación en puntos, con los cupos y las salidas', () => {
-    expect(figure(view, 'occupancy')).toMatchObject({ value: '60 %', change: '+10 pts', before: 'antes 50 %', note: '6 de 10 cupos en 1 salida' });
+  it('ocupación en puntos, con los cupos tomados', () => {
+    expect(figure(view, 'occupancy')).toMatchObject({ value: '60 %', change: '+10 pts', sub: 'antes 50 % · 6 de 10 cupos' });
   });
 
-  it('ticket promedio: lo que paga una reserva', () => {
-    expect(figure(view, 'ticket')).toMatchObject({ value: '$ 1.500.000', change: '−25 %', trend: 'down', before: 'antes $ 2.000.000', note: 'Lo que paga una reserva en total' });
+  it('calificación promedio con un decimal, contra la anterior y con cuántas reseñas es', () => {
+    expect(figure(view, 'rating')).toMatchObject({ value: '4,5', change: '+1,5', trend: 'up', sub: 'antes 3,0 · 2 reseñas' });
+  });
+
+  it('cada cifra trae su línea de tendencia: un punto por mes del gráfico (ocupación y calificación, solo los meses con dato)', () => {
+    const series = (key: string) => view.figures.find((f) => f.key === key)!.series;
+    expect(series('net')).toEqual([0, 880_000, 1_760_000, 0, 0, 0]);
+    expect(series('bookings')).toEqual([0, 1, 1, 0, 0, 0]);
+    expect(series('travelers')).toEqual([0, 2, 3, 0, 0, 0]);
+    expect(series('occupancy')).toEqual([0.6]);
+    expect(series('rating')).toEqual([4.5]);
   });
 
   it('sin nada antes: «—» y lo que había (cero o sin dato)', () => {
     const fresh = statisticsView(data({ sales: [sale({ booking_id: 'a', fecha: '2026-07-10' })] }));
-    expect(figure(fresh, 'net')).toMatchObject({ change: '—', trend: 'none', before: 'antes $0' });
-    expect(figure(fresh, 'occupancy')).toMatchObject({ value: '—', change: '—', before: 'sin salidas antes', note: 'Sin salidas en este período' });
-    expect(figure(fresh, 'ticket')).toMatchObject({ change: '—', before: 'sin ventas antes' });
-    expect(figure(fresh, 'bookings').note).toBe('Pagadas y no canceladas');
+    expect(figure(fresh, 'net')).toMatchObject({ change: '—', trend: 'none', sub: 'antes $0' });
+    expect(figure(fresh, 'occupancy')).toMatchObject({ value: '—', change: '—', sub: 'sin salidas antes' });
+    expect(figure(fresh, 'rating')).toMatchObject({ value: '—', change: '—', sub: 'sin reseñas antes' });
   });
 });
 
@@ -113,6 +127,11 @@ describe('el resto de la página', () => {
     expect(view.revenue.unit).toBe('month');
     expect(view.revenue.reference).toBe(1_000_000);
     expect(view.revenue.buckets).toHaveLength(6);
+  });
+
+  it('el tramo en curso del gráfico es el que contiene hoy; fuera del período no hay', () => {
+    expect(statisticsView(data(), new Date('2026-08-20T15:00:00Z')).revenue.current).toBe(2);
+    expect(statisticsView(data(), new Date('2026-12-20T15:00:00Z')).revenue.current).toBeNull();
   });
 
   it('calificaciones del período contra las del anterior, por el día de la reseña', () => {
@@ -138,5 +157,6 @@ describe('el resto de la página', () => {
     expect(view.cancellations.rate).toBe(0.5);
     expect(view.cancellations.previousRate).toBe(0);
     expect(plain(view.cancellations.change.text)).toBe('+50 pts');
+    expect(view.cancellations.byPlan).toEqual([{ title: 'Guatapé', count: 1 }]);
   });
 });
