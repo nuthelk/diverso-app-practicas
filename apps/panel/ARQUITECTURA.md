@@ -82,7 +82,8 @@ apps/panel/
       router.tsx          Árbol de rutas (todas las URLs del panel)
       layouts/
         RootLayout.tsx    Envuelve TODO: tema, guard de sesión, spinner inicial, Toast y Confirmación
-        PanelLayout.tsx   Envuelve las secciones de la agencia con el marco (Shell); a una cuenta de viajero le muestra el aviso, no el panel
+        PanelLayout.tsx   Envuelve las secciones de la agencia con el marco (Shell, con el riel lateral); a una cuenta de viajero le muestra el aviso, no el panel
+        FocusedLayout.tsx La misma guarda que PanelLayout, sin el riel: pantallas con barra propia (el registro de la agencia)
       RouteAnnouncer.tsx  Anuncia el cambio de página a lectores de pantalla
       ErrorPage.tsx       Página de error (404 y errores inesperados)
       HomePage.tsx        «/»: con sesión manda al Starter
@@ -97,7 +98,7 @@ apps/panel/
     shared/               CAPA COMPARTIDA: lo que usan varias features
       api/                Cliente de Supabase y traducción de errores
       lib/                Formato (moneda, fechas), tema, toast, confirmación, store, useAfterRender
-      ui/                 Sistema de diseño: Dialog, Select, DataTable, Card, Field…
+      ui/                 Sistema de diseño: Dialog, Select, DataTable, Card, Field, Metric, Meter, Stars, Sparkline, Topography…
   tests/
     unit/                 Pruebas, con la MISMA estructura de carpetas que src/
     fixtures.ts           Datos de ejemplo (agency, plan, sale, settlement…)
@@ -134,7 +135,7 @@ Cada feature se divide en capas con una responsabilidad clara. Ejemplo con `auth
 | `api/` | Llamadas a Supabase y el mapeo fila ↔ modelo (los modelos que se editan tienen claves en inglés; las filas, las columnas de la base). Reciben y devuelven datos, lanzan errores. | No | `agencies.api.ts → myAgency()`, `agency-row.ts → detailsFromAgency()` |
 | `model/` | Reglas de negocio puras (cálculos, validaciones, textos) y el estado global de la feature. | No (salvo el hook del store) | `session.ts → sessionRedirect()` |
 | `hooks/` | Lógica con estado de React: cargar datos, reaccionar a cambios, navegar. | Sí | `useStarterDestination()` |
-| `components/` | Piezas visuales de la feature. Reciben props y avisan con callbacks. | Sí | `AccountMenu` |
+| `components/` | Piezas visuales de la feature. Reciben props y avisan con callbacks. | Sí | `PlanCard` |
 | `pages/` | Pantallas completas: usan hooks y arman componentes. | Sí | `StarterPage` |
 
 La capa `model/` es **TypeScript puro**: es el corazón del negocio y no depende de React ni del router, así que sus
@@ -209,9 +210,11 @@ Cada módulo de estado expone sus funciones y suma un hook para los componentes:
 | --- | --- | --- | --- |
 | `features/auth/model/auth.ts` | `auth` `{ ready, userId, email }` | `signIn`, `signOut`, `currentProfile` | `useAuth()` |
 | `shared/lib/theme.ts` | `theme` `{ preference, dark }` | `initTheme`, `chooseTheme`, `readPreference`, `THEME_STORAGE_KEY` | `useTheme()` |
+| `shared/lib/rail.ts` | `rail` `{ open }` (riel lateral extendido, recordado en el dispositivo) | `initRail`, `setRailOpen`, `readRailOpen`, `RAIL_STORAGE_KEY` | `useRail()` |
 | `shared/lib/toast.ts` | `toast` `{ message }` | `notify` | `useToast()` |
 | `shared/lib/confirm.ts` | `pending` `{ question }` | `confirm` (promesa true/false), `answer` | `usePending()` |
 | `features/agencies/model/agency-changes.ts` | `agencyChanges` `{ version }` | `notifyAgencyChange` | `useAgencyChanges()` |
+| `features/reviews/model/review-changes.ts` | `reviewChanges` `{ version }` (recuenta las reseñas sin responder) | `notifyReviewChange` | `useReviewChanges()` |
 
 Ejemplo de uso de la confirmación global desde cualquier pantalla:
 
@@ -236,8 +239,9 @@ RootLayout                         (tema, guard, spinner inicial, Toast, Confirm
     ├── /legal/:doc?               LegalPage (doc debe existir; si no, 404)
     ├── /admin                     AdminAgenciesPage
     ├── /admin/dispersiones        AdminPayoutsPage
-    ├── PanelLayout (Shell)        secciones de la agencia, con el marco y la navegación
-    │   ├── /onboarding            OnboardingPage
+    ├── FocusedLayout              misma guarda que el panel, sin el riel
+    │   └── /onboarding            OnboardingPage
+    ├── PanelLayout (Shell)        secciones de la agencia, con el riel lateral
     │   ├── /perfil                AgencyProfilePage
     │   ├── /resenas               ReviewsPage
     │   ├── /dashboard             OverviewPage
@@ -406,7 +410,7 @@ Dos reglas para las pruebas:
 8. **Referencias, portales e identificadores**: un elemento del DOM se alcanza con `useRef` + `ref={el}`; lo que debe
    salir a `<body>` (`Dialog`, `Select`) usa `createPortal(…, document.body)`; el foco y el Tab atrapado del `Dialog`,
    un `useLayoutEffect`; los ids para `aria-*` y `label`, `useId()`; un oyente global (`window`), un `useEffect` que lo
-   agrega y lo quita (`AccountMenu`).
+   agrega y lo quita (`PanelFrame`, el marco del riel, con la tecla Escape del menú del celular).
 9. **Eventos y callbacks**: `onClick`, `onChange`, `onBlur`; los campos son controlados (`value` + `onChange`). Las
    props de callback van en inglés y en camelCase (`onClose`, `onChange`…), como todo el código (ver `CLAUDE.md`).
 10. **Valores que el hijo edita**: el hijo recibe el valor y su función de cambio con el nombre del setter de React
@@ -438,8 +442,8 @@ Dos reglas para las pruebas:
     ve cuando termina el evento. Si justo después se hace `ref.current.focus()`, el elemento todavía no existe (o es el
     viejo). Hay dos casos:
     - **El foco depende de un estado** («al abrir, el foco entra»): un `useEffect` que mira ese estado
-      (`useEffect(() => { if (open) … }, [open])`). Así lo hacen `Select` y `AccountMenu`, porque el menú se
-      puede abrir de varias formas y siempre hay que enfocar.
+      (`useEffect(() => { if (open) … }, [open])`). Así lo hacen `Select` y `PanelFrame` (el menú deslizable del
+      celular), porque el menú se puede abrir de varias formas y siempre hay que enfocar.
     - **El foco lo pide una acción concreta** (guardar con errores, cambiar de mes, «Cargar más»): el hook compartido
       `shared/lib/useAfterRender.ts`.
 
@@ -470,7 +474,7 @@ Dos reglas para las pruebas:
 5. `StarterPage` usa `useStarterDestination()`: lee el perfil (`currentProfile`), la agencia (`agencies.api`) y los
    consentimientos (`legal.api`), y navega a `/onboarding` (agencia sin registro), a `/consentimiento` o a `/dashboard`. Una cuenta de viajero se queda
    en el aviso.
-6. `/dashboard` está dentro de `PanelLayout`: se dibuja el `Shell` (marco con navegación y `AccountMenu`) y, dentro,
-   `OverviewPage`.
-7. Desde `AccountMenu` la persona elige «Oscuro» (`chooseTheme('dark')`: guarda la preferencia y pone la clase `dark`) o
-   «Cerrar sesión» (`useSignOut`: `signOut()` y vuelta a `/login`).
+6. `/dashboard` está dentro de `PanelLayout`: se dibuja el `Shell` (el riel lateral con la navegación, el tema y la
+   cuenta; en el celular, barra inferior y menú deslizable) y, dentro, `OverviewPage`.
+7. Desde el pie del riel la persona elige «Oscuro» (`chooseTheme('dark')`: guarda la preferencia y pone la clase `dark`)
+   o «Cerrar sesión» (`useSignOut`: `signOut()` y vuelta a `/login`).
