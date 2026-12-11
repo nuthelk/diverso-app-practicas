@@ -11,7 +11,7 @@ import { Button, Icon, ScreenHeader, Skeleton, StatusMessage, Text } from '@/ui/
 import { PressableScale } from '@/ui/components/motion';
 import { manropeFamily, pillRadius, Radii, touchSlop, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { reviewFilterAccessibilityLabel, verifiedReviewsText } from '../agency-format';
+import { reviewFilterAccessibilityLabel, verifiedReviewsText } from '../model/agency-format';
 import { useAgencyReviewsViewModel, type ReviewFilter } from '../view-models/useAgencyReviewsViewModel';
 
 const scoreType: TypeStyle = { fontSize: 22, fontFamily: manropeFamily('800'), letterSpacing: 0 };

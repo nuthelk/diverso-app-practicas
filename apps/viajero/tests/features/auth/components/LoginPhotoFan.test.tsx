@@ -10,7 +10,7 @@ import {
   LoginPhotoFan,
   poseForPhase,
 } from '@/features/auth/components/LoginPhotoFan';
-import { LOGIN_FAN_PHOTOS } from '@/features/auth/login-photos';
+import { LOGIN_FAN_PHOTOS } from '@/features/auth/model/login-photos';
 import { LoginPhase } from '@/features/auth/view-models/useLoginViewModel';
 
 import { loadLoginFanPhotos } from '../../../support/login-fan';

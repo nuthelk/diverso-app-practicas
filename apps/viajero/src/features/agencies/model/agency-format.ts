@@ -1,7 +1,7 @@
 import { AgencySort, LABEL_AGENCY_SORT, valuesOf, type AgencySummary } from '@/core';
 import type { SegmentOption } from '@/ui/components/motion';
 
-import type { ReviewFilter } from './view-models/useAgencyReviewsViewModel';
+import type { ReviewFilter } from '../view-models/useAgencyReviewsViewModel';
 
 /**
  * Textos de la lista y la página de agencias (`FinalAgencias`, `FinalAgencia`). Puros: la vista solo

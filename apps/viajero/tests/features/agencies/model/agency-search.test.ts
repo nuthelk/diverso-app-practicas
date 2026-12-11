@@ -1,5 +1,5 @@
 import { AgencySummary } from '@/core';
-import { filterAgencies, matchesAgencyQuery } from '@/features/agencies/agency-search';
+import { filterAgencies, matchesAgencyQuery } from '@/features/agencies/model/agency-search';
 
 /**
  * Buscador de la pestaña «Agencias» (L28): filtra en el cliente (la lista ya está entera y es corta)

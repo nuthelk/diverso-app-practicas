@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { AuthRepository, Booking, Refund, RefundStatus } from '@/core';
-import { forgetLoginNotice, loginNotice } from '@/features/auth/login-notice';
+import { forgetLoginNotice, loginNotice } from '@/features/auth/model/login-notice';
 import { useDeleteAccountViewModel } from '@/features/profile/view-models/useDeleteAccountViewModel';
 
 import { httpError, networkError } from '../../../support/errors';

@@ -8,7 +8,7 @@ import {
   type BookingRepository,
   type Public,
 } from '@/core';
-import { leaveLoginNotice } from '@/features/auth/login-notice';
+import { leaveLoginNotice } from '@/features/auth/model/login-notice';
 import { errorMessageFor, loggableError } from '@/features/shared/error-message';
 
 import {

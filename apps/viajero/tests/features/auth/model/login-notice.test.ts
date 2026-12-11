@@ -1,4 +1,4 @@
-import { forgetLoginNotice, leaveLoginNotice, loginNotice } from '@/features/auth/login-notice';
+import { forgetLoginNotice, leaveLoginNotice, loginNotice } from '@/features/auth/model/login-notice';
 
 /**
  * Aviso para el login que deja otra pantalla antes de cerrar la sesión (T8: «Eliminamos tu cuenta y

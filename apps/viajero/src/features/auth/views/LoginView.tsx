@@ -13,7 +13,7 @@ import { timingConfig, Timings, TypeScale, useReduceMotion, useTheme } from '@/u
 import { AppearanceButton } from '../components/AppearanceButton';
 import { LoginForm, type LoginErrors, type LoginFields } from '../components/LoginForm';
 import { LoginPhotoFan } from '../components/LoginPhotoFan';
-import { forgetLoginNotice, loginNotice } from '../login-notice';
+import { forgetLoginNotice, loginNotice } from '../model/login-notice';
 import { useAuthScreenHold, useSession } from '../view-models/SessionProvider';
 import { DEMO_EMAIL, DEMO_PASSWORD, LoginPhase, useLoginViewModel } from '../view-models/useLoginViewModel';
 

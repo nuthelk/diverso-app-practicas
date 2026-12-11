@@ -7,7 +7,7 @@ import { AgencyAvatar, Icon, Text } from '@/ui/components';
 import { NewPlanBadge } from '@/ui/components/plan';
 import { manropeFamily, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { agencyRatingLabel } from '../agency-format';
+import { agencyRatingLabel } from '../model/agency-format';
 
 /**
  * Portada de una agencia (la foto de su plan mejor puntuado, `portada_url`) que llena su marco. Sin

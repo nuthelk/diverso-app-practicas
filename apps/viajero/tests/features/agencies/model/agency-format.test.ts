@@ -11,7 +11,7 @@ import {
   seeAllReviewsLabel,
   verifiedCountLabel,
   verifiedReviewsText,
-} from '@/features/agencies/agency-format';
+} from '@/features/agencies/model/agency-format';
 
 /**
  * Textos de la lista y la página de agencias (`FinalAgencias`, `FinalAgencia`): el contador de la

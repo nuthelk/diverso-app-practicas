@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo, BackHandler, DeviceEventEmitter, Platform, StyleSheet } from 'react-native';
 
 import { LOGIN_NOTICE_VISIBLE_MS } from '@/features/auth/components/LoginNotice';
-import { forgetLoginNotice, leaveLoginNotice, loginNotice } from '@/features/auth/login-notice';
+import { forgetLoginNotice, leaveLoginNotice, loginNotice } from '@/features/auth/model/login-notice';
 import { LoginView } from '@/features/auth/views/LoginView';
 import { darkPalette, lightPalette, Timings } from '@/ui/theme';
 

@@ -15,7 +15,7 @@ import { DiversoLogo } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';
 import { Radii, timingConfig, Timings, useReduceMotion, useTheme, type TimingToken } from '@/ui/theme';
 
-import { LOGIN_FAN_PHOTOS } from '../login-photos';
+import { LOGIN_FAN_PHOTOS } from '../model/login-photos';
 import { LoginPhase } from '../view-models/useLoginViewModel';
 
 /** Cada foto: 150 × 200 de radio 22 (`.fl-photo`). */
