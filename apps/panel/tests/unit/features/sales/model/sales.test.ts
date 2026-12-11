@@ -8,6 +8,9 @@ import {
   hasRange,
   rangeIssue,
   tripRangeQuery,
+  lastDays,
+  rangeNote,
+  emptyRangeTitle,
   ALL_PLANS,
   NO_RANGE,
 } from '@/features/sales/model/sales';
@@ -51,9 +54,8 @@ describe('filtrarVentas', () => {
     expect(ids(filterSales(list, 'all'))).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  it('cada estado deja solo las reservas en ese estado', () => {
-    expect(ids(filterSales(list, 'confirmed'))).toEqual(['a']);
-    expect(ids(filterSales(list, 'completed'))).toEqual(['b']);
+  it('«pagadas» junta las confirmadas y las completadas; los demás estados dejan solo sus reservas', () => {
+    expect(ids(filterSales(list, 'paid'))).toEqual(['a', 'b']);
     expect(ids(filterSales(list, 'cancelled'))).toEqual(['d']);
     expect(ids(filterSales(list, 'pending'))).toEqual(['c']);
   });
@@ -111,5 +113,49 @@ describe('rango de fechas del viaje', () => {
     expect(tripRangeQuery({ from: '2026-11-01', to: '' })).toStrictEqual({ from: '2026-11-01' });
     expect(tripRangeQuery({ from: '', to: '2026-11-30' })).toStrictEqual({ to: '2026-11-30' });
     expect(tripRangeQuery({ from: '2026-11-01', to: '2026-11-30' })).toStrictEqual({ from: '2026-11-01', to: '2026-11-30' });
+  });
+});
+
+describe('últimos días', () => {
+  it('el rango termina hoy (día de Bogotá) e incluye los días pedidos', () => {
+    expect(lastDays(30, new Date('2026-12-11T15:00:00Z'))).toEqual({ from: '2026-11-12', to: '2026-12-11' });
+    expect(lastDays(7, new Date('2026-12-11T15:00:00Z'))).toEqual({ from: '2026-12-05', to: '2026-12-11' });
+  });
+
+  it('usa el día de Bogotá aunque en UTC ya sea el siguiente', () => {
+    expect(lastDays(1, new Date('2026-12-12T03:00:00Z'))).toEqual({ from: '2026-12-11', to: '2026-12-11' });
+  });
+});
+
+describe('nota del período', () => {
+  it('sin fechas habla de todas; con un lado abierto, dice desde o hasta', () => {
+    expect(rangeNote(NO_RANGE)).toBe('Todas las fechas');
+    expect(rangeNote({ from: '2026-11-11', to: '' })).toBe('Desde el 11 nov de 2026');
+    expect(rangeNote({ from: '', to: '2026-12-11' })).toBe('Hasta el 11 dic de 2026');
+  });
+
+  it('con dos fechas escribe el año una vez cuando es el mismo, y el mes una vez cuando es el mismo', () => {
+    expect(rangeNote({ from: '2026-11-11', to: '2026-12-11' })).toBe('Del 11 nov al 11 dic de 2026');
+    expect(rangeNote({ from: '2026-12-01', to: '2026-12-07' })).toBe('Del 1 al 7 dic de 2026');
+    expect(rangeNote({ from: '2026-12-07', to: '2026-12-07' })).toBe('El 7 dic de 2026');
+    expect(rangeNote({ from: '2025-12-28', to: '2026-01-03' })).toBe('Del 28 dic 2025 al 3 ene 2026');
+  });
+});
+
+describe('título de «sin ventas en esas fechas»', () => {
+  it('nombra las dos fechas con el mes en letras', () => {
+    expect(emptyRangeTitle({ from: '2026-12-01', to: '2026-12-07' })).toBe('No hay ventas entre el 1 y el 7 de diciembre de 2026.');
+    expect(emptyRangeTitle({ from: '2026-11-28', to: '2026-12-07' })).toBe(
+      'No hay ventas entre el 28 de noviembre y el 7 de diciembre de 2026.',
+    );
+    expect(emptyRangeTitle({ from: '2025-12-28', to: '2026-01-03' })).toBe(
+      'No hay ventas entre el 28 de diciembre de 2025 y el 3 de enero de 2026.',
+    );
+  });
+
+  it('con un solo día o con un lado abierto cambia la preposición', () => {
+    expect(emptyRangeTitle({ from: '2026-12-07', to: '2026-12-07' })).toBe('No hay ventas el 7 de diciembre de 2026.');
+    expect(emptyRangeTitle({ from: '2026-12-01', to: '' })).toBe('No hay ventas desde el 1 de diciembre de 2026.');
+    expect(emptyRangeTitle({ from: '', to: '2026-12-07' })).toBe('No hay ventas hasta el 7 de diciembre de 2026.');
   });
 });

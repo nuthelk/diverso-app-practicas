@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { agency, text, sale } from '@tests/fixtures';
 import type { SaleRow } from '@/features/sales/model/sales';
@@ -52,9 +52,12 @@ function codes(): string[] {
     .map((row) => text(row.querySelector('td')));
 }
 
-/** Los desplegables de la página: su nombre es la etiqueta más la opción elegida. */
-const statusButton = () => screen.getByRole('button', { name: /^Estado de la reserva / });
+/** El plan es un desplegable (su nombre es la etiqueta más la opción elegida); el estado, una fila de opciones con su conteo. */
 const planButton = () => screen.getByRole('button', { name: /^Plan / });
+const statusGroup = () => screen.getByRole('group', { name: 'Estado de la reserva' });
+const statusChips = () => within(statusGroup()).getAllByRole('button').map((b) => text(b));
+const chosenStatus = () => text(within(statusGroup()).getByRole('button', { pressed: true }));
+const chooseStatus = (name: string) => fireEvent.click(within(statusGroup()).getByRole('button', { name }));
 
 /** Abre un desplegable y devuelve sus opciones (la lista queda abierta). */
 function openOptions(button: HTMLElement, list: string): string[] {
@@ -76,10 +79,23 @@ describe('Ventas', () => {
     await screen.findByRole('heading', { name: 'Ventas' });
     const t = text(container);
 
-    expect(t).toContain('Ventas pagadas $ 300.000');
-    expect(t).toContain('Comisión (15%) - $ 36.000');
-    expect(t).toContain('Saldo a recibir $ 264.000');
+    expect(t).toContain('Ventas pagadas $ 300.000 Todas las fechas · 2 reservas');
+    expect(t).toContain('Comisión (15 %) $ 36.000 15 % de las ventas pagadas');
+    expect(t).toContain('Saldo a recibir $ 264.000 Ventas menos comisión');
     expect(codes()).toEqual(['DV-a', 'DV-b', 'DV-c', 'DV-d']);
+  });
+
+  it('el estado de cada reserva dice Pagada, Pendiente de pago o Cancelada, y la comisión y el saldo solo existen donde hubo cobro', async () => {
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    const rows = screen.getAllByRole('row').slice(1);
+    const states = rows.map((row) => text([...row.querySelectorAll('td')].at(-1)!));
+    expect(states).toEqual(['Pagada', 'Pagada', 'Pendiente de pago', 'Cancelada']);
+
+    const money = (row: Element) => [...row.querySelectorAll('td')].slice(5, 7).map((td) => text(td));
+    expect(money(rows[0])).toEqual(['$ 24.000', '$ 176.000']);
+    for (const row of rows.slice(2)) expect(money(row)).toEqual(['— Sin cobro', '— Sin cobro']);
   });
 
   it('las cifras van en una franja y la tabla trae cabeceras en español corriente, no en mayúsculas ni siglas', async () => {
@@ -104,31 +120,26 @@ describe('Ventas', () => {
     expect(screen.queryByRole('list', { name: 'Ventas' })).toBeNull();
   });
 
-  it('el estado se elige en un desplegable, con cuántas ventas tiene cada uno, y el botón muestra el elegido', async () => {
+  it('el estado se elige entre «Todas», «Pagadas», «Pendientes» y «Canceladas», cada una con cuántas ventas tiene', async () => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
     render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
-    expect(screen.queryByRole('group', { name: 'Filtrar ventas' })).toBeNull();
-    expect(text(statusButton())).toBe('Todas (4)');
-    expect(openOptions(statusButton(), 'Estado de la reserva')).toEqual([
-      'Todas (4)', 'Confirmadas (1)', 'Completadas (1)', 'Canceladas (1)', 'Pendientes de pago (1)',
-    ]);
+    expect(statusChips()).toEqual(['Todas 4', 'Pagadas 2', 'Pendientes 1', 'Canceladas 1']);
+    expect(chosenStatus()).toBe('Todas 4');
 
-    fireEvent.click(screen.getByRole('option', { name: 'Completadas (1)' }));
-    expect(text(statusButton())).toBe('Completadas (1)');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    chooseStatus('Pagadas 2');
+    expect(chosenStatus()).toBe('Pagadas 2');
   });
 
   it.each([
-    ['Confirmadas (1)', ['DV-a']],
-    ['Completadas (1)', ['DV-b']],
-    ['Canceladas (1)', ['DV-d']],
-    ['Pendientes de pago (1)', ['DV-c']],
+    ['Pagadas 2', ['DV-a', 'DV-b']],
+    ['Canceladas 1', ['DV-d']],
+    ['Pendientes 1', ['DV-c']],
   ])('el estado «%s» deja solo las reservas en ese estado', async (option, expected) => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales });
     render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
-    choose(statusButton(), option);
+    chooseStatus(option);
     expect(codes()).toEqual(expected);
   });
 
@@ -137,7 +148,7 @@ describe('Ventas', () => {
     const { container } = render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
     expect(text(container)).toContain('Las cifras de arriba cuentan solo las ventas pagadas (confirmadas y completadas).');
-    choose(statusButton(), 'Canceladas (1)');
+    chooseStatus('Canceladas 1');
     expect(text(container)).toContain('Ventas pagadas $ 300.000');
   });
 
@@ -145,12 +156,12 @@ describe('Ventas', () => {
     mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales: [sales[0]] });
     render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
-    choose(statusButton(), 'Pendientes de pago (0)');
+    chooseStatus('Pendientes 0');
     expect(screen.getByText('Ninguna venta pendiente de pago')).toBeTruthy();
     expect(screen.queryByText('Sin ventas aquí')).toBeNull();
-    expect(text(statusButton())).toBe('Pendientes de pago (0)');
+    expect(chosenStatus()).toBe('Pendientes 0');
 
-    choose(statusButton(), 'Canceladas (0)');
+    chooseStatus('Canceladas 0');
     expect(screen.getByText('Ninguna venta cancelada')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas' }));
@@ -204,11 +215,9 @@ describe('Ventas', () => {
       expect(text(planButton())).toBe('Street food tour');
       expect(codes()).toEqual(['DV-a', 'DV-c', 'DV-d']);
       expect(text(container)).toContain('Ventas pagadas $ 250.000');
-      expect(text(container)).toContain('- $ 30.000');
+      expect(text(container)).toContain('Comisión (12 %) $ 30.000');
       expect(text(container)).toContain('Saldo a recibir $ 220.000');
-      expect(openOptions(statusButton(), 'Estado de la reserva')).toEqual([
-        'Todas (3)', 'Confirmadas (1)', 'Completadas (1)', 'Canceladas (1)', 'Pendientes de pago (0)',
-      ]);
+      expect(statusChips()).toEqual(['Todas 3', 'Pagadas 2', 'Pendientes 0', 'Canceladas 1']);
     });
 
     it('plan y estado se combinan, y «Ver todas» quita los dos', async () => {
@@ -216,19 +225,19 @@ describe('Ventas', () => {
       render(<SalesPage />);
       await screen.findByRole('heading', { name: 'Ventas' });
       choose(planButton(), 'Street food tour');
-      choose(statusButton(), 'Completadas (1)');
-      expect(codes()).toEqual(['DV-d']);
+      chooseStatus('Pagadas 2');
+      expect(codes()).toEqual(['DV-a', 'DV-d']);
 
       // Al cambiar de plan, el estado elegido se mantiene.
       choose(planButton(), 'Graffiti tour');
       expect(codes()).toEqual(['DV-b']);
-      choose(statusButton(), 'Canceladas (0)');
+      chooseStatus('Canceladas 0');
       expect(screen.getByText('Ninguna venta cancelada')).toBeTruthy();
 
       fireEvent.click(screen.getByRole('button', { name: 'Ver todas' }));
       expect(codes()).toEqual(['DV-a', 'DV-b', 'DV-c', 'DV-d']);
       expect(text(planButton())).toBe('Todos los planes');
-      expect(text(statusButton())).toBe('Todas (4)');
+      expect(chosenStatus()).toBe('Todas 4');
     });
   });
 
@@ -236,7 +245,7 @@ describe('Ventas', () => {
     mySalesMock.mockResolvedValue({ agency: null, plans: [], sales: [] });
     const { container } = render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
-    expect(text(container)).toContain('Comisión (12%) - $ 0');
+    expect(text(container)).toContain('Comisión (12 %) $ 0');
     expect(screen.getByText('Sin ventas aquí')).toBeTruthy();
   });
 
@@ -255,6 +264,45 @@ describe('Ventas', () => {
     mySalesMock.mockRejectedValue(new Error('sin red'));
     render(<SalesPage />);
     expect(await screen.findByText('Sin conexión')).toBeTruthy();
+  });
+});
+
+describe('Ventas · paginador', () => {
+  const many = Array.from({ length: 30 }, (_, i) => sale({ booking_id: String(i + 1).padStart(2, '0') }));
+  const pageCodes = () => codes().map((c) => c.replace('DV-', ''));
+
+  it('con más de 12 reservas muestra 12 por página, dice el tramo y pasa de página con «anterior» y «siguiente»', async () => {
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales: many });
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    const pager = screen.getByRole('navigation', { name: 'Páginas' });
+    expect(pageCodes()).toHaveLength(12);
+    expect(text(pager)).toContain('1–12 de 30');
+    expect((screen.getByRole('button', { name: 'Página anterior' }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    expect(pageCodes()[0]).toBe('13');
+    expect(text(pager)).toContain('13–24 de 30');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    expect(pageCodes()).toHaveLength(6);
+    expect(text(pager)).toContain('25–30 de 30');
+    expect((screen.getByRole('button', { name: 'Página siguiente' }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
+    expect(text(pager)).toContain('13–24 de 30');
+  });
+
+  it('al cambiar un filtro vuelve a la primera página; con una sola página no hay paginador', async () => {
+    mySalesMock.mockResolvedValue({ agency: agency(), plans: [], sales: many });
+    render(<SalesPage />);
+    await screen.findByRole('heading', { name: 'Ventas' });
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    chooseStatus('Pagadas 30');
+    expect(text(screen.getByRole('navigation', { name: 'Páginas' }))).toContain('1–12 de 30');
+
+    chooseStatus('Canceladas 0');
+    expect(screen.queryByRole('navigation', { name: 'Páginas' })).toBeNull();
   });
 });
 
@@ -335,11 +383,10 @@ describe('Ventas · fechas del viaje', () => {
 
     await setDates('2026-11-01', '2026-11-30');
     await vi.waitFor(() => expect(text(container)).toContain('Ventas pagadas $ 100.000'));
-    expect(text(container)).toContain('Comisión (12%) - $ 12.000');
+    expect(text(container)).toContain('Comisión (12 %) $ 12.000');
     expect(text(container)).toContain('Saldo a recibir $ 88.000');
-    expect(openOptions(statusButton(), 'Estado de la reserva')).toEqual([
-      'Todas (2)', 'Confirmadas (0)', 'Completadas (1)', 'Canceladas (0)', 'Pendientes de pago (1)',
-    ]);
+    expect(text(container)).toContain('Del 1 al 30 nov de 2026 · 1 reserva');
+    expect(statusChips()).toEqual(['Todas 2', 'Pagadas 1', 'Pendientes 1', 'Canceladas 0']);
   });
 
   it('«Hasta» antes de «Desde» se avisa junto al campo y no se consulta ese rango', async () => {
@@ -375,13 +422,52 @@ describe('Ventas · fechas del viaje', () => {
     await vi.waitFor(() => expect(codes()).toEqual(['DV-a', 'DV-b', 'DV-c', 'DV-d']));
   });
 
-  it('sin ventas en esas fechas lo dice sin sugerir que nunca hubo ventas', async () => {
+  it('sin ventas en esas fechas nombra el rango y no sugiere que nunca hubo ventas', async () => {
     respond([]);
     render(<SalesPage />);
     await screen.findByRole('heading', { name: 'Ventas' });
     await setDates('2030-01-01', '2030-01-31');
-    expect(await screen.findByText('Ninguna reserva tiene viaje en esas fechas.')).toBeTruthy();
+    expect(await screen.findByText('No hay ventas entre el 1 y el 31 de enero de 2030.')).toBeTruthy();
+    expect(screen.getByText('Ninguna reserva tiene viaje en esas fechas.')).toBeTruthy();
     expect(screen.queryByText(/Cuando los viajeros reserven/)).toBeNull();
+  });
+
+  describe('sin ventas en esas fechas, con la fecha de hoy fija', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-11T15:00:00Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('«Ver los últimos 30 días» ensancha el rango y vuelve a pedir las ventas', async () => {
+      respond([]);
+      render(<SalesPage />);
+      await screen.findByRole('heading', { name: 'Ventas' });
+      await setDates('2026-12-01', '2026-12-07');
+
+      respond([sales[1]]);
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Ver los últimos 30 días' }));
+      });
+      expect(lastRequest()).toStrictEqual({ from: '2026-11-12', to: '2026-12-11' });
+      expect(fromInput().value).toBe('2026-11-12');
+      expect(toInput().value).toBe('2026-12-11');
+      await vi.waitFor(() => expect(codes()).toEqual(['DV-b']));
+    });
+
+    it('si ya se ven los últimos 30 días, ofrece «Ver todas las fechas» en su lugar', async () => {
+      respond([]);
+      render(<SalesPage />);
+      await screen.findByRole('heading', { name: 'Ventas' });
+      await setDates('2026-11-12', '2026-12-11');
+      expect(screen.queryByRole('button', { name: 'Ver los últimos 30 días' })).toBeNull();
+
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Ver todas las fechas' }));
+      });
+      expect(lastRequest()).toEqual({});
+      expect(fromInput().value).toBe('');
+    });
   });
 
   it('si fallan las ventas de esas fechas lo avisa en la página y «Reintentar» las vuelve a pedir', async () => {
