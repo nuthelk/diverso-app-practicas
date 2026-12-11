@@ -181,3 +181,11 @@ Pedido de la persona usuaria (L6): «ten buenas practicas y divide muy bien los 
   `src/assets/screens/` y servidas con `<Picture>`; la ficha y el pago usan «Experiencia barista y catación premium»,
   el único plan cuya portada coincide con su título. El resto del pedido choca con S5 (honestidad) mientras los pagos
   sigan en el sandbox de Wompi: queda pendiente de la decisión de la persona usuaria.
+- L10 (decisión de la persona usuaria): «Tono de lanzamiento, una mención honesta (recomendado)». Reemplaza a S5 en lo
+  que choca: sin «piloto» ni rótulos de «Ejemplo»; el teléfono del hero usa la captura real de Explorar; los pilares
+  muestran «Así se ve en la app» y la reseña es solo la interfaz (sin nombre, cita ni conteo); el comparador lleva una
+  sola línea de «precios ilustrativos». Mientras los pagos sigan en el sandbox quedan solo dos menciones: la línea
+  «Por ahora los pagos de la app no cobran dinero real.» junto al botón de Descarga y la respuesta de «¿Me van a
+  cobrar de verdad?». El README dice que se borran cuando haya pagos reales. Revisado en el navegador a 1280 px: el
+  teléfono muestra la captura y la línea de Descarga se ve. La captura `payment.png` conserva el aviso de modo de prueba
+  de la propia app.

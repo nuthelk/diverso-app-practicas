@@ -1,12 +1,12 @@
 ---
-import { EXAMPLE_PLANS } from '@/lib/example-plans';
+import { DEMO_PLANS } from '@/lib/demo-plans';
 import { formatCOP } from '@/lib/format';
 import FlipCard from './FlipCard.astro';
 import Icon from '@/components/ui/Icon.astro';
-import RntBadge from '@/components/ui/RntBadge.astro';
+import RntBadge from './RntBadge.astro';
 import SectionHead from '@/components/ui/SectionHead.astro';
 
-const examplePrice = EXAMPLE_PLANS[0]!.pricePerPerson;
+const illustrativePrice = DEMO_PLANS[0]!.pricePerPerson;
 ---
 
 <section class="section pillars topo" id="confianza" aria-labelledby="pillars-title">
@@ -18,8 +18,8 @@ const examplePrice = EXAMPLE_PLANS[0]!.pricePerPerson;
       <FlipCard icon="shield" title="Agencias verificadas">
         Solo publican agencias con Registro Nacional de Turismo (RNT) vigente y registro en la Cámara de Comercio.
         <div slot="back" class="app-card">
-          <RntBadge size="md" />
-          <p><b>Agencia de ejemplo</b></p>
+          <RntBadge />
+          <p><b>Nombre de la agencia</b></p>
           <div class="check-row"><Icon name="check" class="ico-ok" /><span>RNT vigente</span></div>
           <div class="check-row"><Icon name="check" class="ico-ok" /><span>Cámara de Comercio</span></div>
         </div>
@@ -27,7 +27,7 @@ const examplePrice = EXAMPLE_PLANS[0]!.pricePerPerson;
       <FlipCard icon="tag" title="Precio final, sin sorpresas">
         Cada plan trae una ficha igual para todos: precio final por persona, itinerario, qué incluye y punto de encuentro.
         <div slot="back" class="app-card">
-          <p class="price-big">{formatCOP(examplePrice)} <small>por persona</small></p>
+          <p class="price-big">{formatCOP(illustrativePrice)} <small>por persona</small></p>
           <dl class="kv">
             <dt>Incluye</dt><dd>Transporte, guía y almuerzo</dd>
             <dt>Punto de encuentro</dt><dd>Lo ves en la ficha</dd>
@@ -38,11 +38,11 @@ const examplePrice = EXAMPLE_PLANS[0]!.pricePerPerson;
       <FlipCard icon="chat" title="Reseñas de quien viajó">
         Solo puede opinar quien de verdad hizo el viaje. Lo que lees viene de quien estuvo allá.
         <div slot="back" class="app-card">
-          <div class="stars" role="img" aria-label="Cinco estrellas, de ejemplo">
+          <div class="stars" role="img" aria-label="Estrellas de la reseña">
             {[1, 2, 3, 4, 5].map(() => <Icon name="star" />)}
           </div>
-          <p>«La salida fue puntual y el plan coincidía con la ficha.»</p>
-          <p><b>Viajero verificado · Ejemplo</b></p>
+          <p><b>Reseña verificada · viajó con esta agencia</b></p>
+          <div class="skeleton" aria-hidden="true"><span></span><span></span></div>
         </div>
       </FlipCard>
     </ul>
@@ -68,6 +68,10 @@ const examplePrice = EXAMPLE_PLANS[0]!.pricePerPerson;
     .kv dd:last-child { margin-bottom: 0; }
   }
   .stars { display: flex; gap: 2px; color: var(--star); }
+  /* Líneas de texto en gris: la reseña se muestra como interfaz, sin palabras de nadie */
+  .skeleton { display: grid; gap: .45rem; }
+  .skeleton span { height: .6rem; border-radius: 999px; background: var(--tonal); }
+  .skeleton span:last-child { width: 62%; }
   .stars :global(.ico) { width: 1.35rem; height: 1.35rem; }
   @media (min-width: 900px) { .pillar-grid { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; } }
 </style>

@@ -1,12 +1,11 @@
 ---
-import { EXAMPLE_PLANS } from '@/lib/example-plans';
+import { DEMO_PLANS } from '@/lib/demo-plans';
 import { formatCOP } from '@/lib/format';
 import { DEFAULT_TRAVELERS, MAX_TRAVELERS, MIN_TRAVELERS, comparePlans, describeComparison, peopleLabel } from './compare-plans';
-import ExampleTag from '@/components/ui/ExampleTag.astro';
 import SectionHead from '@/components/ui/SectionHead.astro';
 
 // El HTML estático sale ya calculado para DEFAULT_TRAVELERS: se ve completo y correcto sin JavaScript.
-const comparison = comparePlans(EXAMPLE_PLANS, DEFAULT_TRAVELERS);
+const comparison = comparePlans(DEMO_PLANS, DEFAULT_TRAVELERS);
 const travelerOptions = Array.from({ length: MAX_TRAVELERS - MIN_TRAVELERS + 1 }, (_, i) => MIN_TRAVELERS + i);
 const fill = ((DEFAULT_TRAVELERS - MIN_TRAVELERS) / (MAX_TRAVELERS - MIN_TRAVELERS)) * 100;
 ---
@@ -14,7 +13,7 @@ const fill = ((DEFAULT_TRAVELERS - MIN_TRAVELERS) / (MAX_TRAVELERS - MIN_TRAVELE
 <section class="section compare topo" id="comparador" aria-labelledby="compare-title">
   <div class="container">
     <SectionHead eyebrow="Comparador" title="Muévelo y mira cómo cambia el total" titleId="compare-title" perch>
-      <p>Así compara la app hasta tres planes según cuántas personas viajan, usando los cupos que hay en ese momento. Los planes, precios y cupos de esta demostración son de ejemplo.</p>
+      <p>Así compara la app hasta tres planes según cuántas personas viajan, usando los cupos que hay en ese momento.</p>
     </SectionHead>
     <div class="cmp card" data-reveal>
       <div class="cmp-row cmp-control">
@@ -39,10 +38,8 @@ const fill = ((DEFAULT_TRAVELERS - MIN_TRAVELERS) / (MAX_TRAVELERS - MIN_TRAVELE
               class:list={['plan', { 'is-best': best, 'is-out': !available }]}
               data-plan={plan.id} data-price={plan.pricePerPerson} data-seats={plan.seats} data-tilt data-reveal
             >
-              <ExampleTag />
               <p class="plan-badge" hidden={!best}>Mejor precio</p>
               <h3>Plan {plan.id} · {plan.name}</h3>
-              <p class="plan-agency">Agencia de ejemplo</p>
               <p class="plan-pp">{formatCOP(plan.pricePerPerson)} <small>por persona</small></p>
               <p class="plan-seats">{plan.seats} cupos disponibles</p>
               <p class="plan-total-label" hidden={!available}>Total para <span data-n>{peopleLabel(DEFAULT_TRAVELERS)}</span></p>
@@ -53,7 +50,7 @@ const fill = ((DEFAULT_TRAVELERS - MIN_TRAVELERS) / (MAX_TRAVELERS - MIN_TRAVELE
         })
       }
     </div>
-    <p class="fine">Ejemplo para mostrar la idea. En la app ves los planes reales de agencias verificadas, con su precio final y los cupos que quedan en ese instante.</p>
+    <p class="fine">Demostración con precios ilustrativos. En la app ves el precio final y los cupos reales de cada agencia.</p>
   </div>
 </section>
 
@@ -76,21 +73,18 @@ const fill = ((DEFAULT_TRAVELERS - MIN_TRAVELERS) / (MAX_TRAVELERS - MIN_TRAVELE
 
   .plans { display: grid; gap: 1.75rem; margin-top: 2rem; }
   .plan {
-    --chip-bg: var(--tonal);
     position: relative; display: flex; flex-direction: column; gap: .35rem; padding: 1.6rem 1.5rem 1.5rem; border-radius: var(--r-l);
     background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow);
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, border-color .3s, box-shadow .3s;
   }
   .plan.is-best { border-color: var(--brand); box-shadow: 0 0 0 3px var(--mint), var(--shadow); }
-  .plan.is-out { --chip-bg: var(--surface); border-style: dashed; background: var(--tonal); box-shadow: none; }
-  .plan > :global(.chip-ex) { align-self: flex-start; }
+  .plan.is-out { border-style: dashed; background: var(--tonal); box-shadow: none; }
   .plan-badge {
     position: absolute; top: -15px; right: 1.25rem; padding: .3rem .9rem; border-radius: 999px; background: var(--heli);
     color: #FFFFFF; font-size: .875rem; font-weight: 800; letter-spacing: .02em;
   }
   @media (prefers-color-scheme: dark) { .plan-badge { color: #2B0E07; } }
   .plan h3 { margin-top: .5rem; }
-  .plan-agency { font-size: .9375rem; color: var(--muted); }
   .plan-pp { margin-top: .6rem; font-weight: 700; color: var(--ink); }
   .plan-pp small, .plan-seats, .plan-total-label { font-size: .9375rem; font-weight: 500; color: var(--muted); }
   .plan-seats { font-weight: 600; }

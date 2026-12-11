@@ -4,9 +4,9 @@ import Icon from '@/components/ui/Icon.astro';
 import PhoneFrame from '@/components/ui/PhoneFrame.astro';
 import SectionHead from '@/components/ui/SectionHead.astro';
 
-// Capturas reales de la app: cuando existan, basta con soltar el archivo en `src/assets/screens/` con el nombre de
-// cada pantalla (`explore`, `plan-detail`, `compare`, `payment`, `bookings`; png, jpg o webp, de 9:19,5). Astro las
-// optimiza y reemplazan solas el marcador `{CAPTURA: …}`.
+// Capturas reales de la app, en `src/assets/screens/` con el nombre de cada pantalla (`explore`, `plan-detail`,
+// `compare`, `payment`, `bookings`; png, jpg o webp, de 9:19,5). Astro las optimiza; si falta una, sale el marcador
+// `{CAPTURA: …}`. El hero usa también `explore`.
 const screenshots = import.meta.glob<{ default: ImageMetadata }>('/src/assets/screens/*.{png,jpg,jpeg,webp}', { eager: true });
 const screenshotOf = (key: string) =>
   Object.entries(screenshots).find(([path]) => path.replace(/^.*\//, '').replace(/\.\w+$/, '') === key)?.[1].default;
@@ -25,8 +25,8 @@ const slides = [
     alt: 'Comparador de la app Diverso con tres planes lado a lado: precio por persona, total para el grupo y duración',
   },
   {
-    key: 'payment', title: 'Pago con Wompi', text: 'Tarjeta, PSE, Nequi, Daviplata o Bancolombia. En el piloto, en modo de prueba.',
-    alt: 'Pantalla Confirmar y pagar de la app Diverso con los medios de pago de Wompi y el aviso de modo de prueba',
+    key: 'payment', title: 'Pago con Wompi', text: 'Tarjeta, PSE, Nequi, Daviplata o Bancolombia, en la página segura de Wompi.',
+    alt: 'Pantalla Confirmar y pagar de la app Diverso con los medios de pago de Wompi',
   },
   {
     key: 'bookings', title: 'Mis reservas', text: 'Tus viajes, su estado y la política de cancelación a la mano.',
@@ -48,7 +48,7 @@ const slides = [
           const screenshot = screenshotOf(slide.key);
           return (
             <div class="slide" role="group" aria-roledescription="diapositiva" aria-label={`${i + 1} de ${slides.length}: ${slide.title}`}>
-              <PhoneFrame variant="shot">
+              <PhoneFrame>
                 {
                   screenshot ? (
                     <Picture

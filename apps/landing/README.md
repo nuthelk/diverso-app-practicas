@@ -69,7 +69,8 @@ Reglas de colocación:
 
 El carrusel «La app por dentro» usa capturas reales de la app del viajero, tomadas en web con un teléfono simulado de
 390 × 844 px a escala ×3 (1170 × 2532 px, proporción 9:19,5, tema claro y cuenta demo). Si falta alguna imagen, el
-carrusel muestra un marcador `{CAPTURA: …}` en su lugar. Para cambiarlas o repetirlas, guarda cada captura en
+carrusel muestra un marcador `{CAPTURA: …}` en su lugar. `explore` también es el teléfono del hero (`Hero.astro` la importa
+directo), así que esa no puede faltar. Para cambiarlas o repetirlas, guarda cada captura en
 `src/assets/screens/` con estos nombres y esa misma proporción:
 
 | Archivo (`.png`, `.jpg` o `.webp`) | Pantalla |
@@ -80,12 +81,13 @@ carrusel muestra un marcador `{CAPTURA: …}` en su lugar. Para cambiarlas o rep
 | `payment` | Pago con Wompi |
 | `bookings` | Mis reservas |
 
-No hay que tocar código para reemplazar una imagen: `AppTour.astro` las detecta y Astro las optimiza (AVIF y WebP).
+No hay que tocar código para reemplazar una imagen: `AppTour.astro` y `Hero.astro` las sirven con `<Picture>` y Astro las optimiza (AVIF y WebP).
 El texto alternativo de cada una está en `slides` de `AppTour.astro`.
 
 Las capturas muestran la app tal cual está, con los datos del catálogo demo: algunas fotos de portada no corresponden
-al plan y los precios y fechas cambian con el catálogo. La pantalla de pago incluye el aviso «Modo de prueba».
-Conviene repetirlas cuando el catálogo tenga fotos definitivas.
+al plan y los precios y fechas cambian con el catálogo. La captura de pago (`payment`) muestra en sus
+píxeles el aviso «Modo de prueba»: repítela cuando los pagos sean reales. Conviene repetirlas todas cuando el catálogo tenga
+fotos definitivas.
 
 ## Publicar
 
@@ -98,12 +100,19 @@ Conviene repetirlas cuando el catálogo tenga fotos definitivas.
 
 ## Reglas de honestidad (no se rompen)
 
-- La app es una **versión piloto** y los **pagos están en modo de prueba**: no se cobra dinero real. El aviso va visible
-  cerca de cada botón de descarga y en las preguntas frecuentes.
-- Todo plan, precio, agencia y reseña de ejemplo lleva el rótulo **«Ejemplo»**.
-- **No** se inventan testimonios, nombres de usuarios, cifras, calificaciones ni logos. Donde falta un dato real queda
-  un marcador visible.
-- **No** se usa la insignia oficial «Disponible en Google Play»: la app todavía no está en la tienda.
+La página tiene tono de lanzamiento: la app se presenta como lista. Aun así:
+
+- **Pagos en el sandbox de Wompi.** Mientras sea así, quedan exactamente dos menciones, y solo esas:
+  la línea «Por ahora los pagos de la app no cobran dinero real.» de `src/sections/download/Download.astro` y la respuesta
+  de «¿Me van a cobrar de verdad?» en `src/sections/faq/Faq.astro`. **Cuando los pagos sean reales, bórralas** (y repite la
+  captura de pago).
+- **No** se inventan testimonios, nombres de personas, cifras, calificaciones ni logos de medios o aliados. La cara de atrás
+  de «Reseñas de quien viajó» es solo la interfaz (estrellas, «Reseña verificada» y líneas en gris), sin palabras de nadie.
+- El comparador es una **demostración con precios ilustrativos** (`src/lib/demo-plans.ts`) y lo dice en una línea bajo las
+  tarjetas. Si cambian los números, cambian también las pruebas de `tests/`.
+- **No** se usa la insignia oficial «Disponible en Google Play»: la app todavía no está en la tienda, y el FAQ lo dice sin
+  prometer fechas.
+- Donde falta un dato real queda un marcador visible entre llaves.
 
 ## Créditos de las fotos
 

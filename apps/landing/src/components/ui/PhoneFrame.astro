@@ -1,37 +1,17 @@
 ---
+// Marco de teléfono para una captura real de la app (hero y carrusel). La captura entra por el slot; el ancho lo pone
+// quien lo usa (la clase `class`) y la altura sale de la proporción de las capturas, 9:19,5.
 interface Props {
-  /** `mock`: teléfono del hero con una pantalla recreada en HTML. `shot`: marco de una captura del carrusel. */
-  variant: 'mock' | 'shot';
-  /** Descripción del teléfono para lectores de pantalla (solo `mock`). */
-  label?: string;
+  class?: string;
 }
 
-const { variant, label } = Astro.props;
+const { class: className } = Astro.props;
 ---
 
-{
-  variant === 'mock' ? (
-    <div class="phone" role="group" aria-label={label}>
-      <div class="phone-screen"><slot /></div>
-    </div>
-  ) : (
-    <div class="shot-phone"><div class="shot"><slot /></div></div>
-  )
-}
+<div class:list={['phone-frame', className]}><div class="shot"><slot /></div></div>
 
 <style>
-  .phone {
-    --pw: 250px; position: relative; flex: none; width: var(--pw); aspect-ratio: 9 / 18.6; padding: 8px; border-radius: 36px;
-    background: #0B1410; box-shadow: 0 34px 60px -24px rgba(8, 20, 14, .6), inset 0 0 0 1.5px #2B3B32;
-  }
-  .phone-screen {
-    position: relative; display: flex; flex-direction: column; gap: 9px; height: 100%; padding: 30px 12px 0;
-    border-radius: 28px; overflow: hidden; background: var(--bg); color: var(--body); text-align: left; line-height: 1.3;
-  }
-  .phone-screen::before { content: ""; position: absolute; top: 9px; left: 50%; width: 54px; height: 14px; border-radius: 9px; background: #0B1410; transform: translateX(-50%); }
-  @media (min-width: 1024px) { .phone { --pw: 272px; } }
-
-  .shot-phone {
+  .phone-frame {
     padding: 7px; border-radius: 34px; background: #0B1410; box-shadow: 0 26px 44px -22px rgba(8, 20, 14, .55), inset 0 0 0 1.5px #2B3B32;
   }
   .shot { display: grid; place-items: center; aspect-ratio: 9 / 19.5; border-radius: 27px; overflow: hidden; background: var(--tonal); }

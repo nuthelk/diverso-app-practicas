@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { EXAMPLE_PLANS } from '@/lib/example-plans';
+import { DEMO_PLANS } from '@/lib/demo-plans';
 import { comparePlans, describeComparison, peopleLabel } from '@/sections/comparator/compare-plans';
 
 const quoteOf = (travelers: number, id: string) => {
-  const quote = comparePlans(EXAMPLE_PLANS, travelers).quotes.find((q) => q.plan.id === id);
+  const quote = comparePlans(DEMO_PLANS, travelers).quotes.find((q) => q.plan.id === id);
   if (!quote) throw new Error(`No hay plan ${id}`);
   return quote;
 };
 
 describe('comparePlans', () => {
   it.each([1, 2])('con %i viajeros el mejor es B', (travelers) => {
-    expect(comparePlans(EXAMPLE_PLANS, travelers).bestId).toBe('B');
+    expect(comparePlans(DEMO_PLANS, travelers).bestId).toBe('B');
   });
 
   it('con 1 viajero cada total es el precio por persona', () => {
@@ -27,11 +27,11 @@ describe('comparePlans', () => {
     const quote = quoteOf(3, 'B');
     expect(quote.available).toBe(true);
     expect(quote.total).toBe(435000);
-    expect(comparePlans(EXAMPLE_PLANS, 3).bestId).toBe('B');
+    expect(comparePlans(DEMO_PLANS, 3).bestId).toBe('B');
   });
 
   it('con 4 viajeros B queda fuera con su mensaje y gana C con $660.000', () => {
-    const result = comparePlans(EXAMPLE_PLANS, 4);
+    const result = comparePlans(DEMO_PLANS, 4);
     const b = quoteOf(4, 'B');
     expect(b.available).toBe(false);
     expect(b.message).toBe('No alcanza: quedan 3 cupos');
@@ -50,18 +50,18 @@ describe('comparePlans', () => {
 
   it('nunca marca como mejor un plan que no alcanza', () => {
     for (let travelers = 1; travelers <= 6; travelers++) {
-      const { bestId, quotes } = comparePlans(EXAMPLE_PLANS, travelers);
+      const { bestId, quotes } = comparePlans(DEMO_PLANS, travelers);
       const best = quotes.find((q) => q.plan.id === bestId);
       expect(best?.available).toBe(true);
     }
   });
 
   it('sin ningún plan con cupos no hay mejor plan', () => {
-    expect(comparePlans(EXAMPLE_PLANS, 21).bestId).toBeNull();
+    expect(comparePlans(DEMO_PLANS, 21).bestId).toBeNull();
   });
 
   it('conserva el orden de los planes recibidos', () => {
-    expect(comparePlans(EXAMPLE_PLANS, 2).quotes.map((q) => q.plan.id)).toEqual(['A', 'B', 'C']);
+    expect(comparePlans(DEMO_PLANS, 2).quotes.map((q) => q.plan.id)).toEqual(['A', 'B', 'C']);
   });
 
   it('dice «queda 1 cupo» en singular', () => {
@@ -72,20 +72,20 @@ describe('comparePlans', () => {
 
 describe('describeComparison', () => {
   it('anuncia el mejor plan y su total', () => {
-    expect(describeComparison(comparePlans(EXAMPLE_PLANS, 2), 2)).toBe(
+    expect(describeComparison(comparePlans(DEMO_PLANS, 2), 2)).toBe(
       'Para <b>2 personas</b>, el mejor precio es el <b>Plan B</b>: $ 290.000 en total.',
     );
   });
 
   it('menciona los planes que no alcanzan', () => {
-    expect(describeComparison(comparePlans(EXAMPLE_PLANS, 4), 4)).toBe(
+    expect(describeComparison(comparePlans(DEMO_PLANS, 4), 4)).toBe(
       'Para <b>4 personas</b>, el mejor precio es el <b>Plan C</b>: $ 660.000 en total. El Plan B no alcanza: quedan 3 cupos.',
     );
   });
 
   it('avisa cuando ningún plan alcanza', () => {
-    expect(describeComparison(comparePlans(EXAMPLE_PLANS, 21), 21)).toBe(
-      'Ningún plan de ejemplo tiene cupos para <b>21 personas</b>.',
+    expect(describeComparison(comparePlans(DEMO_PLANS, 21), 21)).toBe(
+      'Ningún plan tiene cupos para <b>21 personas</b>.',
     );
   });
 });

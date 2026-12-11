@@ -1,6 +1,5 @@
 ---
 import Icon from '@/components/ui/Icon.astro';
-import ExampleTag from '@/components/ui/ExampleTag.astro';
 
 interface Props {
   icon: 'shield' | 'tag' | 'chat';
@@ -20,12 +19,12 @@ const { icon, title } = Astro.props;
         <p><slot /></p>
       </div>
       <div class="face back">
-        <p class="face-label">En la app <ExampleTag /></p>
+        <p class="face-label">Así se ve en la app</p>
         <slot name="back" />
       </div>
     </div>
   </div>
-  <button class="flip-btn" type="button" aria-pressed="false">Ver ejemplo en la app</button>
+  <button class="flip-btn" type="button" aria-pressed="false">Ver cómo se ve en la app</button>
 </li>
 
 <style>

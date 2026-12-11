@@ -1,8 +1,8 @@
 ---
 import { Picture } from 'astro:assets';
 import penol from '@/assets/photos/penol.jpg';
+import explore from '@/assets/screens/explore.png';
 import DownloadButton from '@/components/ui/DownloadButton.astro';
-import ExploreScreen from './ExploreScreen.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import PhoneFrame from '@/components/ui/PhoneFrame.astro';
 ---
@@ -13,7 +13,7 @@ import PhoneFrame from '@/components/ui/PhoneFrame.astro';
       <Eyebrow>Para viajeros del Valle de Aburrá</Eyebrow>
       <h1 id="hero-title">Antioquia, sin letra pequeña.</h1>
       <p class="hero-sub">Planes de agencias verificadas, con precio final, cupos reales y reseñas de quien sí viajó.</p>
-      <DownloadButton id="hero-apk" class="hero-cta" iosFallback notice />
+      <DownloadButton id="hero-apk" class="hero-cta" iosFallback />
       <p class="hero-more"><a class="btn-text" href="#como-funciona">Ver cómo funciona</a></p>
     </div>
     <div class="hero-stage">
@@ -37,8 +37,13 @@ import PhoneFrame from '@/components/ui/PhoneFrame.astro';
       </div>
       <div class="hero-phone">
         <div class="phone-rise">
-          <PhoneFrame variant="mock" label="Ejemplo de la pantalla Explorar de la app, con planes de ejemplo">
-            <ExploreScreen />
+          <!-- La foto del Peñol es la candidata a LCP: la captura carga perezosa (mismos anchos que en el carrusel, así Astro la reutiliza) -->
+          <PhoneFrame class="hero-phone-frame">
+            <Picture
+              src={explore} formats={['avif', 'webp']} fallbackFormat="webp" width={252} widths={[252, 504, 756]}
+              sizes="(min-width: 1024px) 258px, 236px" loading="lazy"
+              alt="Pantalla Explorar de la app Diverso con planes de agencias verificadas"
+            />
           </PhoneFrame>
         </div>
       </div>
@@ -136,12 +141,14 @@ import PhoneFrame from '@/components/ui/PhoneFrame.astro';
   /* El teléfono sube de la bruma */
   .phone-rise { transition: transform 1.9s cubic-bezier(.2, .7, .2, 1) .9s, opacity 1.5s ease .9s; }
   :global(html.js:not(.is-loaded)) .phone-rise { transform: translateY(24%); opacity: 0; }
-  .phone-rise :global(.phone) { transform: translateY(calc(var(--fp, 0) * -44px)); }
+  .hero-phone-frame { width: 250px; }
+  @media (min-width: 1024px) { .hero-phone-frame { width: 272px; } }
+  .phone-rise :global(.hero-phone-frame) { transform: translateY(calc(var(--fp, 0) * -44px)); }
 
   @media (prefers-reduced-motion: reduce) {
     .fog { display: none !important; }
     .phone-rise { transform: none !important; opacity: 1 !important; }
-    .phone-rise :global(.phone), .hero-photo :global(img) { transform: none !important; }
+    .phone-rise :global(.hero-phone-frame), .hero-photo :global(img) { transform: none !important; }
   }
 </style>
 

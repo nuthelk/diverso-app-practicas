@@ -1,4 +1,4 @@
-/** Modelo puro del comparador de ejemplo: sin DOM, para poder probarlo. */
+/** Modelo puro del comparador (demostración con precios ilustrativos): sin DOM, para poder probarlo. */
 import { formatCOP } from '@/lib/format';
 
 /** Rango del selector «¿Cuántos viajan?». */
@@ -59,7 +59,7 @@ export function peopleLabel(count: number): string {
 export function describeComparison(comparison: Comparison, travelers: number): string {
   const people = `<b>${peopleLabel(travelers)}</b>`;
   const best = comparison.quotes.find((quote) => quote.plan.id === comparison.bestId);
-  if (!best) return `Ningún plan de ejemplo tiene cupos para ${people}.`;
+  if (!best) return `Ningún plan tiene cupos para ${people}.`;
   const left = comparison.quotes
     .filter((quote) => quote.message)
     .map((quote) => `El Plan ${quote.plan.id} ${quote.message!.charAt(0).toLowerCase()}${quote.message!.slice(1)}.`);

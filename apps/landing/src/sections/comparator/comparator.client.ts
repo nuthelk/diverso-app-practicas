@@ -4,7 +4,7 @@ import { tween } from '@/scripts/motion.client';
 import { comparePlans, describeComparison, peopleLabel, type PlanPricing } from './compare-plans';
 
 /**
- * Cablea el comparador de ejemplo: lee los planes de los `data-*` de cada `.plan` (que salen de EXAMPLE_PLANS),
+ * Cablea el comparador de demostración: lee los planes de los `data-*` de cada `.plan` (que salen de DEMO_PLANS),
  * recalcula con `comparePlans` al mover el selector y anima los totales.
  */
 export function initComparator(): void {

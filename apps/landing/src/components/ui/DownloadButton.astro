@@ -1,18 +1,15 @@
 ---
 import { APK_URL, SIZE_MB, VERSION } from '@/config/site';
 import Icon from './Icon.astro';
-import PilotNotice from './PilotNotice.astro';
 
 interface Props {
   id: string;
   /** Con iPhone no se ofrece el APK: en su lugar sale «Muy pronto en iPhone». */
   iosFallback?: boolean;
-  /** Aviso amable de que es un piloto con pagos de prueba, justo bajo el botón (S5). */
-  notice?: boolean;
   class?: string;
 }
 
-const { id, iosFallback = false, notice = false, class: className } = Astro.props;
+const { id, iosFallback = false, class: className } = Astro.props;
 ---
 
 <div class:list={['download-button', className]}>
@@ -21,12 +18,10 @@ const { id, iosFallback = false, notice = false, class: className } = Astro.prop
     <p class="cta-meta">APK · versión {VERSION} · {SIZE_MB} MB</p>
   </div>
   {iosFallback && <p class="btn btn-soon btn-lg for-ios">Muy pronto en iPhone</p>}
-  {notice && <div class="notice"><PilotNotice /></div>}
 </div>
 
 <style>
   .download-button { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
   .main { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; width: 100%; }
   .cta-meta { font-size: .875rem; font-weight: 500; color: var(--body); } /* --body, no --muted: sobre el tinte de amanecer del hero el gris pasaba justo de 4.5:1 */
-  .notice { margin-top: .5rem; }
 </style>

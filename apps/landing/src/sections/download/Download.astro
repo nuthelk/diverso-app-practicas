@@ -7,6 +7,9 @@ import { qrSvg } from './qr';
 // El QR se dibuja al construir (qr.ts es puro), así se ve igual con o sin JavaScript. Es lo que el brief pide: apunta a APK_URL.
 const qr = qrSvg(APK_URL);
 
+// La línea `dl-payments-note` es, junto con la respuesta del FAQ sobre los cobros, la única mención de que los pagos aún
+// no son reales. Se borran las dos cuando haya pagos en producción (ver README).
+
 const fileData = [
   { label: 'Versión', value: VERSION },
   { label: 'Tamaño', value: `${SIZE_MB} MB` },
@@ -27,7 +30,8 @@ const fileData = [
     <!-- Según el dispositivo (data-device): en Android el botón queda arriba; en computador el QR va primero; en iPhone no se ofrece el APK. -->
     <div class="dl-offer card" data-reveal>
       <div class="dl-block dl-apk not-ios">
-        <DownloadButton id="download-apk" class="dl-button" notice />
+        <DownloadButton id="download-apk" class="dl-button" />
+        <p class="dl-payments-note">Por ahora los pagos de la app no cobran dinero real.</p>
         <p class="dl-install-hint">Como la app no viene de Google Play, Android puede pedirte permiso para instalarla. Es normal y lo explicamos en el paso 2.</p>
       </div>
       <div class="dl-block dl-qr not-ios">
@@ -75,6 +79,7 @@ const fileData = [
   .qr-title { font-size: 1.375rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; color: var(--ink); }
   .dl-qr p:not(.qr-title) { font-size: .9375rem; color: var(--muted); }
   .dl-ios-title { font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--ink); }
+  .dl-payments-note { font-size: .875rem; font-weight: 600; color: var(--muted); }
   .dl-install-hint { font-size: .9375rem; color: var(--muted); }
   .dl-steps { display: grid; gap: 1rem; margin-top: 2rem; counter-reset: dl; }
   .dl-step { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1.1rem; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--border); }
