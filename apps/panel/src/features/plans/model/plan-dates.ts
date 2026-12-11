@@ -135,6 +135,38 @@ export function stepSpots(spots: number | null, delta: 1 | -1): number {
   return spots == null ? MIN_SPOTS : clampSpots(spots + delta);
 }
 
+/** Lo que dice el error cuando alguien reservó (o cambió la fecha) entre que se cargó la lista y se guardó el cupo. */
+export const SPOTS_CHANGED_MESSAGE =
+  'Los cupos de esta fecha cambiaron mientras editabas (alguien reservó). Recarga la lista e inténtalo de nuevo.';
+
+export const SPOTS_BELOW_RESERVED_MESSAGE = 'El cupo no puede ser menor que las personas que ya reservaron.';
+
+/**
+ * Hasta dónde se puede mover el cupo de una fecha que ya existe: no baja de las personas reservadas (ni de 1) y sube
+ * hasta 40; una fecha que ya trae más (de la app o de la semilla) conserva su tope para no obligar a bajarla.
+ */
+export function spotsLimits(planDate: SeatsOf): { min: number; max: number } {
+  return { min: Math.max(MIN_SPOTS, reservedSeats(planDate)), max: Math.max(MAX_SPOTS, planDate.cupo_total) };
+}
+
+/** Por qué el cupo escrito no sirve para esa fecha (vacío, con decimales o fuera de sus límites), o null si sirve. */
+export function spotsProblem(planDate: SeatsOf, spots: number | null): string | null {
+  const { min, max } = spotsLimits(planDate);
+  if (spots != null && Number.isInteger(spots) && spots >= min && spots <= max) return null;
+  const reserved = reservedSeats(planDate);
+  return `El cupo va de ${min} a ${max}${reserved > 0 ? ` (ya hay ${reserved} ${plural(reserved, 'reservado', 'reservados')})` : ''}.`;
+}
+
+/** Se ofrece el control de cupo: una salida próxima y en pie (libre, con reservas o llena). */
+export function canEditSpots(
+  plan: Pick<Plan, 'hora_salida'>,
+  planDate: Pick<PlanDate, 'fecha' | 'cupo_total' | 'cupo_disponible' | 'cancelada_at'>,
+  now = new Date(),
+): boolean {
+  const status = dateStatus(plan, planDate, now);
+  return status !== 'cancelled' && status !== 'past';
+}
+
 /** Cuántas salidas se agregan como máximo de una vez. */
 export const BULK_MAX_DATES = 60;
 

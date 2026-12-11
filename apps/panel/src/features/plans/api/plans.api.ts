@@ -1,5 +1,6 @@
 import { supabase } from '@/shared/api/supabase';
-import type { Plan, PlanDraft } from '../model/plan';
+import type { Plan, PlanDate, PlanDraft } from '../model/plan';
+import { reservedSeats, SPOTS_BELOW_RESERVED_MESSAGE, SPOTS_CHANGED_MESSAGE, spotsProblem } from '../model/plan-dates';
 import { draftToRow } from './plan-row';
 import { previewFromRow, resultFromBody, type CancellationBody, type PreviewRow } from './cancellation-row';
 import { withGeneratedPolicy } from '../model/policy';
@@ -97,6 +98,31 @@ export async function addPlanDates(planId: string, dates: string[], totalSpots: 
     dates.map((date) => ({ plan_id: planId, fecha: date, cupo_total: totalSpots, cupo_disponible: totalSpots })),
   );
   if (error) throw error;
+}
+
+/**
+ * Cambia el cupo total de una fecha conservando las personas reservadas (los libres son el total nuevo menos las
+ * reservadas). El `update` solo aplica si la fecha sigue como se cargó (mismos cupos): una reserva que entró mientras
+ * tanto lo cambió y, sin esa guarda, el cálculo la borraría y se vendería de más. Sin fila actualizada pide recargar.
+ */
+export async function updatePlanDateSpots(
+  planDate: Pick<PlanDate, 'id' | 'cupo_total' | 'cupo_disponible'>,
+  totalSpots: number,
+): Promise<void> {
+  const availableSpots = totalSpots - reservedSeats(planDate);
+  if (availableSpots < 0) throw new Error(SPOTS_BELOW_RESERVED_MESSAGE);
+  // Mismas reglas que el formulario (entero, de 1 a 40 o el tope que ya traía la fecha): la base no ve un cupo inválido.
+  const problem = spotsProblem(planDate, totalSpots);
+  if (problem) throw new Error(problem);
+  const { data, error } = await supabase
+    .from('plan_dates')
+    .update({ cupo_total: totalSpots, cupo_disponible: availableSpots })
+    .eq('id', planDate.id)
+    .eq('cupo_total', planDate.cupo_total)
+    .eq('cupo_disponible', planDate.cupo_disponible)
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error(SPOTS_CHANGED_MESSAGE);
 }
 
 export async function deletePlanDate(planDateId: string): Promise<void> {

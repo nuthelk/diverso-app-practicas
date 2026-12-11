@@ -5,6 +5,7 @@ import {
   bulkPreview,
   bulkSkippedText,
   canDeleteDate,
+  canEditSpots,
   dateSchedule,
   dateStatus,
   dateTile,
@@ -16,6 +17,8 @@ import {
   reservedPercent,
   reservedSeats,
   scheduleSummary,
+  spotsLimits,
+  spotsProblem,
   stepSpots,
   WEEKDAYS,
 } from '@/features/plans/model/plan-dates';
@@ -135,6 +138,47 @@ describe('cupo (el paso de − / +)', () => {
     expect(stepSpots(40, 1)).toBe(40);
     expect(stepSpots(null, 1)).toBe(1);
     expect(stepSpots(99, -1)).toBe(40);
+  });
+});
+
+describe('cupo de una fecha existente', () => {
+  it('no baja de las personas ya reservadas ni de 1, y sube hasta 40', () => {
+    expect(spotsLimits(planDate({ fecha: '2026-12-10', cupo_total: 12, cupo_disponible: 5 }))).toEqual({ min: 7, max: 40 });
+    expect(spotsLimits(planDate({ fecha: '2026-12-10', cupo_total: 12, cupo_disponible: 12 }))).toEqual({ min: 1, max: 40 });
+    expect(spotsLimits(planDate({ fecha: '2026-12-10', cupo_total: 8, cupo_disponible: 0 }))).toEqual({ min: 8, max: 40 });
+  });
+
+  it('una fecha que ya tiene más de 40 cupos no se obliga a bajar: su tope es el que tiene', () => {
+    expect(spotsLimits(planDate({ fecha: '2026-12-10', cupo_total: 55, cupo_disponible: 50 })).max).toBe(55);
+  });
+
+  it('solo se edita el cupo de una salida próxima y en pie (libre, con reservas o llena)', () => {
+    expect(canEditSpots(p, planDate({ fecha: '2026-12-10', cupo_total: 10, cupo_disponible: 10 }), NOW)).toBe(true);
+    expect(canEditSpots(p, planDate({ fecha: '2026-12-10', cupo_total: 10, cupo_disponible: 4 }), NOW)).toBe(true);
+    expect(canEditSpots(p, planDate({ fecha: '2026-12-10', cupo_total: 10, cupo_disponible: 0 }), NOW)).toBe(true);
+    expect(canEditSpots(p, planDate({ fecha: '2026-12-10', ...cancelled }), NOW)).toBe(false);
+    expect(canEditSpots(p, planDate({ fecha: '2026-11-10' }), NOW)).toBe(false);
+  });
+});
+
+describe('validar el cupo escrito de una fecha existente', () => {
+  const booked = planDate({ fecha: '2026-12-10', cupo_total: 12, cupo_disponible: 5 }); // 7 reservados
+
+  it('un entero dentro de sus límites no tiene problema', () => {
+    expect(spotsProblem(booked, 7)).toBeNull();
+    expect(spotsProblem(booked, 40)).toBeNull();
+  });
+
+  it('vacío, con decimales o fuera de los límites dice entre qué números va', () => {
+    const message = 'El cupo va de 7 a 40 (ya hay 7 reservados).';
+    expect(spotsProblem(booked, null)).toBe(message);
+    expect(spotsProblem(booked, 6)).toBe(message);
+    expect(spotsProblem(booked, 41)).toBe(message);
+    expect(spotsProblem(booked, 8.5)).toBe(message);
+  });
+
+  it('sin reservas no menciona reservados', () => {
+    expect(spotsProblem(planDate({ fecha: '2026-12-10', cupo_total: 12, cupo_disponible: 12 }), 0)).toBe('El cupo va de 1 a 40.');
   });
 });
 
