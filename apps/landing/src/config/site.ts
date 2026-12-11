@@ -24,8 +24,11 @@ export const RELEASE_DATE = '11 de diciembre de 2026';
 /** (ANDROID_MIN) Requisito mínimo: el APK actual es solo arm64. */
 export const ANDROID_MIN = 'Android 7.0 o superior (64 bits)';
 
-/** (URL_PANEL) Panel de agencias, al que llevan «Iniciar sesión» y «Quiero publicar». */
+/** (URL_PANEL) Panel de agencias; «Iniciar sesión» lleva aquí y el panel abre en su login. */
 export const PANEL_URL = 'https://diverso-panel.vercel.app';
+
+/** «Quiero publicar»: crear la cuenta de la agencia en el panel, que sigue con su inscripción y la verificación del RNT. */
+export const SIGNUP_URL = `${PANEL_URL}/#/registro`;
 
 /** Términos y condiciones para viajeros: los publica el panel en una página sin inicio de sesión. */
 export const TERMS_URL = `${PANEL_URL}/#/legal/terminos-viajeros`;
