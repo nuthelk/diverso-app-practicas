@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { agency, payoutAccountSummary, settlementItem, settlement, text } from '@tests/fixtures';
+import type { Settlement, SettlementDetail } from '@/features/settlements/model/settlements';
 
 vi.mock('@/features/agencies/api/agencies.api', () => ({
   myAgency: vi.fn(),
@@ -52,121 +53,127 @@ const advance = settlement({
   referencia_prueba: 'PRUEBA-20260203-ABC123DEF4',
 });
 
-function setup(partial: { agency?: ReturnType<typeof agency> | null; accounts?: ReturnType<typeof payoutAccountSummary>[]; services?: number } = {}) {
+/** La liquidación con sus reservas: una de servicio y, con el código de su liquidación, para saber cuál se pidió. */
+const detailOf = (l: Settlement, items = [settlementItem({ id: `i-${l.id}`, bookings: { codigo: `DV-${l.id}`, pax: 2, plan_dates: { fecha: '2026-02-04', plans: { titulo: 'Guatapé' } } } })]): SettlementDetail => ({
+  ...l,
+  liquidacion_items: items,
+});
+
+function setup(
+  partial: { agency?: ReturnType<typeof agency> | null; accounts?: ReturnType<typeof payoutAccountSummary>[]; services?: number; list?: Settlement[] } = {},
+) {
+  const list = partial.list ?? [weekly, advance];
   myAgencyMock.mockResolvedValue(partial.agency === undefined ? agency() : partial.agency);
-  mySettlementsMock.mockResolvedValue([weekly, advance]);
+  mySettlementsMock.mockResolvedValue(list);
   accountsMock.mockResolvedValue(partial.accounts ?? [payoutAccountSummary()]);
   servicesMock.mockResolvedValue(partial.services ?? 12);
+  detailMock.mockImplementation(async (id) => {
+    const found = list.find((l) => l.id === id);
+    return found ? detailOf(found) : null;
+  });
+}
+
+/** Espera a que la lista y el detalle de la elegida estén dibujados. */
+async function renderPage() {
+  const r = render(<SettlementsPage />);
+  await screen.findByRole('link', { name: '2 feb – 8 feb 2026' });
+  await screen.findByText('Liquidación semanal · 2 feb – 8 feb 2026');
+  return r;
 }
 
 describe('Liquidaciones', () => {
-  it('lista periodo, tipo, bruto, comisión, neto, anticipos descontados, a pagar y estado', async () => {
+  it('lista periodo, tipo, neto, a pagar y estado; el resto de las cuentas va en el detalle', async () => {
     setup();
-    const { container } = render(<SettlementsPage />);
-    await screen.findByRole('heading', { name: 'Liquidaciones' });
-    await screen.findByText('2 feb – 8 feb 2026');
+    const { container } = await renderPage();
 
-    const rows = screen.getAllByRole('row').slice(1);
+    const rows = within(screen.getByRole('region', { name: 'Liquidaciones de la agencia' })).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
-    expect(cells(rows[0])).toEqual([
-      '2 feb – 8 feb 2026', 'Semanal', '$ 400.000', '- $ 48.000', '$ 352.000', '$ 79.200', '$ 272.800', 'Pendiente',
-    ]);
+    expect(cells(rows[0])).toEqual(['2 feb – 8 feb 2026', 'Semanal', '$ 352.000', '$ 272.800', 'Pendiente']);
     expect(cells(rows[1])).toEqual([
-      '4 feb – 5 feb 2026', 'Anticipo', '$ 90.000', '- $ 10.800', '$ 79.200', '$ 0', '$ 79.200',
-      'Pagada (prueba) PRUEBA-20260203-ABC123DEF4',
+      '4 feb – 5 feb 2026', 'Anticipo', '$ 79.200', '$ 79.200', 'Pagada (prueba) PRUEBA-20260203-ABC123DEF4',
     ]);
-    const header = [...container.querySelectorAll('th')].map((th) => text(th));
-    expect(header).toEqual([
-      'Periodo', 'Tipo', 'Bruto', 'Comisión', 'Neto', 'Anticipos ya entregados', 'A pagar', 'Estado',
-    ]);
+    const header = [...container.querySelectorAll('thead')[0].querySelectorAll('th')].map((th) => text(th));
+    expect(header).toEqual(['Periodo', 'Tipo', 'Neto', 'A pagar', 'Estado']);
   });
 
-  it('no repite el aviso de «Modo de prueba» del marco y enlaza la conciliación con Ventas', async () => {
+  it('no repite el aviso de «Dispersión de prueba» del marco y enlaza la conciliación con Ventas', async () => {
     setup();
-    const { container } = render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
+    const { container } = await renderPage();
     expect(text(container)).not.toContain('Dispersión de prueba');
-    expect(text(container)).not.toContain('Modo de prueba');
     const salesLink = screen.getByRole('link', { name: 'Ventas' });
     expect(salesLink.getAttribute('href')).toBe('#/ventas');
   });
 
-  it('el detalle de cada periodo enlaza a su liquidación', async () => {
+  it('el periodo de cada liquidación es un enlace a su página', async () => {
     setup();
-    render(<SettlementsPage />);
-    const link = await screen.findByRole('link', { name: '2 feb – 8 feb 2026' });
+    await renderPage();
+    const link = screen.getByRole('link', { name: '2 feb – 8 feb 2026' });
     expect(link.getAttribute('href')).toBe('#/liquidaciones/liq-s');
   });
 
   it('resume lo pendiente y lo dispersado en prueba en una franja de cifras', async () => {
     setup();
-    const { container } = render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
+    const { container } = await renderPage();
     const t = text(container);
-    expect(t).toContain('Pendiente de dispersar $ 272.800');
-    expect(t).toContain('Dispersado (prueba) $ 79.200');
+    expect(t).toContain('Pendiente de dispersar $ 272.800 1 liquidación');
+    expect(t).toContain('Dispersado (prueba) $ 79.200 1 liquidación · modo de prueba, sin dinero real');
     expect(container.querySelector('dl.strip')).toBeTruthy();
   });
 
   it('cada celda lleva su título y el periodo es la principal: en celular la fila pasa a tarjeta sin perder datos', async () => {
     setup();
-    render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
-    const rowCells = [...screen.getAllByRole('row')[1].querySelectorAll('td')];
-    expect(rowCells.map((td) => td.getAttribute('data-th'))).toEqual([
-      'Periodo', 'Tipo', 'Bruto', 'Comisión', 'Neto', 'Anticipos ya entregados', 'A pagar', 'Estado',
-    ]);
-    expect(rowCells.map((td) => td.hasAttribute('data-primary'))).toEqual([true, false, false, false, false, false, false, false]);
+    await renderPage();
+    const list = screen.getByRole('region', { name: 'Liquidaciones de la agencia' });
+    const rowCells = [...within(list).getAllByRole('row')[1].querySelectorAll('td')];
+    expect(rowCells.map((td) => td.getAttribute('data-th'))).toEqual(['Periodo', 'Tipo', 'Neto', 'A pagar', 'Estado']);
+    expect(rowCells.map((td) => td.hasAttribute('data-primary'))).toEqual([true, false, false, false, false]);
     expect(rowCells[0].querySelector('a')!.getAttribute('href')).toBe('#/liquidaciones/liq-s');
   });
 
-  it('muestra la cuenta solo con los 4 últimos dígitos', async () => {
+  it('muestra la cuenta de destino solo con los 4 últimos dígitos y su titular, con «Cambiar cuenta»', async () => {
     setup();
-    const { container } = render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
-    const t = text(container);
-    expect(t).toContain('Cuenta para dispersiones: Bancolombia · Ahorros •••• 4321');
-    expect(screen.getByRole('link', { name: 'Cambiar' }).getAttribute('href')).toBe('#/cuenta-dispersiones');
+    await renderPage();
+    const card = screen.getByRole('region', { name: 'Cuenta de destino' });
+    expect(text(card)).toContain('Bancolombia · Ahorros •••• 4321');
+    expect(text(card)).toContain('EcoAndes SAS');
+    expect(within(card).getByRole('link', { name: 'Cambiar cuenta' }).getAttribute('href')).toBe('#/cuenta-dispersiones');
   });
 
   it('sin cuenta registrada invita a registrarla', async () => {
     setup({ accounts: [] });
-    const { container } = render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
+    const { container } = await renderPage();
     expect(text(container)).toContain('Aún no registras tu cuenta para dispersiones');
     expect(screen.getByRole('link', { name: 'Registrarla' }).getAttribute('href')).toBe('#/cuenta-dispersiones');
+    expect(screen.queryByRole('link', { name: 'Cambiar cuenta' })).toBeNull();
   });
 
   it('explica el anticipo según los servicios prestados y el bloqueo', async () => {
     setup({ services: 7 });
-    const a = render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
+    const a = await renderPage();
     expect(text(a.container)).toContain('se habilita con 10 servicios prestados; llevas 7');
     a.unmount();
 
     setup({ services: 12 });
-    const b = render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
+    const b = await renderPage();
     expect(text(b.container)).toContain('Recibes un anticipo del 30 % del neto 48 horas antes de cada salida (12 servicios prestados)');
     b.unmount();
 
     setup({ agency: agency({ anticipo_bloqueado: true }) });
-    const c = render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
+    const c = await renderPage();
     expect(text(c.container)).toContain('Tus anticipos están bloqueados');
   });
 
   it('en la lista, una negativa pendiente y una compensada se leen sin ambigüedad', async () => {
-    setup();
-    mySettlementsMock.mockResolvedValue([
+    const list = [
       settlement({ id: 'neg', periodo_inicio: '2026-02-09', periodo_fin: '2026-02-15', monto_a_pagar: -8800 }),
       settlement({ id: 'comp', estado: 'compensada', compensada_en: 'neg', monto_a_pagar: -1000 }),
       settlement({ id: 'cero', estado: 'sin_saldo', monto_a_pagar: 0, periodo_inicio: '2026-01-26', periodo_fin: '2026-02-01' }),
-    ]);
+    ];
+    setup({ list });
     const { container } = render(<SettlementsPage />);
-    await screen.findByText('9 feb – 15 feb 2026');
-    const statuses = screen.getAllByRole('row').slice(1).map((f) => cells(f).at(-1));
-    expect(statuses).toEqual([
+    await screen.findByRole('link', { name: '9 feb – 15 feb 2026' });
+    const rows = within(screen.getByRole('region', { name: 'Liquidaciones de la agencia' })).getAllByRole('row').slice(1);
+    expect(rows.map((f) => cells(f).at(-1))).toEqual([
       'Pendiente Se descontará de la próxima semanal',
       'Compensada',
       'Sin saldo',
@@ -175,11 +182,11 @@ describe('Liquidaciones', () => {
     expect(text(container)).toContain('Pendiente de dispersar -$ 8.800');
   });
 
-  it('sin liquidaciones muestra el estado vacío', async () => {
-    setup();
-    mySettlementsMock.mockResolvedValue([]);
+  it('sin liquidaciones muestra el estado vacío y no pide ningún detalle', async () => {
+    setup({ list: [] });
     render(<SettlementsPage />);
     expect(await screen.findByText('Aún no hay liquidaciones')).toBeTruthy();
+    expect(detailMock).not.toHaveBeenCalled();
   });
 
   it('sin agencia lo dice', async () => {
@@ -194,6 +201,123 @@ describe('Liquidaciones', () => {
     render(<SettlementsPage />);
     expect(await screen.findByText('Sin conexión')).toBeTruthy();
     expect(screen.getByText('sin red')).toBeTruthy();
+  });
+});
+
+describe('Liquidaciones · lista y detalle lado a lado', () => {
+  const rowsOf = () => within(screen.getByRole('region', { name: 'Liquidaciones de la agencia' })).getAllByRole('row').slice(1);
+
+  it('abre con el detalle de la pendiente con saldo por pagar, marcada en la lista', async () => {
+    setup({ list: [advance, weekly] });
+    render(<SettlementsPage />);
+    await screen.findByText('Liquidación semanal · 2 feb – 8 feb 2026');
+    expect(detailMock).toHaveBeenCalledTimes(1);
+    expect(detailMock).toHaveBeenCalledWith('liq-s');
+    const current = within(rowsOf()[1]).getByRole('link');
+    expect(current.getAttribute('aria-current')).toBe('true');
+    expect(within(rowsOf()[0]).getByRole('link').getAttribute('aria-current')).toBeNull();
+  });
+
+  it('sin pendientes con saldo, abre con la primera de la lista', async () => {
+    setup({ list: [advance] });
+    render(<SettlementsPage />);
+    await screen.findByText('Liquidación anticipo · 4 feb – 5 feb 2026');
+    expect(detailMock).toHaveBeenCalledWith('liq-a');
+  });
+
+  it('elegir otra liquidación en la lista cambia el detalle sin salir de la página', async () => {
+    setup();
+    await renderPage();
+    const link = screen.getByRole('link', { name: '4 feb – 5 feb 2026' });
+    await act(async () => {
+      fireEvent.click(link);
+    });
+    await screen.findByText('Liquidación anticipo · 4 feb – 5 feb 2026');
+    expect(detailMock).toHaveBeenLastCalledWith('liq-a');
+    expect(link.getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('link', { name: '2 feb – 8 feb 2026' }).getAttribute('aria-current')).toBeNull();
+    // Mientras se elige, la página sigue en su sitio: ni marcadores de página ni nueva carga de la lista.
+    expect(mySettlementsMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: 'Liquidaciones' })).toBeTruthy();
+  });
+
+  it('el detalle muestra bruto, comisión, neto, anticipos ya entregados y a pagar, y las reservas con sus totales', async () => {
+    setup();
+    await renderPage();
+    const pane = screen.getByRole('region', { name: 'Liquidación semanal · 2 feb – 8 feb 2026' });
+    const t = text(pane);
+    expect(t).toContain('Bruto $ 400.000');
+    expect(t).toContain('Comisión − $ 48.000');
+    expect(t).toContain('Neto $ 352.000');
+    expect(t).toContain('Anticipos ya entregados − $ 79.200');
+    expect(t).toContain('A pagar $ 272.800');
+    expect(within(pane).getByRole('heading', { name: 'Detalle por reserva' })).toBeTruthy();
+    expect(within(pane).getByText('Pendiente')).toBeTruthy();
+    const body = within(pane).getAllByRole('row').slice(1);
+    expect(cells(body[0])[0]).toMatch(/^DV-liq-s .*4 de feb · Servicio$/);
+    expect(cells(body[0]).slice(2)).toEqual(['$ 100.000', '$ 12.000', '$ 88.000']);
+    expect(text(body.at(-1)!)).toContain('Total · 1 reserva');
+  });
+
+  it('una liquidación ya dispersada muestra su referencia', async () => {
+    setup({ list: [advance] });
+    render(<SettlementsPage />);
+    const pane = await screen.findByRole('region', { name: 'Liquidación anticipo · 4 feb – 5 feb 2026' });
+    expect(text(pane)).toContain('Referencia: PRUEBA-20260203-ABC123DEF4');
+    expect(text(pane)).toContain('Pagada (prueba)');
+  });
+
+  it('una compensada enlaza con la que absorbió su saldo y, al pulsarlo, la elige en la lista', async () => {
+    const absorbing = settlement({ id: 'liq-n', periodo_inicio: '2026-02-09', periodo_fin: '2026-02-15' });
+    const compensated = settlement({ id: 'liq-c', estado: 'compensada', compensada_en: 'liq-n', monto_a_pagar: -8800 });
+    setup({ list: [compensated, absorbing] });
+    render(<SettlementsPage />);
+    // Abre con la primera pendiente con saldo: la que absorbió.
+    await screen.findByText('Liquidación semanal · 9 feb – 15 feb 2026');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: '2 feb – 8 feb 2026' }));
+    });
+    const pane = await screen.findByRole('region', { name: 'Liquidación semanal · 2 feb – 8 feb 2026' });
+    expect(text(pane)).toContain('Compensada: su saldo se descontó en otra liquidación.');
+    const link = within(pane).getByRole('link', { name: 'Ver la liquidación que la absorbió' });
+    expect(link.getAttribute('href')).toBe('#/liquidaciones/liq-n');
+
+    await act(async () => {
+      fireEvent.click(link);
+    });
+    await screen.findByText('Liquidación semanal · 9 feb – 15 feb 2026');
+    expect(detailMock).toHaveBeenLastCalledWith('liq-n');
+  });
+
+  it('si el detalle de la elegida no existe o falla, lo dice en su lugar y la lista sigue a la vista', async () => {
+    setup();
+    detailMock.mockResolvedValueOnce(null);
+    render(<SettlementsPage />);
+    expect(await screen.findByText('No encontramos esta liquidación')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '2 feb – 8 feb 2026' })).toBeTruthy();
+    cleanup();
+
+    setup();
+    detailMock.mockRejectedValueOnce(new Error('sin permisos'));
+    render(<SettlementsPage />);
+    expect(await screen.findByText('sin permisos')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '2 feb – 8 feb 2026' })).toBeTruthy();
+  });
+
+  it('con más de 8 liquidaciones pagina la lista, sin tocar el detalle', async () => {
+    const many = Array.from({ length: 10 }, (_, i) =>
+      settlement({ id: `liq-${i}`, estado: 'pagada_prueba', periodo_inicio: `2026-01-${String(i + 10).padStart(2, '0')}`, periodo_fin: `2026-01-${String(i + 10).padStart(2, '0')}` }),
+    );
+    setup({ list: many });
+    render(<SettlementsPage />);
+    await screen.findByText('Liquidación semanal · 10 ene 2026');
+    expect(rowsOf()).toHaveLength(8);
+    const pager = screen.getByRole('navigation', { name: 'Páginas' });
+    expect(text(pager)).toContain('1–8 de 10');
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    expect(rowsOf()).toHaveLength(2);
+    expect(text(pager)).toContain('9–10 de 10');
+    expect(detailMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -223,18 +347,27 @@ describe('LiquidacionDetalle', () => {
     expect(t).toContain('Liquidación semanal · 2 feb – 8 feb 2026');
     expect(t).not.toContain('Dispersión de prueba');
     expect(t).not.toContain('Modo de prueba');
-    expect(container.querySelector('dl.strip')).toBeTruthy();
     expect(t).toContain('Bruto $ 400.000');
-    expect(t).toContain('Comisión $ 48.000');
+    expect(t).toContain('Comisión − $ 48.000');
     expect(t).toContain('Neto $ 352.000');
-    expect(t).toContain('Anticipos ya entregados $ 79.200');
+    expect(t).toContain('Anticipos ya entregados − $ 79.200');
     expect(t).toContain('A pagar $ 272.800');
     expect(t).not.toContain('descontados');
 
-    const rows = screen.getAllByRole('row').slice(1);
+    const rows = screen.getAllByRole('row').slice(1, 3);
     const [a, b] = rows.map(cells);
-    expect([a[0], a[1], ...a.slice(3)]).toEqual(['DV-AAAA', 'Guatapé', 'Servicio', '$ 100.000', '$ 12.000', '$ 88.000']);
-    expect([b[0], b[1], ...b.slice(3)]).toEqual(['DV-BBBB', 'Jardín', 'Ajuste por reembolso', '-$ 24.000', '-$ 2.880', '-$ 21.120']);
+    expect(a[0]).toMatch(/^DV-AAAA .*4 de feb · Servicio$/);
+    expect(a.slice(1)).toEqual(['Guatapé', '$ 100.000', '$ 12.000', '$ 88.000']);
+    expect(b[0]).toMatch(/^DV-BBBB .*4 de feb · Ajuste por reembolso$/);
+    expect(b.slice(1)).toEqual(['Jardín', '-$ 24.000', '-$ 2.880', '-$ 21.120']);
+  });
+
+  it('cierra la tabla con los totales de las reservas', async () => {
+    detailMock.mockResolvedValue(detail);
+    render(<SettlementDetailPage id="liq-s" />);
+    await screen.findByText('DV-AAAA');
+    const footer = screen.getAllByRole('row').at(-1)!;
+    expect(text(footer)).toBe('Total · 2 reservas $ 76.000 $ 9.120 $ 66.880');
   });
 
   it('explica en una línea cada concepto especial, y solo los que aparecen en la liquidación', async () => {
@@ -271,6 +404,13 @@ describe('LiquidacionDetalle', () => {
     expect(text(container)).toContain('Pagada (prueba)');
   });
 
+  it('enlaza de vuelta a Liquidaciones', async () => {
+    detailMock.mockResolvedValue(detail);
+    render(<SettlementDetailPage id="liq-s" />);
+    await screen.findByText('DV-AAAA');
+    expect(screen.getByRole('link', { name: 'Liquidaciones' }).getAttribute('href')).toBe('#/liquidaciones');
+  });
+
   it('muestra la retención por cancelación y el saldo de la liquidación anterior', async () => {
     detailMock.mockResolvedValue({
       ...weekly,
@@ -298,10 +438,11 @@ describe('LiquidacionDetalle', () => {
       ],
     });
     render(<SettlementDetailPage id="liq-s" />);
-    await screen.findByText('DV-CCCC');
-    const [retention, balance] = screen.getAllByRole('row').slice(1).map(cells);
-    expect([retention[0], retention[1], ...retention.slice(3)]).toEqual(['DV-CCCC', 'Jardín', 'Retención por cancelación', '$ 50.000', '$ 6.000', '$ 44.000']);
-    expect([balance[0], balance[1], ...balance.slice(3)]).toEqual(['—', '—', 'Saldo de liquidación anterior', '-$ 8.800', '$ 0', '-$ 8.800']);
+    await screen.findByText(/^DV-CCCC/);
+    const [retention, balance] = screen.getAllByRole('row').slice(1, 3).map(cells);
+    expect(retention[0]).toMatch(/^DV-CCCC .*4 de feb · Retención por cancelación$/);
+    expect(retention.slice(1)).toEqual(['Jardín', '$ 50.000', '$ 6.000', '$ 44.000']);
+    expect(balance).toEqual(['— Saldo de liquidación anterior', '—', '-$ 8.800', '$ 0', '-$ 8.800']);
   });
 
   it('una liquidación compensada enlaza con la que absorbió su saldo', async () => {
@@ -348,6 +489,7 @@ describe('LiquidacionDetalle', () => {
     detailMock.mockResolvedValue(null);
     render(<SettlementDetailPage id="otra" />);
     expect(await screen.findByText('No encontramos esta liquidación')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Volver a Liquidaciones' }).getAttribute('href')).toBe('#/liquidaciones');
   });
 
   it('si falla la carga muestra el error', async () => {
@@ -362,13 +504,11 @@ describe('Detalle · reservas de la liquidación', () => {
     detailMock.mockResolvedValue({ ...weekly, liquidacion_items: [settlementItem({ id: 'a' })] });
     const { container } = render(<SettlementDetailPage id="liq-s" />);
     await screen.findByText('DV-AAAA');
-    expect([...container.querySelectorAll('th')].map((th) => text(th))).toEqual([
-      'Reserva', 'Plan', 'Fecha', 'Concepto', 'Bruto', 'Comisión', 'Neto',
+    expect([...container.querySelectorAll('th')].filter((th) => th.getAttribute('scope') === 'col').map((th) => text(th))).toEqual([
+      'Reserva', 'Plan', 'Bruto', 'Comisión', 'Neto',
     ]);
     const rowCells = [...screen.getAllByRole('row')[1].querySelectorAll('td')];
-    expect(rowCells.map((td) => td.getAttribute('data-th'))).toEqual([
-      'Reserva', 'Plan', 'Fecha', 'Concepto', 'Bruto', 'Comisión', 'Neto',
-    ]);
+    expect(rowCells.map((td) => td.getAttribute('data-th'))).toEqual(['Reserva', 'Plan', 'Bruto', 'Comisión', 'Neto']);
     expect(rowCells[0].hasAttribute('data-primary')).toBe(true);
   });
 
@@ -402,14 +542,15 @@ describe('Detalle · reservas de la liquidación', () => {
 });
 
 describe('Liquidaciones · «Actualizar datos»', () => {
-  it('trae las liquidaciones nuevas sin marcadores de carga', async () => {
+  it('trae las liquidaciones nuevas y el detalle de la elegida, sin marcadores de carga', async () => {
     setup();
-    render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
-    mySettlementsMock.mockResolvedValue([weekly, advance, settlement({ id: 'liq-n', periodo_inicio: '2026-02-09', periodo_fin: '2026-02-15' })]);
+    await renderPage();
+    const newer = settlement({ id: 'liq-n', periodo_inicio: '2026-02-09', periodo_fin: '2026-02-15' });
+    mySettlementsMock.mockResolvedValue([weekly, advance, newer]);
 
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 0 });
+      // La lista y el detalle de la elegida se vuelven a pedir.
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 0 });
     });
     expect(screen.getByText('9 feb – 15 feb 2026')).toBeTruthy();
     expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
@@ -417,12 +558,11 @@ describe('Liquidaciones · «Actualizar datos»', () => {
 
   it('si falla lo avisa (la recarga se rechaza) y se siguen viendo las de antes', async () => {
     setup();
-    render(<SettlementsPage />);
-    await screen.findByText('2 feb – 8 feb 2026');
+    await renderPage();
     mySettlementsMock.mockRejectedValue(new Error('sin red'));
 
     await act(async () => {
-      await expect(refreshAll()).resolves.toEqual({ total: 1, failed: 1 });
+      await expect(refreshAll()).resolves.toEqual({ total: 2, failed: 1 });
     });
     expect(screen.getByText('2 feb – 8 feb 2026')).toBeTruthy();
     expect(screen.queryByText('Sin conexión')).toBeNull();
