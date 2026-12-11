@@ -5,7 +5,7 @@
 
 import { addDays } from '@/features/overview/model/dates';
 import { ageOn, isMinorOn } from '@/features/plan-insights/model/buyer-details';
-import { isPaid, type BookingStatus, type Traveler } from '@/features/plan-insights/model/buyers';
+import { isPaid, type BookingStatus, type PlanBuyer, type Traveler } from '@/features/plan-insights/model/buyers';
 import { bogotaDate, type Plan, type PlanDate } from '@/features/plans/model/plan';
 import { reservedSeats } from '@/features/plans/model/plan-dates';
 import { plural } from '@/shared/lib/format';
@@ -32,6 +32,13 @@ export interface DepartureSheet {
   plan: Plan;
   date: PlanDate;
   bookings: DepartureBooking[];
+  /** Lo que pagaron las reservas pagadas de la salida; sin él (no se pudo leer) la cifra «Recaudado» no se muestra. */
+  collected?: number;
+}
+
+/** Lo que pagaron las reservas pagadas (confirmadas y completadas) de una fecha, de la lectura de las reservas del plan. */
+export function collectedOn(buyers: PlanBuyer[], planDateId: string): number {
+  return buyers.filter((b) => b.planDateId === planDateId && isPaid(b)).reduce((total, b) => total + b.amount, 0);
 }
 
 /** Cuántos días después de la salida se puede seguir registrando la llegada (la misma regla de `registrar_asistencia`). */
@@ -175,8 +182,50 @@ export function arrivalSummary(booking: Pick<DepartureBooking, 'pax' | 'arrived'
   return missing === 1 ? 'Falta 1' : `Faltan ${missing}`;
 }
 
+/** Qué reservas ve la lista: todas, las que ya tienen gente llegada o las pagadas a las que aún les falta gente. */
+export type ArrivalFilter = 'all' | 'arrived' | 'missing';
+
+/** Cuántas PERSONAS hay en cada filtro: la lista, las que llegaron y las confirmadas que faltan por llegar. */
+export function arrivalCounts(bookings: DepartureBooking[]): Record<ArrivalFilter, number> {
+  const totals = departureTotals(bookings);
+  return {
+    all: bookings.reduce((total, b) => total + b.pax, 0),
+    arrived: totals.arrived,
+    missing: totals.confirmed - totals.arrived,
+  };
+}
+
+/** Sin mayúsculas ni tildes: «Aristizábal» y «aristizabal» son lo mismo al buscar. */
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+
+/** Lo que se busca de una reserva: el código y el nombre y documento de quien compra y de sus acompañantes. */
+const searchable = (booking: DepartureBooking) =>
+  fold([booking.code, ...[booking.buyer, ...booking.companions].flatMap((t) => [t.fullName, t.documentNumber ?? ''])].join(' '));
+
+/**
+ * Las reservas que se ven con el filtro y la búsqueda. «Llegaron»: pagadas con alguien llegado; «Faltan»: pagadas con menos
+ * llegadas que personas (sin registrar, sin presentarse o parcial). Las pendientes de pago no tienen check-in: solo están en «Todos».
+ */
+export function visibleBookings(bookings: DepartureBooking[], filter: ArrivalFilter, query: string): DepartureBooking[] {
+  const needle = fold(query.trim());
+  return bookings.filter((booking) => {
+    if (needle && !searchable(booking).includes(needle)) return false;
+    if (filter === 'all') return true;
+    if (!isPaid(booking)) return false;
+    const arrived = booking.arrived ?? 0;
+    return filter === 'arrived' ? arrived > 0 : arrived < booking.pax;
+  });
+}
+
 const dayFmt = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota' });
 const clockFmt = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' });
+
+/** «6:48 a. m.» (hora de Bogotá): a qué hora se registró una llegada. */
+export const clockText = (iso: string) => clockFmt.format(new Date(iso));
 
 /** «Generada el 7 de diciembre de 2026, 3:45 p. m.» (hora de Bogotá): para el pie de la hoja impresa. */
 export const generatedText = (now = new Date()) => `Generada el ${dayFmt.format(now)}, ${clockFmt.format(now)}`;

@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ageAtDeparture,
   ageText,
+  arrivalCounts,
   arrivalSummary,
   checkinNotice,
   checkinWindow,
+  clockText,
+  collectedOn,
   departureStateText,
   departureTotals,
   generatedText,
@@ -12,8 +15,9 @@ import {
   occupancyText,
   shortName,
   totalsText,
+  visibleBookings,
 } from '@/features/departures/model/departure';
-import { departureBooking, expiredDataDepartureBooking, pendingDepartureBooking, planDate, traveler } from '@tests/fixtures';
+import { departureBooking, expiredDataDepartureBooking, pendingDepartureBooking, planBuyer, planDate, traveler } from '@tests/fixtures';
 
 /** Un instante a las 12:00 (hora de Bogotá, UTC−5) del día dado. */
 const noonBogota = (day: string) => new Date(`${day}T17:00:00Z`);
@@ -183,5 +187,101 @@ describe('nombre corto', () => {
 
   it('un nombre que ya es corto («Valentina R.») no se acorta de nuevo', () => {
     expect(shortName('Valentina R.')).toBe('Valentina R.');
+  });
+});
+
+describe('lo recaudado por una salida', () => {
+  it('suma lo que pagaron las reservas pagadas de esa fecha, confirmadas y completadas', () => {
+    const buyers = [
+      planBuyer({ bookingId: 'a', planDateId: 'f-1', amount: 258000 }),
+      planBuyer({ bookingId: 'b', planDateId: 'f-1', amount: 129000, status: 'completada' }),
+    ];
+    expect(collectedOn(buyers, 'f-1')).toBe(387000);
+  });
+
+  it('no cuenta las pendientes de pago, las canceladas ni las reservas de otra fecha', () => {
+    const buyers = [
+      planBuyer({ bookingId: 'a', planDateId: 'f-1', amount: 258000 }),
+      planBuyer({ bookingId: 'b', planDateId: 'f-1', amount: 129000, status: 'pendiente_pago' }),
+      planBuyer({ bookingId: 'c', planDateId: 'f-1', amount: 129000, status: 'cancelada' }),
+      planBuyer({ bookingId: 'd', planDateId: 'f-2', amount: 500000 }),
+    ];
+    expect(collectedOn(buyers, 'f-1')).toBe(258000);
+    expect(collectedOn([], 'f-1')).toBe(0);
+  });
+});
+
+describe('llegadas para el filtro «Todos / Llegaron / Faltan»', () => {
+  const laura = departureBooking({ bookingId: 'b-laura', pax: 2, arrived: 1 });
+  const camilo = departureBooking({ bookingId: 'b-camilo', pax: 3, arrived: null });
+  const mateo = departureBooking({ bookingId: 'b-mateo', pax: 1, arrived: 0 });
+  const ana = departureBooking({ bookingId: 'b-ana', pax: 2, arrived: 2 });
+  const valentina = pendingDepartureBooking({ bookingId: 'b-valentina', pax: 2 });
+  const all = [laura, camilo, mateo, ana, valentina];
+
+  it('cuenta personas: todas las de la lista, las que llegaron y las confirmadas que faltan', () => {
+    expect(arrivalCounts(all)).toEqual({ all: 10, arrived: 3, missing: 5 });
+    expect(arrivalCounts([])).toEqual({ all: 0, arrived: 0, missing: 0 });
+  });
+
+  it('«Todos» no filtra nada', () => {
+    expect(visibleBookings(all, 'all', '')).toEqual(all);
+  });
+
+  it('«Llegaron» deja las reservas con al menos una persona llegada', () => {
+    expect(visibleBookings(all, 'arrived', '').map((b) => b.bookingId)).toEqual(['b-laura', 'b-ana']);
+  });
+
+  it('«Faltan» deja las pagadas a las que les falta gente (sin registrar, no se presentó o llegada parcial) y no las pendientes de pago', () => {
+    expect(visibleBookings(all, 'missing', '').map((b) => b.bookingId)).toEqual(['b-laura', 'b-camilo', 'b-mateo']);
+  });
+});
+
+describe('buscar un viajero', () => {
+  const laura = departureBooking({
+    bookingId: 'b-laura',
+    code: 'DIV-C13A27',
+    buyer: traveler({ fullName: 'Laura Vélez Restrepo', documentNumber: '1037654321' }),
+    companions: [traveler({ fullName: 'Sebastián Vélez Ríos', documentNumber: '1020304050' })],
+  });
+  const camilo = departureBooking({
+    bookingId: 'b-camilo',
+    code: 'DIV-C13A40',
+    buyer: traveler({ fullName: 'Camilo Aristizábal Mejía', documentNumber: '98765432' }),
+    companions: [],
+  });
+  const valentina = pendingDepartureBooking({ bookingId: 'b-valentina', code: 'DIV-C13A35' });
+  const all = [laura, camilo, valentina];
+  const ids = (query: string) => visibleBookings(all, 'all', query).map((b) => b.bookingId);
+
+  it('busca por el nombre de quien compra sin importar mayúsculas ni tildes', () => {
+    expect(ids('aristizabal')).toEqual(['b-camilo']);
+    expect(ids('  LAURA ')).toEqual(['b-laura']);
+  });
+
+  it('también por el nombre corto de quien no ha pagado, el código, el documento y el nombre de un acompañante', () => {
+    expect(ids('valentina')).toEqual(['b-valentina']);
+    expect(ids('c13a27')).toEqual(['b-laura']);
+    expect(ids('98765')).toEqual(['b-camilo']);
+    expect(ids('sebastian')).toEqual(['b-laura']);
+  });
+
+  it('sin coincidencias no deja nada y una búsqueda vacía deja todo', () => {
+    expect(ids('zzz')).toEqual([]);
+    expect(ids('')).toEqual(['b-laura', 'b-camilo', 'b-valentina']);
+  });
+
+  it('la búsqueda y el filtro se combinan', () => {
+    expect(visibleBookings([{ ...laura, arrived: 2 }, camilo], 'arrived', 'camilo')).toEqual([]);
+    expect(visibleBookings([{ ...laura, arrived: 2 }, camilo], 'arrived', 'laura').map((b) => b.bookingId)).toEqual(['b-laura']);
+  });
+});
+
+describe('la hora de una llegada', () => {
+  it('se escribe «6:48 a. m.» en hora de Bogotá', () => {
+    // 11:48 UTC es la 6:48 en Bogotá.
+    const spaced = (text: string) => text.replace(/[\s\u00a0\u202f]+/g, ' ');
+    expect(spaced(clockText('2026-10-25T11:48:00Z'))).toBe('6:48 a. m.');
+    expect(spaced(clockText('2026-10-25T20:05:00Z'))).toBe('3:05 p. m.');
   });
 });

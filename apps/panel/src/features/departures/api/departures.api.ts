@@ -1,8 +1,9 @@
 import { supabase } from '@/shared/api/supabase';
 import { myAgency } from '@/features/agencies/api/agencies.api';
+import { planBuyers } from '@/features/plan-insights/api/plan-insights.api';
 import type { BookingStatus, Traveler } from '@/features/plan-insights/model/buyers';
 import type { Plan, PlanDate } from '@/features/plans/model/plan';
-import type { DepartureBooking, DepartureSheet } from '../model/departure';
+import { collectedOn, type DepartureBooking, type DepartureSheet } from '../model/departure';
 
 /**
  * La página de una salida: su plan y su fecha (consulta a `plans`), y las reservas con sus viajeros
@@ -107,9 +108,20 @@ async function departureOfAgency(planDateId: string): Promise<{ plan: Plan; date
   return plan && date ? { plan, date } : null;
 }
 
-/** Todo lo de la página de la salida, o null si no existe o no es de la agencia de la sesión (y entonces no se piden los viajeros). */
+/**
+ * Todo lo de la página de la salida, o null si no existe o no es de la agencia de la sesión (y entonces no se piden los
+ * viajeros ni las reservas). Lo recaudado sale de las reservas del plan (`compradores_plan`, que trae el monto de cada una):
+ * si esa lectura falla, la salida se ve igual y solo falta esa cifra, porque el día del viaje lo importante es la lista.
+ */
 export async function departureSheet(planDateId: string): Promise<DepartureSheet | null> {
   const found = await departureOfAgency(planDateId);
   if (!found) return null;
-  return { ...found, bookings: await departureTravelers(planDateId) };
+  const [bookings, collected] = await Promise.all([
+    departureTravelers(planDateId),
+    planBuyers(found.plan.id).then(
+      (buyers) => collectedOn(buyers, planDateId),
+      () => undefined,
+    ),
+  ]);
+  return { ...found, bookings, collected };
 }

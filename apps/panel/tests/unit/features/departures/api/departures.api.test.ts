@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { agency, plan, planDate } from '@tests/fixtures';
+import { agency, plan, planBuyer, planDate } from '@tests/fixtures';
 import { recorded, reset } from '@tests/fake-supabase';
 
 /** Lo que el panel le pide a `plans`: el registro de la consulta encadenada y lo que responde. */
@@ -17,8 +17,10 @@ vi.mock('@/shared/api/supabase', async () => {
   return { supabase: { ...fake.supabase, from: (table: string) => (query.calls.push(['from', table]), builder) } };
 });
 vi.mock('@/features/agencies/api/agencies.api', () => ({ myAgency: vi.fn() }));
+vi.mock('@/features/plan-insights/api/plan-insights.api', () => ({ planBuyers: vi.fn() }));
 
 import { myAgency } from '@/features/agencies/api/agencies.api';
+import { planBuyers } from '@/features/plan-insights/api/plan-insights.api';
 import { departureSheet, departureTravelers, recordArrival } from '@/features/departures/api/departures.api';
 
 beforeEach(() => {
@@ -26,6 +28,7 @@ beforeEach(() => {
   query.calls = [];
   query.result = { data: null, error: null };
   vi.mocked(myAgency).mockResolvedValue(agency());
+  vi.mocked(planBuyers).mockResolvedValue([]);
 });
 
 /** Una fila de `lista_viajeros_salida` (0031): quien compra de la reserva de Laura. */
@@ -187,10 +190,33 @@ describe('la salida con su plan y su gente', () => {
     expect(sheet?.bookings.map((b) => b.bookingId)).toEqual(['b-1']);
   });
 
-  it('una fecha que no es de la agencia (o no existe) es null y no pide a los viajeros', async () => {
+  it('suma lo recaudado de las reservas pagadas de esa fecha, leídas del plan', async () => {
+    query.result = { data: owned, error: null };
+    recorded.rpcResponse = { data: [row()], error: null };
+    vi.mocked(planBuyers).mockResolvedValue([
+      planBuyer({ bookingId: 'b-1', planDateId: 'f-1', amount: 258000 }),
+      planBuyer({ bookingId: 'b-2', planDateId: 'f-1', amount: 129000, status: 'pendiente_pago' }),
+      planBuyer({ bookingId: 'b-3', planDateId: 'f-2', amount: 500000 }),
+    ]);
+    const sheet = await departureSheet('f-1');
+    expect(planBuyers).toHaveBeenCalledWith('p-1');
+    expect(sheet?.collected).toBe(258000);
+  });
+
+  it('si no se pueden leer las reservas del plan la salida se ve igual, sin la cifra recaudada', async () => {
+    query.result = { data: owned, error: null };
+    recorded.rpcResponse = { data: [row()], error: null };
+    vi.mocked(planBuyers).mockRejectedValue(new Error('Failed to fetch'));
+    const sheet = await departureSheet('f-1');
+    expect(sheet?.bookings.map((b) => b.bookingId)).toEqual(['b-1']);
+    expect(sheet?.collected).toBeUndefined();
+  });
+
+  it('una fecha que no es de la agencia (o no existe) es null y no pide a los viajeros ni las reservas del plan', async () => {
     query.result = { data: null, error: null };
     expect(await departureSheet('f-ajena')).toBeNull();
     expect(recorded.rpc).toEqual([]);
+    expect(planBuyers).not.toHaveBeenCalled();
   });
 
   it('un id que no es uuid (una dirección escrita a mano) tampoco es una salida', async () => {

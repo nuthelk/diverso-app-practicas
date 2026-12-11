@@ -21,6 +21,8 @@ export function useDeparture(planDateId: string): {
   error: string;
   data: DepartureSheet | null;
   retry: () => void;
+  /** Vuelve a leer la salida sin marcadores (al cancelarla desde aquí). */
+  reload: () => Promise<void>;
   record: (bookingId: string, arrived: number | null) => Promise<void>;
   saving: ReadonlySet<string>;
   failures: Readonly<Record<string, string>>;
@@ -89,10 +91,16 @@ export function useDeparture(planDateId: string): {
     reload();
   }
 
+  // La hora de la llegada se ve al instante (la de este equipo) hasta que una recarga traiga la que guardó la base.
   const showArrived = useCallback(
     (bookingId: string, arrived: number | null) =>
       setData((current) =>
-        current && { ...current, bookings: current.bookings.map((b) => (b.bookingId === bookingId ? { ...b, arrived } : b)) },
+        current && {
+          ...current,
+          bookings: current.bookings.map((b) =>
+            b.bookingId === bookingId ? { ...b, arrived, checkinAt: arrived === null ? null : (b.checkinAt ?? new Date().toISOString()) } : b,
+          ),
+        },
       ),
     [],
   );
@@ -122,5 +130,5 @@ export function useDeparture(planDateId: string): {
     }
   }
 
-  return { loading, error, data, retry, record, saving, failures };
+  return { loading, error, data, retry, reload, record, saving, failures };
 }
