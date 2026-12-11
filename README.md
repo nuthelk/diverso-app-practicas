@@ -29,8 +29,8 @@ un anticipo del 30 % del neto 48 horas antes de la salida. Todo queda registrado
 **«Dispersión de prueba»** con referencia `PRUEBA-…`: no se mueve dinero real (Wompi no
 ofrece pagos a terceros con las llaves de comercio).
 
-**Fuera de alcance (por ahora):** firma y publicación en tiendas (Play Store / App Store) y
-despliegue a producción, recomendador IA, suscripción sorpresa, gamificación, inventario
+**Fuera de alcance (por ahora):** publicación en tiendas (Play Store / App Store; el APK se
+descarga desde la landing, ver «Despliegue»), recomendador IA, suscripción sorpresa, gamificación, inventario
 compartido entre agencias, alertas de temporada, bienestar corporativo y la **suscripción de
 visibilidad**, que se construirá al cierre del piloto ampliado, antes de operar en 2027, con
 la evidencia de ventas del piloto.
@@ -40,8 +40,10 @@ la evidencia de ventas del piloto.
 ```
 apps/viajero          → React Native + Expo (Android/iOS/Web), Expo Router, TypeScript — app del viajero
 apps/panel            → React 19 + TypeScript + Vite + React Router (URLs #/) + Tailwind 4 (SPA/PWA) — panel B2B + admin
+apps/landing          → Astro (sitio estático) — landing pública para descargar el APK
 supabase/             → migraciones SQL, seed, pruebas SQL, Edge Functions de pagos y métricas
 tools/iconos          → generador de los íconos de la app y de las webs (Pillow)
+tools/release         → firma del APK de release con la llave de Diverso
 ```
 
 - **Guías:** [`docs/guia/`](docs/guia/README.md) (índice). **Guía del panel:**
@@ -302,6 +304,23 @@ Fuente: documentación de Wompi, sección «Datos de prueba en Sandbox»
 | PSE | banco con código `1` | banco con código `2` |
 | Daviplata | OTP `574829` | OTP `932015` |
 | Bancolombia | se elige el resultado en la pantalla de simulación de Wompi | ídem |
+
+## Despliegue
+
+| Qué | Dónde | Cómo se publica |
+|---|---|---|
+| Panel de agencias | <https://diverso-panel.vercel.app> | Vercel, proyecto `diverso-panel` (raíz `apps/panel`) |
+| Landing | <https://diverso-landing.vercel.app> | Vercel, proyecto `diverso-landing` (raíz `apps/landing`) |
+| APK de la app del viajero | [GitHub Releases](https://github.com/nuthelk/diverso-app-practicas/releases/latest) | A mano, firmado con la llave de Diverso ([guía](apps/viajero/README.md#apk-de-release-firma-y-publicación)) |
+
+- **Producción en Vercel:** los dos proyectos están conectados a este repositorio, en la cuenta `nuthelk`. Cada
+  fusión a `main` publica los dos en producción, y cada PR recibe una URL de vista previa por proyecto.
+- **Variables del panel:** `VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY`, esta última con la llave **publicable** del
+  proyecto de Supabase en la nube. Están en la configuración del proyecto en Vercel, para producción y vista previa.
+  Nunca la llave `service_role`.
+- **Variables de la landing:** no tiene variables de entorno; sus datos van en
+  [`apps/landing/src/config/site.ts`](apps/landing/README.md).
+- **Rutas del panel:** usa URLs con `#/`, así que no necesita reglas de reescritura en el hosting.
 
 ## Cómo correr (desarrollo local)
 
