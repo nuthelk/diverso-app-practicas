@@ -7,6 +7,19 @@ vi.mock('@/features/departures/api/departures.api', () => ({
   departureSheet: vi.fn(),
   recordArrival: vi.fn(),
 }));
+// «Cancelar salida» tiene sus propias pruebas: aquí solo importa que se abra con el plan y la fecha, y que al cancelar se recargue.
+vi.mock('@/features/plans/components/CancelDepartureDialog', () => ({
+  default: ({ plan, planDate, onClose, onCancelled }: { plan: { titulo: string }; planDate: { id: string }; onClose: () => void; onCancelled: () => void }) => (
+    <div role="alertdialog" aria-label={`Cancelar ${plan.titulo} (${planDate.id})`}>
+      <button type="button" onClick={onClose}>
+        Volver
+      </button>
+      <button type="button" onClick={onCancelled}>
+        Confirmar cancelación
+      </button>
+    </div>
+  ),
+}));
 
 import { departureSheet, recordArrival } from '@/features/departures/api/departures.api';
 import DeparturePage from '@/features/departures/pages/DeparturePage';
@@ -68,7 +81,7 @@ const table = () => within(screen.getByRole('table', { name: /^Viajeros de la sa
 const rowOf = (code: string) => table().getAllByRole('row').find((r) => text(r).includes(code))!;
 const footer = () => text(screen.getByTestId('departure-totals'));
 /** La pantalla de la página: la planilla de impresión también está en el documento (oculta con CSS), así que se busca dentro de ella. */
-const onScreen = () => within(screen.getByRole('button', { name: 'Imprimir lista' }).closest('.print\\:hidden') as HTMLElement);
+const onScreen = () => within(screen.getByRole('button', { name: 'Imprimir manifiesto' }).closest('.print\\:hidden') as HTMLElement);
 
 describe('Página de la salida · carga', () => {
   it('mientras carga muestra marcadores de carga y pide la salida por su id', async () => {
@@ -96,16 +109,13 @@ describe('Página de la salida · carga', () => {
 });
 
 describe('Página de la salida · cabecera', () => {
-  it('muestra las migas, la fecha y la hora grandes, el plan, el punto de encuentro y los cupos', async () => {
+  it('muestra volver al plan, «Salida», la fecha y la hora grandes, el punto de encuentro y los cupos', async () => {
     await mount();
-    const crumbs = within(screen.getByRole('navigation', { name: 'Ruta de navegación' }));
-    expect(crumbs.getByRole('link', { name: 'Planes' }).getAttribute('href')).toBe('#/planes');
-    expect(crumbs.getByRole('link', { name: 'Comuna 13 + cable tour' }).getAttribute('href')).toBe('#/planes/p-1');
-    expect(crumbs.getByText(/dom,? 25 (de )?oct/).getAttribute('aria-current')).toBe('page');
-
+    const back = screen.getByRole('link', { name: 'Comuna 13 + cable tour' });
+    expect(back.getAttribute('href')).toBe('#/planes/p-1');
     const title = screen.getByRole('heading', { level: 1 });
-    expect(text(title)).toMatch(/^Salida del dom,? 25 (de )?oct · 9:00 a\. m\.$/);
-    expect(screen.getAllByRole('link', { name: 'Comuna 13 + cable tour' }).every((a) => a.getAttribute('href') === '#/planes/p-1')).toBe(true);
+    expect(text(title)).toBe('Domingo 25 de octubre · 9:00 a. m.');
+    expect(text(title.parentElement!.parentElement!)).toContain('Salida'); // el sobretítulo, sobre el título
     expect(screen.getAllByText(/Punto de encuentro: Estación San Javier, salida 2 \(Metro línea J\)/).length).toBeGreaterThan(0);
     expect(screen.getByText('9 de 13 · 4 libres')).toBeTruthy();
     expect(screen.getByText('Hoy')).toBeTruthy();
@@ -163,23 +173,34 @@ describe('Página de la salida · tabla de viajeros', () => {
     expect(row).toContain('Confirmada');
   });
 
-  it('el acompañante va debajo de quien compra, con su documento, edad y contacto', async () => {
+  it('el acompañante es una subfila justo debajo de quien compra, con su documento, edad y contacto', async () => {
     await mount();
-    const companions = screen.getByRole('list', { name: 'Acompañantes de Laura Vélez Restrepo' });
-    const item = text(within(companions).getByRole('listitem'));
+    const sub = rowOf('DIV-C13A27').nextElementSibling as HTMLElement;
+    const item = text(sub);
     expect(item).toContain('Sebastián Vélez Ríos');
-    expect(item).toContain('Acompañante');
+    expect(item).toContain('Acompañante de Laura Vélez Restrepo');
     expect(item).toContain('CC 1.020.304.050');
     expect(item).toContain('32 años');
     expect(item).toContain('3201112233');
-    // Va justo después de la fila de su reserva.
-    expect(rowOf('DIV-C13A27').nextElementSibling?.contains(companions)).toBe(true);
+    expect(item).toContain('Llega con Laura');
+    expect(within(sub).queryByRole('button')).toBeNull(); // el check-in es de la reserva
+  });
+
+  it('una reserva con dos acompañantes los lista en orden y avisa después de ellos si aún falta alguno', async () => {
+    const second = traveler({ fullName: 'Tomás Vélez Ríos', documentNumber: '1025778412', birthDate: '2016-02-01', phone: null });
+    await mount(sheet({ bookings: [departureBooking({ bookingId: 'b-3', code: 'DIV-B3', pax: 4, companions: [sebastian, second] })] }));
+    const rows = table().getAllByRole('row');
+    expect(text(rows[1])).toContain('DIV-B3');
+    expect(text(rows[2])).toContain('Sebastián Vélez Ríos');
+    expect(text(rows[3])).toContain('Tomás Vélez Ríos');
+    expect(text(rows[3])).toContain('Menor de edad');
+    expect(text(rows[4])).toBe('Faltan los datos de 1 acompañante');
   });
 
   it('la edad es la del día de la salida y a quien aún no cumple 18 se le marca «Menor de edad»', async () => {
     const child = traveler({ fullName: 'Mateo Vélez', documentType: 'rc', documentNumber: '1100', birthDate: '2008-10-26' });
     await mount(sheet({ bookings: [departureBooking({ bookingId: 'b-1', companions: [child] })] }));
-    const item = text(within(screen.getByRole('list', { name: /^Acompañantes de/ })).getByRole('listitem'));
+    const item = text(rowOf('DIV-b-1').nextElementSibling);
     expect(item).toContain('17 años');
     expect(item).toContain('Menor de edad');
     expect(item).toContain('Registro civil 1100');
@@ -268,99 +289,137 @@ describe('Página de la salida · tabla de viajeros', () => {
 });
 
 describe('Página de la salida · check-in', () => {
+  const LAURA = 'Laura Vélez Restrepo';
+  const CAMILO = 'Camilo Aristizábal Mejía';
+  const mark = (name: string) => screen.getByRole('button', { name: `Marcar llegada de ${name}` });
+  const undo = (name: string) => screen.getByRole('button', { name: `Deshacer la llegada de ${name}` });
   const plus = (name: string) => screen.getByRole('button', { name: `Llegó una persona más de ${name}` });
   const minus = (name: string) => screen.getByRole('button', { name: `Quitar una llegada de ${name}` });
+  const noShow = (name: string) => screen.getByRole('button', { name: `No se presentó: ${name}` });
+  const group = (name: string) => text(screen.getByRole('group', { name: `Llegadas de ${name}` })).replace(/[\u00a0\u202f]/g, ' ');
 
-  it('cada reserva pagada muestra «Llegaron N de M»; «Sin registrar» y «No se presentó» marcan el valor guardado', async () => {
+  it('sin registrar ofrece «Marcar llegada» y «No se presentó»; con llegadas dice cuántas y cuántas faltan', async () => {
     await mount();
-    expect(text(screen.getByRole('group', { name: 'Llegadas de Laura Vélez Restrepo' }))).toContain('Llegaron 1 de 2');
-    expect(text(screen.getByRole('group', { name: 'Llegadas de Camilo Aristizábal Mejía' }))).toContain('Llegaron 0 de 3');
-    expect(screen.getByRole('button', { name: 'Sin registrar: Camilo Aristizábal Mejía' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Sin registrar: Laura Vélez Restrepo' }).getAttribute('aria-pressed')).toBe('false');
-    expect(text(rowOf('DIV-C13A27'))).toContain('Falta 1');
+    expect(mark(CAMILO).textContent).toBe('Marcar llegada');
+    expect(noShow(CAMILO).getAttribute('aria-pressed')).toBe('false');
+    expect(group(CAMILO)).not.toContain('Llegaron');
+    expect(group(LAURA)).toContain('Llegaron 1 de 2');
+    expect(group(LAURA)).toContain('Falta 1');
+    expect(undo(LAURA).textContent).toBe('Deshacer');
+    expect(screen.queryByRole('button', { name: `Marcar llegada de ${LAURA}` })).toBeNull();
   });
 
-  it('«Llegó una persona más» guarda una llegada más, actualiza el total al instante y no repite el aviso de error', async () => {
+  it('quien llegó completo dice «Llegó» con la hora de Bogotá en que se registró', async () => {
+    await mount(sheet({ bookings: [{ ...laura, arrived: 2, checkinAt: '2026-10-25T11:48:00Z' }, camilo, valentina] }));
+    expect(group(LAURA)).toContain('Llegó 6:48 a. m.');
+  });
+
+  it('«Marcar llegada» guarda a todas las personas de la reserva, se ve al instante con la hora y el pie suma las llegadas', async () => {
     let finish: () => void = () => {};
     arrivalMock.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
     await mount();
-    fireEvent.click(plus('Camilo Aristizábal Mejía'));
-    expect(arrivalMock).toHaveBeenCalledWith('b-camilo', 1);
-    // Antes de que responda la base ya se ve el cambio.
-    expect(footer()).toBe('5 viajeros confirmados · 2 de 5 llegaron · 2 por pagar');
-    expect(text(screen.getByRole('group', { name: 'Llegadas de Camilo Aristizábal Mejía' }))).toContain('Llegaron 1 de 3');
+    fireEvent.click(mark(CAMILO));
+    expect(arrivalMock).toHaveBeenCalledWith('b-camilo', 3);
+    // Antes de que responda la base ya se ve el cambio: 1 de Laura y las 3 de Camilo.
+    expect(footer()).toBe('5 viajeros confirmados · 4 de 5 llegaron · 2 por pagar');
+    expect(group(CAMILO)).toContain('Llegó 12:00 p. m.');
     await act(async () => finish());
-    expect(footer()).toBe('5 viajeros confirmados · 2 de 5 llegaron · 2 por pagar');
+    expect(footer()).toBe('5 viajeros confirmados · 4 de 5 llegaron · 2 por pagar');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('el botón de menos guarda una llegada menos y, desde cero o sin registrar, no hace nada', async () => {
+  it('el botón principal conserva el foco al cambiar de «Marcar llegada» a «Deshacer»', async () => {
     arrivalMock.mockResolvedValue();
     await mount();
-    fireEvent.click(minus('Laura Vélez Restrepo'));
+    mark(CAMILO).focus();
+    fireEvent.click(mark(CAMILO));
+    expect(document.activeElement).toBe(undo(CAMILO));
+  });
+
+  it('«Deshacer» guarda null y vuelve a «sin registrar»', async () => {
+    arrivalMock.mockResolvedValue();
+    await mount();
+    fireEvent.click(undo(LAURA));
+    expect(arrivalMock).toHaveBeenCalledWith('b-laura', null);
+    await waitFor(() => expect(footer()).toContain('0 de 5 llegaron'));
+    expect(mark(LAURA)).toBeTruthy();
+    expect(group(LAURA)).not.toContain('Llegaron');
+  });
+
+  it('el botón de menos guarda una llegada menos y, desde cero, no hace nada', async () => {
+    arrivalMock.mockResolvedValue();
+    await mount();
+    fireEvent.click(minus(LAURA));
     expect(arrivalMock).toHaveBeenCalledWith('b-laura', 0);
     await waitFor(() => expect(footer()).toContain('0 de 5 llegaron'));
     arrivalMock.mockClear();
-    expect(minus('Laura Vélez Restrepo').getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(minus('Laura Vélez Restrepo'));
-    fireEvent.click(minus('Camilo Aristizábal Mejía'));
+    expect(group(LAURA)).toContain('Llegaron 0 de 2');
+    expect(minus(LAURA).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(minus(LAURA));
     expect(arrivalMock).not.toHaveBeenCalled();
   });
 
-  it('no deja pasar de las personas de la reserva', async () => {
+  it('el botón de más suma una llegada y no deja pasar de las personas de la reserva', async () => {
     arrivalMock.mockResolvedValue();
     await mount();
-    fireEvent.click(plus('Laura Vélez Restrepo'));
+    fireEvent.click(plus(LAURA));
+    expect(arrivalMock).toHaveBeenCalledWith('b-laura', 2);
     await waitFor(() => expect(footer()).toContain('2 de 5 llegaron'));
-    expect(plus('Laura Vélez Restrepo').getAttribute('aria-disabled')).toBe('true');
+    expect(plus(LAURA).getAttribute('aria-disabled')).toBe('true');
     arrivalMock.mockClear();
-    fireEvent.click(plus('Laura Vélez Restrepo'));
+    fireEvent.click(plus(LAURA));
     expect(arrivalMock).not.toHaveBeenCalled();
-    expect(text(rowOf('DIV-C13A27'))).toContain('Llegaron todos');
   });
 
-  it('«No se presentó» guarda 0 y «Sin registrar» guarda null', async () => {
+  it('el ajuste de personas solo aparece en una reserva de varias personas ya registrada', async () => {
+    const solo = departureBooking({ bookingId: 'b-solo', code: 'DIV-SOLO', pax: 1, arrived: 1, companions: [] });
+    await mount(sheet({ bookings: [solo, camilo] }));
+    expect(screen.queryByRole('button', { name: /^Quitar una llegada/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Llegó una persona más/ })).toBeNull(); // Camilo aún sin registrar
+    expect(text(rowOf('DIV-SOLO'))).toContain('Llegó');
+  });
+
+  it('«No se presentó» guarda 0 y queda marcado; «Deshacer» lo borra', async () => {
     arrivalMock.mockResolvedValue();
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: 'No se presentó: Camilo Aristizábal Mejía' }));
+    fireEvent.click(noShow(CAMILO));
     expect(arrivalMock).toHaveBeenLastCalledWith('b-camilo', 0);
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'No se presentó: Camilo Aristizábal Mejía' }).getAttribute('aria-pressed')).toBe('true'),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Sin registrar: Laura Vélez Restrepo' }));
-    expect(arrivalMock).toHaveBeenLastCalledWith('b-laura', null);
-    await waitFor(() => expect(footer()).toContain('0 de 5 llegaron'));
+    await waitFor(() => expect(noShow(CAMILO).getAttribute('aria-pressed')).toBe('true'));
+    expect(footer()).toBe('5 viajeros confirmados · 1 de 5 llegaron · 2 por pagar');
+    fireEvent.click(undo(CAMILO));
+    expect(arrivalMock).toHaveBeenLastCalledWith('b-camilo', null);
+    await waitFor(() => expect(noShow(CAMILO).getAttribute('aria-pressed')).toBe('false'));
   });
 
   it('si la base rechaza el cambio vuelve al valor anterior y dice el motivo en español', async () => {
     arrivalMock.mockRejectedValue(new Error('CHECKIN_FUERA_DE_FECHA'));
     await mount();
-    fireEvent.click(plus('Camilo Aristizábal Mejía'));
+    fireEvent.click(mark(CAMILO));
     const alert = await screen.findByRole('alert');
     expect(text(alert)).toBe('El check-in solo se puede registrar desde el día de la salida hasta 2 días después.');
     expect(footer()).toBe('5 viajeros confirmados · 1 de 5 llegaron · 2 por pagar');
-    expect(text(screen.getByRole('group', { name: 'Llegadas de Camilo Aristizábal Mejía' }))).toContain('Llegaron 0 de 3');
+    expect(mark(CAMILO)).toBeTruthy();
     expect(rowOf('DIV-C13A40').contains(alert)).toBe(true);
   });
 
   it('un nuevo intento borra el aviso del anterior', async () => {
     arrivalMock.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue();
     await mount();
-    fireEvent.click(plus('Camilo Aristizábal Mejía'));
+    fireEvent.click(mark(CAMILO));
     await screen.findByRole('alert');
-    fireEvent.click(plus('Camilo Aristizábal Mejía'));
+    fireEvent.click(mark(CAMILO));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    expect(footer()).toContain('2 de 5 llegaron');
+    expect(footer()).toContain('4 de 5 llegaron');
   });
 
   it('una sola petición a la vez por reserva: un segundo clic mientras guarda se ignora, pero otra reserva sí se puede', async () => {
     arrivalMock.mockReturnValue(new Promise(() => {}));
     await mount();
-    fireEvent.click(plus('Camilo Aristizábal Mejía'));
-    fireEvent.click(plus('Camilo Aristizábal Mejía'));
+    fireEvent.click(mark(CAMILO));
+    fireEvent.click(undo(CAMILO)); // el mismo botón, ya como «Deshacer», mientras la primera sigue guardando
     expect(arrivalMock).toHaveBeenCalledTimes(1);
-    expect(plus('Camilo Aristizábal Mejía').getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(plus('Laura Vélez Restrepo'));
+    expect(undo(CAMILO).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(plus(LAURA));
     expect(arrivalMock).toHaveBeenCalledTimes(2);
     expect(arrivalMock).toHaveBeenLastCalledWith('b-laura', 2);
   });
@@ -368,7 +427,7 @@ describe('Página de la salida · check-in', () => {
   it('antes del día de la salida está deshabilitado y dice por qué; el pie no cuenta llegadas', async () => {
     await mount(sheet({ date: '2026-10-30' }));
     expect(screen.getByText('El check-in se abre el día de la salida.')).toBeTruthy();
-    for (const button of screen.getAllByRole('button', { name: /^(Llegó una persona más|Quitar una llegada|No se presentó|Sin registrar)/ })) {
+    for (const button of screen.getAllByRole('button', { name: /^(Marcar llegada|Deshacer la llegada|Llegó una persona más|Quitar una llegada|No se presentó)/ })) {
       expect(button.getAttribute('aria-disabled')).toBe('true');
       fireEvent.click(button);
     }
@@ -379,7 +438,7 @@ describe('Página de la salida · check-in', () => {
   it('pasados 2 días de la salida también está deshabilitado y lo dice, conservando lo registrado', async () => {
     await mount(sheet({ date: '2026-10-22' }));
     expect(screen.getByText('El check-in se cerró: solo se puede registrar hasta 2 días después de la salida.')).toBeTruthy();
-    expect(plus('Camilo Aristizábal Mejía').getAttribute('aria-disabled')).toBe('true');
+    expect(mark(CAMILO).getAttribute('aria-disabled')).toBe('true');
     expect(footer()).toContain('1 de 5 llegaron');
   });
 
@@ -389,53 +448,31 @@ describe('Página de la salida · check-in', () => {
     expect(screen.queryByText(/El check-in se cerró/)).toBeNull();
   });
 
-  it('el contador de llegadas se anuncia al lector de pantalla', async () => {
+  it('el estado de llegadas se anuncia al lector de pantalla', async () => {
     await mount();
-    const value = within(screen.getByRole('group', { name: 'Llegadas de Laura Vélez Restrepo' })).getByText('Llegaron 1 de 2');
+    const value = within(screen.getByRole('group', { name: `Llegadas de ${LAURA}` })).getByText('Llegaron 1 de 2');
     expect(value.getAttribute('aria-live')).toBe('polite');
   });
 });
 
 describe('Página de la salida · imprimir y descargar', () => {
-  it('«Imprimir lista» abre la impresión del navegador', async () => {
+  it('«Imprimir manifiesto» abre la impresión del navegador', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Imprimir lista' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir manifiesto' }));
     expect(print).toHaveBeenCalledTimes(1);
   });
 
-  it('«Descargar» abre un menú con PDF y CSV, que se cierra con Escape y devuelve el foco al botón', async () => {
-    await mount();
-    const button = screen.getByRole('button', { name: 'Descargar' });
-    expect(button.getAttribute('aria-haspopup')).toBe('menu');
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(button);
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    const items = screen.getAllByRole('menuitem');
-    expect(items.map((i) => text(i))).toEqual([expect.stringMatching(/^PDF/), expect.stringMatching(/^CSV/)]);
-    expect(document.activeElement).toBe(items[0]);
-    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(items[1]);
-    fireEvent.keyDown(items[1], { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(items[0]);
-    fireEvent.keyDown(items[0], { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(button);
-  });
-
-  it('«PDF» es la misma impresión y dice que se elija «Guardar como PDF»', async () => {
+  it('«Descargar PDF» es la misma impresión y dice que se elija «Guardar como PDF»', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
-    const pdf = screen.getByRole('menuitem', { name: /^PDF/ });
-    expect(text(pdf)).toContain('Elige "Guardar como PDF"');
+    const pdf = screen.getByRole('button', { name: 'Descargar PDF' });
+    expect(pdf.getAttribute('title')).toContain('Guardar como PDF');
     fireEvent.click(pdf);
     expect(print).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('«CSV» descarga un archivo con la lista: BOM, «;» y el nombre lista-viajeros-<plan>-<fecha>.csv', async () => {
+  it('«Descargar CSV» baja un archivo con la lista: BOM, «;» y el nombre lista-viajeros-<plan>-<fecha>.csv', async () => {
     const createObjectURL = vi.fn(() => 'blob:csv');
     const revokeObjectURL = vi.fn();
     Object.assign(URL, { createObjectURL, revokeObjectURL });
@@ -447,8 +484,7 @@ describe('Página de la salida · imprimir y descargar', () => {
     // Con el reloj de los timeouts en la mano: soltar la URL tiene que ser diferido, no en el mismo clic.
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
     vi.setSystemTime(TODAY_BOGOTA);
-    fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /^CSV/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar CSV' }));
 
     expect(clicked).toEqual([{ download: 'lista-viajeros-comuna-13-cable-tour-2026-10-25.csv', href: 'blob:csv', attached: true }]);
     expect(revokeObjectURL).not.toHaveBeenCalled();
@@ -471,16 +507,147 @@ describe('Página de la salida · imprimir y descargar', () => {
     expect(csv).toContain('DIV-C13A35;Pendiente de pago;Comprador;Valentina R.;');
   });
 
-  it('el menú avisa que solo van las reservas pagadas y que lleva datos personales', async () => {
+  it('el CSV avisa que solo van las reservas pagadas y que lleva datos personales', async () => {
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
-    expect(screen.getByText(/Solo reservas pagadas\. Lleva datos personales/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Descargar CSV' }).getAttribute('title')).toMatch(/^Solo reservas pagadas\. Lleva datos personales/);
+  });
+});
+
+describe('Página de la salida · cancelar', () => {
+  it('«Cancelar salida» abre el diálogo de cancelación con el plan y la fecha, y «Volver» lo cierra sin recargar', async () => {
+    await mount(sheet({ date: '2026-10-30' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar salida' }));
+    expect(screen.getByRole('alertdialog', { name: 'Cancelar Comuna 13 + cable tour (f-1)' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(sheetMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('al cancelar se cierra el diálogo y la salida se recarga sin volver a los marcadores', async () => {
+    await mount(sheet({ date: '2026-10-30' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar salida' }));
+    const open = sheet({ date: '2026-10-30' });
+    sheetMock.mockResolvedValue({ ...open, date: { ...open.date, cancelada_at: '2026-10-25T17:00:00Z', motivo_cancelacion: 'Río crecido' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar cancelación' }));
+    });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(sheetMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('status', { name: 'Cargando' })).toBeNull();
+    expect(screen.getByText('Cancelada')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancelar salida' })).toBeNull(); // ya cancelada
+  });
+
+  it('no se ofrece en una salida que ya salió, una cancelada ni una sin reservas', async () => {
+    await mount(sheet({ date: '2026-10-20' }));
+    expect(screen.queryByRole('button', { name: 'Cancelar salida' })).toBeNull();
+    cleanup();
+    const open = sheet({ date: '2026-10-30' });
+    await mount({ ...open, date: { ...open.date, cancelada_at: '2026-10-20T15:00:00Z' } });
+    expect(screen.queryByRole('button', { name: 'Cancelar salida' })).toBeNull();
+    cleanup();
+    const empty = sheet({ date: '2026-10-30', bookings: [] });
+    await mount({ ...empty, date: { ...empty.date, cupo_disponible: empty.date.cupo_total } });
+    expect(screen.queryByRole('button', { name: 'Cancelar salida' })).toBeNull();
+  });
+});
+
+describe('Página de la salida · cifras', () => {
+  const strip = () => text(screen.getByText('Viajeros', { selector: 'dt' }).closest('dl')).replace(/\s/g, ' ');
+
+  it('muestra viajeros pagados, cuántos llegaron, cupos libres y lo recaudado', async () => {
+    await mount({ ...sheet(), collected: 1_485_000 });
+    const t = strip();
+    expect(t).toContain('Viajeros 5 en 2 reservas pagadas · 2 por pagar');
+    expect(t).toContain('Llegaron 1 de 5 20 % del grupo');
+    expect(t).toContain('Cupos libres 4 de 13 cupos');
+    expect(t).toMatch(/Recaudado \$ ?1\.485\.000 de 5 viajeros pagados/);
+  });
+
+  it('antes del día de la salida no hay llegadas que contar y lo dice', async () => {
+    await mount(sheet({ date: '2026-10-30' }));
+    expect(strip()).toContain('Llegaron — Se abre el día de la salida');
+  });
+
+  it('sin lo recaudado (no se pudo leer) la cifra queda en «—» y lo dice, sin romper la página', async () => {
+    await mount(sheet());
+    expect(strip()).toContain('Recaudado — No pudimos leerlo');
+    expect(screen.getByRole('table', { name: /^Viajeros de la salida/ })).toBeTruthy();
+  });
+});
+
+describe('Página de la salida · buscar y filtrar', () => {
+  const search = (query: string) => fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar viajero' }), { target: { value: query } });
+  const filter = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+  const codes = () =>
+    table()
+      .getAllByRole('row')
+      .map((r) => /DIV-[A-Z0-9]+$/.exec(text(r.querySelector('td')))?.[0])
+      .filter((code): code is string => !!code);
+
+  it('el filtro «Todos / Llegaron / Faltan» dice cuántas personas hay en cada uno', async () => {
+    await mount();
+    const group = within(screen.getByRole('group', { name: 'Qué viajeros ver' }));
+    expect(group.getAllByRole('button').map((b) => text(b))).toEqual(['Todos 7', 'Llegaron 1', 'Faltan 4']);
+    expect(group.getByRole('button', { name: /^Todos/ }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('«Llegaron» deja las reservas con gente llegada y «Faltan» las pagadas a las que aún les falta', async () => {
+    await mount();
+    filter(/^Llegaron/);
+    expect(codes()).toEqual(['DIV-C13A27']);
+    filter(/^Faltan/);
+    expect(codes()).toEqual(['DIV-C13A27', 'DIV-C13A40']); // Laura llegó a medias; la pendiente de pago no cuenta
+    filter(/^Todos/);
+    expect(codes()).toEqual(['DIV-C13A27', 'DIV-C13A40', 'DIV-C13A35']);
+  });
+
+  it('una reserva que llega completa pasa de «Faltan» a «Llegaron» al marcarla', async () => {
+    arrivalMock.mockResolvedValue();
+    await mount();
+    filter(/^Faltan/);
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar llegada de Camilo Aristizábal Mejía' }));
+    expect(codes()).toEqual(['DIV-C13A27']);
+    expect(text(screen.getByRole('button', { name: /^Llegaron/ }))).toBe('Llegaron 4');
+  });
+
+  it('la búsqueda ignora mayúsculas y tildes, mira el nombre, el código y a los acompañantes, y mantiene el filtro', async () => {
+    await mount();
+    search('ARISTIZABAL');
+    expect(codes()).toEqual(['DIV-C13A40']);
+    search('c13a27');
+    expect(codes()).toEqual(['DIV-C13A27']);
+    search('sebastian');
+    expect(codes()).toEqual(['DIV-C13A27']);
+    filter(/^Llegaron/);
+    search('camilo');
+    expect(screen.getByText('Ningún viajero coincide con la búsqueda.')).toBeTruthy(); // Camilo no llegó: la búsqueda se suma al filtro
+  });
+
+  it('sin coincidencias lo dice y no muestra ninguna fila', async () => {
+    await mount();
+    search('zzz');
+    expect(table().getByText('Ningún viajero coincide con la búsqueda.')).toBeTruthy();
+    expect(codes()).toEqual([]);
+    search('');
+    expect(codes()).toHaveLength(3);
+  });
+
+  it('sin llegadas, «Llegaron» lo dice; con todos llegados, «Faltan» también', async () => {
+    await mount(sheet({ bookings: [camilo] }));
+    filter(/^Llegaron/);
+    expect(table().getByText('Todavía no ha llegado nadie.')).toBeTruthy();
+    cleanup();
+    await mount(sheet({ bookings: [{ ...laura, arrived: 2 }] }));
+    filter(/^Faltan/);
+    expect(table().getByText('Ya llegaron todos.')).toBeTruthy();
   });
 });
 
 describe('Página de la salida · hoja impresa', () => {
   /** Lo que se ve en pantalla: el ancestro con `print:hidden` que envuelve la cabecera y la lista. */
-  const screenView = () => screen.getByRole('button', { name: 'Imprimir lista' }).closest('.print\\:hidden')!;
+  const screenView = () => screen.getByRole('button', { name: 'Imprimir manifiesto' }).closest('.print\\:hidden')!;
 
   it('la planilla es lo único que se imprime: está oculta en pantalla y se muestra al imprimir', async () => {
     await mount();
@@ -495,7 +662,7 @@ describe('Página de la salida · hoja impresa', () => {
     await mount();
     const view = screenView();
     expect(view.contains(screen.getByRole('heading', { level: 1 }))).toBe(true);
-    expect(view.contains(screen.getByRole('navigation', { name: 'Ruta de navegación' }))).toBe(true);
+    expect(view.contains(screen.getByRole('link', { name: 'Comuna 13 + cable tour' }))).toBe(true);
     expect(view.contains(screen.getByRole('table', { name: /^Viajeros de la salida/ }))).toBe(true);
     expect(view.contains(screen.getByTestId('departure-totals'))).toBe(true);
     expect(view.contains(screen.getByText(/acompañantes por registrar/))).toBe(true);
@@ -539,6 +706,7 @@ function deferred<T>() {
 describe('Página de la salida · recarga en silencio y check-in', () => {
   const group = (name: string) => text(screen.getByRole('group', { name: `Llegadas de ${name}` }));
   const CAMILO = 'Camilo Aristizábal Mejía';
+  const LAURA = 'Laura Vélez Restrepo';
 
   /** Abre una recarga (como al volver a la ventana) que se queda esperando; devuelve cómo resolverla. */
   function startRefresh() {
@@ -554,32 +722,32 @@ describe('Página de la salida · recarga en silencio y check-in', () => {
     arrivalMock.mockReturnValue(save.promise);
     await mount();
     const resolveRefresh = startRefresh();
-    click(`Llegó una persona más de ${CAMILO}`);
+    click(`Marcar llegada de ${CAMILO}`);
     await resolveRefresh(sheet()); // la base todavía devolvía Camilo sin registrar
-    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
+    expect(group(CAMILO)).toContain('Llegó');
     await act(async () => save.resolve());
-    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
-    expect(footer()).toBe('5 viajeros confirmados · 2 de 5 llegaron · 2 por pagar');
+    expect(group(CAMILO)).toContain('Llegó');
+    expect(footer()).toBe('5 viajeros confirmados · 4 de 5 llegaron · 2 por pagar');
   });
 
   it('una recarga abierta antes de guardar y resuelta después de guardar tampoco pisa lo guardado', async () => {
     arrivalMock.mockResolvedValue();
     await mount();
     const resolveRefresh = startRefresh();
-    click(`Llegó una persona más de ${CAMILO}`);
-    await waitFor(() => expect(screen.getByRole('button', { name: `Llegó una persona más de ${CAMILO}` }).getAttribute('aria-disabled')).toBe('false'));
+    click(`Marcar llegada de ${CAMILO}`);
+    await waitFor(() => expect(screen.getByRole('button', { name: `Deshacer la llegada de ${CAMILO}` }).getAttribute('aria-disabled')).toBe('false'));
     await resolveRefresh(sheet());
-    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
+    expect(group(CAMILO)).toContain('Llegó');
   });
 
   it('la recarga sí trae lo que cambió en las demás reservas aunque una esté guardando', async () => {
     arrivalMock.mockReturnValue(new Promise(() => {}));
     await mount();
     const resolveRefresh = startRefresh();
-    click(`Llegó una persona más de ${CAMILO}`);
+    click(`Marcar llegada de ${CAMILO}`);
     await resolveRefresh(sheet({ bookings: [{ ...laura, arrived: 2 }, camilo, valentina] }));
-    expect(group('Laura Vélez Restrepo')).toContain('Llegaron 2 de 2');
-    expect(group(CAMILO)).toContain('Llegaron 1 de 3');
+    expect(group(LAURA)).toContain('Llegó');
+    expect(group(CAMILO)).toContain('Llegó');
   });
 
   it('si el guardado falla después de que la recarga trajo otro valor, no vuelve al valor de antes del clic', async () => {
@@ -587,7 +755,7 @@ describe('Página de la salida · recarga en silencio y check-in', () => {
     arrivalMock.mockReturnValue(save.promise);
     await mount();
     const resolveRefresh = startRefresh();
-    click(`Llegó una persona más de ${CAMILO}`);
+    click(`Marcar llegada de ${CAMILO}`);
     await resolveRefresh(sheet({ bookings: [laura, { ...camilo, arrived: 2 }, valentina] })); // otro dispositivo registró 2
     await act(async () => save.reject(new Error('Failed to fetch')));
     expect(group(CAMILO)).toContain('Llegaron 2 de 3');
@@ -608,11 +776,11 @@ describe('Página de la salida · el reloj sigue corriendo', () => {
     await flush();
     expect(screen.getByText('Falta 1 día')).toBeTruthy();
     expect(screen.getByText('El check-in se abre el día de la salida.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Llegó una persona más de Camilo Aristizábal Mejía' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Marcar llegada de Camilo Aristizábal Mejía' }).getAttribute('aria-disabled')).toBe('true');
 
     act(() => void vi.advanceTimersByTime(60_000)); // 00:00:30 del 26
     expect(screen.getByText('Hoy')).toBeTruthy();
     expect(screen.queryByText('El check-in se abre el día de la salida.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Llegó una persona más de Camilo Aristizábal Mejía' }).getAttribute('aria-disabled')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Marcar llegada de Camilo Aristizábal Mejía' }).getAttribute('aria-disabled')).toBe('false');
   });
 });
