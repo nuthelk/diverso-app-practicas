@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { yourPlans } from '@/features/overview/model/your-plans';
 import type { Departure } from '@/features/overview/model/departures';
+import { plan, planDate } from '@tests/fixtures';
+
+/** Martes 3-nov-2026, 12:00 en Bogotá. */
+const TUESDAY = new Date(Date.UTC(2026, 10, 3, 17, 0, 0));
 
 let n = 0;
-const departure = (planId: string, title: string, booked: number, total = 24, cancelled = false): Departure => ({
+const departure = (planId: string, booked: number, cancelled = false): Departure => ({
   id: `s${n++}`,
   planId,
   date: '2026-11-05',
   time: '06:30',
-  title,
+  title: planId,
+  place: 'Antioquia',
   booked,
-  total,
-  free: total - booked,
-  percent: Math.round((booked / total) * 100),
+  total: 24,
+  free: 24 - booked,
+  percent: Math.round((booked / 24) * 100),
   departed: false,
   today: false,
   pending: 0,
@@ -20,47 +25,104 @@ const departure = (planId: string, title: string, booked: number, total = 24, ca
   cancelled,
 });
 
-describe('tusPlanes · viajeros por plan en el período', () => {
-  it('por plan: viajeros, salidas y ocupación de sus cupos, el que más viajeros tiene primero', () => {
-    const plans = yourPlans([
-      departure('sr', 'San Rafael', 2),
-      departure('rc', 'Río Claro', 5),
-      departure('rc', 'Río Claro', 3),
-      departure('rc', 'Río Claro', 4),
-      departure('sr', 'San Rafael', 5),
+const withId = (title: string, dates: ReturnType<typeof planDate>[], partial: Partial<ReturnType<typeof plan>> = {}) => ({
+  ...plan(title, dates),
+  id: title,
+  ...partial,
+});
+
+describe('tusPlanes · una fila por plan de la agencia', () => {
+  it('lo que muestra la tabla de cada plan: lugar, duración, precio, foto y si está publicado', () => {
+    const rows = yourPlans(
+      [withId('Guatapé', [], { destino: 'Guatapé', duracion_texto: 'Día completo', precio_cop: 165000, fotos: ['a/1.jpg', 'a/2.jpg'] })],
+      [],
+      TUESDAY,
+    );
+    expect(rows).toEqual([
+      {
+        id: 'Guatapé',
+        title: 'Guatapé',
+        place: 'Guatapé',
+        duration: 'Día completo',
+        price: 165000,
+        photo: 'a/1.jpg',
+        published: true,
+        next: null,
+        travelers: 0,
+        rating: { average: 4.5, count: 3 },
+      },
     ]);
-    expect(plans.map((p) => [p.id, p.title, p.pax, p.departures, p.occupancy])).toEqual([
-      ['rc', 'Río Claro', 12, 3, 17], // 12 de 72 cupos
-      ['sr', 'San Rafael', 7, 2, 15], // 7 de 48
+  });
+
+  it('un borrador también aparece, sin publicar y sin foto si no la tiene', () => {
+    const [row] = yourPlans([withId('Parapente', [], { estado: 'borrador', rating_promedio: 0, reviews_count: 0 })], [], TUESDAY);
+    expect(row).toMatchObject({ published: false, photo: null, rating: null });
+  });
+
+  it('los viajeros son los de las salidas del período; una salida cancelada no los suma', () => {
+    const rows = yourPlans(
+      [withId('rc', []), withId('sr', [])],
+      [departure('rc', 5), departure('rc', 3), departure('rc', 9, true), departure('sr', 2)],
+      TUESDAY,
+    );
+    expect(rows.map((r) => [r.id, r.travelers])).toEqual([
+      ['rc', 8],
+      ['sr', 2],
     ]);
   });
 
-  it('el ancho de la barra es relativo al plan con más viajeros', () => {
-    const plans = yourPlans([departure('a', 'A', 12), departure('b', 'B', 6), departure('c', 'C', 0)]);
-    expect(plans.map((p) => [p.title, p.width])).toEqual([
-      ['A', 100],
-      ['B', 50],
-      ['C', 0],
-    ]);
+  it('el que más viajeros tiene primero; con los mismos, por título; sin viajeros al final', () => {
+    const rows = yourPlans([withId('Bahía', []), withId('Alto', []), withId('Cima', []), withId('Zona', [])], [departure('Bahía', 4), departure('Alto', 4), departure('Zona', 9)], TUESDAY);
+    expect(rows.map((r) => r.title)).toEqual(['Zona', 'Alto', 'Bahía', 'Cima']);
   });
 
-  it('un plan con salidas pero sin viajeros aparece con ceros; nadie divide por cero', () => {
-    expect(yourPlans([departure('a', 'A', 0)])).toEqual([
-      { id: 'a', title: 'A', pax: 0, departures: 1, spots: 24, occupancy: 0, width: 0 },
-    ]);
-    expect(yourPlans([departure('a', 'A', 0, 0)])[0]).toMatchObject({ spots: 0, occupancy: 0 });
+  it('una calificación sin reseñas es «sin reseñas» (null), no un 0', () => {
+    const [row] = yourPlans([withId('Nuevo', [], { rating_promedio: 0, reviews_count: 0 })], [], TUESDAY);
+    expect(row.rating).toBeNull();
+  });
+});
+
+describe('tusPlanes · próxima salida', () => {
+  it('la primera salida que aún no parte, con sus cupos tomados, aunque esté llena', () => {
+    const [row] = yourPlans(
+      [
+        withId('rc', [
+          planDate({ id: 'a', fecha: '2026-11-03', cupo_total: 12, cupo_disponible: 2 }), // hoy 06:00: ya salió
+          planDate({ id: 'c', fecha: '2026-11-13', cupo_total: 12, cupo_disponible: 0 }),
+          planDate({ id: 'b', fecha: '2026-11-08', cupo_total: 13, cupo_disponible: 0 }),
+        ]),
+      ],
+      [],
+      TUESDAY,
+    );
+    expect(row.next).toEqual({ date: '2026-11-08', booked: 13, total: 13, free: 0 });
   });
 
-  it('con igual número de viajeros ordena por título', () => {
-    expect(yourPlans([departure('b', 'Bahía', 4), departure('a', 'Alto', 4)]).map((p) => p.title)).toEqual(['Alto', 'Bahía']);
+  it('una salida cancelada no es la próxima', () => {
+    const [row] = yourPlans(
+      [
+        withId('rc', [
+          planDate({ id: 'x', fecha: '2026-11-05', cupo_total: 10, cupo_disponible: 10, cancelada_at: '2026-11-01T15:00:00+00:00' }),
+          planDate({ id: 'y', fecha: '2026-11-09', cupo_total: 10, cupo_disponible: 6 }),
+        ]),
+      ],
+      [],
+      TUESDAY,
+    );
+    expect(row.next).toEqual({ date: '2026-11-09', booked: 4, total: 10, free: 6 });
   });
 
-  it('una salida cancelada no cuenta en las salidas ni en la ocupación del plan', () => {
-    const plans = yourPlans([departure('rc', 'Río Claro', 6), departure('rc', 'Río Claro', 0, 24, true), departure('x', 'Solo cancelada', 0, 12, true)]);
-    expect(plans).toEqual([{ id: 'rc', title: 'Río Claro', pax: 6, departures: 1, spots: 24, occupancy: 25, width: 100 }]);
+  it('sin salidas próximas (todas pasadas o canceladas, o ninguna) no hay próxima', () => {
+    const rows = yourPlans(
+      [withId('pasado', [planDate({ id: 'p', fecha: '2026-10-01' })]), withId('vacío', [])],
+      [],
+      TUESDAY,
+    );
+    expect(rows.map((r) => r.next)).toEqual([null, null]);
   });
 
-  it('sin salidas en el período no hay planes', () => {
-    expect(yourPlans([])).toEqual([]);
+  it('no depende de que la salida esté en el período elegido', () => {
+    const [row] = yourPlans([withId('rc', [planDate({ id: 'z', fecha: '2026-12-20', cupo_total: 10, cupo_disponible: 5 })])], [], TUESDAY);
+    expect(row.next).toMatchObject({ date: '2026-12-20', booked: 5 });
   });
 });

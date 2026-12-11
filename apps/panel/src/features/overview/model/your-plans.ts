@@ -1,33 +1,61 @@
-/** «Tus planes»: cuántos viajeros y qué ocupación tiene cada plan en las salidas del período. */
+/** «Tus planes»: una fila por plan con su precio, su próxima salida, los viajeros del período y su calificación. */
 
+import { hasDeparted, isCancelled, type Plan } from '@/features/plans/model/plan';
 import { activeDepartures, type Departure } from './departures';
 
-export interface PlanSales {
-  id: string;
-  title: string;
-  /** Viajeros: personas reservadas en las salidas del período. */
-  pax: number;
-  departures: number;
-  /** Cupos de esas salidas. */
-  spots: number;
-  /** 0–100, de los cupos de esas salidas. */
-  occupancy: number;
-  /** 0–100, para la barra: relativo al plan con más viajeros. */
-  width: number;
+export interface NextDeparture {
+  date: string;
+  booked: number;
+  total: number;
+  free: number;
 }
 
-/** Por plan con salidas en el período (sin las canceladas): el que más viajeros tiene primero y, si empatan, por título. */
-export function yourPlans(departures: Departure[]): PlanSales[] {
-  const byPlan = new Map<string, { id: string; title: string; pax: number; departures: number; spots: number }>();
-  for (const s of activeDepartures(departures)) {
-    const p = byPlan.get(s.planId) ?? { id: s.planId, title: s.title, pax: 0, departures: 0, spots: 0 };
-    byPlan.set(s.planId, { ...p, pax: p.pax + s.booked, departures: p.departures + 1, spots: p.spots + s.total });
-  }
-  const plans = [...byPlan.values()].sort((a, b) => b.pax - a.pax || a.title.localeCompare(b.title));
-  const max = plans[0]?.pax ?? 0;
-  return plans.map((p) => ({
-    ...p,
-    occupancy: p.spots > 0 ? Math.round((p.pax / p.spots) * 100) : 0,
-    width: max > 0 ? Math.round((p.pax / max) * 100) : 0,
-  }));
+export interface PlanRow {
+  id: string;
+  title: string;
+  /** El destino. */
+  place: string;
+  duration: string;
+  price: number;
+  /** La primera foto del plan (su ruta en el almacenamiento); null si no tiene. */
+  photo: string | null;
+  published: boolean;
+  /** La primera salida que aún no parte y no está cancelada, aunque esté llena; null si no hay. */
+  next: NextDeparture | null;
+  /** Personas reservadas en las salidas del período (sin las canceladas). */
+  travelers: number;
+  /** null: el plan aún no tiene reseñas. */
+  rating: { average: number; count: number } | null;
+}
+
+function nextDeparture(plan: Plan, now: Date): NextDeparture | null {
+  const next = plan.plan_dates
+    .filter((d) => !isCancelled(d) && !hasDeparted(plan, d, now))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  if (!next) return null;
+  const total = Math.max(next.cupo_total, 0);
+  const booked = Math.min(Math.max(total - next.cupo_disponible, 0), total);
+  return { date: next.fecha, booked, total, free: total - booked };
+}
+
+/** Todos los planes de la agencia, también los borradores: el que más viajeros tiene en el período primero y, si empatan, por título. */
+export function yourPlans(plans: Plan[], inPeriod: Departure[], now = new Date()): PlanRow[] {
+  const travelers = new Map<string, number>();
+  for (const s of activeDepartures(inPeriod)) travelers.set(s.planId, (travelers.get(s.planId) ?? 0) + s.booked);
+  return plans
+    .map(
+      (p): PlanRow => ({
+        id: p.id,
+        title: p.titulo,
+        place: p.destino,
+        duration: p.duracion_texto,
+        price: p.precio_cop,
+        photo: p.fotos[0] ?? null,
+        published: p.estado === 'publicado',
+        next: nextDeparture(p, now),
+        travelers: travelers.get(p.id) ?? 0,
+        rating: p.reviews_count > 0 ? { average: p.rating_promedio, count: p.reviews_count } : null,
+      }),
+    )
+    .sort((a, b) => b.travelers - a.travelers || a.title.localeCompare(b.title));
 }

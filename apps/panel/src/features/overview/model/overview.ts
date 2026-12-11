@@ -5,8 +5,9 @@ import { weekMonday, canExecute, type Settlement } from '@/features/settlements/
 import { daysUntilExpiry, rntValidity, type Agency } from '@/features/agencies/model/agency';
 import { bogotaDate, hasDeparted, isCancelled, type Plan } from '@/features/plans/model/plan';
 import { salesTotals, paidSales, type SaleRow } from '@/features/sales/model/sales';
-import { cop, plural } from '@/shared/lib/format';
-import { shortDay, addDays } from './dates';
+import { cop } from '@/shared/lib/format';
+import { addDays, dayMonth, daysIn, weekdayDate } from './dates';
+import { percentChange, pointsChange, type Change, type Trends } from './trends';
 import type { Period } from './period';
 import { activeDepartures, type Departure } from './departures';
 
@@ -113,13 +114,25 @@ export function overviewNotices(data: {
 
 /* Cifras del período -------------------------------------------------- */
 
-/** Lo que se dispersará: suma de las liquidaciones pendientes con saldo a favor, el próximo lunes (o hoy si es lunes). */
-export function nextPayout(settlements: Settlement[], today = new Date()): { date: string; amount: number } | null {
-  const amount = settlements.filter(canExecute).reduce((s, l) => s + l.monto_a_pagar, 0);
+/**
+ * Lo que se dispersará: suma de las liquidaciones pendientes con saldo a favor, el próximo lunes (o hoy si es lunes), y
+ * los días que cubren (del primero al último de sus periodos).
+ */
+export function nextPayout(
+  settlements: Settlement[],
+  today = new Date(),
+): { date: string; amount: number; from: string; to: string } | null {
+  const due = settlements.filter(canExecute);
+  const amount = due.reduce((s, l) => s + l.monto_a_pagar, 0);
   if (amount <= 0) return null;
   const todayISO = bogotaDate(today);
   const monday = weekMonday(todayISO);
-  return { date: monday === todayISO ? todayISO : addDays(monday, 7), amount };
+  return {
+    date: monday === todayISO ? todayISO : addDays(monday, 7),
+    amount,
+    from: due.map((l) => l.periodo_inicio).reduce((a, b) => (a < b ? a : b)),
+    to: due.map((l) => l.periodo_fin).reduce((a, b) => (a > b ? a : b)),
+  };
 }
 
 export interface PeriodFigures {
@@ -168,64 +181,94 @@ export function periodFigures(all: Departure[], sales: SaleRow[], period: Pick<P
 }
 
 export interface Kpi {
-  key: 'departures' | 'travelers' | 'pending' | 'yours';
+  key: 'sold' | 'travelers' | 'toReceive' | 'occupancy';
   label: string;
   value: string;
-  /** Aclara el alcance de la cifra. */
-  sub: string;
-  tone: 'neutral' | 'warning';
-  /** La cifra de la plata, destacada sobre el monte oscuro. */
-  primary: boolean;
+  /** Aclara el alcance de la cifra o contra qué se compara. */
+  sub?: string;
+  /** Cuánto cambió frente al período anterior de igual largo («18 %»), con su sentido. */
+  delta?: string;
+  direction?: 'up' | 'down';
+  /** La línea de tendencia dentro del período; ausente si no tiene forma que dibujar. */
+  trend?: number[];
 }
 
-/** Las cuatro cifras del período con su texto; el próximo pago no depende del período (`nextPayoutKpi`). */
-export function periodKpis(c: PeriodFigures, commissionPct: number): Kpi[] {
+/** La variación de cada cifra frente al período anterior; null donde no hay con qué comparar. */
+export interface PeriodChanges {
+  sold: Change | null;
+  travelers: Change | null;
+  toReceive: Change | null;
+  occupancy: Change | null;
+}
+
+/**
+ * Las cifras del período contra las del período anterior de igual largo. Viajeros y ocupación salen de las salidas
+ * (siempre están); la plata, de las ventas de ese período anterior: si no se pudieron leer (`salesKnown` falso) no se
+ * dice nada de ella en vez de comparar contra un cero inventado.
+ */
+export function periodChanges(current: PeriodFigures, previous: PeriodFigures, salesKnown: boolean): PeriodChanges {
+  return {
+    sold: salesKnown ? percentChange(current.sold, previous.sold) : null,
+    travelers: percentChange(current.travelers, previous.travelers),
+    toReceive: salesKnown ? percentChange(current.toReceive, previous.toReceive) : null,
+    occupancy: previous.spots > 0 ? pointsChange(current.occupancy, previous.occupancy) : null,
+  };
+}
+
+/** Una línea de tendencia con menos de dos puntos, o sin ninguna venta ni viajero, no dice nada. */
+const usable = (series: number[]) => (series.length >= 2 && series.some((v) => v !== 0) ? series : undefined);
+
+/** Las cuatro cifras del período con su texto, su variación y su tendencia; el próximo pago no depende del período (`payoutCard`). */
+export function periodKpis(c: PeriodFigures, commissionPct: number, changes: PeriodChanges, trends: Trends): Kpi[] {
+  const withChange = (change: Change | null) => (change ? { delta: change.delta, direction: change.direction } : {});
   return [
     {
-      key: 'departures',
-      label: 'Salidas',
-      value: String(c.departures),
-      sub:
-        c.departures > 0
-          ? `${c.departed} ya ${plural(c.departed, 'salió', 'salieron')} · ${c.upcoming} ${plural(c.upcoming, 'próxima', 'próximas')}`
-          : 'Sin salidas en el período',
-      tone: 'neutral',
-      primary: false,
+      key: 'sold',
+      label: 'Ventas pagadas',
+      value: cop(c.sold),
+      sub: changes.sold ? 'vs. período anterior' : c.sold === 0 ? 'Aún sin reservas pagadas' : undefined,
+      ...withChange(changes.sold),
+      trend: usable(trends.sold),
     },
+    { key: 'travelers', label: 'Viajeros', value: String(c.travelers), ...withChange(changes.travelers), trend: usable(trends.travelers) },
     {
-      key: 'travelers',
-      label: 'Viajeros',
-      value: String(c.travelers),
-      sub: c.spots > 0 ? `${c.occupancy} % de ${c.spots} cupos` : 'Sin cupos en el período',
-      tone: 'neutral',
-      primary: false,
-    },
-    {
-      key: 'pending',
-      label: 'Pagos pendientes',
-      value: `${c.pending} ${plural(c.pending, 'persona', 'personas')}`,
-      sub: c.pending > 0 ? `${cop(c.toCollect)} por cobrar` : 'Todo pagado',
-      tone: c.pending > 0 ? 'warning' : 'neutral',
-      primary: false,
-    },
-    {
-      key: 'yours',
-      label: 'Te corresponde',
+      key: 'toReceive',
+      label: 'Saldo a recibir',
       value: cop(c.toReceive),
-      sub: c.sold > 0 ? `Vendido ${cop(c.sold)} · comisión ${commissionPct} %` : 'Aún sin reservas pagadas',
-      tone: 'neutral',
-      primary: true,
+      sub: `Neto de comisión (${commissionPct} %)`,
+      ...withChange(changes.toReceive),
+      trend: usable(trends.toReceive),
+    },
+    {
+      key: 'occupancy',
+      label: 'Ocupación promedio',
+      value: c.spots > 0 ? `${c.occupancy} %` : '—',
+      sub: c.spots > 0 ? undefined : 'Sin cupos en el período',
+      ...withChange(changes.occupancy),
+      trend: usable(trends.occupancy),
     },
   ];
 }
 
-/** La quinta cifra: cuándo y cuánto se paga; una frase simple si no hay pagos o no se pudieron consultar. */
-export function nextPayoutKpi(
-  payout: { date: string; amount: number } | null,
+/** La tarjeta del próximo pago: el monto, el día y a qué semana y cuenta corresponde; una frase simple si no hay pagos o no se pudieron consultar. */
+export interface PayoutCard {
+  amount: string;
+  /** «lunes 14 dic»; null si no hay un pago que fechar. */
+  date: string | null;
+  detail: string;
+}
+
+export function payoutCard(
+  payout: { date: string; amount: number; from: string; to: string } | null,
   checked: boolean,
-): { label: string; value: string; sub: string } {
-  const label = 'Próximo pago';
-  if (!checked) return { label, value: '—', sub: 'No pudimos consultar tus pagos ahora.' };
-  if (!payout) return { label, value: 'Sin pagos', sub: 'No tienes pagos pendientes por ahora.' };
-  return { label, value: shortDay(payout.date), sub: cop(payout.amount) };
+  account: { bank: string; last4: string } | null,
+): PayoutCard {
+  if (!checked) return { amount: '—', date: null, detail: 'No pudimos consultar tus pagos ahora.' };
+  if (!payout) return { amount: 'Sin pagos', date: null, detail: 'No tienes pagos pendientes por ahora.' };
+  const covered = `${daysIn(payout.from, payout.to) === 7 ? 'Semana del' : 'Del'} ${dayMonth(payout.from)} al ${dayMonth(payout.to)}`;
+  return {
+    amount: cop(payout.amount),
+    date: weekdayDate(payout.date),
+    detail: account ? `${covered} · a ${account.bank} ···· ${account.last4}` : covered,
+  };
 }

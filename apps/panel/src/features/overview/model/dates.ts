@@ -31,6 +31,37 @@ export function longDay(iso: string, month: 'long' | 'short' = 'long'): string {
   return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${d.getDate()} de ${monthName}`;
 }
 
+/** «Viernes, 11 de diciembre»: la fecha de hoy sobre el título de la pantalla. */
+export function dayLabel(iso: string): string {
+  const d = toDate(iso);
+  const day = DAYS[d.getDay()];
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
+}
+
+/** «lunes 14 dic»: el día de la semana completo y el mes corto, en minúscula (para una frase o una etiqueta). */
+export function weekdayDate(iso: string): string {
+  const d = toDate(iso);
+  return `${DAYS[d.getDay()]} ${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+}
+
+/** «30 nov». */
+export function dayMonth(iso: string): string {
+  const d = toDate(iso);
+  return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+}
+
+/** Cuántos días tiene un rango, con los dos extremos («2026-11-01» a «2026-11-30»: 30). */
+export function daysIn(from: string, to: string): number {
+  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000) + 1;
+}
+
+/** «Actualizado ahora», «Actualizado hace 2 min» o «Actualizado hace 3 h»: cuánto hace que se trajeron los datos. */
+export function freshnessText(loadedAt: Date, now: Date): string {
+  const minutes = Math.floor((now.getTime() - loadedAt.getTime()) / 60_000);
+  if (minutes < 1) return 'Actualizado ahora';
+  return minutes < 60 ? `Actualizado hace ${minutes} min` : `Actualizado hace ${Math.floor(minutes / 60)} h`;
+}
+
 /** «lun 9 nov». */
 export function shortDay(iso: string): string {
   const d = toDate(iso);

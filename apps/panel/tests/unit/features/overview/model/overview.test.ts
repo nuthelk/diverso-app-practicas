@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   overviewNotices,
   periodFigures,
-  nextPayoutKpi,
+  payoutCard,
+  periodChanges,
   periodKpis,
+  type PeriodChanges,
   nextPayout,
   RNT_RENEWAL_URL,
 } from '@/features/overview/model/overview';
 import { toDate, shortDay, longDay, rangeText, addDays } from '@/features/overview/model/dates';
+import type { Trends } from '@/features/overview/model/trends';
 import { dayPeriod, rangePeriod } from '@/features/overview/model/period';
 import type { Departure } from '@/features/overview/model/departures';
 import { cop } from '@/shared/lib/format';
@@ -53,7 +56,7 @@ describe('proximoPago', () => {
   ];
 
   it('suma las pendientes con saldo a favor y lo paga el próximo lunes', () => {
-    expect(nextPayout(items, TODAY)).toEqual({ date: '2026-10-26', amount: 372800 }); // HOY es domingo
+    expect(nextPayout(items, TODAY)).toEqual({ date: '2026-10-26', amount: 372800, from: '2026-02-02', to: '2026-02-08' }); // HOY es domingo
   });
 
   it('si hoy es lunes, el pago es hoy; si es martes, el lunes siguiente', () => {
@@ -214,6 +217,7 @@ const departure = (partial: Partial<Departure>): Departure => ({
   date: '2026-11-05',
   time: '06:30',
   title: 'Río Claro',
+  place: 'Puerto Triunfo',
   booked: 0,
   total: 24,
   free: 24,
@@ -293,78 +297,127 @@ describe('cifrasDelPeriodo', () => {
   });
 });
 
-describe('kpisDelPeriodo', () => {
-  const kpis = (partial: Parameters<typeof periodKpis>[0], pct = 12) => Object.fromEntries(periodKpis(partial, pct).map((k) => [k.key, k]));
+describe('variación frente al período anterior', () => {
   const empty = periodFigures([], [], dayPeriod('2026-11-05'));
+  const figures = (partial: Partial<typeof empty>) => ({ ...empty, ...partial });
 
-  it('las cuatro cifras del período, en orden, con su alcance', () => {
-    const c = {
-      ...empty,
-      departures: 12,
-      departed: 5,
-      upcoming: 7,
-      travelers: 48,
-      spots: 288,
-      occupancy: 17,
-      pending: 2,
-      toCollect: 330000,
-      sold: 6981000,
-      commission: 837720,
-      toReceive: 6143280,
-    };
-    expect(periodKpis(c, 12).map((k) => k.key)).toEqual(['departures', 'travelers', 'pending', 'yours']);
-    const k = kpis(c);
-    expect([k.departures.label, k.departures.value, k.departures.sub]).toEqual(['Salidas', '12', '5 ya salieron · 7 próximas']);
-    expect([k.travelers.label, k.travelers.value, k.travelers.sub]).toEqual(['Viajeros', '48', '17 % de 288 cupos']);
-    expect([k.pending.label, k.pending.value, k.pending.sub, k.pending.tone]).toEqual([
-      'Pagos pendientes',
-      '2 personas',
-      `${cop(330000)} por cobrar`,
-      'warning',
-    ]);
-    expect([k.yours.label, k.yours.value, k.yours.sub, k.yours.primary]).toEqual([
-      'Te corresponde',
-      cop(6143280),
-      `Vendido ${cop(6981000)} · comisión 12 %`,
+  it('ventas, viajeros y saldo en porcentaje; la ocupación en puntos', () => {
+    const changes = periodChanges(
+      figures({ sold: 1180000, travelers: 55, toReceive: 1000000, occupancy: 71, spots: 100 }),
+      figures({ sold: 1000000, travelers: 50, toReceive: 1250000, occupancy: 74, spots: 90 }),
       true,
-    ]);
+    );
+    expect(changes).toEqual({
+      sold: { delta: '18 %', direction: 'up' },
+      travelers: { delta: '10 %', direction: 'up' },
+      toReceive: { delta: '20 %', direction: 'down' },
+      occupancy: { delta: '3 pts', direction: 'down' },
+    });
   });
 
-  it('la comisión sale de la agencia, no de un 12 fijo', () => {
-    expect(kpis({ ...empty, sold: 1000 }, 15).yours.sub).toContain('comisión 15 %');
+  it('si las ventas del período anterior no se pudieron leer, solo se comparan viajeros y ocupación (salen de los planes)', () => {
+    const changes = periodChanges(
+      figures({ sold: 500, travelers: 20, toReceive: 400, occupancy: 60, spots: 40 }),
+      figures({ sold: 0, travelers: 10, toReceive: 0, occupancy: 50, spots: 20 }),
+      false,
+    );
+    expect(changes.sold).toBeNull();
+    expect(changes.toReceive).toBeNull();
+    expect(changes.travelers).toEqual({ delta: '100 %', direction: 'up' });
+    expect(changes.occupancy).toEqual({ delta: '10 pts', direction: 'up' });
   });
 
-  it('singulares', () => {
-    const k = kpis({ ...empty, departures: 2, departed: 1, upcoming: 1, pending: 1, toCollect: 5000 });
-    expect(k.departures.sub).toBe('1 ya salió · 1 próxima');
-    expect(k.pending.value).toBe('1 persona');
-  });
-
-  it('sin nada dice por qué es cero, y sin pendientes dice que todo está pagado', () => {
-    const k = kpis(empty);
-    expect(k.departures).toMatchObject({ value: '0', sub: 'Sin salidas en el período' });
-    expect(k.travelers).toMatchObject({ value: '0', sub: 'Sin cupos en el período' });
-    expect(k.pending).toMatchObject({ value: '0 personas', sub: 'Todo pagado', tone: 'neutral' });
-    expect(k.yours).toMatchObject({ value: cop(0), sub: 'Aún sin reservas pagadas' });
+  it('un período anterior sin cupos no da variación de ocupación', () => {
+    const changes = periodChanges(figures({ occupancy: 60, spots: 40 }), figures({ occupancy: 0, spots: 0 }), true);
+    expect(changes.occupancy).toBeNull();
   });
 });
 
-describe('kpiProximoPago', () => {
-  it('el día y el monto, o una frase simple si no hay o no se pudo consultar', () => {
-    expect(nextPayoutKpi({ date: '2026-11-09', amount: 2151600 }, true)).toEqual({
-      label: 'Próximo pago',
-      value: 'lun 9 nov',
-      sub: cop(2151600),
+describe('periodKpis', () => {
+  const none: PeriodChanges = { sold: null, travelers: null, toReceive: null, occupancy: null };
+  const flat: Trends = { sold: [], toReceive: [], travelers: [], occupancy: [] };
+  const empty = periodFigures([], [], dayPeriod('2026-11-05'));
+  const kpis = (c: typeof empty, pct = 12, changes = none, trends = flat) => Object.fromEntries(periodKpis(c, pct, changes, trends).map((k) => [k.key, k]));
+
+  const c = { ...empty, travelers: 46, spots: 62, occupancy: 74, sold: 9504000, commission: 950400, toReceive: 8553600 };
+
+  it('las cuatro cifras del período, en orden', () => {
+    expect(periodKpis(c, 10, none, flat).map((k) => [k.key, k.label])).toEqual([
+      ['sold', 'Ventas pagadas'],
+      ['travelers', 'Viajeros'],
+      ['toReceive', 'Saldo a recibir'],
+      ['occupancy', 'Ocupación promedio'],
+    ]);
+    const k = kpis(c, 10);
+    expect(k.sold.value).toBe(cop(9504000));
+    expect(k.travelers.value).toBe('46');
+    expect(k.toReceive.value).toBe(cop(8553600));
+    expect(k.occupancy.value).toBe('74 %');
+  });
+
+  it('el saldo aclara que es neto de la comisión de la agencia, no de un 12 fijo', () => {
+    expect(kpis(c, 10).toReceive.sub).toBe('Neto de comisión (10 %)');
+    expect(kpis(c, 15).toReceive.sub).toBe('Neto de comisión (15 %)');
+  });
+
+  it('cada cifra lleva su variación y su tendencia; las ventas dicen contra qué se comparan', () => {
+    const k = kpis(
+      c,
+      10,
+      {
+        sold: { delta: '18 %', direction: 'up' },
+        travelers: { delta: '9 %', direction: 'up' },
+        toReceive: null,
+        occupancy: { delta: '3 pts', direction: 'down' },
+      },
+      { sold: [1, 2, 3], toReceive: [1, 2], travelers: [3, 4, 5], occupancy: [8, 7, 6] },
+    );
+    expect(k.sold).toMatchObject({ delta: '18 %', direction: 'up', sub: 'vs. período anterior', trend: [1, 2, 3] });
+    expect(k.travelers).toMatchObject({ delta: '9 %', direction: 'up', trend: [3, 4, 5] });
+    expect(k.toReceive).toMatchObject({ trend: [1, 2] });
+    expect(k.toReceive.delta).toBeUndefined();
+    expect(k.occupancy).toMatchObject({ delta: '3 pts', direction: 'down', trend: [8, 7, 6] });
+  });
+
+  it('una tendencia sin forma (un punto o todo en cero) no se dibuja', () => {
+    const k = kpis(c, 10, none, { sold: [0, 0, 0], toReceive: [5], travelers: [], occupancy: [3, 3, 3] });
+    expect(k.sold.trend).toBeUndefined();
+    expect(k.toReceive.trend).toBeUndefined();
+    expect(k.travelers.trend).toBeUndefined();
+    expect(k.occupancy.trend).toEqual([3, 3, 3]);
+  });
+
+  it('sin ventas pagadas lo dice; sin cupos no hay ocupación que mostrar', () => {
+    const k = kpis(empty);
+    expect(k.sold).toMatchObject({ value: cop(0), sub: 'Aún sin reservas pagadas' });
+    expect(k.travelers.value).toBe('0');
+    expect(k.occupancy).toMatchObject({ value: '—', sub: 'Sin cupos en el período' });
+  });
+});
+
+describe('payoutCard · la tarjeta del próximo pago', () => {
+  const account = { bank: 'Bancolombia', last4: '4821' };
+
+  it('monto, día, la semana que se paga y la cuenta de destino', () => {
+    expect(payoutCard({ date: '2026-12-14', amount: 2315400, from: '2026-11-30', to: '2026-12-06' }, true, account)).toEqual({
+      amount: cop(2315400),
+      date: 'lunes 14 dic',
+      detail: 'Semana del 30 nov al 6 dic · a Bancolombia ···· 4821',
     });
-    expect(nextPayoutKpi(null, true)).toEqual({
-      label: 'Próximo pago',
-      value: 'Sin pagos',
-      sub: 'No tienes pagos pendientes por ahora.',
-    });
-    expect(nextPayoutKpi(null, false)).toEqual({
-      label: 'Próximo pago',
-      value: '—',
-      sub: 'No pudimos consultar tus pagos ahora.',
-    });
+  });
+
+  it('varias liquidaciones: del primer al último día que cubren', () => {
+    expect(payoutCard({ date: '2026-12-14', amount: 5, from: '2026-11-23', to: '2026-12-06' }, true, account).detail).toBe(
+      'Del 23 nov al 6 dic · a Bancolombia ···· 4821',
+    );
+  });
+
+  it('sin cuenta registrada dice solo la semana', () => {
+    expect(payoutCard({ date: '2026-12-14', amount: 5, from: '2026-11-30', to: '2026-12-06' }, true, null).detail).toBe('Semana del 30 nov al 6 dic');
+  });
+
+  it('sin pagos pendientes, o sin poder consultarlos, lo dice en lenguaje simple', () => {
+    expect(payoutCard(null, true, account)).toEqual({ amount: 'Sin pagos', date: null, detail: 'No tienes pagos pendientes por ahora.' });
+    expect(payoutCard(null, false, null)).toEqual({ amount: '—', date: null, detail: 'No pudimos consultar tus pagos ahora.' });
   });
 });

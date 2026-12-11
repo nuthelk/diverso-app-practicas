@@ -7,7 +7,7 @@ import type { Agency } from '@/features/agencies/model/agency';
 import type { Plan } from '@/features/plans/model/plan';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { Settlement } from '@/features/settlements/model/settlements';
-import { recentReviews } from '../api/overview.api';
+import { recentReviews, salesBefore } from '../api/overview.api';
 import type { RecentReview } from '../model/attendees';
 import { initialPeriod, type Period } from '../model/period';
 
@@ -22,6 +22,12 @@ export interface OverviewState {
   /** null: no se pudieron consultar (el resto del Resumen no depende de ellos). */
   settlements: Settlement[] | null;
   hasAccount: boolean | null;
+  /** El banco y los 4 últimos dígitos de la cuenta donde se paga; null si no hay cuenta o no se pudo consultar. */
+  payoutAccount: { bank: string; last4: string } | null;
+  /** Las ventas de los viajes del período anterior (de igual largo); null mientras llegan o si no se pudieron leer. */
+  previousSales: SaleRow[] | null;
+  /** Cuándo se trajeron los datos por última vez: al abrir, al volver a la ventana o al cambiar de período. */
+  loadedAt: Date | null;
   /** null: no se pudieron consultar. */
   reviews: RecentReview[] | null;
   /** El período elegido (lo que dice el chip). */
@@ -51,6 +57,9 @@ export function useOverview(): OverviewState {
   const [salesList, setSalesList] = useState<SaleRow[]>([]);
   const [settlements, setSettlements] = useState<Settlement[] | null>(null);
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
+  const [payoutAccount, setPayoutAccount] = useState<OverviewState['payoutAccount']>(null);
+  const [previousSales, setPreviousSales] = useState<SaleRow[] | null>(null);
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const [reviews, setReviews] = useState<RecentReview[] | null>(null);
 
   const [period, setPeriod] = useState<Period>(() => initialPeriod(today));
@@ -78,13 +87,16 @@ export function useOverview(): OverviewState {
       const [settlementList, accounts, latest] = await Promise.all([
         mySettlements(id).catch(() => null),
         payoutAccountSummaries().catch(() => null),
-        recentReviews(3).catch(() => null),
+        recentReviews(2).catch(() => null),
       ]);
       if (!isCurrent()) return;
       setSettlements(settlementList);
-      setHasAccount(accounts === null ? null : accounts.some((c) => c.agency_id === id));
+      const own = accounts?.find((c) => c.agency_id === id);
+      setHasAccount(accounts === null ? null : own !== undefined);
+      setPayoutAccount(own ? { bank: own.banco, last4: own.ultimos4 } : null);
       setReviews(latest);
     }
+    setLoadedAt(new Date());
   }
 
   // Carga al montar. Si el efecto se repite (doble montaje de StrictMode) o se desmonta, la respuesta vieja se ignora.
@@ -124,7 +136,24 @@ export function useOverview(): OverviewState {
     setAgency(r.agency);
     setPlans(r.plans);
     setSalesList(r.sales);
+    setLoadedAt(new Date());
   });
+
+  // Las ventas del período anterior, para la variación de las cifras de plata: se piden con cada período que se ve. Si no
+  // llegan, esas cifras solo dejan de decir su variación; nada más del Resumen depende de ellas.
+  useEffect(() => {
+    if (!agency) return;
+    let active = true;
+    setPreviousSales(null);
+    salesBefore(agency.id, shown.period)
+      .then((rows) => {
+        if (active) setPreviousSales(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [agency?.id, shown.period.from, shown.period.to]);
 
   /** Trae las ventas de los viajes del período elegido; mientras tanto se siguen viendo las del anterior. */
   async function loadPeriod(p: Period) {
@@ -142,6 +171,7 @@ export function useOverview(): OverviewState {
       const rows = await agencySales(agency.id, p.from, p.to);
       if (own !== request.current) return;
       setSalesList(rows);
+      setLoadedAt(new Date());
       show(p);
     } catch (e) {
       if (own === request.current) setPeriodError(errorMessage(e));
@@ -164,6 +194,9 @@ export function useOverview(): OverviewState {
     salesList,
     settlements,
     hasAccount,
+    payoutAccount,
+    previousSales,
+    loadedAt,
     reviews,
     period,
     shownPeriod: shown.period,

@@ -11,6 +11,17 @@ export type Level = 0 | 1 | 2 | 3;
 
 export const travelerLevel = (travelers: number): Level => (travelers >= 20 ? 3 : travelers >= 10 ? 2 : travelers > 0 ? 1 : 0);
 
+/** Las columnas del calendario, de lunes a domingo: la inicial («X» es el miércoles, para no repetir la «M») y el día completo para el lector de pantalla. */
+export const WEEKDAYS = [
+  ['L', 'lunes'],
+  ['M', 'martes'],
+  ['X', 'miércoles'],
+  ['J', 'jueves'],
+  ['V', 'viernes'],
+  ['S', 'sábado'],
+  ['D', 'domingo'],
+] as const;
+
 export interface Activity {
   departures: number;
   travelers: number;
