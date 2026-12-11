@@ -17,6 +17,7 @@ Especificación visual: los artboards `design/panel-redesign/NN-*.html` y su fue
 - **S9** — «implementemos el nuevo diseño y obvio hacemos el rebase de main»
 - **S10** — Tipografía elegida: «Barlow en títulos + sistema en texto (Recomendado)» — «Fuente web autoalojada estilo DIN (@fontsource/barlow) en reemplazo de Atkinson; el texto usa la fuente nativa del equipo. Se ve igual en todos lados.»
 - **S11** — Datos nuevos: «Agregar también los datos que falten» — «Incluye consultas o cálculos nuevos para tener todo lo del canvas; más trabajo y riesgo.» (pregunta: «El canvas muestra algunas cosas que hoy el panel no calcula, como la variación contra el período anterior, las líneas de tendencia o el filtro «Sin responder» en reseñas. ¿Qué hacemos con ellas?»)
+- **S12** — «hagamos los pendientes y ahi si haces pull request»
 
 ## Tasks
 
@@ -40,6 +41,10 @@ Especificación visual: los artboards `design/panel-redesign/NN-*.html` y su fue
 - [x] **T18** (S1, S6, S11) Ventas, Estadísticas, Liquidaciones (con detalle) y Cuenta para dispersiones según 13–16 — writer — commit: de35c1c, e8b093d, 31b27b2
 - [x] **T19** (S1, S6, S11) Reseñas, Perfil de la agencia y Admin (agencias y dispersiones) según 17–19 — writer — commit: 8928b28, 3418f96, fdde1e0, f656b5f, b1957d5
 - [x] **T20** (S1–S6, S9–S11) Verificación final: `check`, `test` y `build` completos, comparación visual con los artboards en claro, oscuro y celular, handoff del canvas — inline + verify — commit: 6d2b3b9, 59d6f8d
+- [ ] **T21** (S12) Marco del panel compartido: `PanelFrame`, el riel y los tipos de navegación pasan a `shared/ui/rail/`, sin depender de ninguna feature; agencias y admin lo usan sin depender entre sí (aviso R2-001) — writer — commit: —
+- [ ] **T22** (S12) Paginador compartido: un solo `Pager` y su modelo en `shared/`, usado por Ventas, Liquidaciones y la página del plan; sin copias por feature — writer — commit: —
+- [ ] **T23** (S12) Sincronizar `design/system.md` y `design/system.html` con los tokens y componentes nuevos de `apps/panel/src/app.css` — writer — commit: —
+- [ ] **T24** (S12) Verificación completa, revisión y pull request de `feat/panel-redesign` — inline — commit: —
 
 ## Log
 
@@ -64,3 +69,4 @@ Especificación visual: los artboards `design/panel-redesign/NN-*.html` y su fue
 - **L14** — T20: `npm run check` sin errores, `vitest run` 160 archivos / 2666 tests en verde, `npm run build` en verde. Revisión visual en el servidor de desarrollo contra la Supabase local (cuentas de demostración): login, Resumen, Planes, página del plan, Salida, Ventas, Estadísticas (oscuro, riel abierto), Reseñas (oscuro), Liquidaciones, Registro de la agencia (sin riel), Admin y celular a 390 px (Resumen, Planes, Ventas; sin desborde horizontal). No revisadas a ojo: Crear cuenta, Nuevo plan, Fechas y cupos, Cuenta para dispersiones, Perfil y Dispersiones (cubiertas por tests). Desvíos aceptados frente al canvas: «Fechas y cupos» es un diálogo centrado (no hay variante lateral de `Dialog`); sin botón «Más acciones» en el plan ni en las tarjetas (no hay acciones que ofrecer); el Resumen no tiene interruptor de publicar (no existía la mutación) ni «n sin responder» (la RPC de reseñas recientes no trae respuestas); Estadísticas conserva sus períodos (30 días / 3 meses / 6 meses / Personalizado); Perfil conserva el modo lectura/edición. Deuda: mover `PanelFrame` y los tipos de navegación a un lugar compartido (aviso R2-001); un `Pager` compartido (hoy hay uno en `sales` y otro en `plan-insights`); variante lateral de `Dialog`.
 
 - **L15** — Handoff del canvas: `design/panel-redesign/05-resumen.html` queda como artboard elegido e «implemented», con vista previa en el servidor de desarrollo (`http://127.0.0.1:5260/#/dashboard`); los otros 18 artboards son las demás pantallas del mismo rediseño, no alternativas. `design/system.md` describe todavía la paleta anterior («Bosque de niebla»): hay que volver a sincronizarlo desde el nuevo `apps/panel/src/app.css`.
+- **L16** — «hagamos los pendientes y ahi si haces pull request». Pendientes acordados en el cierre de T20: sincronizar `design/system.md` (paleta anterior), sacar el marco del riel de `agencies` para que admin no dependa de esa feature, y unificar los dos paginadores (Ventas y Liquidaciones usan el de `sales`; la página del plan tiene el suyo). La variante lateral de `Dialog` queda como desvío aceptado del canvas, no como pendiente.
