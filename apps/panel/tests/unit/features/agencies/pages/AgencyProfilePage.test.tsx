@@ -39,19 +39,30 @@ const detail = (label: string) => {
 };
 
 describe('PerfilAgenciaPage · datos', () => {
-  it('título «Perfil de la agencia» y dos tarjetas con encabezado: Logo y Datos de la agencia', async () => {
+  it('título «Perfil de la agencia» con su subtítulo y dos tarjetas: la identidad (con el nombre de la agencia) y Datos de la agencia', async () => {
     await renderPage();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 2, name: 'Logo' })).toBeTruthy();
+    expect(screen.getByText('Así te ven los viajeros en la app.')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Aventuras Antioquia' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Datos de la agencia' })).toBeTruthy();
   });
 
-  it('muestra lo registrado en una lista de definiciones, sin ningún campo editable', async () => {
+  it('la tarjeta de identidad lleva ciudad, la insignia «Verificada RNT», el RNT, «Vigente hasta», la matrícula y la nota de que no se editan', async () => {
+    await renderPage({ rnt_vigente_hasta: '2027-03-31' });
+    const identity = screen.getByRole('region', { name: 'Aventuras Antioquia' });
+    expect(text(identity)).toContain('Medellín');
+    expect(text(identity)).toContain('Verificada RNT');
+    expect(detail('RNT')).toBe('123456');
+    expect(detail('Vigente hasta')).toBe('31 de marzo de 2027');
+    expect(detail('Matrícula mercantil')).toBe('987654');
+    expect(text(identity)).toContain('El RNT y la matrícula los revisa el equipo de Diverso; no se editan aquí.');
+  });
+
+  it('muestra lo registrado en listas de definiciones, sin ningún campo editable en los datos', async () => {
     const { container } = await renderPage({ descripcion: 'Tours de grafiti y café.', whatsapp: '3009876543' });
-    expect(container.querySelectorAll('dl')).toHaveLength(1);
+    expect(container.querySelectorAll('dl')).toHaveLength(2);
     expect(detail('Nombre')).toBe('Aventuras Antioquia');
-    expect(detail('Verificación')).toBe('Verificada');
-    expect(detail('Número de RNT')).toBe('123456');
+    expect(detail('RNT')).toBe('123456');
     expect(detail('Matrícula mercantil')).toBe('987654');
     expect(detail('Ciudad')).toBe('Medellín');
     expect(detail('Correo de contacto')).toBe('hola@aventuras.co');
@@ -61,25 +72,35 @@ describe('PerfilAgenciaPage · datos', () => {
     expect(container.querySelector('dl input, dl textarea, dl select, dl button')).toBeNull();
   });
 
-  it('la vigencia del RNT sale con la misma frase que ve el admin', async () => {
-    await renderPage({ rnt_vigente_hasta: '2027-03-31' });
-    expect(detail('Vigencia del RNT')).toBe('RNT vigente hasta el 31 de marzo de 2027');
+  it('una vigencia por vencer o vencida sale con la misma frase que ve el admin', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 25, 12));
+    try {
+      await renderPage({ rnt_vigente_hasta: '2026-11-04' });
+      expect(detail('Vigente hasta')).toBe('RNT vence en 10 días');
+      cleanup();
+      await renderPage({ rnt_vigente_hasta: '2026-10-20' });
+      expect(detail('Vigente hasta')).toBe('RNT vencido hace 5 días');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('una agencia sin vigencia, pendiente o con campos vacíos lo dice en vez de dejar un hueco', async () => {
     await renderPage({ rnt_vigente_hasta: null, estado_verificacion: 'pendiente', whatsapp: '', descripcion: '' });
-    expect(detail('Vigencia del RNT')).toBe('Sin vigencia registrada');
-    expect(detail('Verificación')).toBe('Pendiente');
+    expect(detail('Vigente hasta')).toBe('Sin vigencia registrada');
+    expect(text(screen.getByRole('region', { name: 'Aventuras Antioquia' }))).toContain('Pendiente');
+    expect(text(screen.getByRole('region', { name: 'Aventuras Antioquia' }))).not.toContain('Verificada RNT');
     expect(detail('WhatsApp')).toBe('No registrado');
     expect(detail('Descripción')).toBe('No registrado');
   });
 });
 
 describe('PerfilAgenciaPage · logo', () => {
-  it('usa el control del logo: sin logo, iniciales y «Subir logo»', async () => {
+  it('usa el control del logo: sin logo, iniciales y «Cambiar logo»', async () => {
     await renderPage();
     expect(screen.getByRole('img', { name: 'Iniciales de Aventuras Antioquia' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Subir logo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cambiar logo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Quitar logo' })).toBeNull();
   });
 
@@ -124,7 +145,26 @@ describe('PerfilAgenciaPage · logo', () => {
     });
     await screen.findByRole('img', { name: 'Logo de Aventuras Antioquia' });
     expect(detail('Nombre')).toBe('Aventuras Antioquia');
-    expect(detail('Número de RNT')).toBe('123456');
+    expect(detail('RNT')).toBe('123456');
+  });
+
+  it('mientras sube el logo el botón lo dice y no se puede repetir ni quitar', async () => {
+    vi.mocked(uploadLogo).mockReturnValue(new Promise(() => {}));
+    await renderPage({ logo_url: URL_LOGO });
+    await fireEvent.change(screen.getByLabelText('Archivo del logo'), {
+      target: { files: [new File([new Uint8Array(10)], 'logo.png', { type: 'image/png' })] },
+    });
+    expect(((await screen.findByRole('button', { name: 'Subiendo…' })) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Quitar logo' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('un archivo que no sirve se explica en una alerta y no se sube', async () => {
+    await renderPage();
+    await fireEvent.change(screen.getByLabelText('Archivo del logo'), {
+      target: { files: [new File([new Uint8Array(10)], 'logo.gif', { type: 'image/gif' })] },
+    });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(uploadLogo).not.toHaveBeenCalled();
   });
 });
 
@@ -165,7 +205,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
   const edit = () => fireEvent.click(screen.getByRole('button', { name: 'Editar datos' }));
   const field = (name: string | RegExp) => screen.getByLabelText(name) as HTMLInputElement;
   const type = (name: string | RegExp, value: string) => fireEvent.input(field(name), { target: { value } });
-  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
   const cancel = () => fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
   const form = () => document.querySelector('form') as HTMLFormElement;
 
@@ -180,22 +220,21 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     expect(field(/^Descripción/).value).toBe('Tours de grafiti y café.');
     await vi.waitFor(() => expect(document.activeElement).toBe(field('Nombre de la agencia')));
     expect(screen.queryByRole('button', { name: 'Editar datos' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
   });
 
-  it('el formulario dice qué ven los viajeros y que el RNT y la matrícula no se pueden cambiar', async () => {
+  it('el formulario dice qué ven los viajeros y la nota de que el RNT y la matrícula no se editan sigue a la vista', async () => {
     await renderPage();
     await edit();
-    const visible = text(form().closest('section'));
-    expect(visible).toContain('Los viajeros ven el nombre, la ciudad y la descripción de tu agencia.');
-    expect(visible).toContain('No se pueden cambiar desde aquí');
+    expect(text(form().closest('section'))).toContain('Los viajeros ven el nombre, la ciudad y la descripción de tu agencia.');
+    expect(text(screen.getByRole('region', { name: 'Aventuras Antioquia' }))).toContain('no se editan aquí');
   });
 
   it('el RNT y la matrícula se ven pero no hay ningún campo para ellos', async () => {
     await renderPage();
     await edit();
-    expect(detail('Número de RNT')).toBe('123456');
+    expect(detail('RNT')).toBe('123456');
     expect(detail('Matrícula mercantil')).toBe('987654');
     expect(screen.queryByLabelText(/RNT/)).toBeNull();
     expect(screen.queryByLabelText(/Matrícula/)).toBeNull();
@@ -232,7 +271,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     expect(detail('Correo de contacto')).toBe('nuevo@norte.co');
     expect(detail('WhatsApp')).toBe('No registrado');
     expect(detail('Descripción')).toBe('Rutas por el norte.');
-    expect(detail('Número de RNT')).toBe('123456');
+    expect(detail('RNT')).toBe('123456');
     expect(toast.get().message).toBe('Datos guardados');
     expect(agencyChanges.get().version).toBe(before + 1);
     expect(myAgency).toHaveBeenCalledTimes(1);
@@ -324,7 +363,7 @@ describe('PerfilAgenciaPage · editar los datos', () => {
     const alert = await screen.findByRole('alert');
     expect(text(alert)).toContain('No hay conexión con el servidor');
     expect(field('Nombre de la agencia').value).toBe('Nombre nuevo');
-    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Guardar cambios' }) as HTMLButtonElement).disabled).toBe(false);
     expect(toast.get().message).toBe('');
     expect(agencyChanges.get().version).toBe(before);
     await cancel();
