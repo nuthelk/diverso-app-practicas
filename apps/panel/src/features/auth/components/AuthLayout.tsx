@@ -1,55 +1,121 @@
-import type { ReactNode } from 'react';
-import Logo from '@/shared/ui/Logo';
+import { useId, useRef, type ReactNode } from 'react';
 import Icon from '@/shared/ui/Icon';
+import Logo from '@/shared/ui/Logo';
+import Topography, { type TopographyPeak } from '@/shared/ui/Topography';
 import { ICONS } from '@/shared/ui/icons';
+import { chooseTheme, useTheme } from '@/shared/lib/theme';
 
-const BENEFITS = [
-  { icon: ICONS.shield, text: 'Sello «Verificada RNT» que genera confianza' },
-  { icon: ICONS.calendar, text: 'Cupos por fecha en tiempo real, sin sobreventa' },
-  { icon: ICONS.building, text: 'Conciliación clara de tu comisión y del saldo a dispersar' },
-];
-
-/** El marco de las pantallas de entrada (login y registro): la marca a un lado y la tarjeta con el formulario al otro. */
-export default function AuthLayout({ children }: { children: ReactNode }) {
+/** La marca de Diverso: el colibrí claro sobre un bloque de la tinta principal (el mismo del riel del panel). */
+export function BrandMark({ size = 40 }: { size?: number }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[5fr_6fr]">
-      {/* Marca: el monte oscuro del marco, con el logo y lo que ofrece el panel */}
-      <aside className="hero hidden bg-hero p-12 text-on-hero lg:flex lg:flex-col">
-        <div className="flex items-center gap-3">
-          <Logo size={36} />
-          <span className="text-section font-bold">Diverso</span>
-        </div>
+    <span
+      className="grid shrink-0 place-items-center rounded-block bg-primary text-on-primary"
+      style={{ width: size, height: size }}
+    >
+      <Logo size={Math.round(size * 0.6)} />
+    </span>
+  );
+}
 
-        <div className="mt-auto">
-          <p className="text-figure-lg font-bold text-balance">Vende Antioquia al viajero correcto</p>
-          <p className="mt-4 max-w-md text-lead text-on-hero-2">
-            El marketplace donde las agencias verificadas publican experiencias y los viajeros del Valle de Aburrá reservan con
-            confianza.
-          </p>
-          <ul className="mt-8 space-y-4 text-body font-semibold">
-            {BENEFITS.map((b) => (
-              <li key={b.text} className="flex items-center gap-3.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-field bg-hero-line">
-                  <Icon path={b.icon} className="size-5" />
-                </span>
-                {b.text}
-              </li>
-            ))}
-          </ul>
-        </div>
+/** La marca con su nombre: «Diverso» y «Panel de agencias». */
+export function AuthBrand() {
+  return (
+    <div className="flex items-center gap-2.5 leading-tight">
+      <BrandMark />
+      <span>
+        <b className="block font-display text-lead font-semibold">Diverso</b>
+        <small className="text-detail text-ink-3">Panel de agencias</small>
+      </span>
+    </div>
+  );
+}
 
-        <p className="mt-10 text-detail text-on-hero-2">© Diverso · Turismo de Antioquia</p>
-      </aside>
+/** Botón que alterna entre el modo claro y el oscuro; su nombre dice a cuál cambia. */
+export function ThemeToggleButton() {
+  const { dark } = useTheme();
+  const label = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  return (
+    <button type="button" className="icon-button" aria-label={label} title={label} onClick={() => chooseTheme(dark ? 'light' : 'dark')}>
+      <Icon path={dark ? ICONS.moon : ICONS.sun} />
+    </button>
+  );
+}
 
-      <main className="grid place-items-center bg-canvas px-5 py-12 sm:px-6">
-        <div className="appear w-full max-w-md">
-          <div className="mb-6 flex items-center gap-2.5 text-primary lg:hidden">
-            <Logo size={32} />
-            <span className="text-lead font-bold text-ink">Diverso</span>
-          </div>
-          <div className="card p-6 sm:p-8">{children}</div>
-        </div>
-      </main>
+/** Título de una pantalla de entrada y la línea que lo explica. */
+export function AuthHeading({ children, lead }: { children: ReactNode; lead: ReactNode }) {
+  return (
+    <>
+      <h1 className="text-[32px] leading-[1.1] tracking-[-0.02em]">{children}</h1>
+      <p className="mt-2 text-lead text-ink-2 [&_b]:font-semibold [&_b]:text-ink">{lead}</p>
+    </>
+  );
+}
+
+/**
+ * El contenido del panel de marca: las curvas de nivel al fondo, lo que cada pantalla quiera flotar (`floating`), el
+ * titular y lo que lo acompaña (`children`), abajo. `peaks` y `seed` dibujan las curvas de esa pantalla.
+ */
+export function AuthPanel({
+  title,
+  seed,
+  peaks,
+  floating,
+  children,
+}: {
+  title: string;
+  seed: number;
+  peaks: TopographyPeak[];
+  floating?: ReactNode;
+  children?: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <aside
+      aria-labelledby={titleId}
+      className="hero relative isolate flex flex-1 flex-col justify-end overflow-hidden rounded-[28px] bg-hero px-14 py-12 text-on-hero"
+    >
+      <Topography width={774} height={868} seed={seed} peaks={peaks} />
+      {floating}
+      <h2 id={titleId} className="max-w-[14ch] text-[44px] leading-[1.05] tracking-[-0.02em] text-balance">
+        {title}
+      </h2>
+      {children}
+    </aside>
+  );
+}
+
+/**
+ * El marco de las pantallas de entrada (login y registro): a la izquierda la marca, el tema y el formulario centrado
+ * (máx. 380 px); a la derecha, desde `lg`, el panel de marca que cada pantalla arma con `AuthPanel`.
+ */
+export default function AuthLayout({ children, panel }: { children: ReactNode; panel: ReactNode }) {
+  const main = useRef<HTMLElement>(null);
+
+  return (
+    <div className="grid min-h-screen bg-canvas lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]">
+      <button type="button" className="skip-link" onClick={() => main.current?.focus()}>
+        Saltar al contenido
+      </button>
+
+      <div className="flex min-w-0 flex-col px-5 pt-5 pb-5 sm:px-12 sm:pt-7 sm:pb-6">
+        <header className="flex items-center justify-between gap-3">
+          <AuthBrand />
+          <ThemeToggleButton />
+        </header>
+
+        <main ref={main} tabIndex={-1} className="appear mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-8 outline-none">
+          {children}
+        </main>
+
+        <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-note text-ink-3">
+          <span>© Diverso · Turismo de Antioquia</span>
+          <a href="#/legal" className="underline-offset-3 hover:text-ink hover:underline">
+            Términos y privacidad
+          </a>
+        </footer>
+      </div>
+
+      <div className="hidden p-4 lg:flex">{panel}</div>
     </div>
   );
 }

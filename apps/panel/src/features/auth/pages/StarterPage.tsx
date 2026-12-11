@@ -1,6 +1,6 @@
-import Logo from '@/shared/ui/Logo';
 import Spinner from '@/shared/ui/Spinner';
-import ErrorAlert from '@/shared/ui/ErrorAlert';
+import Notice from '@/shared/ui/Notice';
+import { BrandMark, ThemeToggleButton } from '../components/AuthLayout';
 import TravelerAccountNotice from '../components/TravelerAccountNotice';
 import { useSignOut } from '../hooks/useSignOut';
 import { useStarterDestination } from '../hooks/useStarterDestination';
@@ -13,18 +13,25 @@ export default function StarterPage() {
   if (travelerAccount) return <TravelerAccountNotice />;
 
   return (
-    <main className="grid min-h-screen place-items-center px-6 py-12">
+    <main className="relative grid min-h-screen place-items-center bg-canvas px-6 py-12">
+      <div className="absolute top-5 right-5">
+        <ThemeToggleButton />
+      </div>
       <div className="appear flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <Logo size={40} className="text-primary" />
+        <BrandMark size={44} />
         {error ? (
           <>
             <h1 className="text-section">No pudimos abrir tu panel</h1>
-            <ErrorAlert className="text-left">{error}</ErrorAlert>
+            <div className="w-full text-left">
+              <Notice tone="error" role="alert">
+                {error}
+              </Notice>
+            </div>
             <div className="flex flex-wrap justify-center gap-2">
-              <button type="button" className="btn btn-primary" onClick={retry}>
+              <button type="button" className="btn btn-primary min-h-11 px-6 text-body" onClick={retry}>
                 Reintentar
               </button>
-              <button type="button" className="btn btn-secondary" onClick={() => signOut()}>
+              <button type="button" className="btn btn-secondary min-h-11 px-6 text-body" onClick={() => signOut()}>
                 Cerrar sesión
               </button>
             </div>

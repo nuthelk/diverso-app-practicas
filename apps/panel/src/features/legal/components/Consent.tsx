@@ -28,16 +28,16 @@ export default function Consent({
   const uid = useId();
 
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="grid gap-3">
       <legend className="sr-only">Autorizaciones</legend>
       <div>
-        <label className="flex cursor-pointer items-start gap-3 text-body">
+        <label className="flex cursor-pointer items-start gap-2.5 text-detail leading-snug">
           <input
             type="checkbox"
             required
             checked={privacy}
             onChange={(e) => setPrivacy(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-primary"
+            className="mt-px size-[18px] shrink-0 accent-primary"
             aria-invalid={privacyError ? 'true' : undefined}
             aria-describedby={privacyError ? `${uid}-privacy` : undefined}
           />
@@ -50,19 +50,19 @@ export default function Consent({
           </span>
         </label>
         {privacyError && (
-          <ErrorAlert id={`${uid}-privacy`} className="mt-1 ml-8 text-detail">
+          <ErrorAlert id={`${uid}-privacy`} className="mt-1 ml-7 text-detail">
             {privacyError}
           </ErrorAlert>
         )}
       </div>
       <div>
-        <label className="flex cursor-pointer items-start gap-3 text-body">
+        <label className="flex cursor-pointer items-start gap-2.5 text-detail leading-snug">
           <input
             type="checkbox"
             required
             checked={terms}
             onChange={(e) => setTerms(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-primary"
+            className="mt-px size-[18px] shrink-0 accent-primary"
             aria-invalid={termsError ? 'true' : undefined}
             aria-describedby={termsError ? `${uid}-terms` : undefined}
           />
@@ -75,7 +75,7 @@ export default function Consent({
           </span>
         </label>
         {termsError && (
-          <ErrorAlert id={`${uid}-terms`} className="mt-1 ml-8 text-detail">
+          <ErrorAlert id={`${uid}-terms`} className="mt-1 ml-7 text-detail">
             {termsError}
           </ErrorAlert>
         )}
