@@ -29,10 +29,10 @@ agrega el registro en el panel, que desemboca en el onboarding y la verificació
 
 | ID | Specs | Qué | Ruta | Estado | Commit |
 |---|---|---|---|---|---|
-| T1 | S5, S6 | Migración `0032`: una agencia por dueño (índice único) y solo rol `agencia` inscribe agencias (RLS), con pruebas SQL | worker | pendiente | — |
-| T2 | S3–S6 | Panel: `#/registro`, enlaces con el login, bloqueo de cuentas de viajero y mensajes del onboarding, con pruebas | worker | pendiente | — |
-| T3 | S7 | Landing: «Quiero publicar» a `#/registro`, con prueba | parent | pendiente | — |
-| T4 | S2–S7 | Verificación independiente, revisión, PR y migración en la nube (con OK de la persona usuaria) | parent + verify | pendiente | — |
+| T1 | S5, S6 | Migración `0032`: una agencia por dueño (índice único) y solo rol `agencia` inscribe agencias (RLS), con pruebas SQL | worker | hecho | `bee28c1` |
+| T2 | S3–S6 | Panel: `#/registro`, enlaces con el login, bloqueo de cuentas de viajero y mensajes del onboarding, con pruebas | worker | hecho | `cb700d4` |
+| T3 | S7 | Landing: «Quiero publicar» a `#/registro`, con prueba | parent | hecho | `11ef0a0` |
+| T4 | S2–S7 | Verificación independiente, revisión, PR y migración en la nube (con OK de la persona usuaria) | parent + verify | en curso | este commit |
 
 ## Log
 
@@ -48,3 +48,27 @@ agrega el registro en el panel, que desemboca en el onboarding y la verificació
   - `useStarterDestination` manda a toda cuenta sin agencia a `/onboarding`, también a las de viajero.
   - En la nube: `disable_signup: false`, `mailer_autoconfirm: true`; 12 agencias, 9 sin dueño, ninguna cuenta con dos
     agencias, ningún dueño con rol distinto de `agencia`: el índice único y la regla de rol no chocan con los datos.
+- L4 (T1, evidencia): `0032_agency_signup.sql` crea el índice único `agencies_owner_user_id_key` (reemplaza a
+  `agencies_owner_idx`) y recrea `agencies_insert_own` con la condición de rol. Prueba SQL nueva: en rojo, antes de la
+  migración, falló «una segunda agencia del mismo dueño se rechaza — no lanzó 23505»; después, 13 OK (incluye las dos
+  regresiones que propuso el verificador: el viajero no se cambia el rol, 42501, y `rol: admin` en los metadatos queda
+  como viajero). Toda la suite SQL pasa (1586 OK); el fixture de `0004_dispersiones` suelta las agencias demo dentro de
+  su transacción, porque ahora un dueño tiene una sola agencia.
+- L5 (T2, evidencia): `#/registro` (`SignUpPage`, `AuthLayout` compartido con el login), `signUp` en
+  `features/auth/model/auth.ts` con `nombre` y `rol: 'agencia'`, bloqueo de viajeros en `useStarterDestination` y en
+  `PanelLayout` (`usePanelAccess`, `TravelerAccountNotice`), mensajes de la base en `shared/api/errors.ts`. En rojo
+  fallaron 22 pruebas por la razón esperada; en verde, `npm test` 2206/2206, `check` y `build` limpios. Si el perfil no
+  se puede leer, el panel no bloquea (la RLS protege los datos): decisión documentada en `ARQUITECTURA.md`.
+- L6 (T3, evidencia): `SIGNUP_URL = ${PANEL_URL}/#/registro`; prueba nueva en rojo (`SIGNUP_URL` indefinida) y luego
+  52/52; en `dist/index.html` «Quiero publicar» va a `https://diverso-panel.vercel.app/#/registro` e «Iniciar sesión»
+  al panel.
+- L7 (T4, verificación independiente, `Risk: items 1 y 2`): `gentle-ai-verify` dio S1–S7 y T1–T3 aprobados. De punta a
+  punta contra la base local, por las API reales: el registro devuelve sesión y `rol = agencia`; la primera agencia da
+  201, la segunda 409/23505 `agencies_owner_user_id_key`; el RNT repetido da 23505 `agencies_numero_rnt_key`; el
+  viajero que inscribe una agencia da 42501; `rol: admin` en los metadatos queda `viajero`; el correo repetido da 422
+  `user_already_exists`. Avisos no bloqueantes: `#/consentimiento` y `#/admin*` están fuera de `PanelLayout` (la base
+  protege sus datos) y hay conteos viejos en la tabla de pruebas del README (0002 y panel), anteriores a este cambio.
+- L8 (instrucción de la persona usuaria, textual): «Cierra todo, incluida la nube» («Agrego las 2 pruebas, paso la
+  revisión, subo la rama, abro el PR y aplico la migración 0032 en producción (antes de fusionar, para que el panel
+  nuevo salga con la regla ya activa).»), y luego «prosigue».
+
