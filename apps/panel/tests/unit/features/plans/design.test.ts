@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 // Se leen los `.tsx` de la feature: pantallas y componentes.
-// Planes usa solo la escala y los radios de app.css: nada de tamaños o radios sueltos, serif, bordes punteados ni emojis.
+// Planes usa solo la escala y los radios de app.css: nada de tamaños o radios sueltos, serif ni emojis. Los recuadros
+// punteados (la tarjeta «Crear un plan» y la zona de fotos) son parte del rediseño.
 const sources = import.meta.glob('/src/features/plans/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<
   string,
   string
@@ -18,7 +19,6 @@ describe('Planes · sistema de diseño', () => {
     ['tamaños de letra sueltos', /text-\[\d/],
     ['radios sueltos', /rounded-\[|rounded-full|rounded-(sm|md|lg|xl|2xl|3xl)\b/],
     ['la serif de títulos', /font-titulo/],
-    ['bordes punteados', /border-dashed/],
     ['emojis', /\p{Extended_Pictographic}/u],
   ])('ningún archivo usa %s', (_name, pattern) => {
     const offenders = paths.filter((r) => pattern.test(sources[r]));
