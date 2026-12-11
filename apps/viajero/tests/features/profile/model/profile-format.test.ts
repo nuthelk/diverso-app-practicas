@@ -1,4 +1,4 @@
-import { phoneText, travelerSinceText } from '@/features/profile/profile-format';
+import { phoneText, travelerSinceText } from '@/features/profile/model/profile-format';
 
 /**
  * Textos de «Perfil» (`FinalPerfil`, T18): «Viajero desde noviembre de 2026» con el mes de BOGOTÁ

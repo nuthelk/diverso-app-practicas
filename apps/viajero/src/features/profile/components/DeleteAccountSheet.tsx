@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AccountDeletionBlockers } from '@/core';
-import { accountDeletionHelpMessage } from '@/features/support/support-link';
+import { accountDeletionHelpMessage } from '@/features/support/model/support-link';
 import { Button, Field, Icon, Text, type IconName } from '@/ui/components';
 import { BottomSheet } from '@/ui/components/motion';
 import { manropeFamily, Radii, TypeScale, useTheme, type Palette, type TypeStyle } from '@/ui/theme';
@@ -26,7 +26,7 @@ import {
   LOAD_FAILED_TEXT,
   NOT_ALLOWED_TEXT,
   rejectedRefundWarning,
-} from '../account-deletion-text';
+} from '../model/account-deletion-text';
 import type { DeleteAccountViewModel } from '../view-models/useDeleteAccountViewModel';
 
 /** 15/800 de los subtítulos («Se borra para siempre») y del título de un aviso. */

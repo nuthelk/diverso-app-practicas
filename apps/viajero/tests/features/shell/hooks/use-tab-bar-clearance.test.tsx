@@ -10,7 +10,7 @@ import {
   tabBarBottomOffset,
   tabBarClearance,
   useTabBarClearance,
-} from '@/features/shell/use-tab-bar-clearance';
+} from '@/features/shell/hooks/use-tab-bar-clearance';
 
 /**
  * Holgura de la barra de pestañas flotante (D-b): las escenas ocupan toda la pantalla y la barra

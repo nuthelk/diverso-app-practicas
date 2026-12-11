@@ -8,9 +8,9 @@ import {
   KEPT_TEXT,
   rejectedRefundCodes,
   rejectedRefundWarning,
-} from '@/features/profile/account-deletion-text';
+} from '@/features/profile/model/account-deletion-text';
 
-import { testBooking } from '../../support/fake-booking-repository';
+import { testBooking } from '../../../support/fake-booking-repository';
 
 /**
  * Textos de «Eliminar cuenta» (T8, OK-5 A y reseñas i): qué se borra y qué se conserva, por qué no se

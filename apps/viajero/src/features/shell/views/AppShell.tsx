@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useTheme } from '@/ui/theme';
 
 import { FloatingTabBar, TABS } from '../components/FloatingTabBar';
-import { TAB_BAR_HEIGHT } from '../use-tab-bar-clearance';
+import { TAB_BAR_HEIGHT } from '../hooks/use-tab-bar-clearance';
 
 /**
  * Shell de pestañas (layout de `src/app/(tabs)`): Explorar `/`, Agencias, Reservas y Perfil con

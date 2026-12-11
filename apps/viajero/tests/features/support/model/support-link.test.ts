@@ -20,7 +20,7 @@ import {
   displayPhone,
   generalHelpMessage,
   whatsAppUrl,
-} from '@/features/support/support-link';
+} from '@/features/support/model/support-link';
 
 /**
  * Ayuda por WhatsApp (D-h): el enlace `wa.me` con el mensaje ya escrito. Mensajes mínimos (código,

@@ -2,7 +2,7 @@ import { Linking } from 'react-native';
 
 import { showSnackbar } from '@/features/shared/components/snackbar';
 
-import { chatFailedMessage, whatsAppUrl } from './support-link';
+import { chatFailedMessage, whatsAppUrl } from '../model/support-link';
 
 /**
  * Abre la conversación de ayuda con [message] ya escrito (D-h). `wa.me` es https: abre WhatsApp si

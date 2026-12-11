@@ -1,4 +1,4 @@
-import { devicePhotoPicker } from '@/features/profile/photo-picker';
+import { devicePhotoPicker } from '@/features/profile/device/photo-picker';
 
 /**
  * Un dev build que todavía no se reconstruyó con `expo-image-picker` (OK-3), o una actualización OTA

@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 
 import { preloadBooking, preloadedBooking, returnResult, takeResult } from '@/features/bookings/navigation/between-screens';
-import { forgetLocalUserData } from '@/features/profile/forget-local-data';
+import { forgetLocalUserData } from '@/features/profile/device/forget-local-data';
 
-import { testBooking } from '../../support/fake-booking-repository';
+import { testBooking } from '../../../support/fake-booking-repository';
 
 /**
  * Lo que la app guarda en el teléfono de la persona y se olvida al eliminar la cuenta (T8). La sesión

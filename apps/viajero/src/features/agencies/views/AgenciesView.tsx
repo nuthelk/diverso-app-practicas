@@ -6,7 +6,7 @@ import { useDependencies } from '@/composition';
 import type { AgencySummary } from '@/core';
 import { Grid } from '@/features/catalog/components/Grid';
 import { SearchBar } from '@/features/catalog/components/SearchBar';
-import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
+import { useTabBarClearance } from '@/features/shell/hooks/use-tab-bar-clearance';
 import { Button, Skeleton, StatusMessage, Text } from '@/ui/components';
 import { Appear, SegmentedControl } from '@/ui/components/motion';
 import { AppTheme, manropeFamily, Radii, Stagger, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';

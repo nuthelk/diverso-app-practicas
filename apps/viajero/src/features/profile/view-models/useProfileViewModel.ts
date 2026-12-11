@@ -12,8 +12,8 @@ import {
 } from '@/core';
 import { loggableError } from '@/features/shared/model/error-message';
 
-import { devicePhotoPicker, type PhotoPicker, type PhotoSource, type PickedPhoto } from '../photo-picker';
-import { phoneText, travelerSinceText } from '../profile-format';
+import { devicePhotoPicker, type PhotoPicker, type PhotoSource, type PickedPhoto } from '../device/photo-picker';
+import { phoneText, travelerSinceText } from '../model/profile-format';
 
 /** Lo que se muestra mientras no hay nombre (cargando, error o perfil sin nombre). */
 export const DEFAULT_NAME = 'Viajero';

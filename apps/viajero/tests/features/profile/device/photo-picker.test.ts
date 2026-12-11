@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 
-import { devicePhotoPicker, PHOTO_PICKER_OPTIONS, photoContentType } from '@/features/profile/photo-picker';
+import { devicePhotoPicker, PHOTO_PICKER_OPTIONS, photoContentType } from '@/features/profile/device/photo-picker';
 
-import { fakeFileSystem, resetFakeFileSystem } from '../../support/fake-file-system';
+import { fakeFileSystem, resetFakeFileSystem } from '../../../support/fake-file-system';
 import {
   deniedPermission,
   launchCameraAsync,
@@ -10,10 +10,10 @@ import {
   pickedResult,
   requestCameraPermissionsAsync,
   resetFakeImagePicker,
-} from '../../support/fake-image-picker';
+} from '../../../support/fake-image-picker';
 
-jest.mock('expo-image-picker', () => require('../../support/fake-image-picker'));
-jest.mock('expo-file-system', () => require('../../support/fake-file-system'));
+jest.mock('expo-image-picker', () => require('../../../support/fake-image-picker'));
+jest.mock('expo-file-system', () => require('../../../support/fake-file-system'));
 
 /**
  * `devicePhotoPicker` (T18, D-f): la cámara o la galería del sistema con `expo-image-picker`
