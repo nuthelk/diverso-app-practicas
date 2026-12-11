@@ -45,7 +45,7 @@ export default function OnboardingPage() {
       <ol className="mt-6 grid gap-3 sm:grid-cols-3">
         {STEPS.map((p) => (
           <li key={p.n} className="card flex items-start gap-3 p-4">
-            <span className="grid size-8 shrink-0 place-items-center rounded-pill bg-fern text-detail font-bold text-on-fern">
+            <span className="grid size-8 shrink-0 place-items-center rounded-pill bg-primary text-detail font-bold text-on-primary">
               {p.n}
             </span>{' '}
             <span>

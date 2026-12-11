@@ -88,10 +88,10 @@ export default function PlanFormIndex({ title, status, isNew, saving, blockedRea
     // Hermanos del formulario (no envueltos): la barra se queda pegada mientras dure la columna de la página.
     return (
       <>
-        <div className="sticky top-15 z-30 -mx-4 border-b border-line bg-fog/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky top-15 z-30 -mx-4 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
           {/* Una sola línea (es una barra fija): si no cabe, se recorta el título y no el botón. */}
           <div className="flex items-center gap-2">
-            <a href="#/planes" aria-label="Volver a planes" className="grid size-11 shrink-0 place-items-center rounded-pill text-fern hover:bg-fog-2">
+            <a href="#/planes" aria-label="Volver a planes" className="grid size-11 shrink-0 place-items-center rounded-pill text-primary hover:bg-sunken">
               <Icon path={ICONS.back} className="size-5" />
             </a>
             <h1 className="min-w-0 truncate text-lead sm:text-section">{title}</h1>
@@ -162,9 +162,9 @@ function SectionsNav({
           aria-valuemax={sections.length}
           aria-valuenow={ready}
           aria-valuetext={progress}
-          className="mt-1.5 h-2 overflow-hidden rounded-pill bg-fog-2"
+          className="mt-1.5 h-2 overflow-hidden rounded-pill bg-sunken"
         >
-          <div className="h-full rounded-pill bg-fern transition-[width]" style={{ width: `${(ready / sections.length) * 100}%` }} />
+          <div className="h-full rounded-pill bg-primary transition-[width]" style={{ width: `${(ready / sections.length) * 100}%` }} />
         </div>
       </div>
       <ol className={`grid gap-0.5 ${columns ? 'sm:grid-cols-2 md:grid-cols-3' : ''}`}>
@@ -174,9 +174,9 @@ function SectionsNav({
               href={`#${s.id}`}
               aria-current={s.id === active ? 'true' : undefined}
               onClick={(e) => onGo(e, s.id)}
-              className="relative flex items-start gap-3 rounded-field px-3 py-2 text-ink-2 transition-colors hover:bg-fog-2 hover:text-ink
-                aria-[current=true]:bg-fog-2 aria-[current=true]:text-ink aria-[current=true]:before:absolute aria-[current=true]:before:inset-y-2
-                aria-[current=true]:before:left-0 aria-[current=true]:before:w-[3px] aria-[current=true]:before:rounded-pill aria-[current=true]:before:bg-fern"
+              className="relative flex items-start gap-3 rounded-field px-3 py-2 text-ink-2 transition-colors hover:bg-sunken hover:text-ink
+                aria-[current=true]:bg-sunken aria-[current=true]:text-ink aria-[current=true]:before:absolute aria-[current=true]:before:inset-y-2
+                aria-[current=true]:before:left-0 aria-[current=true]:before:w-[3px] aria-[current=true]:before:rounded-pill aria-[current=true]:before:bg-primary"
             >
               <StateMark state={s.state} />{' '}
               <span className="min-w-0">
@@ -206,7 +206,7 @@ function StateMark({ state }: { state: SectionState }) {
   }
   if (state === 'attention') {
     // El «!» va en el CSS (`content`), no en el texto: así no se suma al texto del enlace.
-    return <span aria-hidden="true" className={`${base} bg-sandbox-bg text-detail font-bold text-sandbox-ink before:content-['!']`} />;
+    return <span aria-hidden="true" className={`${base} bg-warn-soft text-detail font-bold text-warn before:content-['!']`} />;
   }
   return <span aria-hidden="true" className={`${base} border border-edge`} />;
 }

@@ -8,7 +8,7 @@ export default function TravelerAccountNotice() {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="appear flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <Logo size={40} className="text-fern" />
+        <Logo size={40} className="text-primary" />
         <h1 className="text-section">Esta es una cuenta de viajero</h1>
         <p className="text-body text-ink-2">
           El panel es solo para agencias. Si quieres registrar tu agencia, crea una cuenta nueva con otro correo.

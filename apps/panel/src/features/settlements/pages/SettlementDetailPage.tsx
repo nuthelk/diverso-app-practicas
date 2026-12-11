@@ -53,7 +53,7 @@ export default function SettlementDetailPage({ id }: { id: string }) {
       />
 
       {note && (
-        <p className="mt-4 rounded-leaf-sm bg-fog-2 px-4 py-3 text-body text-ink-2" role="status">
+        <p className="mt-4 rounded-card bg-sunken px-4 py-3 text-body text-ink-2" role="status">
           {note}{' '}
           {settlement.compensada_en && (
             <a className="link" href={'#/liquidaciones/' + settlement.compensada_en}>

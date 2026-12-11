@@ -44,7 +44,7 @@ export default function AdminPayoutsPage() {
           {d.loading ? (
             <div className="mt-4 space-y-3" role="status" aria-label="Cargando">
               {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-28 rounded-leaf-sm" />
+                <Skeleton key={i} className="h-28 rounded-card" />
               ))}
             </div>
           ) : d.error ? (

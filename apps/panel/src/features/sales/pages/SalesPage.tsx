@@ -64,7 +64,7 @@ function cell(v: SaleRow, c: Column) {
     case 'monto_total':
       return cop(v.monto_total);
     case 'comision':
-      return <span className="text-sandbox-ink">- {cop(v.comision)}</span>;
+      return <span className="text-warn">- {cop(v.comision)}</span>;
     case 'saldo_agencia':
       return <span className="font-bold">{cop(v.saldo_agencia)}</span>;
     default:

@@ -20,10 +20,10 @@ export default function Notice({
 }) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-leaf border px-4 py-3 text-body ${NOTICE_TONES[tone]}`}
+      className={`flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-sheet border px-4 py-3 text-body ${NOTICE_TONES[tone]}`}
       role={role}
     >
-      <span className={`grid size-9 shrink-0 place-items-center rounded-bud ${NOTICE_BADGE_TONES[tone]}`}>
+      <span className={`grid size-9 shrink-0 place-items-center rounded-block ${NOTICE_BADGE_TONES[tone]}`}>
         <Icon path={TONE_ICONS[tone]} className="size-[19px]" />
       </span>
       <span className="min-w-[200px] flex-1">{children}</span>{' '}

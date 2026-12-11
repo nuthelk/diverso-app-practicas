@@ -17,7 +17,7 @@ const PIN_ICON = L.divIcon({
   html:
     '<svg width="32" height="42" viewBox="0 0 32 42" aria-hidden="true">' +
     '<path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1z" ' +
-    'style="fill: var(--heliconia); stroke: var(--surface); stroke-width: 2" />' +
+    'style="fill: var(--bad); stroke: var(--surface); stroke-width: 2" />' +
     '<circle cx="16" cy="16" r="5.5" style="fill: var(--surface)" /></svg>',
   iconSize: [32, 42],
   iconAnchor: [16, 41],
@@ -91,7 +91,7 @@ export default function MeetingPointMap({
       {/* `isolate`: los z-index internos de Leaflet (400–1000) no tapan la cabecera, los diálogos ni las listas. */}
       <div
         ref={container}
-        className="isolate h-72 w-full overflow-hidden rounded-leaf-sm border border-line bg-fog-2"
+        className="isolate h-72 w-full overflow-hidden rounded-card border border-line bg-sunken"
         role="region"
         aria-label="Mapa para ubicar el punto de encuentro"
       ></div>
@@ -101,7 +101,7 @@ export default function MeetingPointMap({
         </span>
         <button
           type="button"
-          className="btn btn-text btn-sm text-fern"
+          className="btn btn-text btn-sm text-primary"
           onClick={() => mapRef.current && pick(mapRef.current.getCenter())}
         >
           Marcar el centro del mapa

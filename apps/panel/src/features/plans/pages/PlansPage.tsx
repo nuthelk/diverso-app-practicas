@@ -76,7 +76,7 @@ export default function PlansPage() {
                       {p.fotos[0] && (
                         // La misma dirección que el título: el enlace del título es el que oyen el teclado y el lector.
                         <a href={'#/planes/' + p.id} tabIndex={-1} aria-hidden="true" className="shrink-0">
-                          <img src={cardUrl(p.fotos[0])} alt="" className="size-16 rounded-leaf-sm object-cover" loading="lazy" />
+                          <img src={cardUrl(p.fotos[0])} alt="" className="size-16 rounded-card object-cover" loading="lazy" />
                         </a>
                       )}
                       <div className="min-w-0 flex-1">
@@ -106,7 +106,7 @@ export default function PlansPage() {
                     <div className="mx-5 mt-4 mb-4 border-t border-line pt-3">
                       <h3 className="section-label">Próximas salidas</h3>
                       {upcoming.length === 0 ? (
-                        <p className="mt-2 flex items-start gap-2 rounded-field bg-sandbox-bg px-3 py-2 font-semibold text-sandbox-ink">
+                        <p className="mt-2 flex items-start gap-2 rounded-field bg-warn-soft px-3 py-2 font-semibold text-warn">
                           <Icon path={ICONS.warning} className="mt-[3px] size-4" />
                           Sin fechas con cupos — agrega fechas para vender
                         </p>
@@ -120,10 +120,10 @@ export default function PlansPage() {
                                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                   <span className="figure w-28 shrink-0">{shortDate(d.fecha)}</span>
                                   <span
-                                    className="h-2 w-24 shrink-0 overflow-hidden rounded-pill border border-edge bg-fog-2"
+                                    className="h-2 w-24 shrink-0 overflow-hidden rounded-pill border border-edge bg-sunken"
                                     aria-hidden="true"
                                   >
-                                    <span className="block h-full bg-fern" style={{ width: `${occupancy}%` }}></span>
+                                    <span className="block h-full bg-primary" style={{ width: `${occupancy}%` }}></span>
                                   </span>
                                   <span className="text-detail text-ink-2">
                                     <span className="figure">{d.cupo_disponible}</span> {plural(d.cupo_disponible, 'libre', 'libres')} de{' '}

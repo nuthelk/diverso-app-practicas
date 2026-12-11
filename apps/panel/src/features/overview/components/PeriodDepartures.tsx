@@ -170,7 +170,7 @@ export default function PeriodDepartures({
                         <button
                           type="button"
                           data-plan-btn=""
-                          className="-ml-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-field px-2.5 text-left font-semibold hover:bg-fog-2"
+                          className="-ml-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-field px-2.5 text-left font-semibold hover:bg-sunken"
                           aria-expanded={open === s.id}
                           aria-controls={`detail-${s.id}`}
                           aria-label={`${s.title}, ${longDay(s.date)}. Ver quiénes van`}
@@ -183,10 +183,10 @@ export default function PeriodDepartures({
                       <td role="cell" data-th="Ocupación">
                         <span className="flex items-center gap-2.5 whitespace-nowrap">
                           <span
-                            className="block h-2 w-24 shrink-0 overflow-hidden rounded-pill border border-edge bg-fog-2 max-[820px]:w-full max-[820px]:max-w-48"
+                            className="block h-2 w-24 shrink-0 overflow-hidden rounded-pill border border-edge bg-sunken max-[820px]:w-full max-[820px]:max-w-48"
                             aria-hidden="true"
                           >
-                            <i className="block h-full bg-fern" style={{ width: `${s.percent}%` }}></i>
+                            <i className="block h-full bg-primary" style={{ width: `${s.percent}%` }}></i>
                           </span>{' '}
                           <span className="figure min-w-14 text-detail">
                             {s.booked}/{s.total} <span className="sr-only">cupos ocupados</span>
@@ -206,7 +206,7 @@ export default function PeriodDepartures({
                     </tr>
                     {open === s.id && (
                       <tr role="row" id={`detail-${s.id}`} data-detail="">
-                        <td role="cell" colSpan={6} data-primary="" className="bg-fog p-0">
+                        <td role="cell" colSpan={6} data-primary="" className="bg-canvas p-0">
                           <div className="px-5 pt-3.5 pb-4 max-[820px]:px-0">
                             <Attendees
                               departure={s}

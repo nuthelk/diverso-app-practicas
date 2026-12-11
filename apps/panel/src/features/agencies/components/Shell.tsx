@@ -36,20 +36,20 @@ export default function Shell({ children }: { children: ReactNode }) {
         Saltar al contenido
       </button>
 
-      <header className="canopy sticky top-0 z-40 flex min-h-[60px] items-center gap-3 bg-forest px-4 py-2 text-on-forest lg:gap-5 lg:px-8">
+      <header className="hero sticky top-0 z-40 flex min-h-[60px] items-center gap-3 bg-hero px-4 py-2 text-on-hero lg:gap-5 lg:px-8">
         <a href="#/dashboard" className="mr-2 flex min-w-0 items-center gap-2.5 no-underline" aria-label="Diverso, panel de agencias, ir al resumen">
-          <span className="grid size-[34px] shrink-0 place-items-center rounded-bud bg-forest-2">
+          <span className="grid size-[34px] shrink-0 place-items-center rounded-block bg-hero-line">
             <Logo size={22} />
           </span>{' '}
           <b className="text-lead">Diverso</b>{' '}
-          <small className="hidden text-detail text-on-forest-2 min-[1560px]:block">Panel de agencias</small>
+          <small className="hidden text-detail text-on-hero-2 min-[1560px]:block">Panel de agencias</small>
         </a>
 
         {/* Pestañas desde `lg`; debajo de `lg` la misma lista es la barra inferior, fija sobre la zona segura del teléfono. */}
         <nav
           aria-label="Secciones del panel"
           className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line max-lg:bg-surface
-      max-lg:pb-[env(safe-area-inset-bottom)] max-lg:text-ink-2 max-lg:[--focus-halo:var(--halo)]"
+      max-lg:pb-[env(safe-area-inset-bottom)] max-lg:text-ink-2 max-lg:[--focus-ring:var(--focus)]"
         >
           <ul className="grid h-[68px] grid-cols-6 lg:flex lg:h-auto lg:items-center lg:gap-0.5">
             {SECTIONS.map((s) => {
@@ -61,14 +61,14 @@ export default function Shell({ children }: { children: ReactNode }) {
                     aria-current={active ? 'page' : undefined}
                     aria-label={s.short ? s.label : undefined}
                     className={`relative flex h-full flex-col items-center gap-[3px] px-0.5 pt-[7px] text-center text-note leading-[1.1] no-underline
-      lg:h-auto lg:min-h-11 lg:flex-row lg:rounded-pill lg:px-3 lg:pt-0 lg:text-body lg:text-on-forest lg:transition-colors lg:hover:bg-forest-2
+      lg:h-auto lg:min-h-11 lg:flex-row lg:rounded-pill lg:px-3 lg:pt-0 lg:text-body lg:text-on-hero lg:transition-colors lg:hover:bg-hero-line
       ${
         active
-          ? 'font-extrabold text-ink lg:bg-forest-2 lg:font-bold lg:after:absolute lg:after:inset-x-3 lg:after:bottom-[3px] lg:after:h-[3px] lg:after:rounded-pill lg:after:bg-on-forest'
+          ? 'font-extrabold text-ink lg:bg-hero-line lg:font-bold lg:after:absolute lg:after:inset-x-3 lg:after:bottom-[3px] lg:after:h-[3px] lg:after:rounded-pill lg:after:bg-on-hero'
           : 'font-semibold'
       }`}
                   >
-                    <span className={`grid h-7 w-[50px] place-items-center rounded-pill lg:hidden ${active ? 'bg-heliconia text-on-heliconia' : ''}`}>
+                    <span className={`grid h-7 w-[50px] place-items-center rounded-pill lg:hidden ${active ? 'bg-bad text-on-bad' : ''}`}>
                       <Icon path={s.icon} className="size-5" />
                     </span>{' '}
                     {s.short ? (

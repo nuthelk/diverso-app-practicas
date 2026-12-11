@@ -56,7 +56,7 @@ function TravelersList({ travelers, buyer }: { travelers: BookingTravelers; buye
           <h4 className="mt-4 text-note font-bold text-ink-2">Acompañantes ({companions.length})</h4>
           <ul className="mt-2 grid gap-3">
             {companions.map((c, i) => (
-              <li key={i} className="rounded-leaf-sm border border-line bg-surface p-3">
+              <li key={i} className="rounded-card border border-line bg-surface p-3">
                 <p className="flex flex-wrap items-center gap-2 font-bold [overflow-wrap:anywhere]">
                   {c.fullName}
                   {c.birthDate && isMinorOn(c.birthDate, buyer.date) && <span className="pill pill-warning">Menor de edad</span>}
@@ -97,7 +97,7 @@ export default function BuyerDetailsView({
     <section
       id={detailsPanelId(place, buyer.bookingId)}
       aria-label={`Datos completos de ${name}`}
-      className="rounded-leaf-sm border border-line bg-fog-2 p-4"
+      className="rounded-card border border-line bg-sunken p-4"
     >
       <p className="section-label">Datos completos · {name}</p>
       {entry.status === 'loading' && (
@@ -117,7 +117,7 @@ export default function BuyerDetailsView({
         <>
           <TravelersList travelers={entry.details} buyer={buyer} />
           <p className="mt-3 flex items-start gap-2 text-detail text-ink-2">
-            <Icon path={ICONS.shield} className="mt-0.5 size-4 text-fern" />
+            <Icon path={ICONS.shield} className="mt-0.5 size-4 text-primary" />
             Datos compartidos para operar el viaje y el seguro (Ley 1581).
           </p>
         </>

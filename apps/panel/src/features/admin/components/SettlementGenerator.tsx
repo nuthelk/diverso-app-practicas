@@ -45,7 +45,7 @@ export default function SettlementGenerator({
       {range && (
         <p className="mt-3 text-detail text-ink-2">
           Semana del lunes {proseDate(range.start)} al domingo {proseDate(range.end)}.{' '}
-          {!weekReady && <span className="font-bold text-sandbox-ink">Aún no termina: solo se liquidan semanas completas.</span>}
+          {!weekReady && <span className="font-bold text-warn">Aún no termina: solo se liquidan semanas completas.</span>}
         </p>
       )}
     </Card>

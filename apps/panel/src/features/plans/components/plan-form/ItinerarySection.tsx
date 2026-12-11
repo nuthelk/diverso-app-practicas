@@ -149,7 +149,7 @@ export default function ItinerarySection({
                 <button
                   type="button"
                   data-add-step-day={group.day}
-                  className={`btn btn-text -ml-3 text-fern ${group.steps.length > 0 ? 'mt-1' : ''}`}
+                  className={`btn btn-text -ml-3 text-primary ${group.steps.length > 0 ? 'mt-1' : ''}`}
                   aria-label={`Agregar paso en el día ${group.day}`}
                   onClick={() => add(group.day)}
                 >
@@ -163,7 +163,7 @@ export default function ItinerarySection({
           );
         })}
         {!byDay && (
-          <button type="button" data-add-step-day={1} className="btn btn-text -ml-3 text-fern" onClick={() => add()}>
+          <button type="button" data-add-step-day={1} className="btn btn-text -ml-3 text-primary" onClick={() => add()}>
             <Icon path={ICONS.plus} className="size-4" />
             Agregar paso
           </button>
@@ -246,7 +246,7 @@ function StepRow({
         <button
           type="button"
           data-step-control="remove"
-          className="grid size-11 shrink-0 place-items-center rounded-pill text-ink-2 transition-colors hover:bg-heliconia-bg hover:text-heliconia"
+          className="grid size-11 shrink-0 place-items-center rounded-pill text-ink-2 transition-colors hover:bg-bad-soft hover:text-bad"
           aria-label={`Quitar paso ${position}`}
           onClick={onRemove}
         >

@@ -37,7 +37,7 @@ export default function Consent({
             required
             checked={privacy}
             onChange={(e) => setPrivacy(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-fern"
+            className="mt-0.5 size-5 shrink-0 accent-primary"
             aria-invalid={privacyError ? 'true' : undefined}
             aria-describedby={privacyError ? `${uid}-privacy` : undefined}
           />
@@ -62,7 +62,7 @@ export default function Consent({
             required
             checked={terms}
             onChange={(e) => setTerms(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-fern"
+            className="mt-0.5 size-5 shrink-0 accent-primary"
             aria-invalid={termsError ? 'true' : undefined}
             aria-describedby={termsError ? `${uid}-terms` : undefined}
           />

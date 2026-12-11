@@ -61,7 +61,7 @@ export default function SettlementCard({
         </div>
         <div>
           <dt className="text-detail text-ink-2">Cuenta</dt>
-          <dd className={`font-bold ${account ? '' : 'text-sandbox-ink'}`}>{accountText(account)}</dd>
+          <dd className={`font-bold ${account ? '' : 'text-warn'}`}>{accountText(account)}</dd>
         </div>
       </dl>
       {(l.referencia_prueba || note) && (

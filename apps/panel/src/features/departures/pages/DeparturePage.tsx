@@ -89,11 +89,11 @@ export default function DeparturePage({ planDateId }: { planDateId: string }) {
               </p>
             )}
             <TravelersTable sheet={data} checkin={checkin} saving={saving} failures={failures} noticeId={noticeId} onRecord={record} />
-            <p data-testid="departure-totals" aria-live="polite" className="figure border-t border-line bg-fog-2 px-5 py-2.5">
+            <p data-testid="departure-totals" aria-live="polite" className="figure border-t border-line bg-sunken px-5 py-2.5">
               {totalsText(totals, checkin)}
             </p>
             <p className="flex items-center gap-2 border-t border-line px-5 py-2.5 text-detail text-ink-2">
-              <Icon path={ICONS.shield} className="size-[18px] text-fern" />
+              <Icon path={ICONS.shield} className="size-[18px] text-primary" />
               Datos compartidos para operar el viaje y el seguro (Ley 1581).
             </p>
           </Card>

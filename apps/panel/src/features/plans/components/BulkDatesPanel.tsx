@@ -33,7 +33,7 @@ export default function BulkDatesPanel({
   const today = todayISO();
 
   return (
-    <section id={id} aria-labelledby={titleId} className="-mx-5 flex flex-col gap-4 border-b border-line bg-fog-2 px-5 py-4">
+    <section id={id} aria-labelledby={titleId} className="-mx-5 flex flex-col gap-4 border-b border-line bg-sunken px-5 py-4">
       <h3 id={titleId} className="text-lead">
         Agregar varias fechas
       </h3>

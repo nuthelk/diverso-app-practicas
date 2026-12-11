@@ -29,7 +29,7 @@ export default function SpotsStepper({
   const atMin = value != null && value <= MIN_SPOTS;
   const atMax = value != null && value >= MAX_SPOTS;
   const stepButton =
-    'grid size-11 shrink-0 place-items-center rounded-field text-ink-2 transition-colors hover:bg-fog-2 hover:text-ink ' +
+    'grid size-11 shrink-0 place-items-center rounded-field text-ink-2 transition-colors hover:bg-sunken hover:text-ink ' +
     'aria-disabled:cursor-not-allowed aria-disabled:opacity-55 aria-disabled:hover:bg-transparent motion-reduce:transition-none';
 
   return (

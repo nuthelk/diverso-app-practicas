@@ -372,16 +372,16 @@ describe('TimeField · elegir en la lista', () => {
     const { clock, hours, popover } = renderField('07:30');
     fireEvent.click(clock());
     const chosen = option(hours(), '07');
-    expect(chosen.className).toContain('text-fern');
+    expect(chosen.className).toContain('text-primary');
     expect(chosen.className).toContain('font-bold');
     expect(chosen.querySelector('svg')).toBeTruthy();
     const other = option(hours(), '08');
     expect(other.className).toContain('text-ink');
-    expect(other.className).toContain('hover:bg-fog-2');
+    expect(other.className).toContain('hover:bg-sunken');
     expect(other.className).toContain('tabular-nums');
     expect(other.querySelector('svg')).toBeNull();
     const dialog = popover()!;
-    for (const token of ['bg-surface', 'border-line', 'rounded-leaf-sm', 'shadow-xl']) expect(dialog.className).toContain(token);
+    for (const token of ['bg-surface', 'border-line', 'rounded-card', 'shadow-xl']) expect(dialog.className).toContain(token);
   });
 });
 

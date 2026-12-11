@@ -89,9 +89,9 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
               role="group"
               aria-labelledby={`${uid}-summary`}
               tabIndex={-1}
-              className="rounded-leaf-sm border border-heliconia bg-heliconia-bg p-4 text-ink"
+              className="rounded-card border border-bad bg-bad-soft p-4 text-ink"
             >
-              <h2 id={`${uid}-summary`} className="flex items-center gap-2 text-lead text-heliconia">
+              <h2 id={`${uid}-summary`} className="flex items-center gap-2 text-lead text-bad">
                 <Icon path={ICONS.warning} className="size-5" />
                 {serverError && pendingIssues.length === 0 ? 'No pudimos guardar el plan' : 'Revisa estos puntos para poder guardar'}
               </h2>

@@ -39,7 +39,7 @@ export function ErrorScreen({ status, error }: { status: number; error: { messag
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="appear flex max-w-md flex-col items-center text-center">
-        <Logo size={40} className="text-fern" />
+        <Logo size={40} className="text-primary" />
         <p className="section-label mt-5">Error {status}</p>
         <h1 className="mt-2 text-page text-balance">{notFound ? 'No encontramos esta página' : 'Algo salió mal'}</h1>
         <p className="mt-3 text-body text-ink-2">{message}</p>

@@ -114,7 +114,7 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
         }
       >
         {/* La franja de agregar ocupa todo el ancho del diálogo (anula el relleno del contenido). */}
-        <div className="-mx-5 -mt-4 border-b border-line bg-fog-2 px-5 py-4">
+        <div className="-mx-5 -mt-4 border-b border-line bg-sunken px-5 py-4">
           <form aria-label="Agregar una salida" className="flex flex-wrap items-end gap-3" onSubmit={add}>
             <Field
               label="Fecha de salida"
@@ -138,7 +138,7 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
             </button>
             <button
               type="button"
-              className="btn btn-text text-fern sm:ml-auto"
+              className="btn btn-text text-primary sm:ml-auto"
               aria-expanded={bulkOpen}
               aria-controls={bulkOpen ? bulkId : undefined}
               onClick={() => setBulkOpen((open) => !open)}

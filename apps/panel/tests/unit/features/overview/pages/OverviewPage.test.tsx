@@ -234,8 +234,8 @@ describe('ResumenPage · por resolver', () => {
   it('el aviso de RNT urgente se pinta distinto del pendiente', async () => {
     load({ agency: agency({ rnt_vigente_hasta: '2026-11-03' }) }, { accounts: [] });
     const { container } = await renderPage();
-    expect(container.querySelector('[data-notice="rnt"]')!.className).toContain('bg-heliconia-bg');
-    expect(container.querySelector('[data-notice="account"]')!.className).not.toContain('bg-heliconia-bg');
+    expect(container.querySelector('[data-notice="rnt"]')!.className).toContain('bg-bad-soft');
+    expect(container.querySelector('[data-notice="account"]')!.className).not.toContain('bg-bad-soft');
   });
 
   it('sin nada pendiente: una línea tranquila «Todo al día», sin lista ni contador', async () => {
@@ -748,7 +748,7 @@ describe('ResumenPage · filtro de fecha', () => {
     load();
     await renderPage();
     const d = await openCalendar();
-    expect(d.className).toContain('rounded-t-leaf'); // hoja desde abajo; desde `sm` es una ventana centrada
+    expect(d.className).toContain('rounded-t-sheet'); // hoja desde abajo; desde `sm` es una ventana centrada
     expect(d.parentElement!.className).toContain('place-items-end');
   });
 

@@ -46,8 +46,8 @@ export default function CancellationsPanel({ cancellations }: { cancellations: S
   // La barra más larga es la del origen con más cancelaciones; la parte de las pagadas va escrita.
   const largest = Math.max(c.traveler, c.departure);
   const origins = [
-    { key: 'traveler', label: 'Por el viajero', spoken: 'por el viajero', count: c.traveler, fill: 'bg-heliconia' },
-    { key: 'departure', label: 'Por salida cancelada', spoken: 'por salida cancelada', count: c.departure, fill: 'bg-peak' },
+    { key: 'traveler', label: 'Por el viajero', spoken: 'por el viajero', count: c.traveler, fill: 'bg-bad' },
+    { key: 'departure', label: 'Por salida cancelada', spoken: 'por salida cancelada', count: c.departure, fill: 'bg-star' },
   ];
 
   return (

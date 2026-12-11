@@ -33,7 +33,7 @@ export default function ReplySection({
 
   const shown = replyForDisplay(reply);
   return (
-    <div ref={form.published} tabIndex={-1} data-reply="" className="mt-3 rounded-leaf-sm bg-fog px-4 pt-3 pb-1">
+    <div ref={form.published} tabIndex={-1} data-reply="" className="mt-3 rounded-card bg-canvas px-4 pt-3 pb-1">
       <p className="text-detail text-ink-2">
         <b className="text-ink">Respuesta de tu agencia</b> · <time dateTime={shown.date}>{shown.dateText}</time>
         {shown.edited && ' (editada)'}

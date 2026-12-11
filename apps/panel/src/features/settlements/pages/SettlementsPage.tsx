@@ -45,7 +45,7 @@ function cell(l: Settlement, c: Column) {
     case 'gross':
       return cop(l.monto_bruto);
     case 'commission':
-      return <span className="text-sandbox-ink">- {cop(l.comision)}</span>;
+      return <span className="text-warn">- {cop(l.comision)}</span>;
     case 'net':
       return cop(l.monto_neto);
     case 'advances':
@@ -132,7 +132,7 @@ export default function SettlementsPage() {
             </>
           ) : (
             <>
-              <span className="font-bold text-sandbox-ink">Aún no registras tu cuenta para dispersiones</span> — sin ella no se
+              <span className="font-bold text-warn">Aún no registras tu cuenta para dispersiones</span> — sin ella no se
               puede ejecutar ninguna liquidación.{' '}
               <a className="link" href="#/cuenta-dispersiones">
                 Registrarla

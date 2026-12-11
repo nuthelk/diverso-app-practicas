@@ -11,7 +11,7 @@ export default function PlanInsightsHeader({ plan, onDates }: { plan: Plan; onDa
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       {plan.fotos[0] && (
-        <img src={cardUrl(plan.fotos[0])} alt="" className="h-24 w-36 shrink-0 rounded-leaf object-cover sm:h-28 sm:w-44" />
+        <img src={cardUrl(plan.fotos[0])} alt="" className="h-24 w-36 shrink-0 rounded-sheet object-cover sm:h-28 sm:w-44" />
       )}
       <div className="min-w-0 flex-1 basis-[300px]">
         <PageHeader

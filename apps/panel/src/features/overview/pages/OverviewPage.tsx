@@ -48,10 +48,10 @@ export default function OverviewPage() {
     return (
       <Page>
         <div className="space-y-4" role="status" aria-label="Cargando">
-          <Skeleton className="h-14 w-80 max-w-full rounded-leaf-sm" />
-          <Skeleton className="h-24 rounded-leaf-sm" />
-          <Skeleton className="h-24 rounded-leaf-sm" />
-          <Skeleton className="h-[360px] rounded-leaf-sm" />
+          <Skeleton className="h-14 w-80 max-w-full rounded-card" />
+          <Skeleton className="h-24 rounded-card" />
+          <Skeleton className="h-24 rounded-card" />
+          <Skeleton className="h-[360px] rounded-card" />
         </div>
       </Page>
     );

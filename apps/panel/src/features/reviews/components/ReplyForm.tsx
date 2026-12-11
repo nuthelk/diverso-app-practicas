@@ -15,7 +15,7 @@ export default function ReplyForm({ form: f }: { form: ReplyFormState }) {
   const counterId = `${uid}-counter`;
 
   return (
-    <form className="mt-3 rounded-leaf-sm bg-fog px-4 py-3" onSubmit={f.submit} onKeyDown={f.handleKeyDown} noValidate>
+    <form className="mt-3 rounded-card bg-canvas px-4 py-3" onSubmit={f.submit} onKeyDown={f.handleKeyDown} noValidate>
       <Field
         label="Tu respuesta"
         error={f.validationError}

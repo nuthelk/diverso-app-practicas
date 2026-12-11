@@ -390,8 +390,8 @@ describe('Detalle · reservas de la liquidación', () => {
     render(<SettlementDetailPage id="liq-s" />);
     await screen.findByText('DV-AAAA');
     const [a, b] = screen.getAllByRole('row').slice(1);
-    expect(a.innerHTML).not.toContain('text-heliconia');
-    expect(b.innerHTML).toContain('text-heliconia');
+    expect(a.innerHTML).not.toContain('text-bad');
+    expect(b.innerHTML).toContain('text-bad');
   });
 
   it('sin reservas lo dice con palabras corrientes', async () => {

@@ -38,7 +38,7 @@ export default function AdminAgenciesPage() {
           {v.loading ? (
             <div className="mt-6 space-y-3" role="status" aria-label="Cargando">
               {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="h-36 rounded-leaf-sm" />
+                <Skeleton key={i} className="h-36 rounded-card" />
               ))}
             </div>
           ) : v.error ? (

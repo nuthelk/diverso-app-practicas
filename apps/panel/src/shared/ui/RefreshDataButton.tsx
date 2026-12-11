@@ -8,7 +8,7 @@ import { ICONS } from './icons';
  * «Actualizar datos», en la barra superior: vuelve a pedir en silencio lo que muestran las pantallas abiertas (como al
  * volver a la ventana) y avisa con un toast cuando terminó o si algo no se pudo traer. Mientras corre queda ocupado
  * (`aria-busy`, el ícono gira salvo con movimiento reducido) y otro clic no lo repite.
- * Se adapta al fondo: sobre el monte (`.canopy`) el ícono es claro.
+ * Se adapta al fondo: sobre el monte (`.hero`) el ícono es claro.
  */
 export default function RefreshDataButton() {
   const [busy, setBusy] = useState(false);
@@ -31,8 +31,8 @@ export default function RefreshDataButton() {
   return (
     <button
       type="button"
-      className="grid size-11 shrink-0 place-items-center rounded-pill text-ink transition-colors hover:bg-fog-2
-      in-[.canopy]:text-on-forest in-[.canopy]:hover:bg-forest-2"
+      className="grid size-11 shrink-0 place-items-center rounded-pill text-ink transition-colors hover:bg-sunken
+      in-[.hero]:text-on-hero in-[.hero]:hover:bg-hero-line"
       aria-label="Actualizar datos"
       title="Actualizar datos"
       aria-busy={busy}

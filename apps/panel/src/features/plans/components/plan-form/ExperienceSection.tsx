@@ -93,11 +93,11 @@ function Includes({ d, setD }: Props) {
       {d.includes.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2">
           {d.includes.map((item, i) => (
-            <li key={item} className="inline-flex items-center gap-1 rounded-pill bg-filled py-1 pr-1.5 pl-3.5 font-semibold text-ink">
+            <li key={item} className="inline-flex items-center gap-1 rounded-pill bg-bar py-1 pr-1.5 pl-3.5 font-semibold text-ink">
               {item}
               <button
                 type="button"
-                className="grid size-7 place-items-center rounded-pill hover:bg-heliconia-bg hover:text-heliconia"
+                className="grid size-7 place-items-center rounded-pill hover:bg-bad-soft hover:text-bad"
                 aria-label={`Quitar ${item}`}
                 onClick={() => setD((d) => ({ ...d, includes: d.includes.filter((_, j) => j !== i) }))}
               >

@@ -68,7 +68,7 @@ function LookupStatus({ lookup, onApply }: { lookup: AddressLookup; onApply: () 
         {lookup.status === 'suggested' && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="min-w-0 flex-1 text-ink-2">El mapa encontró: {lookup.address}</p>
-            <button type="button" className="btn btn-text btn-sm text-fern" onClick={onApply}>
+            <button type="button" className="btn btn-text btn-sm text-primary" onClick={onApply}>
               Usar esta dirección
             </button>
           </div>

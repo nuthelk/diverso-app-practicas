@@ -102,11 +102,11 @@ export function validityText(a: Agency, today = new Date()): { text: string; cla
   const days = daysUntilExpiry(a, today);
   switch (rntValidity(a, today)) {
     case 'expired':
-      return { text: `RNT vencido hace ${Math.abs(days!)} ${Math.abs(days!) === 1 ? 'día' : 'días'}`, className: 'text-heliconia' };
+      return { text: `RNT vencido hace ${Math.abs(days!)} ${Math.abs(days!) === 1 ? 'día' : 'días'}`, className: 'text-bad' };
     case 'expiring':
       return {
         text: days === 0 ? 'RNT vence hoy' : `RNT vence en ${days} ${days === 1 ? 'día' : 'días'}`,
-        className: 'text-sandbox-ink',
+        className: 'text-warn',
       };
     case 'missing':
       return { text: 'Sin vigencia registrada', className: 'text-ink-2' };

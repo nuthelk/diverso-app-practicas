@@ -18,22 +18,22 @@ describe('Metric', () => {
   it('el tono «ok» usa el token de éxito, no el del acento', () => {
     const el = figure('ok');
     expect(el.className).toContain('text-ok');
-    expect(el.className).not.toContain('text-fern');
+    expect(el.className).not.toContain('text-primary');
   });
 
   it('el tono «accent» conserva el color del acento', () => {
     const el = figure('accent');
-    expect(el.className).toContain('text-fern');
+    expect(el.className).toContain('text-primary');
     expect(el.className).not.toContain('text-ok');
   });
 
   it('el tono «warning» y el neutro no cambian', () => {
-    expect(figure('warning').className).toContain('text-sandbox-ink');
+    expect(figure('warning').className).toContain('text-warn');
     const neutral = figure();
-    expect(neutral.className).not.toMatch(/text-(ok|fern|sandbox-ink)/);
+    expect(neutral.className).not.toMatch(/text-(ok|primary|warn)/);
   });
 
   it('sobre el monte oscuro (primary) el tono no tiñe la cifra', () => {
-    expect(figure('ok', true).className).not.toMatch(/text-(ok|fern)/);
+    expect(figure('ok', true).className).not.toMatch(/text-(ok|primary)/);
   });
 });

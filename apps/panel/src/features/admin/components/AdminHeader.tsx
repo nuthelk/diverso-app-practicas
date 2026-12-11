@@ -23,13 +23,13 @@ export default function AdminHeader({ active }: { active: 'agencies' | 'payouts'
         Saltar al contenido
       </button>
 
-      <header className="canopy sticky top-0 z-40 flex min-h-[60px] flex-wrap items-center gap-x-3 gap-y-1 bg-forest px-4 py-2 text-on-forest lg:gap-x-5 lg:px-8">
+      <header className="hero sticky top-0 z-40 flex min-h-[60px] flex-wrap items-center gap-x-3 gap-y-1 bg-hero px-4 py-2 text-on-hero lg:gap-x-5 lg:px-8">
         <a href="#/admin" className="mr-2 flex min-w-0 items-center gap-2.5 no-underline" aria-label="Diverso, administración, ir a agencias">
-          <span className="grid size-[34px] shrink-0 place-items-center rounded-bud bg-forest-2">
+          <span className="grid size-[34px] shrink-0 place-items-center rounded-block bg-hero-line">
             <Logo size={22} />
           </span>
           <b className="text-lead">Diverso</b>
-          <small className="hidden text-detail text-on-forest-2 sm:block">Administración</small>
+          <small className="hidden text-detail text-on-hero-2 sm:block">Administración</small>
         </a>
 
         <nav aria-label="Secciones de administración" className="order-last w-full sm:order-none sm:w-auto">
@@ -41,8 +41,8 @@ export default function AdminHeader({ active }: { active: 'agencies' | 'payouts'
                   <a
                     href={s.href}
                     aria-current={current ? 'page' : undefined}
-                    className={`relative flex min-h-11 items-center rounded-pill px-3.5 text-body text-on-forest no-underline transition-colors hover:bg-forest-2
-              ${current ? 'bg-forest-2 font-bold after:absolute after:inset-x-4 after:bottom-[3px] after:h-[3px] after:rounded-pill after:bg-on-forest' : 'font-semibold'}`}
+                    className={`relative flex min-h-11 items-center rounded-pill px-3.5 text-body text-on-hero no-underline transition-colors hover:bg-hero-line
+              ${current ? 'bg-hero-line font-bold after:absolute after:inset-x-4 after:bottom-[3px] after:h-[3px] after:rounded-pill after:bg-on-hero' : 'font-semibold'}`}
                   >
                     {s.label}
                   </a>

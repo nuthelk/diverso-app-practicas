@@ -13,7 +13,7 @@ export default function Avatar({ initials, size = 34, round = false }: { initial
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center ${round ? 'rounded-full' : 'rounded-bud'} bg-fern font-bold text-on-fern`}
+      className={`flex shrink-0 items-center justify-center ${round ? 'rounded-full' : 'rounded-block'} bg-primary font-bold text-on-primary`}
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {letters}

@@ -94,10 +94,10 @@ function DepartureItem({ plan, departure: d, next, details }: { plan: Plan; depa
           <div
             role="img"
             aria-label={`${countOf(d.paidSeats, 'cupo confirmado', 'cupos confirmados')} y ${d.pendingSeats} por pagar, de ${total}`}
-            className="mt-1.5 flex h-2 overflow-hidden rounded-pill border border-edge bg-fog-2"
+            className="mt-1.5 flex h-2 overflow-hidden rounded-pill border border-edge bg-sunken"
           >
-            <i className="block h-full bg-fern" style={{ width: share(d.paidSeats) }}></i>
-            <i className="block h-full bg-peak" style={{ width: share(d.pendingSeats) }}></i>
+            <i className="block h-full bg-primary" style={{ width: share(d.paidSeats) }}></i>
+            <i className="block h-full bg-star" style={{ width: share(d.pendingSeats) }}></i>
           </div>
           <p className="mt-1 text-detail text-ink-2">{parts.join(' · ')}</p>
         </div>
@@ -123,7 +123,7 @@ function DepartureItem({ plan, departure: d, next, details }: { plan: Plan; depa
       {open && (
         <div id={listId} className="mt-4">
           {d.buyers.length === 0 ? (
-            <p className="rounded-leaf-sm bg-fog-2 px-4 py-3 text-detail text-ink-2">
+            <p className="rounded-card bg-sunken px-4 py-3 text-detail text-ink-2">
               <b className="text-ink">Todavía nadie reserva esta salida.</b> Los {total} cupos siguen libres.
             </p>
           ) : (
@@ -131,7 +131,7 @@ function DepartureItem({ plan, departure: d, next, details }: { plan: Plan; depa
               {d.buyers.map((b) => {
                 const showing = details.entries[b.bookingId];
                 return (
-                  <li key={b.bookingId} className="rounded-field border border-line bg-fog-2/60">
+                  <li key={b.bookingId} className="rounded-field border border-line bg-sunken/60">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
                       <span aria-hidden="true">
                         <Avatar initials={b.shortName} size={32} />

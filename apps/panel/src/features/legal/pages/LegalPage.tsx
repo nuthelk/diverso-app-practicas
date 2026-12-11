@@ -11,9 +11,9 @@ export default function LegalPage({ doc }: { doc: string }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-line bg-fog/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4 sm:px-6">
-          <Logo size={28} className="text-fern" />
+          <Logo size={28} className="text-primary" />
           <span className="text-lead font-bold">
             <span className="max-sm:hidden">Diverso&nbsp;·&nbsp;</span>Documentos legales
           </span>

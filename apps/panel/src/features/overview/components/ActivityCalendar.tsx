@@ -28,9 +28,9 @@ const WEEKDAYS = [
 /** Cada nivel pinta su insignia: el relleno crece con los viajeros. */
 const LEVELS: Record<Level, string> = {
   0: 'border-edge text-ink-2',
-  1: 'border-fern text-ink',
-  2: 'border-fern bg-fern/30 text-ink',
-  3: 'border-fern bg-fern text-on-fern',
+  1: 'border-primary text-ink',
+  2: 'border-primary bg-primary/30 text-ink',
+  3: 'border-primary bg-primary text-on-primary',
 };
 const ROW = 'grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] gap-0.5 sm:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]';
 const LEGEND = [
@@ -40,7 +40,7 @@ const LEGEND = [
 ] as const;
 
 const numberClass = (d: { today: boolean; edge: boolean; inMonth: boolean }) =>
-  d.today ? 'bg-heliconia font-bold text-on-heliconia' : d.edge ? 'font-semibold text-on-forest' : d.inMonth ? 'font-semibold' : 'text-ink-3';
+  d.today ? 'bg-bad font-bold text-on-bad' : d.edge ? 'font-semibold text-on-hero' : d.inMonth ? 'font-semibold' : 'text-ink-3';
 
 /**
  * El calendario del filtro de fecha: un mes en cuadrícula con los viajeros de cada día (3 niveles) y el total de cada
@@ -145,9 +145,9 @@ export default function ActivityCalendar({
                 aria-label={s.label}
                 className={`flex min-h-14 w-full flex-col items-center justify-center rounded-field border p-0.5 hover:border-edge ${
                   s.selected
-                    ? 'border-forest bg-forest text-on-forest'
+                    ? 'border-hero bg-hero text-on-hero'
                     : s.departures > 0
-                      ? 'border-line bg-fog-2 text-ink'
+                      ? 'border-line bg-sunken text-ink'
                       : 'border-transparent text-ink'
                 }`}
                 onClick={() => onSelect(weekPeriod(s.monday))}
@@ -157,7 +157,7 @@ export default function ActivityCalendar({
                     <b className="figure text-body leading-tight" data-total="">
                       {s.travelers}
                     </b>{' '}
-                    <small className={`text-note ${s.selected ? 'text-on-forest-2' : 'text-ink-2'}`}>viaj.</small>
+                    <small className={`text-note ${s.selected ? 'text-on-hero-2' : 'text-ink-2'}`}>viaj.</small>
                   </>
                 ) : (
                   <b className="font-normal text-ink-3" aria-hidden="true">
@@ -178,10 +178,10 @@ export default function ActivityCalendar({
                   tabIndex={d.date === focus ? 0 : -1}
                   className={`flex min-h-14 w-full flex-col items-center justify-start gap-0.5 rounded-field border py-0.5 outline-offset-1 hover:border-edge ${
                     d.edge
-                      ? 'border-forest bg-forest text-on-forest'
+                      ? 'border-hero bg-hero text-on-hero'
                       : d.selected
-                        ? 'border-edge bg-fern/15 text-ink'
-                        : 'border-transparent text-ink hover:bg-fog-2'
+                        ? 'border-edge bg-primary/15 text-ink'
+                        : 'border-transparent text-ink hover:bg-sunken'
                   }`}
                   onClick={() => select(d.date)}
                   onKeyDown={(e) => handleKeyDown(e, d.date)}
@@ -194,7 +194,7 @@ export default function ActivityCalendar({
                         data-travelers=""
                         data-level={d.level}
                         className={`figure inline-grid h-5 min-w-7 place-items-center rounded-full border-2 px-1.5 text-note leading-none font-bold ${
-                          d.edge ? 'border-on-forest bg-on-forest text-forest' : LEVELS[d.level]
+                          d.edge ? 'border-on-hero bg-on-hero text-hero' : LEVELS[d.level]
                         }`}
                       >
                         {d.travelers}
@@ -221,14 +221,14 @@ export default function ActivityCalendar({
           ))}
         </p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="figure grid size-6 place-items-center rounded-full bg-heliconia text-note font-bold text-on-heliconia" aria-hidden="true">
+          <span className="figure grid size-6 place-items-center rounded-full bg-bad text-note font-bold text-on-bad" aria-hidden="true">
             {todayNumber}
           </span>
           <span>Hoy</span>
           <span aria-hidden="true" className="opacity-50">
             ·
           </span>
-          <span className="inline-block h-4 w-6 rounded-leaf-sm border border-line bg-fog-2" aria-hidden="true"></span>
+          <span className="inline-block h-4 w-6 rounded-card border border-line bg-sunken" aria-hidden="true"></span>
           <span>Semana con salidas: total de viajeros</span>
         </p>
       </div>

@@ -12,7 +12,7 @@ export default function ReviewItem({ review: r, children }: { review: DisplayedR
   return (
     <li className="border-t border-line pt-3 first:border-t-0 first:pt-0">
       <figure data-review="">
-        <span className="inline-flex gap-0.5 text-peak" role="img" aria-label={`${r.stars} de 5 estrellas`}>
+        <span className="inline-flex gap-0.5 text-star" role="img" aria-label={`${r.stars} de 5 estrellas`}>
           {STARS.map((n) => (
             <svg key={n} className={`size-4 ${n > r.stars ? 'opacity-30' : ''}`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" />

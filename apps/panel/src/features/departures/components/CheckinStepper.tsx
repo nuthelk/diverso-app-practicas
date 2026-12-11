@@ -5,7 +5,7 @@ import { arrivalSummary, type DepartureBooking } from '../model/departure';
 import { DEPARTURE_ICONS } from './icons';
 
 const STEP_BUTTON =
-  'grid size-10 shrink-0 place-items-center rounded-pill border border-edge bg-surface text-ink hover:bg-fog-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-45';
+  'grid size-10 shrink-0 place-items-center rounded-pill border border-edge bg-surface text-ink hover:bg-sunken aria-disabled:cursor-not-allowed aria-disabled:opacity-45';
 
 /**
  * El check-in de una reserva pagada: «Llegaron N de M» con − y +, «No se presentó» (0) y «Sin registrar» (null). Los

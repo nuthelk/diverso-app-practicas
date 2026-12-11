@@ -66,8 +66,8 @@ export default function DateRow({
       >
         <div
           aria-hidden="true"
-          className={`flex size-14 flex-col items-center justify-center rounded-leaf-sm border border-line leading-tight ${
-            cancelled ? 'bg-heliconia-bg' : 'bg-fog-2'
+          className={`flex size-14 flex-col items-center justify-center rounded-card border border-line leading-tight ${
+            cancelled ? 'bg-bad-soft' : 'bg-sunken'
           }`}
         >
           <span className="text-note text-ink-2">{tile.weekday}</span>
@@ -98,7 +98,7 @@ export default function DateRow({
               <button
                 type="button"
                 className="grid size-11 shrink-0 place-items-center rounded-pill border border-line text-ink-2 transition-colors
-                hover:border-heliconia hover:bg-heliconia-bg hover:text-heliconia motion-reduce:transition-none"
+                hover:border-bad hover:bg-bad-soft hover:text-bad motion-reduce:transition-none"
                 title="Eliminar fecha"
                 aria-label={`Eliminar la fecha del ${day}`}
                 onClick={onRemove}
@@ -158,7 +158,7 @@ function Occupancy({ planDate: d, status }: { planDate: PlanDate; status: DateSt
   return (
     <div className="flex flex-col gap-2">
       <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className={`font-semibold ${full ? 'text-peak' : status === 'past' ? 'text-ink-2' : 'text-ink'}`}>
+        <span className={`font-semibold ${full ? 'text-star' : status === 'past' ? 'text-ink-2' : 'text-ink'}`}>
           <span className="figure">
             {d.cupo_disponible} de {d.cupo_total}
           </span>{' '}
@@ -173,7 +173,7 @@ function Occupancy({ planDate: d, status }: { planDate: PlanDate; status: DateSt
         aria-label={`${reserved} de ${d.cupo_total} cupos reservados`}
         className="flex h-2 overflow-hidden rounded-pill bg-line"
       >
-        <div className={`rounded-pill ${full ? 'bg-peak' : 'bg-fern'}`} style={{ width: `${reservedPercent(d)}%` }} />
+        <div className={`rounded-pill ${full ? 'bg-star' : 'bg-primary'}`} style={{ width: `${reservedPercent(d)}%` }} />
       </div>
     </div>
   );

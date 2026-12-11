@@ -18,9 +18,9 @@ export default function BookingStatusPanel({ counts }: { counts: StatusCounts })
       label: 'Pendientes de pago',
       note: counts.pending > 0 ? `${cop(counts.pendingAmount)} sin cobrar` : '',
       count: counts.pending,
-      bar: 'bg-peak',
+      bar: 'bg-star',
     },
-    { key: 'cancelled', pill: 'pill-error', label: 'Canceladas', note: 'No suman a las ventas', count: counts.cancelled, bar: 'bg-heliconia' },
+    { key: 'cancelled', pill: 'pill-error', label: 'Canceladas', note: 'No suman a las ventas', count: counts.cancelled, bar: 'bg-bad' },
   ];
   return (
     <Panel title="Estado de las reservas">

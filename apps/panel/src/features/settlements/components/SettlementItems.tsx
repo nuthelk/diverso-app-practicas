@@ -26,11 +26,11 @@ function cell(it: SettlementItem, c: Column) {
         <span className="whitespace-nowrap">{it.bookings?.plan_dates?.fecha ? shortDate(it.bookings.plan_dates.fecha) : '—'}</span>
       );
     case 'concept':
-      return <span className={isAdjustment(it) ? 'font-semibold text-heliconia' : ''}>{itemTypeLabel(it.tipo)}</span>;
+      return <span className={isAdjustment(it) ? 'font-semibold text-bad' : ''}>{itemTypeLabel(it.tipo)}</span>;
     case 'gross':
       return cop(it.monto_bruto);
     case 'commission':
-      return <span className="text-sandbox-ink">{cop(it.comision)}</span>;
+      return <span className="text-warn">{cop(it.comision)}</span>;
     default:
       return <span className="font-bold">{cop(it.monto_neto)}</span>;
   }

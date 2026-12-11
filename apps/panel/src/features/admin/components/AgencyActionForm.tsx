@@ -36,7 +36,7 @@ export default function AgencyActionForm({
   const submitText = submitLabel(agency, type);
 
   return (
-    <form className="border-t border-line bg-fog px-5 py-4" onSubmit={onSubmit}>
+    <form className="border-t border-line bg-canvas px-5 py-4" onSubmit={onSubmit}>
       {type === 'reject' ? (
         <Field
           label={`Motivo del ${agency.estado_verificacion === 'verificado' ? 'retiro de la verificación' : 'rechazo'}`}
@@ -75,7 +75,7 @@ export default function AgencyActionForm({
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-fern"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
             />
             Confirmo que contrasté el RNT {agency.numero_rnt} y la matrícula {agency.matricula_camara_comercio} en las
             fuentes oficiales.

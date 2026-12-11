@@ -128,7 +128,7 @@ export default function Select({
           <ul
             ref={list}
             id={listId}
-            className="appear fixed z-[85] max-h-60 max-w-[calc(100vw-16px)] overflow-y-auto rounded-leaf-sm border
+            className="appear fixed z-[85] max-h-60 max-w-[calc(100vw-16px)] overflow-y-auto rounded-card border
           border-line bg-surface py-1 shadow-xl shadow-black/20"
             role="listbox"
             aria-labelledby={nameIds}
@@ -144,7 +144,7 @@ export default function Select({
                   items.current[i] = el;
                 }}
                 className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-body transition-colors
-              ${o.value === value ? 'bg-fog-2 font-bold text-fern' : 'text-ink hover:bg-fog-2'}`}
+              ${o.value === value ? 'bg-sunken font-bold text-primary' : 'text-ink hover:bg-sunken'}`}
                 onClick={() => choose(o.value)}
               >
                 {o.value === value ? <Icon path={ICONS.check} className="size-3.5" /> : <span className="size-3.5 shrink-0"></span>}

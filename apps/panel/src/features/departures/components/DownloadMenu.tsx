@@ -27,7 +27,7 @@ function Item({ icon, title, hint, onClick }: { icon: string; title: string; hin
       role="menuitem"
       tabIndex={-1}
       onClick={onClick}
-      className="flex min-h-[52px] w-full items-center gap-3 rounded-field px-3 py-1.5 text-left hover:bg-fog-2"
+      className="flex min-h-[52px] w-full items-center gap-3 rounded-field px-3 py-1.5 text-left hover:bg-sunken"
     >
       <Icon path={icon} className="size-5" />
       <span>
@@ -104,7 +104,7 @@ export default function DownloadMenu({ sheet }: { sheet: DepartureSheet }) {
       </button>
       {open && (
         <div
-          className="absolute top-full right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2.5rem)] rounded-leaf-sm border border-line bg-surface p-1.5 shadow-lg"
+          className="absolute top-full right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2.5rem)] rounded-card border border-line bg-surface p-1.5 shadow-lg"
           onKeyDown={onKeyDown}
         >
           <div id={menuId} ref={menu} role="menu" aria-labelledby={buttonId}>

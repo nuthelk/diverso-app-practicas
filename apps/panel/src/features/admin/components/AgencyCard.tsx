@@ -83,7 +83,7 @@ export default function AgencyCard({
       </dl>
 
       {a.estado_verificacion === 'rechazado' && a.motivo_rechazo && (
-        <p className="mx-5 mb-4 rounded-field bg-heliconia-bg px-3.5 py-3 text-detail text-heliconia">
+        <p className="mx-5 mb-4 rounded-field bg-bad-soft px-3.5 py-3 text-detail text-bad">
           Motivo del rechazo: {a.motivo_rechazo}
         </p>
       )}

@@ -21,16 +21,16 @@ function StatisticsSkeleton() {
   return (
     <Page>
       <div className="space-y-6" role="status" aria-label="Cargando">
-        <Skeleton className="h-14 w-96 max-w-full rounded-leaf-sm" />
-        <Skeleton className="h-32 rounded-leaf-sm" />
+        <Skeleton className="h-14 w-96 max-w-full rounded-card" />
+        <Skeleton className="h-32 rounded-card" />
         <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Skeleton className="h-[440px] rounded-leaf" />
-          <Skeleton className="h-[440px] rounded-leaf" />
+          <Skeleton className="h-[440px] rounded-sheet" />
+          <Skeleton className="h-[440px] rounded-sheet" />
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
-          <Skeleton className="h-64 rounded-leaf" />
-          <Skeleton className="h-64 rounded-leaf" />
-          <Skeleton className="h-64 rounded-leaf" />
+          <Skeleton className="h-64 rounded-sheet" />
+          <Skeleton className="h-64 rounded-sheet" />
+          <Skeleton className="h-64 rounded-sheet" />
         </div>
       </div>
     </Page>

@@ -18,7 +18,7 @@ export default function Empty({
   const extra = action ?? children;
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center sm:px-10 sm:py-16">
-      <div className="flex size-14 items-center justify-center rounded-bud bg-fog-2 text-fern ring-1 ring-line">
+      <div className="flex size-14 items-center justify-center rounded-block bg-sunken text-primary ring-1 ring-line">
         <Icon path={ICONS[icon]} className="size-6" />
       </div>
       <h3 className="mt-4 text-section">{title}</h3>{' '}

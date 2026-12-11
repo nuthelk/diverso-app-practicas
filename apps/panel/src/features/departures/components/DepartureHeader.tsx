@@ -82,10 +82,10 @@ export default function DepartureHeader({ sheet, totals, now }: { sheet: Departu
             <div
               role="img"
               aria-label={`${totals.confirmed} cupos confirmados y ${totals.pending} por pagar, de ${date.cupo_total}`}
-              className="mt-1.5 flex h-2 overflow-hidden rounded-pill border border-edge bg-fog-2"
+              className="mt-1.5 flex h-2 overflow-hidden rounded-pill border border-edge bg-sunken"
             >
-              <i className="block h-full bg-fern" style={{ width: share(totals.confirmed) }}></i>
-              <i className="block h-full bg-peak" style={{ width: share(totals.pending) }}></i>
+              <i className="block h-full bg-primary" style={{ width: share(totals.confirmed) }}></i>
+              <i className="block h-full bg-star" style={{ width: share(totals.pending) }}></i>
             </div>
             <p className="mt-1 text-detail text-ink-2">
               {totals.confirmed} confirmados · {totals.pending} por pagar · {totals.reservations} {totals.reservations === 1 ? 'reserva' : 'reservas'}

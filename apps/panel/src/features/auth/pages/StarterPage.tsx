@@ -15,7 +15,7 @@ export default function StarterPage() {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="appear flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <Logo size={40} className="text-fern" />
+        <Logo size={40} className="text-primary" />
         {error ? (
           <>
             <h1 className="text-section">No pudimos abrir tu panel</h1>

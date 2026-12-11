@@ -136,18 +136,18 @@ describe('MenuCuenta · botón', () => {
     renderMenu();
     expect(classes()).not.toContain('border');
     expect(classes().filter((c) => /(^|:)border-/.test(c))).toEqual([]);
-    expect(classes()).toContain('hover:bg-fog-2');
-    expect(classes()).toContain('in-[.canopy]:hover:bg-forest-2');
+    expect(classes()).toContain('hover:bg-sunken');
+    expect(classes()).toContain('in-[.hero]:hover:bg-hero-line');
     expect(classes().filter((c) => /outline-none|outline-0|focus:outline/.test(c))).toEqual([]);
   });
 
   it('las iniciales del botón van en un círculo; las del panel conservan la esquina brote', async () => {
     renderMenu();
-    const avatar = button().querySelector('.bg-fern')!;
+    const avatar = button().querySelector('.bg-primary')!;
     expect(avatar.className).toContain('rounded-full');
-    expect(avatar.className).not.toContain('rounded-bud');
+    expect(avatar.className).not.toContain('rounded-block');
     await fireEvent.click(button());
-    expect(panel().querySelector('.bg-fern')!.className).toContain('rounded-bud');
+    expect(panel().querySelector('.bg-primary')!.className).toContain('rounded-block');
   });
 
   it('un avatar propio se pide redondo para el botón (32 px) y con su forma para el panel (42 px)', () => {

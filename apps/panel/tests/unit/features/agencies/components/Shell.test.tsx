@@ -243,8 +243,8 @@ describe('Shell · avatar de la cuenta', () => {
     const [inButton, inPanel] = [...document.querySelectorAll<HTMLImageElement>(`img[src="${logo}"]`)];
     expect(button.contains(inButton)).toBe(true);
     expect(inButton.className).toContain('rounded-full');
-    expect(inButton.className).not.toContain('rounded-bud');
-    expect(inPanel.className).toContain('rounded-bud');
+    expect(inButton.className).not.toContain('rounded-block');
+    expect(inPanel.className).toContain('rounded-block');
   });
 
   it('sin logo, las iniciales del botón también van en un círculo', async () => {

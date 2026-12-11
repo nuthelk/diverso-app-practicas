@@ -65,13 +65,13 @@ export default function NetRevenueChart({ revenue }: { revenue: StatisticsView['
     <Panel title={title} aside={<p className="text-detail text-ink-2">{description}</p>}>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-detail text-ink-2">
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="size-3.5 rounded-[3px] bg-fern"></span>
+          <span aria-hidden="true" className="size-3.5 rounded-[3px] bg-primary"></span>
           <span>{unit === 'month' ? 'Ingresos netos del mes' : 'Ingresos netos de la semana'}</span>
         </span>
         <span className="inline-flex items-center gap-2">
           {reference > 0 && (
             <svg aria-hidden="true" width="28" height="14" viewBox="0 0 28 14">
-              <line x1="0" y1="7" x2="28" y2="7" className="stroke-peak" strokeWidth="2" strokeDasharray="6 4" />
+              <line x1="0" y1="7" x2="28" y2="7" className="stroke-star" strokeWidth="2" strokeDasharray="6 4" />
             </svg>
           )}
           <span>
@@ -113,7 +113,7 @@ export default function NetRevenueChart({ revenue }: { revenue: StatisticsView['
               y1={y(reference)}
               x2={width - RIGHT}
               y2={y(reference)}
-              className="stroke-peak"
+              className="stroke-star"
               strokeWidth="2"
               strokeDasharray="6 4"
               data-reference=""
@@ -126,13 +126,13 @@ export default function NetRevenueChart({ revenue }: { revenue: StatisticsView['
             const inside = height >= 28;
             return (
               <g key={b.from}>
-                {b.net > 0 && <rect x={center(i) - barWidth / 2} y={top} width={barWidth} height={height} rx="4" className="fill-fern" />}
+                {b.net > 0 && <rect x={center(i) - barWidth / 2} y={top} width={barWidth} height={height} rx="4" className="fill-primary" />}
                 <text
                   x={center(i)}
                   y={inside ? top + 22 : top - 8}
                   textAnchor="middle"
                   fontWeight="700"
-                  className={inside ? 'fill-on-fern' : 'fill-ink'}
+                  className={inside ? 'fill-on-primary' : 'fill-ink'}
                   data-bar-value={i}
                 >
                   {compactCop(b.net)}

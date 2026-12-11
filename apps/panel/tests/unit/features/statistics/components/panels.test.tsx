@@ -110,7 +110,7 @@ describe('gráfico de ingresos netos', () => {
       />,
     );
     const values = [...document.querySelectorAll('[data-bar-value]')];
-    expect(values[0].getAttribute('class')).toBe('fill-on-fern');
+    expect(values[0].getAttribute('class')).toBe('fill-on-primary');
     expect(values[1].getAttribute('class')).toBe('fill-ink');
   });
 });

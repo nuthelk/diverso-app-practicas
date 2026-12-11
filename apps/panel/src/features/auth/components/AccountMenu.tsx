@@ -14,13 +14,13 @@ const THEME_OPTIONS = [
 ];
 
 const ITEM_CLASS =
-  'flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-left text-body font-semibold text-ink transition-colors hover:bg-fog-2';
+  'flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-left text-body font-semibold text-ink transition-colors hover:bg-sunken';
 
 /**
  * El menú de la cuenta, único en todo el panel: quién eres (título y estado), Términos y privacidad, el tema
  * (Sistema / Claro / Oscuro, el ÚNICO control de tema) y Cerrar sesión. No lista las secciones del panel; solo los
  * `links` propios de la cuenta que le pase quien lo usa (el perfil de la agencia).
- * El botón es una píldora sin borde con el avatar en un círculo; se adapta al fondo: sobre el monte (`.canopy`) es
+ * El botón es una píldora sin borde con el avatar en un círculo; se adapta al fondo: sobre el monte (`.hero`) es
  * transparente y de tinta clara.
  */
 export default function AccountMenu({
@@ -106,7 +106,7 @@ export default function AccountMenu({
         type="button"
         ref={button}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface py-1 pr-2.5 pl-1.5 text-ink transition-colors
-      hover:bg-fog-2 in-[.canopy]:bg-transparent in-[.canopy]:text-on-forest in-[.canopy]:hover:bg-forest-2"
+      hover:bg-sunken in-[.hero]:bg-transparent in-[.hero]:text-on-hero in-[.hero]:hover:bg-hero-line"
         aria-label={title ? `Cuenta de ${title}` : 'Cuenta'}
         aria-expanded={open}
         aria-controls={panelId}
@@ -128,8 +128,8 @@ export default function AccountMenu({
         hidden={!open}
         role="group"
         aria-label="Cuenta"
-        className="appear absolute top-[calc(100%+8px)] right-0 z-[60] w-[292px] max-w-[calc(100vw-24px)] rounded-leaf border border-line
-      bg-surface p-2 text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] [--focus-halo:var(--halo)]"
+        className="appear absolute top-[calc(100%+8px)] right-0 z-[60] w-[292px] max-w-[calc(100vw-24px)] rounded-sheet border border-line
+      bg-surface p-2 text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] [--focus-ring:var(--focus)]"
       >
         <div className="mb-1.5 flex items-center gap-3 border-b border-line px-2 pt-2 pb-3">
           {avatar ? avatar(42, { round: false }) : <Avatar initials={title} size={42} />}

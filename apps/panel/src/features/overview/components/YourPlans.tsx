@@ -28,11 +28,11 @@ export default function YourPlans({ plans }: { plans: PlanSales[] }) {
                   <span>{p.title}</span> <span className="figure">{p.pax}</span>
                 </div>{' '}
                 <div
-                  className="my-1.5 h-2 overflow-hidden rounded-pill border border-edge bg-fog-2"
+                  className="my-1.5 h-2 overflow-hidden rounded-pill border border-edge bg-sunken"
                   role="img"
                   aria-label={`${p.title}: ${p.pax} ${plural(p.pax, 'viajero', 'viajeros')} en el período`}
                 >
-                  <i className="block h-full bg-fern" style={{ width: `${p.width}%` }}></i>
+                  <i className="block h-full bg-primary" style={{ width: `${p.width}%` }}></i>
                 </div>{' '}
                 <p className="text-detail text-ink-2">
                   {p.departures} {plural(p.departures, 'salida', 'salidas')} · {p.occupancy} % de los cupos

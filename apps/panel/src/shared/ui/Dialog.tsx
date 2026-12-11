@@ -100,7 +100,7 @@ function OpenDialog({
     <div
       data-dialog-backdrop=""
       ref={backdropRef}
-      className="fixed inset-0 z-[80] grid place-items-end bg-forest/60 sm:place-items-center sm:p-4"
+      className="fixed inset-0 z-[80] grid place-items-end bg-hero/60 sm:place-items-center sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -110,10 +110,10 @@ function OpenDialog({
         aria-labelledby={`${uid}-title`}
         aria-describedby={description ? `${uid}-description` : undefined}
         tabIndex={-1}
-        className={`flex w-full flex-col overflow-hidden rounded-t-leaf border border-line bg-surface ${
+        className={`flex w-full flex-col overflow-hidden rounded-t-sheet border border-line bg-surface ${
           size === 'wide' ? 'max-h-[min(92vh,840px)] max-w-3xl' : 'max-h-[min(88vh,720px)] max-w-lg'
         }
-        text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] outline-none [--focus-halo:var(--halo)] sm:rounded-leaf`}
+        text-ink shadow-[0_18px_40px_-12px_rgb(0_0_0/0.35)] outline-none [--focus-ring:var(--focus)] sm:rounded-sheet`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 pt-4 pb-3">
           <div className="min-w-0">
