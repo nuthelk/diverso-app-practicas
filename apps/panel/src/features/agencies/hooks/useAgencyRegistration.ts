@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { errorMessage } from '@/shared/api/errors';
+import { ACCOUNT_HAS_AGENCY_MESSAGE, errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { recordConsent } from '@/features/legal/api/legal.api';
@@ -125,6 +125,7 @@ export function useAgencyRegistration() {
     setAcceptsTerms,
     saving,
     error,
+    hasAgency: error === ACCOUNT_HAS_AGENCY_MESSAGE,
     issues,
     errorFor,
     missing,

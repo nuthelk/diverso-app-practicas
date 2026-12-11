@@ -4,6 +4,9 @@
 export const NOTES_WITH_POLICY_MESSAGE =
   'Las notas no pueden contener reglas de reembolso; usa los campos de horas y porcentaje.';
 
+/** Mensaje de la segunda agencia de una misma cuenta; el registro lo reconoce para ofrecer ir al resumen. */
+export const ACCOUNT_HAS_AGENCY_MESSAGE = 'Esta cuenta ya tiene una agencia registrada. Cada cuenta puede tener una sola.';
+
 /** Mensajes legibles para los códigos que lanzan las funciones y triggers SQL. */
 const ERROR_MESSAGES: Record<string, string> = {
   AGENCIA_NO_VERIFICADA: 'Tu agencia aún no está verificada; el plan queda como borrador.',
@@ -15,6 +18,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   agencies_rnt_formato: 'El número de RNT debe tener entre 4 y 8 dígitos, sin letras.',
   agencies_matricula_formato: 'La matrícula mercantil debe ser numérica (se admiten guiones).',
   agencies_numero_rnt_key: 'Ya existe una agencia registrada con ese número de RNT.',
+  // Una agencia por cuenta (índice único de 0032) y solo el rol `agencia` inscribe agencias (RLS de 0032).
+  agencies_owner_user_id_key: ACCOUNT_HAS_AGENCY_MESSAGE,
+  // Solo la política de `agencies`: un 42501 genérico también llega de otras tablas, con otra causa.
+  'row-level security policy for table "agencies"':
+    'Esta cuenta no puede registrar agencias: solo las cuentas de agencia pueden hacerlo.',
   LOGO_URL_INVALIDO: 'No pudimos guardar el logo: la imagen no es válida. Súbela de nuevo.',
   'exceeded the maximum allowed size': 'La imagen supera el máximo de 2 MB.',
   'mime type': 'Solo se admiten imágenes PNG, JPG o WebP.',

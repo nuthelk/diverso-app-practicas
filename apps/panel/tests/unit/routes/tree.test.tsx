@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteObject } from 'react-router';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -6,6 +6,7 @@ import { propsOf } from '@tests/page-spy';
 
 // Cada página se reemplaza por un espía que muestra sus props; así se ve qué página dibuja cada URL y con qué datos.
 vi.mock('@/features/auth/pages/LoginPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/LoginPage'));
+vi.mock('@/features/auth/pages/SignUpPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/SignUpPage'));
 vi.mock('@/features/auth/pages/StarterPage', async () => (await import('@tests/page-spy')).pageSpy('auth/pages/StarterPage'));
 vi.mock('@/features/legal/pages/AcceptDocumentsPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/AcceptDocumentsPage'));
 vi.mock('@/features/legal/pages/LegalPage', async () => (await import('@tests/page-spy')).pageSpy('legal/pages/LegalPage'));
@@ -30,8 +31,11 @@ vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-aut
 vi.mock('@/features/auth/model/session', () => ({ sessionRedirect: () => null }));
 
 import { routes } from '@/app/router';
+import { currentProfile } from '@/features/auth/model/auth';
 import PanelLayout from '@/app/layouts/PanelLayout';
 
+// El PanelLayout real consulta el rol antes de dibujar el panel: aquí es una agencia.
+beforeEach(() => vi.mocked(currentProfile).mockResolvedValue({ rol: 'agencia' }));
 afterEach(cleanup);
 
 /** Todas las rutas del árbol con su patrón completo, y si van dentro del Shell (el grupo sin `path` de `PanelLayout`). */
@@ -59,6 +63,7 @@ async function openAt(url: string) {
 const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/': { page: null, panel: false },
   '/login': { page: 'auth/pages/LoginPage', panel: false },
+  '/registro': { page: 'auth/pages/SignUpPage', panel: false },
   '/starter': { page: 'auth/pages/StarterPage', panel: false },
   '/consentimiento': { page: 'legal/pages/AcceptDocumentsPage', panel: false },
   '/legal/:doc?': { page: 'legal/pages/LegalPage', panel: false },

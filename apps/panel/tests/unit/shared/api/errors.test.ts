@@ -11,6 +11,27 @@ describe('mensajeError · el pin del punto de encuentro (0027)', () => {
   );
 });
 
+describe('mensajeError · inscribir la agencia (0032)', () => {
+  it.each([
+    [
+      'duplicate key value violates unique constraint "agencies_owner_user_id_key"',
+      'Esta cuenta ya tiene una agencia registrada. Cada cuenta puede tener una sola.',
+    ],
+    ['duplicate key value violates unique constraint "agencies_numero_rnt_key"', 'Ya existe una agencia registrada con ese número de RNT.'],
+    [
+      'new row violates row-level security policy for table "agencies"',
+      'Esta cuenta no puede registrar agencias: solo las cuentas de agencia pueden hacerlo.',
+    ],
+  ])('traduce «%s»', (message, expected) => {
+    expect(errorMessage(new Error(message))).toBe(expected);
+  });
+
+  it('la política de otra tabla no se confunde con la de agencias', () => {
+    const message = 'new row violates row-level security policy for table "plans"';
+    expect(errorMessage(new Error(message))).toBe(message);
+  });
+});
+
 describe('mensajeError', () => {
   it.each([
     ['NO_AUTORIZADO', /permiso/],

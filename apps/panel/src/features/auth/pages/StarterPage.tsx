@@ -1,13 +1,16 @@
 import Logo from '@/shared/ui/Logo';
 import Spinner from '@/shared/ui/Spinner';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
+import TravelerAccountNotice from '../components/TravelerAccountNotice';
 import { useSignOut } from '../hooks/useSignOut';
 import { useStarterDestination } from '../hooks/useStarterDestination';
 
 /** Reparte a quien entra según su rol y el estado de su agencia (la decisión vive en `useStarterDestination`). */
 export default function StarterPage() {
-  const { error, retry } = useStarterDestination();
+  const { error, travelerAccount, retry } = useStarterDestination();
   const signOut = useSignOut();
+
+  if (travelerAccount) return <TravelerAccountNotice />;
 
   return (
     <main className="grid min-h-screen place-items-center px-6 py-12">

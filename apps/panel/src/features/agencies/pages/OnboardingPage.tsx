@@ -21,6 +21,7 @@ export default function OnboardingPage() {
     setAcceptsTerms,
     saving,
     error,
+    hasAgency,
     issues,
     errorFor,
     missing,
@@ -172,6 +173,11 @@ export default function OnboardingPage() {
 
         {issues.length > 0 && <ErrorAlert className="sm:col-span-2">Para enviar falta completar {missing}.</ErrorAlert>}
         {error && <ErrorAlert className="sm:col-span-2">{error}</ErrorAlert>}
+        {hasAgency && (
+          <a href="#/dashboard" className="btn btn-secondary justify-self-start sm:col-span-2">
+            Ir al resumen
+          </a>
+        )}
 
         <div className="flex justify-end sm:col-span-2">
           <button type="submit" className="btn btn-primary" disabled={saving}>

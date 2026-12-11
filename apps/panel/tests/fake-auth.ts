@@ -19,6 +19,7 @@ export function fakeAuth(initial: Partial<AuthState> = {}) {
     auth,
     useAuth: () => useStore(auth),
     signIn: vi.fn(),
+    signUp: vi.fn(),
     signOut: vi.fn(),
     currentProfile: vi.fn(),
   };

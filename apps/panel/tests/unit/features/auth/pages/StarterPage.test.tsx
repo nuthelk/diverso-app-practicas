@@ -42,6 +42,20 @@ describe('Starter', () => {
     await vi.waitFor(() => expect(route()).toBe(destination));
   });
 
+  it('una cuenta de viajero no entra: explica por qué, no busca agencia y deja cerrar sesión', async () => {
+    vi.mocked(currentProfile).mockResolvedValue({ rol: 'viajero' } as never);
+    const { route } = renderPage();
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Esta es una cuenta de viajero' });
+    expect(text(heading.closest('main'))).toContain('El panel es solo para agencias');
+    expect(text(heading.closest('main'))).toContain('crea una cuenta nueva con otro correo');
+    expect(myAgency).not.toHaveBeenCalled();
+    expect(route()).toBe('/starter');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(signOut).toHaveBeenCalled();
+    await vi.waitFor(() => expect(route()).toBe('/login'));
+  });
+
   it('si no puede decidir, lo dice, deja reintentar o salir y no rebota a /login', async () => {
     vi.mocked(currentProfile).mockRejectedValueOnce(new Error('Failed to fetch'));
     const { route } = renderPage();

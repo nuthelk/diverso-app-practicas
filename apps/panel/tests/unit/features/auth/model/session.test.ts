@@ -3,7 +3,7 @@ import { sessionRedirect } from '@/features/auth/model/session';
 
 describe('redireccionSesion', () => {
   describe('sin sesión', () => {
-    it.each(['/dashboard', '/planes', '/planes/nuevo', '/admin', '/consentimiento', '/', '/loginx', '/legal'])(
+    it.each(['/dashboard', '/planes', '/planes/nuevo', '/admin', '/consentimiento', '/', '/loginx', '/registrox', '/legal'])(
       'manda %s a /login',
       (path) => {
         expect(sessionRedirect(path, null)).toBe('/login');
@@ -14,7 +14,7 @@ describe('redireccionSesion', () => {
       expect(sessionRedirect('/dashboard', '')).toBe('/login');
     });
 
-    it.each(['/login', '/starter', '/legal/terminos', '/legal/'])('deja pasar la ruta pública %s', (path) => {
+    it.each(['/login', '/registro', '/starter', '/legal/terminos', '/legal/'])('deja pasar la ruta pública %s', (path) => {
       expect(sessionRedirect(path, null)).toBeNull();
     });
   });
@@ -24,7 +24,11 @@ describe('redireccionSesion', () => {
       expect(sessionRedirect('/login', 'u-1')).toBe('/starter');
     });
 
-    it.each(['/dashboard', '/starter', '/legal/terminos', '/planes/editar/x', '/', '/login/otro'])(
+    it('manda /registro a /starter, como el login', () => {
+      expect(sessionRedirect('/registro', 'u-1')).toBe('/starter');
+    });
+
+    it.each(['/dashboard', '/starter', '/legal/terminos', '/planes/editar/x', '/', '/login/otro', '/registro/otro'])(
       'no redirige %s',
       (path) => {
         expect(sessionRedirect(path, 'u-1')).toBeNull();

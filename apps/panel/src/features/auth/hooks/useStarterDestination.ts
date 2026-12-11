@@ -6,14 +6,16 @@ import { errorMessage } from '@/shared/api/errors';
 import { currentProfile, useAuth } from '../model/auth';
 
 /**
- * Decide a dónde va quien acaba de entrar: admin → /admin; agencia sin registro → /onboarding (el registro incluye la
+ * Decide a dónde va quien acaba de entrar: admin → /admin; cuenta de viajero → ninguna parte (`travelerAccount`: el
+ * panel es solo para agencias); agencia sin registro → /onboarding (el registro incluye la
  * autorización); con consentimientos pendientes → /consentimiento; si no, al resumen.
  * Si no se puede decidir devuelve el `error` (texto legible) y `retry` para volver a probar.
  */
-export function useStarterDestination(): { error: string; retry: () => void } {
+export function useStarterDestination(): { error: string; travelerAccount: boolean; retry: () => void } {
   const { ready, userId } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [travelerAccount, setTravelerAccount] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -21,11 +23,13 @@ export function useStarterDestination(): { error: string; retry: () => void } {
     // Si el efecto se repite (otro intento, otra sesión o el doble montaje de StrictMode) la respuesta vieja se ignora.
     let active = true;
     setError('');
+    setTravelerAccount(false);
     (async () => {
       try {
         const profile = await currentProfile();
         if (!active) return;
         if (profile.rol === 'admin') return navigate('/admin');
+        if (profile.rol === 'viajero') return setTravelerAccount(true);
         const agency = await myAgency();
         if (!active) return;
         if (!agency) return navigate('/onboarding');
@@ -42,5 +46,5 @@ export function useStarterDestination(): { error: string; retry: () => void } {
     };
   }, [attempt, ready, userId, navigate]);
 
-  return { error, retry: () => setAttempt((n) => n + 1) };
+  return { error, travelerAccount, retry: () => setAttempt((n) => n + 1) };
 }

@@ -141,4 +141,43 @@ describe('Onboarding', () => {
     expect(alert.closest('[role="alert"]')).toBeTruthy();
     expect(route()).toBe('/onboarding');
   });
+
+  it('si la cuenta ya tiene una agencia, lo explica y ofrece ir al resumen', async () => {
+    vi.mocked(recordConsent).mockResolvedValue(undefined);
+    vi.mocked(registerAgency).mockRejectedValue(
+      Object.assign(new Error('duplicate key value violates unique constraint "agencies_owner_user_id_key"'), { code: '23505' }),
+    );
+    const { route } = renderPage();
+    await fill();
+    await accept();
+    await submit();
+    const alert = await screen.findByText('Esta cuenta ya tiene una agencia registrada. Cada cuenta puede tener una sola.');
+    expect(alert.closest('[role="alert"]')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ir al resumen' }).getAttribute('href')).toBe('#/dashboard');
+    expect(route()).toBe('/onboarding');
+  });
+
+  it('con otro error no ofrece ir al resumen', async () => {
+    vi.mocked(recordConsent).mockResolvedValue(undefined);
+    vi.mocked(registerAgency).mockRejectedValue(new Error('agencies_numero_rnt_key'));
+    renderPage();
+    await fill();
+    await accept();
+    await submit();
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('link', { name: 'Ir al resumen' })).toBeNull();
+  });
+
+  it('si la cuenta no es de agencia (RLS), dice que no puede registrar agencias', async () => {
+    vi.mocked(recordConsent).mockResolvedValue(undefined);
+    vi.mocked(registerAgency).mockRejectedValue(
+      Object.assign(new Error('new row violates row-level security policy for table "agencies"'), { code: '42501' }),
+    );
+    const { route } = renderPage();
+    await fill();
+    await accept();
+    await submit();
+    expect(await screen.findByText('Esta cuenta no puede registrar agencias: solo las cuentas de agencia pueden hacerlo.')).toBeTruthy();
+    expect(route()).toBe('/onboarding');
+  });
 });
