@@ -189,3 +189,7 @@ Pedido de la persona usuaria (L6): «ten buenas practicas y divide muy bien los 
   cobrar de verdad?». El README dice que se borran cuando haya pagos reales. Revisado en el navegador a 1280 px: el
   teléfono muestra la captura y la línea de Descarga se ve. La captura `payment.png` conserva el aviso de modo de prueba
   de la propia app.
+- L11 (pedido de la persona usuaria, textual): «tambien necesito un boton que me lleve al panel de agencias, algo como
+  "iniciar sesion"». Enlace «Iniciar sesión» a `PANEL_URL` en la navegación, con el nombre accesible «Iniciar sesión en
+  el panel de agencias»: botón secundario junto a «Descargar» desde 720 px y dentro del menú en el celular. Revisado
+  a 1280 y 360 px, sin desborde.
