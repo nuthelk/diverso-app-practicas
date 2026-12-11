@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/model/auth';
 import { sessionRedirect } from '@/features/auth/model/session';
+import { initRail } from '@/shared/lib/rail';
 import { initTheme } from '@/shared/lib/theme';
 import Toast from '@/shared/ui/Toast';
 import ConfirmDialog from '@/shared/ui/ConfirmDialog';
@@ -20,6 +21,9 @@ export default function RootLayout() {
 
   // El tema (Sistema / Claro / Oscuro) vale para todo el panel, también login y admin. Se inicia una sola vez.
   useEffect(() => initTheme(), []);
+
+  // El riel lateral recuerda en el dispositivo si quedó extendido.
+  useEffect(() => initRail(), []);
 
   // Guard de sesión: la decisión vive en session.ts (sin sesión → /login; con sesión en /login → /starter).
   useEffect(() => {
