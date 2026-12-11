@@ -11,8 +11,8 @@ export default function FiguresStrip({ figures, occupancy }: { figures: BuyerFig
     <MetricsStrip>
       <Metric label="Ventas pagadas" value={cop(figures.gross)} sub={`${figures.bookings} ${plural(figures.bookings, 'reserva', 'reservas')}`} />
       <Metric label="Viajeros" value={String(figures.travelers)} sub="en reservas pagadas" />
-      <Metric label="Comisión" value={`- ${cop(figures.commission)}`} sub="descontada de las ventas" tone="warning" />
-      <Metric label="Saldo a recibir" value={cop(figures.balance)} sub="ventas menos comisión" primary />
+      <Metric label="Comisión" value={`- ${cop(figures.commission)}`} sub="descontada de las ventas" />
+      <Metric label="Saldo a recibir" value={cop(figures.balance)} sub="ventas menos comisión" />
       <Metric
         label="Ocupación promedio"
         value={occupancy.rate === null ? '—' : percentText(occupancy.rate)}

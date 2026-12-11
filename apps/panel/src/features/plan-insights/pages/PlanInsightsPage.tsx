@@ -38,8 +38,8 @@ function Unavailable({ children }: { children: ReactNode }) {
 }
 
 /**
- * La página de un plan (`#/planes/:id`): sus cifras del período, las próximas salidas con quiénes van, los gráficos y la
- * tabla de compradores. De cada comprador se ve el nombre corto; los datos completos de las reservas pagadas se piden
+ * La página de un plan (`#/planes/:id`): sus cifras del período, los gráficos, la tabla de compradores y las próximas
+ * salidas con quiénes van. De cada comprador se ve el nombre corto; los datos completos de las reservas pagadas se piden
  * uno a uno con «Ver datos».
  */
 export default function PlanInsightsPage({ planId }: { planId: string }) {
@@ -91,20 +91,24 @@ export default function PlanInsightsPage({ planId }: { planId: string }) {
         <PlanInsightsHeader plan={plan} onDates={() => setDatesOpen(true)} />
 
         <PeriodToolbar headingId={summaryId} period={period} range={range} onChange={setPeriod} />
-        <div className="mt-4" aria-labelledby={summaryId} role="group">
+        <div aria-labelledby={summaryId} role="group">
           <FiguresStrip figures={buyerFigures(inPeriod)} occupancy={pastOccupancy(plan, range, now)} />
         </div>
 
-        {/* La columna principal lleva las salidas y, debajo, los compradores: así no queda hueco junto a los paneles. */}
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <div className="grid min-w-0 gap-6">
-            <DeparturesPanel plan={plan} departures={upcomingDepartures(plan, buyers, now)} details={details} onSeeAll={() => setDatesOpen(true)} />
-            <BuyersTable planTitle={plan.titulo} buyers={inPeriod} hasBuyers={buyers.length > 0} details={details} />
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-8">
+            <SalesByMonthPanel months={salesByMonth(inPeriod)} now={now} />
           </div>
-          <div className="grid gap-6">
-            <SalesByMonthPanel months={salesByMonth(inPeriod)} />
-            <PaymentMethodsCard methods={paymentMethods(inPeriod)} />
+          <div className="grid min-w-0 gap-4 lg:col-span-4">
             <BookingStatusPanel counts={statusCounts(inPeriod)} />
+            <PaymentMethodsCard methods={paymentMethods(inPeriod)} />
+          </div>
+          <div className="min-w-0 lg:col-span-8">
+            {/* Con `key` el período, un cambio de período vuelve a la primera página de compradores. */}
+            <BuyersTable key={period} planTitle={plan.titulo} buyers={inPeriod} hasBuyers={buyers.length > 0} details={details} />
+          </div>
+          <div className="grid min-w-0 gap-4 lg:col-span-4">
+            <DeparturesPanel plan={plan} departures={upcomingDepartures(plan, buyers, now)} details={details} onSeeAll={() => setDatesOpen(true)} />
             <LatestReviewPanel review={review} />
           </div>
         </div>
