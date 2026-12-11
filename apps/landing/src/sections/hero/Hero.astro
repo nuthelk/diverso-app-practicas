@@ -1,0 +1,154 @@
+---
+import { Picture } from 'astro:assets';
+import penol from '@/assets/photos/penol.jpg';
+import DownloadButton from '@/components/ui/DownloadButton.astro';
+import ExploreScreen from './ExploreScreen.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import PhoneFrame from '@/components/ui/PhoneFrame.astro';
+---
+
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <Eyebrow>Para viajeros del Valle de Aburrá</Eyebrow>
+      <h1 id="hero-title">Antioquia, sin letra pequeña.</h1>
+      <p class="hero-sub">Planes de agencias verificadas, con precio final, cupos reales y reseñas de quien sí viajó.</p>
+      <DownloadButton id="hero-apk" class="hero-cta" iosFallback notice />
+      <p class="hero-more"><a class="btn-text" href="#como-funciona">Ver cómo funciona</a></p>
+    </div>
+    <div class="hero-stage">
+      <div class="hero-photo">
+        <Picture
+          src={penol}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          width={1200}
+          widths={[480, 800, 1200]}
+          sizes="(min-width: 1024px) 46vw, 100vw"
+          loading="eager"
+          fetchpriority="high"
+          alt="La Piedra del Peñol en Guatapé, una roca enorme con una escalera en zigzag, y casas de colores a sus pies."
+        />
+        <div class="fog" aria-hidden="true">
+          <div class="fog-layer fog-back"><i></i></div>
+          <div class="fog-layer fog-mid"><i></i></div>
+          <div class="fog-layer fog-front"><i></i></div>
+        </div>
+      </div>
+      <div class="hero-phone">
+        <div class="phone-rise">
+          <PhoneFrame variant="mock" label="Ejemplo de la pantalla Explorar de la app, con planes de ejemplo">
+            <ExploreScreen />
+          </PhoneFrame>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-foot" aria-hidden="true"></div>
+</section>
+
+<style>
+  .hero { --dawn: rgba(255, 186, 120, .42); --dawn-fog: rgba(255, 224, 188, .85); position: relative; overflow: hidden; isolation: isolate; padding-top: 84px; }
+  @media (prefers-color-scheme: dark) { .hero { --dawn: rgba(255, 170, 100, .16); --dawn-fog: rgba(70, 56, 46, .8); } }
+  .hero-grid { display: grid; position: static; z-index: auto; }
+  .hero-copy { position: relative; z-index: 2; padding: 2.25rem 0 1rem; }
+  /* Escudo de niebla bajo el texto: garantiza contraste >= 4.5:1 mientras la foto se asoma abajo. Se mantiene opaco
+     hasta pasar el último texto (el enlace «Ver cómo funciona») y solo después se desvanece, en los últimos 4 rem. */
+  .hero-copy::before {
+    content: ""; position: absolute; z-index: -1; top: -84px; bottom: -5rem; left: calc(50% - 50vw); right: calc(50% - 50vw);
+    background:
+      radial-gradient(120% 55% at 90% 0%, var(--dawn), transparent 65%),
+      linear-gradient(180deg, rgba(var(--fog), .96) 0%, rgba(var(--fog), .94) calc(100% - 4rem), rgba(var(--fog), 0) 100%);
+  }
+  .hero h1 { font-size: clamp(2.6rem, 11.5vw, 4.75rem); letter-spacing: -.045em; line-height: 1; }
+  .hero-sub { margin-top: 1.25rem; max-width: 30rem; font-size: 1.1875rem; line-height: 1.6; color: var(--body); font-weight: 500; }
+  .hero-copy :global(.hero-cta) { margin-top: 1.75rem; }
+  .hero-copy :global(.hero-cta .btn) { width: 100%; }
+  .hero-more { margin-top: .6rem; }
+  .hero-photo { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--tonal); }
+  .hero-photo :global(img) {
+    width: 100%; height: 100%; object-fit: cover; object-position: 56% 38%; /* el recorte 2:3 ya va ajustado a la roca y su escalera (x ~ 45-80 %) */
+    filter: saturate(1.08) sepia(.16) hue-rotate(-6deg) contrast(.97);
+    transform: scale(calc(1.08 - var(--fp, 0) * .05)); transform-origin: 50% 60%;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hero-photo :global(img) { filter: saturate(1.05) sepia(.14) hue-rotate(-6deg) contrast(.97) brightness(.8); }
+  }
+  /* Tratamiento de amanecer sobre la foto de día */
+  .hero-photo::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(75% 45% at 72% 88%, rgba(255, 205, 140, .38), transparent 70%),
+      linear-gradient(180deg, rgba(255, 170, 110, 0) 25%, rgba(255, 150, 95, .26) 100%);
+  }
+  .hero-phone {
+    position: relative; z-index: 1; display: flex; justify-content: center; height: 370px; margin-top: 1.25rem; overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 100%); mask-image: linear-gradient(180deg, #000 58%, transparent 100%);
+  }
+  .hero-foot { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; background: linear-gradient(180deg, rgba(var(--fog), 0), var(--bg)); }
+  @media (min-width: 480px) { .hero-copy :global(.hero-cta .btn) { width: auto; } }
+  @media (min-width: 1024px) {
+    .hero { padding-top: 0; }
+    .hero::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(55% 75% at 8% 40%, var(--dawn), transparent 70%); }
+    .hero-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 3.5rem; min-height: min(900px, 100svh); padding-block: 104px 56px; }
+    .hero-copy { padding: 0; }
+    .hero-copy::before { display: none; }
+    .hero-stage { position: relative; height: min(700px, calc(100svh - 170px)); min-height: 540px; }
+    .hero-photo { border-radius: 32px; box-shadow: var(--shadow); }
+    .hero-phone { position: absolute; left: -9%; bottom: 0; height: 84%; margin: 0; justify-content: flex-start; }
+    .hero-foot { display: none; }
+  }
+
+  /* ===== Niebla: se abre al cargar (html.is-loaded) y sigue al scroll y al mouse (--fp, --mx) ===== */
+  .fog { display: none; position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+  :global(html.js) .fog { display: block; }
+  .fog-layer {
+    position: absolute; inset: -12% -30%; will-change: transform, opacity;
+    transition: transform var(--d) cubic-bezier(.22, .7, .2, 1) var(--delay), opacity var(--d) ease-out var(--delay);
+  }
+  .fog-layer i {
+    position: absolute; inset: 0; display: block; opacity: calc(1 - var(--fp, 0) * 1.1);
+    transform: translate3d(calc(var(--mx, 0) * var(--kx) * 1px), calc(var(--fp, 0) * var(--ky) * 1px), 0);
+  }
+  .fog-back { --d: 4.4s; --delay: .5s; --kx: 10; --ky: -30; --tx: -42%; --ty: 0%; --end: 0; }
+  .fog-mid { --d: 3.6s; --delay: .25s; --kx: -22; --ky: -70; --tx: 40%; --ty: -8%; --end: .55; }
+  .fog-front { --d: 3s; --delay: 0s; --kx: 34; --ky: 130; --tx: 0%; --ty: 52%; --end: .78; }
+  :global(html.is-loaded) .fog-layer { transform: translate3d(var(--tx), var(--ty), 0); opacity: var(--end); }
+  .fog-back i {
+    background:
+      radial-gradient(60% 45% at 20% 25%, rgba(var(--fog), 1), transparent 72%),
+      radial-gradient(55% 50% at 80% 70%, rgba(var(--fog), .96), transparent 70%),
+      radial-gradient(70% 40% at 50% 100%, rgba(var(--fog), 1), transparent 70%); /* sin base plana: al desplazarse dejaría un canto recto */
+  }
+  .fog-mid i {
+    background:
+      radial-gradient(50% 40% at 70% 22%, var(--dawn-fog), transparent 70%),
+      radial-gradient(60% 45% at 25% 62%, rgba(var(--fog), .95), transparent 72%),
+      radial-gradient(55% 40% at 85% 90%, rgba(var(--fog), .9), transparent 70%); /* sin base plana: al desplazarse dejaría un canto duro */
+  }
+  .fog-front i {
+    filter: blur(10px);
+    background:
+      radial-gradient(90% 34% at 40% 36%, rgba(var(--fog), .96), transparent 72%),
+      radial-gradient(70% 30% at 90% 22%, var(--dawn-fog), transparent 70%),
+      radial-gradient(80% 30% at 10% 50%, rgba(var(--fog), .9), transparent 70%);
+  }
+  /* El teléfono sube de la bruma */
+  .phone-rise { transition: transform 1.9s cubic-bezier(.2, .7, .2, 1) .9s, opacity 1.5s ease .9s; }
+  :global(html.js:not(.is-loaded)) .phone-rise { transform: translateY(24%); opacity: 0; }
+  .phone-rise :global(.phone) { transform: translateY(calc(var(--fp, 0) * -44px)); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fog { display: none !important; }
+    .phone-rise { transform: none !important; opacity: 1 !important; }
+    .phone-rise :global(.phone), .hero-photo :global(img) { transform: none !important; }
+  }
+</style>
+
+<script>
+  import { initDesktopLink } from './desktop-link.client';
+  import { initFog } from './fog.client';
+
+  initFog();
+  initDesktopLink();
+</script>

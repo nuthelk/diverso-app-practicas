@@ -1,0 +1,67 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import ExampleTag from '@/components/ui/ExampleTag.astro';
+
+interface Props {
+  icon: 'shield' | 'tag' | 'chat';
+  title: string;
+}
+
+const { icon, title } = Astro.props;
+---
+
+<!-- Tarjeta que se voltea: al frente la promesa; atrás, cómo se ve en la app (slot `back`). Giro: initFlip() y el CSS. -->
+<li class="flip" data-reveal>
+  <div class="flip-stage">
+    <div class="flip-inner">
+      <div class="face front">
+        <span class="ico-badge"><Icon name={icon} /></span>
+        <h3>{title}</h3>
+        <p><slot /></p>
+      </div>
+      <div class="face back">
+        <p class="face-label">En la app <ExampleTag /></p>
+        <slot name="back" />
+      </div>
+    </div>
+  </div>
+  <button class="flip-btn" type="button" aria-pressed="false">Ver ejemplo en la app</button>
+</li>
+
+<style>
+  .flip { display: flex; flex-direction: column; gap: .75rem; }
+  .flip-stage { display: grid; flex: 1; perspective: 1400px; }
+  .flip-inner { display: grid; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3, .7, .2, 1); }
+  .flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+  @media (hover: hover) and (pointer: fine) { .flip:hover .flip-inner { transform: rotateY(180deg); } }
+  .face {
+    grid-area: 1 / 1; display: flex; flex-direction: column; gap: .9rem; padding: 1.75rem; border-radius: var(--r-l);
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+    -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  }
+  .face.back { background: var(--tonal); transform: rotateY(180deg); }
+  .ico-badge { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--mint); color: var(--on-mint); }
+  .ico-badge :global(.ico) { width: 1.9rem; height: 1.9rem; }
+  .face h3 { font-size: 1.5rem; }
+  .face-label {
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .8125rem; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  }
+  .flip-btn {
+    align-self: flex-start; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; background: transparent;
+    border: 2px solid var(--border); color: var(--ink); font-weight: 700; font-size: .9375rem;
+  }
+  .flip-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .flip-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  :global(html:not(.js)) .flip-btn { display: none; }
+
+  /* Sin JavaScript tampoco se puede voltear en táctil: se muestran las dos caras, una tras otra, sin giro */
+  :global(html:not(.js)) .flip-inner { display: flex; flex-direction: column; gap: .75rem; transform: none !important; }
+  :global(html:not(.js)) .face, :global(html:not(.js)) .face.back { grid-area: auto; transform: none !important; -webkit-backface-visibility: visible; backface-visibility: visible; }
+  @media (prefers-reduced-motion: reduce) {
+    .flip-stage { perspective: none; }
+    .flip-inner, .flip:hover .flip-inner, .flip.is-flipped .flip-inner { display: flex; flex-direction: column; gap: .75rem; transform: none !important; }
+    .face, .face.back { grid-area: auto; transform: none !important; -webkit-backface-visibility: visible; backface-visibility: visible; }
+    .flip-btn { display: none; }
+  }
+</style>

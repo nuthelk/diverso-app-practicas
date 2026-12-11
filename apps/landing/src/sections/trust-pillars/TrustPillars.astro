@@ -1,0 +1,79 @@
+---
+import { EXAMPLE_PLANS } from '@/lib/example-plans';
+import { formatCOP } from '@/lib/format';
+import FlipCard from './FlipCard.astro';
+import Icon from '@/components/ui/Icon.astro';
+import RntBadge from '@/components/ui/RntBadge.astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+
+const examplePrice = EXAMPLE_PLANS[0]!.pricePerPerson;
+---
+
+<section class="section pillars topo" id="confianza" aria-labelledby="pillars-title">
+  <div class="container">
+    <SectionHead eyebrow="Confianza" title="Lo que ves es lo que hay" titleId="pillars-title" perch>
+      <p>Tres cosas que Diverso no negocia. Pasa el cursor por cada tarjeta, o tócala, para ver cómo se ve en la app.</p>
+    </SectionHead>
+    <ul class="pillar-grid">
+      <FlipCard icon="shield" title="Agencias verificadas">
+        Solo publican agencias con Registro Nacional de Turismo (RNT) vigente y registro en la Cámara de Comercio.
+        <div slot="back" class="app-card">
+          <RntBadge size="md" />
+          <p><b>Agencia de ejemplo</b></p>
+          <div class="check-row"><Icon name="check" class="ico-ok" /><span>RNT vigente</span></div>
+          <div class="check-row"><Icon name="check" class="ico-ok" /><span>Cámara de Comercio</span></div>
+        </div>
+      </FlipCard>
+      <FlipCard icon="tag" title="Precio final, sin sorpresas">
+        Cada plan trae una ficha igual para todos: precio final por persona, itinerario, qué incluye y punto de encuentro.
+        <div slot="back" class="app-card">
+          <p class="price-big">{formatCOP(examplePrice)} <small>por persona</small></p>
+          <dl class="kv">
+            <dt>Incluye</dt><dd>Transporte, guía y almuerzo</dd>
+            <dt>Punto de encuentro</dt><dd>Lo ves en la ficha</dd>
+            <dt>Cobros extra</dt><dd>Ninguno</dd>
+          </dl>
+        </div>
+      </FlipCard>
+      <FlipCard icon="chat" title="Reseñas de quien viajó">
+        Solo puede opinar quien de verdad hizo el viaje. Lo que lees viene de quien estuvo allá.
+        <div slot="back" class="app-card">
+          <div class="stars" role="img" aria-label="Cinco estrellas, de ejemplo">
+            {[1, 2, 3, 4, 5].map(() => <Icon name="star" />)}
+          </div>
+          <p>«La salida fue puntual y el plan coincidía con la ficha.»</p>
+          <p><b>Viajero verificado · Ejemplo</b></p>
+        </div>
+      </FlipCard>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .pillar-grid { display: grid; gap: 1.25rem; }
+  .app-card { display: flex; flex-direction: column; gap: .7rem; padding: 1rem; border-radius: var(--r-m); background: var(--surface); border: 1px solid var(--border); color: var(--body); font-size: .9375rem; container-type: inline-size; }
+  .app-card :global(.badge-rnt) { align-self: flex-start; }
+  .app-card :global(.ico-ok) { width: 1.1rem; height: 1.1rem; color: var(--brand); margin-top: .2rem; }
+  .check-row { display: flex; gap: .55rem; align-items: flex-start; }
+  .price-big { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--ink); }
+  .price-big small { font-size: .9375rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; font-size: .9375rem; }
+  .kv dt { color: var(--muted); }
+  .kv dd { color: var(--ink); font-weight: 600; text-align: right; }
+  /* En una tarjeta angosta (celular, o tres columnas apretadas) cada valor va debajo de su etiqueta en vez de partirse a la derecha */
+  @container (max-width: 17rem) {
+    .price-big small { display: block; margin-top: .35rem; }
+    .kv { grid-template-columns: 1fr; gap: 0; }
+    .kv dd { margin-bottom: .6rem; text-align: left; }
+    .kv dd:last-child { margin-bottom: 0; }
+  }
+  .stars { display: flex; gap: 2px; color: var(--star); }
+  .stars :global(.ico) { width: 1.35rem; height: 1.35rem; }
+  @media (min-width: 900px) { .pillar-grid { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; } }
+</style>
+
+<script>
+  import { initFlip } from './flip.client';
+
+  initFlip();
+</script>
