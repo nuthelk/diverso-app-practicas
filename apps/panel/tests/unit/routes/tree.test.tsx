@@ -33,6 +33,7 @@ vi.mock('@/features/auth/model/session', () => ({ sessionRedirect: () => null })
 import { routes } from '@/app/router';
 import { currentProfile } from '@/features/auth/model/auth';
 import PanelLayout from '@/app/layouts/PanelLayout';
+import FocusedLayout from '@/app/layouts/FocusedLayout';
 
 // El PanelLayout real consulta el rol antes de dibujar el panel: aquí es una agencia.
 beforeEach(() => vi.mocked(currentProfile).mockResolvedValue({ rol: 'agencia' }));
@@ -159,4 +160,20 @@ describe('árbol de rutas', () => {
       expect(propsOf('legal/pages/LegalPage')).toBeNull();
     },
   );
+});
+
+describe('layout enfocado', () => {
+  /** El padre directo de la ruta con ese `path` en el árbol real. */
+  function parentOf(list: RouteObject[], path: string, parent?: RouteObject): RouteObject | undefined {
+    for (const route of list) {
+      if (route.path === path) return parent;
+      const found = parentOf(route.children ?? [], path, route);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  it('/onboarding cuelga de FocusedLayout, que aplica la guarda de acceso (no queda suelta sin layout)', () => {
+    expect((parentOf(routes, 'onboarding')?.element as { type?: unknown } | undefined)?.type).toBe(FocusedLayout);
+  });
 });
