@@ -1,7 +1,7 @@
 import { act, fireEvent, renderHook, screen } from '@testing-library/react-native';
 
 import { bogotaTimeText, DiversoError, type BookingRepository, type CatalogRepository, type Public } from '@/core';
-import { PaymentOutcome } from '@/features/checkout/payment-outcome';
+import { PaymentOutcome } from '@/features/checkout/model/payment-outcome';
 import { pendingBookingText } from '@/features/checkout/components/PendingBookingNotice';
 import { PENDING_BOOKING, useCheckoutViewModel } from '@/features/checkout/view-models/useCheckoutViewModel';
 import { CheckoutView } from '@/features/checkout/views/CheckoutView';

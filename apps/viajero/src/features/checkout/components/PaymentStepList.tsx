@@ -5,7 +5,7 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat
 import { Icon, Text } from '@/ui/components';
 import { Radii, timingConfig, Timings, useReduceMotion, useTheme } from '@/ui/theme';
 
-import type { PaymentStep, PaymentStepState } from '../payment-steps';
+import type { PaymentStep, PaymentStepState } from '../model/payment-steps';
 import { font } from './checkout-type';
 
 const MARK = 28;

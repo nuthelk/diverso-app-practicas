@@ -5,10 +5,10 @@ import { Platform } from 'react-native';
 import type { PaymentGateway } from '@/core';
 import { AppRoutes } from '@/router';
 
-import { WompiPaymentModal } from './components/WompiPaymentModal';
-import { goTo } from './go-to';
-import { PaymentOutcome, type OpenPayment } from './payment-outcome';
-import { openInSameWindow, paymentReturnUrl } from './wompi-payment';
+import { WompiPaymentModal } from '../components/WompiPaymentModal';
+import { goTo } from '../navigation/go-to';
+import { PaymentOutcome, type OpenPayment } from '../model/payment-outcome';
+import { openInSameWindow, paymentReturnUrl } from '../model/wompi-payment';
 
 /**
  * Hook que pide el checkout de la reserva a `pagos-iniciar`

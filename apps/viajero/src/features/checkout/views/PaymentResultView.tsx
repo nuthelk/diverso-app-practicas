@@ -12,9 +12,9 @@ import { TypeScale, useTheme } from '@/ui/theme';
 import { font } from '../components/checkout-type';
 import { PaymentSpinner } from '../components/PaymentSpinner';
 import { PaymentStepList } from '../components/PaymentStepList';
-import { goTo } from '../go-to';
-import { activePaymentStep, paymentSteps, type PaymentStep } from '../payment-steps';
-import { useOpenPayment } from '../useOpenPayment';
+import { goTo } from '../navigation/go-to';
+import { activePaymentStep, paymentSteps, type PaymentStep } from '../model/payment-steps';
+import { useOpenPayment } from '../hooks/use-open-payment';
 import { usePaymentResultViewModel, type PaymentResultViewModel } from '../view-models/usePaymentResultViewModel';
 
 const messageType = font(15, '500', 22);

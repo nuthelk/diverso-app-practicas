@@ -4,7 +4,7 @@ import { BackHandler } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
 import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus } from '@/core';
-import { goTo } from '@/features/checkout/go-to';
+import { goTo } from '@/features/checkout/navigation/go-to';
 import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/plan-preview';
 import { forgetOrigin, forgetPlanPresentations, rememberOrigin, type PlanTransitionSupport } from '@/features/plan/plan-transition';
 import { AppRoutes } from '@/router';

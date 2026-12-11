@@ -8,7 +8,7 @@ import { DOCUMENT_INPUT } from '@/features/shared/traveler-fields';
 import { Card, Field, Text, type FieldInput } from '@/ui/components';
 import { useReduceMotion, useTheme } from '@/ui/theme';
 
-import type { CompanionField, CompanionMessages } from '../companions-form';
+import type { CompanionField, CompanionMessages } from '../model/companions-form';
 import { font } from './checkout-type';
 
 const titleType = font(15, '800');

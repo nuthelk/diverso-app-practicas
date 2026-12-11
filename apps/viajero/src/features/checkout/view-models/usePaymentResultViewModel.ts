@@ -7,8 +7,8 @@ import {
   type VerifiedPayment,
 } from '@/core';
 
-import { PaymentOutcome, type OpenPayment } from '../payment-outcome';
-import { travelerDetailsMissing } from '../traveler-details-gate';
+import { PaymentOutcome, type OpenPayment } from '../model/payment-outcome';
+import { travelerDetailsMissing } from '../model/traveler-details-gate';
 import { useLiveState } from './use-live-state';
 
 interface PaymentResultState {

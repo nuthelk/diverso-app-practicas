@@ -17,8 +17,8 @@ import { PendingBookingNotice } from '../components/PendingBookingNotice';
 import { PaymentSummary } from '../components/PaymentSummary';
 import { PlanSummary } from '../components/PlanSummary';
 import { TravelersPicker } from '../components/TravelersPicker';
-import { goTo } from '../go-to';
-import { useOpenPayment } from '../useOpenPayment';
+import { goTo } from '../navigation/go-to';
+import { useOpenPayment } from '../hooks/use-open-payment';
 import { MAX_TRAVELERS, PENDING_BOOKING, useCheckoutViewModel } from '../view-models/useCheckoutViewModel';
 
 /**

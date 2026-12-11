@@ -1,5 +1,5 @@
 import { ItineraryStep, Payment, PaymentMethodOption, PaymentStatus } from '@/core';
-import { itineraryPreview, MAX_ITINERARY_STEPS, paidWithLabel, travelersLabel } from '@/features/checkout/confirmation-text';
+import { itineraryPreview, MAX_ITINERARY_STEPS, paidWithLabel, travelersLabel } from '@/features/checkout/model/confirmation-text';
 
 /**
  * Textos de la confirmación (`FinalConfirmacion`, T12): «Pagado con Nequi, ref. … (prueba)», el

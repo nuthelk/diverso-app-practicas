@@ -1,4 +1,4 @@
-import type { WompiPaymentModalProps } from '../wompi-payment';
+import type { WompiPaymentModalProps } from '../model/wompi-payment';
 
 /**
  * Web: no hay WebView. El pago navega esta MISMA pestaña a Wompi (`openInSameWindow`) y el

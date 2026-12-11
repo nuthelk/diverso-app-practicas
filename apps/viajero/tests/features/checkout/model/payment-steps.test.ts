@@ -1,7 +1,7 @@
 import { BookingStatus, DiversoError, VerifiedPaymentStatus } from '@/core';
-import { activePaymentStep, PAYMENT_STEP_LABELS, paymentSteps } from '@/features/checkout/payment-steps';
+import { activePaymentStep, PAYMENT_STEP_LABELS, paymentSteps } from '@/features/checkout/model/payment-steps';
 
-import { testPayment } from './support/fake-payment-gateway';
+import { testPayment } from '../support/fake-payment-gateway';
 
 /**
  * Los tres pasos de «Confirmando tu pago» (`FinalPago`): la reserva ya está creada al llegar al

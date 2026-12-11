@@ -5,7 +5,7 @@ import { DirectionsButton } from '@/features/shared/DirectionsButton';
 import { Card, Icon, Text, type IconName } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
-import { paidWithLabel, travelersLabel } from '../confirmation-text';
+import { paidWithLabel, travelersLabel } from '../model/confirmation-text';
 import { font } from './checkout-type';
 
 const titleType = font(17, '800', 22);

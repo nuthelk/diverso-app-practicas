@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Booking, CancellationPreview } from '@/core';
-import { PaymentOutcome, type OpenPayment } from '@/features/checkout/payment-outcome';
+import { PaymentOutcome, type OpenPayment } from '@/features/checkout/model/payment-outcome';
 import { showSnackbar } from '@/features/shared/snackbar';
 import { errorMessageFor } from '@/features/shared/error-message';
 

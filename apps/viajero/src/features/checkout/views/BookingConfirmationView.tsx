@@ -9,7 +9,7 @@ import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
-import { goTo } from '../go-to';
+import { goTo } from '../navigation/go-to';
 import { useBookingConfirmationViewModel } from '../view-models/useBookingConfirmationViewModel';
 import { BookingSuccessView } from './BookingSuccessView';
 

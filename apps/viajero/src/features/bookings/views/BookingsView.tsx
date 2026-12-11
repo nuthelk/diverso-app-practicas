@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingStatus, type Booking } from '@/core';
 import { useDependencies } from '@/composition';
-import { useOpenPayment } from '@/features/checkout/useOpenPayment';
-import { goTo } from '@/features/checkout/go-to';
+import { useOpenPayment } from '@/features/checkout/hooks/use-open-payment';
+import { goTo } from '@/features/checkout/navigation/go-to';
 import { SnackbarHost } from '@/features/shared/snackbar';
 import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
 import { openSupportChat } from '@/features/support/open-support-chat';

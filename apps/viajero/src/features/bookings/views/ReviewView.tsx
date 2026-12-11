@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useDependencies } from '@/composition';
-import { goTo } from '@/features/checkout/go-to';
+import { goTo } from '@/features/checkout/navigation/go-to';
 import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
 import { AppRoutes, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';

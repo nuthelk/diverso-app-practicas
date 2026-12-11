@@ -16,8 +16,8 @@ import { font } from '../components/checkout-type';
 import { ConfirmationCheck } from '../components/ConfirmationCheck';
 import { ConfirmedItinerary } from '../components/ConfirmedItinerary';
 import { TripDetail } from '../components/TripDetail';
-import { itineraryPreview } from '../confirmation-text';
-import { goTo } from '../go-to';
+import { itineraryPreview } from '../model/confirmation-text';
+import { goTo } from '../navigation/go-to';
 
 /** Ancho máximo de la columna en pantallas anchas. */
 const MAX_WIDTH = 460;

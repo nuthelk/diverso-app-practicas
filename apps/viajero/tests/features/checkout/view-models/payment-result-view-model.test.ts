@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { BookingStatus, DiversoError, VerifiedPaymentStatus } from '@/core';
-import { PaymentOutcome } from '@/features/checkout/payment-outcome';
+import { PaymentOutcome } from '@/features/checkout/model/payment-outcome';
 import { usePaymentResultViewModel } from '@/features/checkout/view-models/usePaymentResultViewModel';
 
 import { createGate, flushMicrotasks } from '../../../support/gate';

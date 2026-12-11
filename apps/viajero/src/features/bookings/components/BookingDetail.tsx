@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingStatus, formatCOP, noLineBreaks, type Booking } from '@/core';
 import { ConfirmedItinerary } from '@/features/checkout/components/ConfirmedItinerary';
-import { itineraryPreview } from '@/features/checkout/confirmation-text';
+import { itineraryPreview } from '@/features/checkout/model/confirmation-text';
 import { CancellationPolicyCard } from '@/features/plan/components/PlanDetailParts';
 import { GLASS_INSET, GLASS_SIZE, PlanTopBar } from '@/features/plan/components/PlanTopBar';
 import { useHeroTopBar } from '@/features/plan/use-hero-top-bar';

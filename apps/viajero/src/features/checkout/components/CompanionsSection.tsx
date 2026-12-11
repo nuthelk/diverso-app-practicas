@@ -5,7 +5,7 @@ import type { DocumentType } from '@/core';
 import { Checkbox, Text, type FieldInput } from '@/ui/components';
 import { TypeScale, useTheme } from '@/ui/theme';
 
-import { COMPANIONS_DECLARATION, type CompanionField } from '../companions-form';
+import { COMPANIONS_DECLARATION, type CompanionField } from '../model/companions-form';
 import type { useCheckoutViewModel } from '../view-models/useCheckoutViewModel';
 import { CompanionForm } from './CompanionForm';
 import { CheckoutSection } from './CheckoutSection';

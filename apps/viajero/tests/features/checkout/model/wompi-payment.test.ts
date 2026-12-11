@@ -1,14 +1,14 @@
 import { DiversoError, diversoConfig } from '@/core';
-import { PaymentOutcome } from '@/features/checkout/payment-outcome';
+import { PaymentOutcome } from '@/features/checkout/model/payment-outcome';
 import {
   openInSameWindow,
   decideNavigation,
   isPaymentRedirect,
   redirectTransactionId,
   paymentReturnUrl,
-} from '@/features/checkout/wompi-payment';
+} from '@/features/checkout/model/wompi-payment';
 
-import { capture } from '../../support/errors';
+import { capture } from '../../../support/errors';
 
 /**
  * Apertura del pago de Wompi sin navegador ni WebView, con la
