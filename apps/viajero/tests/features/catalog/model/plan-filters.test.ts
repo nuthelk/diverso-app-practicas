@@ -5,7 +5,7 @@ import {
   nextPlanListSort,
   sortEntries,
   type PlanQuery,
-} from '@/features/catalog/plan-filters';
+} from '@/features/catalog/model/plan-filters';
 
 /**
  * Filtros y orden de las listas de planes en el cliente (T8): el mismo criterio que la consulta del

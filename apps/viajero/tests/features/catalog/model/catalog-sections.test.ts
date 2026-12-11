@@ -7,7 +7,7 @@ import {
   type CatalogSection,
   type CategoriesSection,
   type PlanSection,
-} from '@/features/catalog/catalog-sections';
+} from '@/features/catalog/model/catalog-sections';
 import { AppRoutes, PLAN_SECTION_SLUGS, planSectionFromSlug, type PlanSectionKey } from '@/router/routes';
 
 /**

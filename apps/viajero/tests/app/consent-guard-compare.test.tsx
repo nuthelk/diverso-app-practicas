@@ -1,7 +1,7 @@
 import { screen } from 'expo-router/testing-library';
 
 import { DiversoError, ExperienceCategory, Plan, PlanStatus } from '@/core';
-import { forgetPlansToCompare } from '@/features/catalog/plans-to-compare';
+import { forgetPlansToCompare } from '@/features/catalog/navigation/plans-to-compare';
 
 import { startApp, visibleScreen } from '../support/app';
 import { FakeAuth } from '../support/fake-auth';

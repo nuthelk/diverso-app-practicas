@@ -4,8 +4,8 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { ExperienceCategory, Plan, PlanStatus } from '@/core';
 import { CompareTray } from '@/features/catalog/components/CompareTray';
-import { clearCompared } from '@/features/catalog/compare-selection';
-import { forgetPlansToCompare, plansToCompare } from '@/features/catalog/plans-to-compare';
+import { clearCompared } from '@/features/catalog/model/compare-selection';
+import { forgetPlansToCompare, plansToCompare } from '@/features/catalog/navigation/plans-to-compare';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 import { cardPrice } from '@/ui/components/plan';
 import { darkPalette, lightPalette } from '@/ui/theme';

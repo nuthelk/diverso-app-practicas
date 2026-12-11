@@ -5,7 +5,7 @@ import type { Plan } from '@/core';
 import { Appear } from '@/ui/components/motion';
 import { PlanListCard, type PlanCardVariant } from '@/ui/components/plan';
 
-import type { SectionEntry } from '../catalog-sections';
+import type { SectionEntry } from '../model/catalog-sections';
 import { Grid } from './Grid';
 
 /** Solo entran escalonadas las primeras (las que se ven al llegar); las de abajo ya están. */

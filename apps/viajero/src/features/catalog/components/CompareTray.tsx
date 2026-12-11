@@ -9,7 +9,7 @@ import { Button, Icon, Text } from '@/ui/components';
 import { ON_PHOTO, PlanPhoto } from '@/ui/components/plan';
 import { manropeFamily, Radii, timingConfig, TypeScale, useReduceMotion, useTheme, type TimingToken, type TypeStyle } from '@/ui/theme';
 
-import { openComparator } from '../plans-to-compare';
+import { openComparator } from '../navigation/plans-to-compare';
 
 /** Desde cuántos planes se puede comparar. */
 export const MIN_COMPARE = 2;

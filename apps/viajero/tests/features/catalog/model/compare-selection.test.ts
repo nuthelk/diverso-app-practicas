@@ -8,10 +8,10 @@ import {
   toggleCompared,
   useClearComparedOnSessionChange,
   useCompareSelection,
-} from '@/features/catalog/compare-selection';
+} from '@/features/catalog/model/compare-selection';
 import { MAX_COMPARE } from '@/router';
 
-import { testPlan } from '../../support/fake-catalog-repository';
+import { testPlan } from '../../../support/fake-catalog-repository';
 
 /**
  * Selección para comparar compartida entre Explorar (tarjetas y bandeja), las listas de planes

@@ -8,7 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useDependencies } from '@/composition';
 import type { Plan, PublicReview } from '@/core';
-import { toggleCompared, useCompareSelection } from '@/features/catalog/compare-selection';
+import { toggleCompared, useCompareSelection } from '@/features/catalog/model/compare-selection';
 import { DirectionsButton } from '@/features/shared/DirectionsButton';
 import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
 import { AppRoutes, MAX_COMPARE, safeGoBack } from '@/router';

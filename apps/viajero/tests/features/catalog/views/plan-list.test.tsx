@@ -2,8 +2,8 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { AgencySummary, ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate, type PlanData } from '@/core';
-import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
-import { forgetPlansToCompare, plansToCompare } from '@/features/catalog/plans-to-compare';
+import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/model/compare-selection';
+import { forgetPlansToCompare, plansToCompare } from '@/features/catalog/navigation/plans-to-compare';
 import { PlanListView } from '@/features/catalog/views/PlanListView';
 import type { PlanListScope } from '@/features/catalog/view-models/usePlanListViewModel';
 import { darkPalette } from '@/ui/theme';

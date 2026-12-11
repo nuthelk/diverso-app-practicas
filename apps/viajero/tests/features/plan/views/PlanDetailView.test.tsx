@@ -14,7 +14,7 @@ import {
   utcDate,
   VerificationStatus,
 } from '@/core';
-import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
+import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/model/compare-selection';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
 import { hideSnackbar } from '@/features/shared/snackbar';
 import { agencyColor } from '@/ui/components';

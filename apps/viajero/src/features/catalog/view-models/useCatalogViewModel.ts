@@ -10,9 +10,9 @@ import {
 } from '@/core';
 import { MAX_COMPARE } from '@/router';
 
-import { buildCatalogSections, type CatalogSection } from '../catalog-sections';
-import { keepComparedIn, useComparedPlans } from '../compare-selection';
-import { countActiveFilters } from '../plan-filters';
+import { buildCatalogSections, type CatalogSection } from '../model/catalog-sections';
+import { keepComparedIn, useComparedPlans } from '../model/compare-selection';
+import { countActiveFilters } from '../model/plan-filters';
 
 export { MAX_COMPARE };
 

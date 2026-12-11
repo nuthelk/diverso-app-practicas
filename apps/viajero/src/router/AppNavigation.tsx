@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useSession } from '@/features/auth/view-models/SessionProvider';
-import { useClearComparedOnSessionChange } from '@/features/catalog/compare-selection';
+import { useClearComparedOnSessionChange } from '@/features/catalog/model/compare-selection';
 import { useConsent } from '@/features/legal/view-models/ConsentProvider';
 import type { ConsentState } from '@/features/legal/view-models/consent-view-model';
 import { planPresentsWithTransform, planScreenOptions } from '@/features/plan/plan-transition';

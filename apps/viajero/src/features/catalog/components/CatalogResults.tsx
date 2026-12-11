@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { CatalogSort, Plan } from '@/core';
 import { StatusMessage } from '@/ui/components';
 
-import { SORT_LABELS } from '../plan-filters';
+import { SORT_LABELS } from '../model/plan-filters';
 import { PlanCardList } from './PlanCardList';
 import { ResultsToolbar } from './ResultsToolbar';
 
