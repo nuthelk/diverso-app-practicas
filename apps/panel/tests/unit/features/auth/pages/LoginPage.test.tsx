@@ -59,6 +59,12 @@ describe('Login', () => {
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy();
   });
 
+  it('enlaza a la creación de cuenta de la agencia', () => {
+    vi.stubEnv('DEV', false);
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Créala aquí' }).getAttribute('href')).toBe('#/registro');
+  });
+
   it('entra con el correo recortado y va al Starter', async () => {
     vi.stubEnv('DEV', false);
     vi.mocked(signIn).mockResolvedValue(undefined);

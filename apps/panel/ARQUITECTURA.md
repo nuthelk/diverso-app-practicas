@@ -43,7 +43,7 @@ Al abrir `src/features/` lo primero que se ve es **de qué trata el negocio**, n
 
 ```
 src/features/
-  auth/           entrar, salir, decidir a dónde va cada quien
+  auth/           crear cuenta, entrar, salir, decidir a dónde va cada quien (y cerrar el panel a cuentas de viajero)
   agencies/       registro (onboarding), perfil, marco del panel (Shell)
   plans/          crear, editar y publicar planes con sus fechas y cupos
   plan-insights/  vista de un plan: compradores, medios de pago y reseña más reciente
@@ -82,7 +82,7 @@ apps/panel/
       router.tsx          Árbol de rutas (todas las URLs del panel)
       layouts/
         RootLayout.tsx    Envuelve TODO: tema, guard de sesión, spinner inicial, Toast y Confirmación
-        PanelLayout.tsx   Envuelve las secciones de la agencia con el marco (Shell)
+        PanelLayout.tsx   Envuelve las secciones de la agencia con el marco (Shell); a una cuenta de viajero le muestra el aviso, no el panel
       RouteAnnouncer.tsx  Anuncia el cambio de página a lectores de pantalla
       ErrorPage.tsx       Página de error (404 y errores inesperados)
       HomePage.tsx        «/»: con sesión manda al Starter
@@ -160,13 +160,14 @@ export function useStarterDestination() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   // …lee el perfil, la agencia y los consentimientos y navega a /admin, /onboarding, /consentimiento o /dashboard
-  return { error, retry };
+  return { error, travelerAccount, retry };
 }
 
 // pages/StarterPage.tsx — el contenedor: usa el hook y dibuja
 export default function StarterPage() {
-  const { error, retry } = useStarterDestination();
+  const { error, travelerAccount, retry } = useStarterDestination();
   const signOut = useSignOut();
+  if (travelerAccount) return <TravelerAccountNotice />;
   return error ? <…mensaje y botones…/> : <…«Preparando tu panel…»…/>;
 }
 ```
@@ -228,7 +229,8 @@ if (await confirm({ title: '¿Eliminar la fecha?', confirmLabel: 'Eliminar', dan
 RootLayout                         (tema, guard, spinner inicial, Toast, ConfirmDialog, RouteAnnouncer)
 └── (errorElement: ErrorPage)      los errores y 404 se dibujan DENTRO del layout raíz
     ├── /                          HomePage → con sesión va a /starter
-    ├── /login                     LoginPage
+    ├── /login                     LoginPage (enlaza a /registro)
+    ├── /registro                  SignUpPage (crea la cuenta de agencia; enlaza a /login)
     ├── /starter                   StarterPage (reparte por rol)
     ├── /consentimiento            AcceptDocumentsPage
     ├── /legal/:doc?               LegalPage (doc debe existir; si no, 404)
@@ -268,11 +270,17 @@ Así una página se prueba dibujándola con sus props, sin router. `routes/tree.
 
 La regla vive en `features/auth/model/session.ts` (TypeScript puro, probado aparte):
 
-- sin sesión, toda ruta que no sea `/login`, `/starter` o `/legal/…` → `/login`;
-- con sesión, `/login` → `/starter`.
+- sin sesión, toda ruta que no sea `/login`, `/registro`, `/starter` o `/legal/…` → `/login`;
+- con sesión, `/login` y `/registro` → `/starter`.
 
 `RootLayout` la aplica en un efecto cada vez que cambia la sesión o la ruta. Mientras Supabase no confirma si hay
 sesión (`auth.ready` falso) se muestra un spinner en vez de la página.
+
+**Cuentas de viajero.** El panel es solo para agencias. El guard de sesión no mira el rol; lo hacen dos sitios: el
+Starter (`useStarterDestination` marca `travelerAccount` y `StarterPage` dibuja `TravelerAccountNotice`) y `PanelLayout`
+(`usePanelAccess` lee el perfil antes de dibujar el marco), para que una cuenta de viajero tampoco entre escribiendo
+`#/onboarding` o `#/planes`. En ambos ve el aviso «Esta es una cuenta de viajero» y el botón de cerrar sesión. El
+admin no pasa por este bloqueo. Si el perfil no se puede leer no se bloquea: la RLS de la base protege los datos.
 
 ### 7.3 Errores
 
@@ -446,9 +454,13 @@ Dos reglas para las pruebas:
 1. La persona abre `https://…/#/`. `index.html` ya aplicó el tema guardado.
 2. `main.tsx` crea el router por hash y dibuja `RootLayout`. Supabase aún no responde: se ve el spinner.
 3. Supabase avisa que no hay sesión (`auth.set({ ready: true, userId: null })`). El guard ve `/` sin sesión → `/login`.
-4. `LoginPage` envía correo y contraseña con `signIn()` (`model/auth.ts`). Al entrar navega a `/starter`.
+4. `LoginPage` envía correo y contraseña con `signIn()` (`model/auth.ts`). Al entrar navega a `/starter`. Una agencia
+   nueva llega antes por `#/registro`: `SignUpPage` llama a `signUp()` (mismo módulo, con `rol: 'agencia'`) y, si la
+   cuenta queda con sesión, también navega a `/starter` (sin sesión avisa que revise el correo; con el correo ya
+   registrado ofrece iniciar sesión).
 5. `StarterPage` usa `useStarterDestination()`: lee el perfil (`currentProfile`), la agencia (`agencies.api`) y los
-   consentimientos (`legal.api`), y navega a `/dashboard`.
+   consentimientos (`legal.api`), y navega a `/onboarding` (agencia sin registro), a `/consentimiento` o a `/dashboard`. Una cuenta de viajero se queda
+   en el aviso.
 6. `/dashboard` está dentro de `PanelLayout`: se dibuja el `Shell` (marco con navegación y `AccountMenu`) y, dentro,
    `OverviewPage`.
 7. Desde `AccountMenu` la persona elige «Oscuro» (`chooseTheme('dark')`: guarda la preferencia y pone la clase `dark`) o

@@ -5,6 +5,7 @@ import ErrorPage from './ErrorPage';
 import HomePage from './HomePage';
 import { match as isLegalDocument } from './params/doc';
 import LoginPage from '@/features/auth/pages/LoginPage';
+import SignUpPage from '@/features/auth/pages/SignUpPage';
 import StarterPage from '@/features/auth/pages/StarterPage';
 import AcceptDocumentsPage from '@/features/legal/pages/AcceptDocumentsPage';
 import LegalPage from '@/features/legal/pages/LegalPage';
@@ -73,6 +74,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           { path: 'login', element: <LoginPage /> },
+          { path: 'registro', element: <SignUpPage /> },
           { path: 'starter', element: <StarterPage /> },
           { path: 'consentimiento', element: <AcceptDocumentsPage /> },
           {

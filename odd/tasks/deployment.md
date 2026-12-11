@@ -25,8 +25,8 @@ llave de release propia y publicado en GitHub Releases. Rama `chore/deploy-verce
 | T1 | S2, S3 | Llave de release y APK de `main` firmado con ella (verificado con apksigner) | parent | hecho | `f0668d0` |
 | T2 | S2 | GitHub Release v1.0.0 con `diverso.apk`; URL estable `releases/latest/download/diverso.apk` | parent | hecho | — (GitHub) |
 | T3 | S2, S3 | Proyecto de Vercel del panel (raíz `apps/panel`, variables de Supabase), conectado a GitHub y en producción | parent | hecho | — (Vercel) |
-| T4 | S2 | Landing: configuración real (APK, panel, dominio, fecha, tamaño, legales, sin correo) y proyecto de Vercel conectado | parent | en PR | `704bb7b` |
-| T5 | S1–S3 | Verificación de punta a punta en producción y documentación (README de despliegue y de firma) | parent + verify | hecho (falta producción de la landing) | este commit |
+| T4 | S2 | Landing: configuración real (APK, panel, dominio, fecha, tamaño, legales, sin correo) y proyecto de Vercel conectado | parent | hecho | `704bb7b` (PR #23) |
+| T5 | S1–S3 | Verificación de punta a punta en producción y documentación (README de despliegue y de firma) | parent + verify | hecho | `8783161` (PR #23) |
 
 ## Log
 
@@ -66,3 +66,8 @@ llave de release propia y publicado en GitHub Releases. Rama `chore/deploy-verce
   un `.idsig`. Se agregó `tools/release/sign-apk.test.sh` (llave desechable): en rojo, 3 de 7 fallaron (certificado,
   `.idsig`, mensaje sin `keystore.properties`); con el arreglo, 7/7. Con la llave real: 1 firmante, DN de Diverso,
   huella `88de839a…0e22`, sin `.idsig`.
+- L9 (cierre): la persona usuaria fusionó el PR #23 (`cc0ad4b`). Vista previa `dpl_7mY47U1u…` READY en `8783161`, y su
+  HTML servido (leído con `vercel curl`, porque las vistas previas piden sesión de Vercel) traía la configuración real.
+  Producción: <https://diverso-landing.vercel.app> responde 200, sin marcadores ni `mailto:`, con 2 enlaces al APK, el
+  canonical real, «Iniciar sesión» y `og-diverso.jpg` (200, `image/jpeg`). Quedan como trabajo aparte los avisos de la
+  revisión sobre `sign-apk.sh` (comparar la huella esperada, mensaje sin `apksigner`, bit de ejecución).

@@ -30,7 +30,8 @@ página muestra ese marcador tal cual.
 | `SIZE_MB` | `{TAMAÑO}` | Peso del APK en MB |
 | `RELEASE_DATE` | `{FECHA}` | Fecha de publicación del APK |
 | `ANDROID_MIN` | `{ANDROID_MIN}` | Requisito mínimo de Android |
-| `PANEL_URL` | `{URL_PANEL}` | Panel de agencias, al que llevan «Iniciar sesión» y «Quiero publicar» |
+| `PANEL_URL` | `{URL_PANEL}` | Panel de agencias, al que lleva «Iniciar sesión» (abre en el login) |
+| `SIGNUP_URL` | | «Quiero publicar»: `PANEL_URL` + `/#/registro`, donde la agencia crea su cuenta |
 | `TERMS_URL` | | Términos y condiciones para viajeros (página pública del panel) |
 | `PRIVACY_URL` | | Política de tratamiento de datos, Ley 1581 de 2012 (página pública del panel) |
 | `CONTACT_EMAIL` | | Correo de contacto; con `null` la página no muestra correo |
