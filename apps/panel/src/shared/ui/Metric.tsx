@@ -65,6 +65,7 @@ export default function Metric({
                 {delta}
               </b>
             )}
+            {delta && sub ? ' ' : null}
             {sub}
           </span>
         )}{' '}

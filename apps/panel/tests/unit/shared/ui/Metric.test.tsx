@@ -86,3 +86,14 @@ describe('Metric · cifra, variación y tendencia', () => {
     expect(renderMetric().container.querySelector('dd svg')).toBeNull();
   });
 });
+
+describe('variación y nota', () => {
+  it('quedan separadas por un espacio también en el texto (no «18 %vs. período anterior»)', () => {
+    const { container } = render(
+      <dl>
+        <Metric label="Ventas pagadas" value="$ 9.504.000" delta="18 %" sub="vs. período anterior" />
+      </dl>,
+    );
+    expect(container.textContent).toContain('18 % vs. período anterior');
+  });
+});
