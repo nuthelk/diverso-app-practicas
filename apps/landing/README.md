@@ -67,8 +67,10 @@ Reglas de colocación:
 
 ## Agregar las capturas de la app
 
-El carrusel «La app por dentro» muestra marcadores `{CAPTURA: …}` hasta que existan las imágenes. Para reemplazarlas,
-guarda cada captura en `src/assets/screens/` con estos nombres y en proporción 9:19,5 (por ejemplo 900 × 1950 px):
+El carrusel «La app por dentro» usa capturas reales de la app del viajero, tomadas en web con un teléfono simulado de
+390 × 844 px a escala ×3 (1170 × 2532 px, proporción 9:19,5, tema claro y cuenta demo). Si falta alguna imagen, el
+carrusel muestra un marcador `{CAPTURA: …}` en su lugar. Para cambiarlas o repetirlas, guarda cada captura en
+`src/assets/screens/` con estos nombres y esa misma proporción:
 
 | Archivo (`.png`, `.jpg` o `.webp`) | Pantalla |
 |---|---|
@@ -78,7 +80,12 @@ guarda cada captura en `src/assets/screens/` con estos nombres y en proporción 
 | `payment` | Pago con Wompi |
 | `bookings` | Mis reservas |
 
-No hay que tocar código: `AppTour.astro` las detecta, Astro las optimiza y reemplazan solas el marcador.
+No hay que tocar código para reemplazar una imagen: `AppTour.astro` las detecta y Astro las optimiza (AVIF y WebP).
+El texto alternativo de cada una está en `slides` de `AppTour.astro`.
+
+Las capturas muestran la app tal cual está, con los datos del catálogo demo: algunas fotos de portada no corresponden
+al plan y los precios y fechas cambian con el catálogo. La pantalla de pago incluye el aviso «Modo de prueba».
+Conviene repetirlas cuando el catálogo tenga fotos definitivas.
 
 ## Publicar
 

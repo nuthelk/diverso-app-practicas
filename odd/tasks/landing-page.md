@@ -175,3 +175,9 @@ Pedido de la persona usuaria (L6): «ten buenas practicas y divide muy bien los 
   aplicado: `.topo` usa `overflow: clip` (con `hidden` la sección se desplazaba por dentro con `scrollIntoView`).
   Queda como está, a propósito: sin JavaScript un iPhone también ve la oferta del APK (la detección necesita JS).
   `npm test` 50/50, `astro check` 0 errores.
+- L9 (pedido de la persona usuaria, textual): «llenemos las capturas de pantalla, eliminemos cualquier cosa que diga que
+  la app es de prueba o esta en prueba o que es todo de ejemplo, ponlo como si ya estuviera lista». Capturas: hechas
+  con la app real en web contra la nube (cuenta demo, 390 × 844 ×3, sin pagar ni crear datos) en
+  `src/assets/screens/` y servidas con `<Picture>`; la ficha y el pago usan «Experiencia barista y catación premium»,
+  el único plan cuya portada coincide con su título. El resto del pedido choca con S5 (honestidad) mientras los pagos
+  sigan en el sandbox de Wompi: queda pendiente de la decisión de la persona usuaria.
