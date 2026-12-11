@@ -135,9 +135,12 @@ export function stepSpots(spots: number | null, delta: 1 | -1): number {
   return spots == null ? MIN_SPOTS : clampSpots(spots + delta);
 }
 
-/** Lo que dice el error cuando alguien reservó (o cambió la fecha) entre que se cargó la lista y se guardó el cupo. */
+/**
+ * Lo que dice el error cuando la fecha ya no tiene los cupos que se cargaron: alguien reservó entre medias, o es un
+ * reintento de un cambio que ya se guardó (se perdió la respuesta). En los dos casos lo correcto es recargar.
+ */
 export const SPOTS_CHANGED_MESSAGE =
-  'Los cupos de esta fecha cambiaron mientras editabas (alguien reservó). Recarga la lista e inténtalo de nuevo.';
+  'Los cupos de esta fecha ya no son los que cargaste: alguien reservó o el cambio ya se había guardado. Recarga la lista para ver los actuales.';
 
 export const SPOTS_BELOW_RESERVED_MESSAGE = 'El cupo no puede ser menor que las personas que ya reservaron.';
 

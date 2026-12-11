@@ -71,7 +71,7 @@ describe('cambiar el cupo de una fecha', () => {
   it('si la fecha cambió (nadie actualizó filas) falla con un mensaje que pide recargar y no deja nada a medias', async () => {
     recorded.response = { data: [], error: null };
     await expect(updatePlanDateSpots(date, 20)).rejects.toThrow(SPOTS_CHANGED_MESSAGE);
-    expect(SPOTS_CHANGED_MESSAGE).toBe('Los cupos de esta fecha cambiaron mientras editabas (alguien reservó). Recarga la lista e inténtalo de nuevo.');
+    expect(SPOTS_CHANGED_MESSAGE).toBe('Los cupos de esta fecha ya no son los que cargaste: alguien reservó o el cambio ya se había guardado. Recarga la lista para ver los actuales.');
   });
 
   it('un cupo menor que lo reservado se rechaza sin tocar la base', async () => {
