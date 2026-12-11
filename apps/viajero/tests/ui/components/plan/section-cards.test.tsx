@@ -10,8 +10,8 @@ import { renderWithTheme } from '../../support/render-with-theme';
 import { cardPlan, NBSP, styleOf, wednesday } from './plan-fixtures';
 
 const mockOpenPlan = jest.fn();
-jest.mock('@/features/plan/open-plan', () => ({
-  ...jest.requireActual('@/features/plan/open-plan'),
+jest.mock('@/features/plan/navigation/open-plan', () => ({
+  ...jest.requireActual('@/features/plan/navigation/open-plan'),
   useOpenPlan: () => mockOpenPlan,
 }));
 

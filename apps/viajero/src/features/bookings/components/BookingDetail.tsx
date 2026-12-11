@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingStatus, formatCOP, noLineBreaks, type Booking } from '@/core';
 import { ConfirmedItinerary } from '@/features/checkout/components/ConfirmedItinerary';
-import { itineraryPreview } from '@/features/checkout/confirmation-text';
+import { itineraryPreview } from '@/features/checkout/model/confirmation-text';
 import { CancellationPolicyCard } from '@/features/plan/components/PlanDetailParts';
 import { GLASS_INSET, GLASS_SIZE, PlanTopBar } from '@/features/plan/components/PlanTopBar';
-import { useHeroTopBar } from '@/features/plan/use-hero-top-bar';
-import { DirectionsButton } from '@/features/shared/DirectionsButton';
-import { SnackbarHost } from '@/features/shared/snackbar';
+import { useHeroTopBar } from '@/features/shared/hooks/use-hero-top-bar';
+import { DirectionsButton } from '@/features/shared/components/DirectionsButton';
+import { SnackbarHost } from '@/features/shared/components/snackbar';
 import { BottomActionBar, Button, Card, Icon, IconButton, statusPillColors, Text, type IconName } from '@/ui/components';
 import { mixColor } from '@/ui/components/motion';
 import {
@@ -34,7 +34,7 @@ import {
   refundTone,
   travelersText,
   type BookingStatusLabel,
-} from '../booking-format';
+} from '../model/booking-format';
 import { AgencyCancellationNotice } from './AgencyCancellationNotice';
 import { refundColor } from './BookingCard';
 import { BookingPhoto } from './BookingPhoto';

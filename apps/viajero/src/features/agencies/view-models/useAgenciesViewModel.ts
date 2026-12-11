@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { normalizeSearch, sortAgencies, AgencySort, type AgencySummary, type CatalogRepository, type Public } from '@/core';
 
-import { filterAgencies } from '../agency-search';
+import { filterAgencies } from '../model/agency-search';
 
 interface AgenciesState {
   /** Tal como llegaron del servidor. */

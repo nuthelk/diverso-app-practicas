@@ -6,7 +6,7 @@ import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Icon, type IconName } from '@/ui/components';
 import { easingFor, pillRadius, Timings, TypeScale, useReduceMotion, useTheme } from '@/ui/theme';
 
-import { TAB_BAR_HEIGHT, TAB_BAR_INSET, tabBarBottomOffset } from '../use-tab-bar-clearance';
+import { TAB_BAR_HEIGHT, TAB_BAR_INSET, tabBarBottomOffset } from '../hooks/use-tab-bar-clearance';
 
 /** Destinos del shell en el orden de la marca (los nombres son los archivos de `src/app/(tabs)`). */
 export const TABS: readonly { routeName: string; label: string; icon: IconName }[] = [

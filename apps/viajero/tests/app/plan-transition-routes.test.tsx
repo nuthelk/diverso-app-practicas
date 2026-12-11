@@ -4,9 +4,9 @@ import { BackHandler } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
 import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus } from '@/core';
-import { goTo } from '@/features/checkout/go-to';
-import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/plan-preview';
-import { forgetOrigin, forgetPlanPresentations, rememberOrigin, type PlanTransitionSupport } from '@/features/plan/plan-transition';
+import { goTo } from '@/features/checkout/navigation/go-to';
+import { forgetPlanPreview, rememberPlanPreview } from '@/features/plan/model/plan-preview';
+import { forgetOrigin, forgetPlanPresentations, rememberOrigin, type PlanTransitionSupport } from '@/features/plan/navigation/plan-transition';
 import { AppRoutes } from '@/router';
 
 import { settle, startApp, visibleScreen } from '../support/app';
@@ -15,8 +15,8 @@ import { testDependencies } from '../support/test-dependencies';
 
 /** Android: la ficha hace su vuelta animada (en Jest el sistema operativo es iOS). */
 let mockSupport: PlanTransitionSupport = { transform: true, animatedReturn: true };
-jest.mock('@/features/plan/plan-transition', () => ({
-  ...jest.requireActual('@/features/plan/plan-transition'),
+jest.mock('@/features/plan/navigation/plan-transition', () => ({
+  ...jest.requireActual('@/features/plan/navigation/plan-transition'),
   planTransitionSupport: () => mockSupport,
 }));
 
@@ -182,9 +182,9 @@ describe('la presentación de la ficha con la navegación real', () => {
    * como iOS: se le pide la respuesta de Android para ver el orden real (opciones antes que `takeOrigin`).
    */
   function recordPresentations() {
-    const actual = jest.requireActual('@/features/plan/plan-transition') as typeof import('@/features/plan/plan-transition');
+    const actual = jest.requireActual('@/features/plan/navigation/plan-transition') as typeof import('@/features/plan/navigation/plan-transition');
     const answers = new Map<string, boolean[]>();
-    jest.spyOn(require('@/features/plan/plan-transition'), 'planPresentsWithTransform').mockImplementation((...args: unknown[]) => {
+    jest.spyOn(require('@/features/plan/navigation/plan-transition'), 'planPresentsWithTransform').mockImplementation((...args: unknown[]) => {
       const [routeKey, planId] = args as [string, string];
       const answer = actual.planPresentsWithTransform(routeKey, planId, 'android');
       answers.set(routeKey, [...(answers.get(routeKey) ?? []), answer]);

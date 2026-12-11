@@ -5,8 +5,8 @@ import { PlanCardList } from '@/features/catalog/components/PlanCardList';
 import { renderWithTheme } from '../../../ui/support/render-with-theme';
 import { cardPlan, wednesday } from '../../../ui/components/plan/plan-fixtures';
 
-jest.mock('@/features/plan/open-plan', () => ({
-  ...jest.requireActual('@/features/plan/open-plan'),
+jest.mock('@/features/plan/navigation/open-plan', () => ({
+  ...jest.requireActual('@/features/plan/navigation/open-plan'),
   useOpenPlan: () => jest.fn(),
 }));
 

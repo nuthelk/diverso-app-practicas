@@ -5,23 +5,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingStatus, type Booking } from '@/core';
 import { useDependencies } from '@/composition';
-import { useOpenPayment } from '@/features/checkout/useOpenPayment';
-import { goTo } from '@/features/checkout/go-to';
-import { SnackbarHost } from '@/features/shared/snackbar';
-import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
-import { openSupportChat } from '@/features/support/open-support-chat';
-import { bookingHelpMessage } from '@/features/support/support-link';
-import { useSupportWhatsApp } from '@/features/support/use-support-whatsapp';
+import { useOpenPayment } from '@/features/checkout/hooks/use-open-payment';
+import { goTo } from '@/features/checkout/navigation/go-to';
+import { SnackbarHost } from '@/features/shared/components/snackbar';
+import { useTabBarClearance } from '@/features/shell/hooks/use-tab-bar-clearance';
+import { openSupportChat } from '@/features/support/device/open-support-chat';
+import { bookingHelpMessage } from '@/features/support/model/support-link';
+import { useSupportWhatsApp } from '@/features/support/hooks/use-support-whatsapp';
 import { AppRoutes } from '@/router';
 import { Button, StatusMessage, Text } from '@/ui/components';
 import { Appear, SegmentedControl, type AppearFrom } from '@/ui/components/motion';
 import { TypeScale, useTheme } from '@/ui/theme';
 
-import { useBookingActions } from '../booking-actions';
-import { bookingTabOptions, type BookingTab } from '../booking-format';
+import { useBookingActions } from '../hooks/booking-actions';
+import { bookingTabOptions, type BookingTab } from '../model/booking-format';
 import { BookingsSkeleton } from '../components/BookingsSkeleton';
 import { BookingCard } from '../components/BookingCard';
-import { preloadBooking, forgetPreloadedBooking, useOnReturn } from '../between-screens';
+import { preloadBooking, forgetPreloadedBooking, useOnReturn } from '../navigation/between-screens';
 import { useBookingsViewModel } from '../view-models/useBookingsViewModel';
 
 /** Del borde de arriba al título: los 54 del mockup menos sus 47 de barra de estado. */
@@ -50,7 +50,7 @@ export function listEntranceFrom(tab: BookingTab): AppearFrom {
  * Conserva su estado al cambiar de pestaña (el shell no la desmonta: keep-alive). Al volver del
  * detalle o de la reseña SOLO se recarga si informan cambios (el detalle, «hubo cambios»; la reseña,
  * «publicada»), y en segundo plano: la lista sigue montada (sin esqueleto) y no pierde el
- * desplazamiento. Ver `between-screens.ts`.
+ * desplazamiento. Ver `navigation/between-screens.ts`.
  *
  * Una reserva cuya salida canceló la agencia (T5) lleva en su tarjeta la ayuda por WhatsApp (T4), si
  * hay número: no tiene otra acción y el viajero puede querer preguntarle a Diverso.

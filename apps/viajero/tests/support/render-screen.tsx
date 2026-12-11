@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { Dimensions } from 'react-native';
 
 import { DependenciesProvider, type Dependencies } from '@/composition';
-import { TAB_BAR_HEIGHT } from '@/features/shell/use-tab-bar-clearance';
+import { TAB_BAR_HEIGHT } from '@/features/shell/hooks/use-tab-bar-clearance';
 import type { ThemeMode } from '@/ui/theme';
 
 import { testDependencies } from './test-dependencies';

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import type { Booking, BookingRepository, Public, ReviewRepository } from '@/core';
-import { errorMessageFor } from '@/features/shared/error-message';
+import { errorMessageFor } from '@/features/shared/model/error-message';
 
 import { systemClock, type Clock } from './useBookingActionsViewModel';
 

@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 
 import { Booking, BookingStatus, formatLongDate, ItineraryStep, Payment, PaymentMethodOption, PaymentStatus, Plan, type Coordinates } from '@/core';
-import { hideSnackbar, useCurrentSnackbar } from '@/features/shared/snackbar';
+import { hideSnackbar, useCurrentSnackbar } from '@/features/shared/components/snackbar';
 import { BookingSuccessView } from '@/features/checkout/views/BookingSuccessView';
 import { AppRoutes } from '@/router';
 import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
@@ -18,7 +18,7 @@ import { testPlan } from '../support/fake-catalog';
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
 const mockCopyText = jest.fn();
-jest.mock('@/features/shared/clipboard', () => ({ copyText: (text: string) => mockCopyText(text) }));
+jest.mock('@/features/shared/device/clipboard', () => ({ copyText: (text: string) => mockCopyText(text) }));
 
 /**
  * Confirmación (`FinalConfirmacion`, T12): el check que hace pop con su anillo y el tick que se

@@ -23,8 +23,8 @@ jest.mock('expo-status-bar', () => {
   return { StatusBar: ({ style }: { style?: string }) => createElement(RNView, { testID: 'status-bar', barStyle: style }) };
 });
 const mockOpenPlan = jest.fn();
-jest.mock('@/features/plan/open-plan', () => ({
-  ...jest.requireActual('@/features/plan/open-plan'),
+jest.mock('@/features/plan/navigation/open-plan', () => ({
+  ...jest.requireActual('@/features/plan/navigation/open-plan'),
   useOpenPlan: () => mockOpenPlan,
 }));
 

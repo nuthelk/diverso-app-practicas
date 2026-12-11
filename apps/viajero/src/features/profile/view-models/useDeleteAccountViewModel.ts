@@ -8,8 +8,8 @@ import {
   type BookingRepository,
   type Public,
 } from '@/core';
-import { leaveLoginNotice } from '@/features/auth/login-notice';
-import { errorMessageFor, loggableError } from '@/features/shared/error-message';
+import { leaveLoginNotice } from '@/features/auth/model/login-notice';
+import { errorMessageFor, loggableError } from '@/features/shared/model/error-message';
 
 import {
   ACCOUNT_DELETED_NOTICE,
@@ -17,8 +17,8 @@ import {
   isConfirmationTyped,
   LOAD_FAILED_TEXT,
   rejectedRefundCodes,
-} from '../account-deletion-text';
-import { forgetLocalUserData } from '../forget-local-data';
+} from '../model/account-deletion-text';
+import { forgetLocalUserData } from '../device/forget-local-data';
 
 /**
  * - `loading`: revisando los bloqueos y las reservas.

@@ -4,8 +4,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Booking } from '@/core';
-import { copyText } from '@/features/shared/clipboard';
-import { showSnackbar, SnackbarHost } from '@/features/shared/snackbar';
+import { copyText } from '@/features/shared/device/clipboard';
+import { showSnackbar, SnackbarHost } from '@/features/shared/components/snackbar';
 import { AppRoutes } from '@/router';
 import { BottomActionBar, Button, Text } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';
@@ -16,8 +16,8 @@ import { font } from '../components/checkout-type';
 import { ConfirmationCheck } from '../components/ConfirmationCheck';
 import { ConfirmedItinerary } from '../components/ConfirmedItinerary';
 import { TripDetail } from '../components/TripDetail';
-import { itineraryPreview } from '../confirmation-text';
-import { goTo } from '../go-to';
+import { itineraryPreview } from '../model/confirmation-text';
+import { goTo } from '../navigation/go-to';
 
 /** Ancho máximo de la columna en pantallas anchas. */
 const MAX_WIDTH = 460;

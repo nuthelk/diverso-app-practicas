@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { ExperienceCategory, CatalogSort, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
-import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/compare-selection';
+import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/model/compare-selection';
 import { MAX_COMPARE, useCatalogViewModel } from '@/features/catalog/view-models/useCatalogViewModel';
 
 import { FakeCatalogRepository, testPlan } from '../../../support/fake-catalog-repository';

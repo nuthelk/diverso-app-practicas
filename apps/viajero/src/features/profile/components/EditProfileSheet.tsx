@@ -6,7 +6,7 @@ import { Button, Field, Icon, Text, type IconName } from '@/ui/components';
 import { BottomSheet, menuEntering } from '@/ui/components/motion';
 import { manropeFamily, Radii, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
-import type { PhotoSource } from '../photo-picker';
+import type { PhotoSource } from '../device/photo-picker';
 import type { ProfileViewModel } from '../view-models/useProfileViewModel';
 import { ProfileAvatar } from './ProfileAvatar';
 

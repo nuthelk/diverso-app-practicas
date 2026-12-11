@@ -5,11 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LEGAL_VERSION } from '@/core';
 import { useDependencies } from '@/composition';
-import { SnackbarHost, showSnackbar } from '@/features/shared/snackbar';
-import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
-import { openSupportChat } from '@/features/support/open-support-chat';
-import { generalHelpMessage } from '@/features/support/support-link';
-import { useSupportWhatsApp } from '@/features/support/use-support-whatsapp';
+import { SnackbarHost, showSnackbar } from '@/features/shared/components/snackbar';
+import { useTabBarClearance } from '@/features/shell/hooks/use-tab-bar-clearance';
+import { openSupportChat } from '@/features/support/device/open-support-chat';
+import { generalHelpMessage } from '@/features/support/model/support-link';
+import { useSupportWhatsApp } from '@/features/support/hooks/use-support-whatsapp';
 import { AppRoutes } from '@/router';
 import { Button, Card, Icon, Text, type IconName } from '@/ui/components';
 import { PressableScale, SegmentedControl } from '@/ui/components/motion';

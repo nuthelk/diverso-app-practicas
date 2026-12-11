@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatCOP, noLineBreaks } from '@/core';
-import { useKeyboardHeight } from '@/features/shared/use-keyboard-height';
+import { useKeyboardHeight } from '@/features/shared/hooks/use-keyboard-height';
 import { BottomActionBar, Button, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 

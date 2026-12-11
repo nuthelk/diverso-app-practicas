@@ -8,7 +8,7 @@ import { Button, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { CheckoutFrame, DateUnavailable } from '../components/CheckoutFrame';
-import { goTo } from '../go-to';
+import { goTo } from '../navigation/go-to';
 import { useCheckoutPlanViewModel } from '../view-models/useCheckoutPlanViewModel';
 import { CheckoutWithPlanView } from './CheckoutWithPlanView';
 

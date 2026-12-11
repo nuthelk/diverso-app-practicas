@@ -3,8 +3,8 @@ import { Image } from 'expo-image';
 import { Linking, StyleSheet } from 'react-native';
 
 import { AccountDeletionBlockers, DiversoError, LEGAL_VERSION, Profile, StateError, UserRole } from '@/core';
-import { forgetLoginNotice, loginNotice } from '@/features/auth/login-notice';
-import { hideSnackbar } from '@/features/shared/snackbar';
+import { forgetLoginNotice, loginNotice } from '@/features/auth/model/login-notice';
+import { hideSnackbar } from '@/features/shared/components/snackbar';
 import { ProfileView } from '@/features/profile/views/ProfileView';
 import { darkPalette, lightPalette, SnackbarDurations } from '@/ui/theme';
 

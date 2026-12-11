@@ -2,8 +2,8 @@ import { type Href, router } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus } from '@/core';
-import { clearCompared, compareSelection } from '@/features/catalog/compare-selection';
-import { setPlansToCompare, forgetPlansToCompare } from '@/features/catalog/plans-to-compare';
+import { clearCompared, compareSelection } from '@/features/catalog/model/compare-selection';
+import { setPlansToCompare, forgetPlansToCompare } from '@/features/catalog/navigation/plans-to-compare';
 import { AppRoutes } from '@/router';
 
 import { startApp, settle, visibleScreen } from '../support/app';

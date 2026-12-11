@@ -14,7 +14,7 @@ import {
   VerificationStatus,
   type PlanData,
 } from '@/core';
-import { clearCompared } from '@/features/catalog/compare-selection';
+import { clearCompared } from '@/features/catalog/model/compare-selection';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
 import { darkPalette, lightPalette } from '@/ui/theme';
 

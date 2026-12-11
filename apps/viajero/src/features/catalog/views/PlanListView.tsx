@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
-import { tabBarBottomOffset } from '@/features/shell/use-tab-bar-clearance';
+import { tabBarBottomOffset } from '@/features/shell/hooks/use-tab-bar-clearance';
 import { AppRoutes, MAX_COMPARE, useSafeBack } from '@/router';
 import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { AppTheme, useTheme } from '@/ui/theme';

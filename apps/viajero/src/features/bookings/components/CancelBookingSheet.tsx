@@ -5,7 +5,7 @@ import { Button, Icon, Text } from '@/ui/components';
 import { BottomSheet } from '@/ui/components/motion';
 import { manropeFamily, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { cancellationPolicyText, previewRefunds } from '../booking-format';
+import { cancellationPolicyText, previewRefunds } from '../model/booking-format';
 
 const refundType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), lineHeight: 21, letterSpacing: 0 };
 

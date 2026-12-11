@@ -6,7 +6,7 @@ import type { WebViewNavigation } from 'react-native-webview';
 import { IconButton, Text } from '@/ui/components';
 import { TypeScale, useTheme } from '@/ui/theme';
 
-import { decideNavigation, type WompiPaymentModalProps } from '../wompi-payment';
+import { decideNavigation, type WompiPaymentModalProps } from '../model/wompi-payment';
 
 /**
  * `react-native-webview` se carga al abrir el pago, no al importar este archivo: su módulo nativo

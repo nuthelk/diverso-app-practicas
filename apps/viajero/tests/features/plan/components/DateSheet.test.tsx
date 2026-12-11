@@ -4,7 +4,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { ExperienceCategory, localDate, Plan, PlanDate, PlanStatus, utcDate } from '@/core';
 import { DateSheet } from '@/features/plan/components/DateSheet';
-import { dateGroups } from '@/features/plan/date-options';
+import { dateGroups } from '@/features/plan/model/date-options';
 import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
 
 import { advanceTime } from '../../../support/reanimated';

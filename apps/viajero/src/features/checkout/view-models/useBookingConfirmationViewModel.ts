@@ -1,5 +1,5 @@
 import type { Booking, BookingRepository, Public } from '@/core';
-import { errorMessageFor } from '@/features/shared/error-message';
+import { errorMessageFor } from '@/features/shared/model/error-message';
 
 import { useLiveState } from './use-live-state';
 

@@ -3,8 +3,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ExperienceCategory, valuesOf, type CatalogRepository, type Public } from '@/core';
 import type { PlanSectionKey } from '@/router';
 
-import { buildCatalogSections, findPlanSection, sectionTitle, type SectionEntry } from '../catalog-sections';
-import { useComparedPlans } from '../compare-selection';
+import { buildCatalogSections, findPlanSection, sectionTitle, type SectionEntry } from '../model/catalog-sections';
+import { useComparedPlans } from '../model/compare-selection';
 import {
   countActiveFilters,
   matchesPlanQuery,
@@ -13,7 +13,7 @@ import {
   sortEntries,
   type PlanListSort,
   type SheetFilters,
-} from '../plan-filters';
+} from '../model/plan-filters';
 
 /** De dónde salen los planes de la lista: una agencia (`/agencia/[id]/planes`) o una sección de Explorar. */
 export type PlanListScope =

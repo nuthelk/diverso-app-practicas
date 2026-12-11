@@ -5,7 +5,7 @@ import { ReviewItem } from '@/features/plan/components/ReviewItem';
 import { Button, Icon, Skeleton, Text } from '@/ui/components';
 import { manropeFamily, pillRadius, Radii, touchSlop, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { reviewCountText, reviewsPerStarLabel, seeAllReviewsLabel } from '../agency-format';
+import { reviewCountText, reviewsPerStarLabel, seeAllReviewsLabel } from '../model/agency-format';
 
 const sectionType: TypeStyle = { fontSize: 18, fontFamily: manropeFamily('800'), letterSpacing: 0 };
 const scoreType: TypeStyle = { fontSize: 40, lineHeight: 46, fontFamily: manropeFamily('800'), letterSpacing: 0 };

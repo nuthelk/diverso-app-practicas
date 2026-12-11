@@ -29,7 +29,7 @@ import {
   refundTone,
   travelersText,
   type RefundTone,
-} from '../booking-format';
+} from '../model/booking-format';
 import { AgencyCancellationNotice } from './AgencyCancellationNotice';
 import { BookingPhoto } from './BookingPhoto';
 

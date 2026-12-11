@@ -16,7 +16,7 @@ import {
 } from '@/ui/components/plan';
 import { touchSlop, TypeScale, useTheme } from '@/ui/theme';
 
-import type { CatalogSection, CategoriesSection, CategoryTileEntry, PlanSection, PlanSectionKey, SectionEntry } from '../catalog-sections';
+import type { CatalogSection, CategoriesSection, CategoryTileEntry, PlanSection, PlanSectionKey, SectionEntry } from '../model/catalog-sections';
 
 export interface CatalogSectionsProps {
   sections: readonly CatalogSection[];

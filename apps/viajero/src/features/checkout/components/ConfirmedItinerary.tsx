@@ -5,7 +5,7 @@ import { itineraryDayLabel } from '@/core';
 import { Card, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
-import type { ItineraryPreview } from '../confirmation-text';
+import type { ItineraryPreview } from '../model/confirmation-text';
 import { font } from './checkout-type';
 
 const titleType = font(16, '800');

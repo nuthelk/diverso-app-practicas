@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 
 import type { Booking, BookingRepository, Public, CancellationPreview } from '@/core';
-import { errorMessageFor } from '@/features/shared/error-message';
+import { errorMessageFor } from '@/features/shared/model/error-message';
 
-import { cancellationMessage } from '../booking-format';
+import { cancellationMessage } from '../model/booking-format';
 
 /** El reloj de la app: los VM lo reciben para poder fijarlo en las pruebas. */
 export type Clock = () => Date;

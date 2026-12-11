@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { Profile, StateError, UserRole } from '@/core';
-import type { PhotoPicker, PhotoSource, PickedPhoto, PickPhotoResult } from '@/features/profile/photo-picker';
+import type { PhotoPicker, PhotoSource, PickedPhoto, PickPhotoResult } from '@/features/profile/device/photo-picker';
 import {
   CAMERA_DENIED_MESSAGE,
   DEFAULT_NAME,

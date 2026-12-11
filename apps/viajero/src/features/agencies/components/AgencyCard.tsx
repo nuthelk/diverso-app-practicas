@@ -9,7 +9,7 @@ import { PressableScale } from '@/ui/components/motion';
 import { RntBadge } from '@/ui/components/plan';
 import { Radii, TypeScale, useTheme } from '@/ui/theme';
 
-import { agencyAccessibilityLabel } from '../agency-format';
+import { agencyAccessibilityLabel } from '../model/agency-format';
 import { AgencyAvatarRing, AgencyCover, AgencyMeta } from './AgencyParts';
 
 /** Portada de la tarjeta (`FinalAgencias`). */

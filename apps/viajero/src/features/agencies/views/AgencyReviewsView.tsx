@@ -5,13 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { ReviewItem } from '@/features/plan/components/ReviewItem';
-import { openPlan } from '@/features/plan/open-plan';
+import { openPlan } from '@/features/plan/navigation/open-plan';
 import { AppRoutes, useSafeBack } from '@/router';
 import { Button, Icon, ScreenHeader, Skeleton, StatusMessage, Text } from '@/ui/components';
 import { PressableScale } from '@/ui/components/motion';
 import { manropeFamily, pillRadius, Radii, touchSlop, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { reviewFilterAccessibilityLabel, verifiedReviewsText } from '../agency-format';
+import { reviewFilterAccessibilityLabel, verifiedReviewsText } from '../model/agency-format';
 import { useAgencyReviewsViewModel, type ReviewFilter } from '../view-models/useAgencyReviewsViewModel';
 
 const scoreType: TypeStyle = { fontSize: 22, fontFamily: manropeFamily('800'), letterSpacing: 0 };

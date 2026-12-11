@@ -23,9 +23,9 @@ import {
   setCompanionField,
   type CompanionField,
   type CompanionsForm,
-} from '../companions-form';
-import { PaymentOutcome, type OpenPayment } from '../payment-outcome';
-import { travelerDetailsMissing } from '../traveler-details-gate';
+} from '../model/companions-form';
+import { PaymentOutcome, type OpenPayment } from '../model/payment-outcome';
+import { travelerDetailsMissing } from '../model/traveler-details-gate';
 import { useLiveState } from './use-live-state';
 
 /** Máximo de personas por reserva. */

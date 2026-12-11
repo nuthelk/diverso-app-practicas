@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import type { ExperienceCategory } from '@/core';
-import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
+import { useTabBarClearance } from '@/features/shell/hooks/use-tab-bar-clearance';
 import { AppRoutes, type PlanSectionKey } from '@/router';
 import { Button, DiversoLogo, StatusMessage, Text } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';

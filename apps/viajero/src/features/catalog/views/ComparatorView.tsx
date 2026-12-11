@@ -8,7 +8,7 @@ import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { PlanComparator } from '../components/PlanComparator';
-import { plansToCompare } from '../plans-to-compare';
+import { plansToCompare } from '../navigation/plans-to-compare';
 import { useComparatorViewModel } from '../view-models/useComparatorViewModel';
 
 export interface ComparatorViewProps {

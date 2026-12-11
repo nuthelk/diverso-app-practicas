@@ -8,7 +8,7 @@ import { mixColor, PressableScale } from '@/ui/components/motion';
 import { cardPrice } from '@/ui/components/plan';
 import { manropeFamily, timingConfig, Timings, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { dateOption } from '../date-options';
+import { dateOption } from '../model/date-options';
 import { dateBoxDayType } from './DateSheet';
 
 /** El menta se queda este rato antes de volver (`setTimeout(…, 700)` del mockup menos los 600 de ida). */

@@ -1,4 +1,4 @@
-import { forgetOrigin, forgetPlanPresentations, rememberOrigin, takeOrigin } from '@/features/plan/plan-transition';
+import { forgetOrigin, forgetPlanPresentations, rememberOrigin, takeOrigin } from '@/features/plan/navigation/plan-transition';
 import { rootScreenOptions, stackScreenOptions } from '@/router/AppNavigation';
 import { screenOptions } from '@/ui/theme';
 

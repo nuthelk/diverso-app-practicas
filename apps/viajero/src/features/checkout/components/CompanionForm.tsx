@@ -3,12 +3,12 @@ import { StyleSheet } from 'react-native';
 
 import { DocumentType } from '@/core';
 import { DocumentTypeSelect } from '@/features/auth/components/DocumentTypeSelect';
-import { BirthDateField } from '@/features/shared/BirthDateField';
-import { DOCUMENT_INPUT } from '@/features/shared/traveler-fields';
+import { BirthDateField } from '@/features/shared/components/BirthDateField';
+import { DOCUMENT_INPUT } from '@/features/shared/model/traveler-fields';
 import { Card, Field, Text, type FieldInput } from '@/ui/components';
 import { useReduceMotion, useTheme } from '@/ui/theme';
 
-import type { CompanionField, CompanionMessages } from '../companions-form';
+import type { CompanionField, CompanionMessages } from '../model/companions-form';
 import { font } from './checkout-type';
 
 const titleType = font(15, '800');

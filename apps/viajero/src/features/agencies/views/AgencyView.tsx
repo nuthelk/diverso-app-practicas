@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDependencies } from '@/composition';
 import { SHEET_OVERLAP } from '@/features/plan/components/PlanGallery';
-import { openPlan } from '@/features/plan/open-plan';
+import { openPlan } from '@/features/plan/navigation/open-plan';
 import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
 import { Radii, useTheme } from '@/ui/theme';

@@ -51,7 +51,7 @@ export interface SnackbarProps {
  * Aviso flotante Niebla: fondo `inverse`, radio 16, a 16 de los bordes. Entra subiendo 20 px y se va
  * bajando 10 px mientras se apaga (`frdSnack`, curva enfática); con reduce motion aparece y se va de
  * una. Solo dibuja; cuándo se muestra y cuánto dura lo decide `SnackbarHost`
- * (`features/shared/snackbar`). Se anuncia como alerta (región viva educada).
+ * (`features/shared/components/snackbar`). Se anuncia como alerta (región viva educada).
  */
 export function Snackbar({ message, bottomOffset = 20 }: SnackbarProps) {
   const p = useTheme().palette;

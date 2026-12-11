@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useTabBarClearance } from '@/features/shell/use-tab-bar-clearance';
+import { useTabBarClearance } from '@/features/shell/hooks/use-tab-bar-clearance';
 import { AppShell } from '@/features/shell/views/AppShell';
 import { lightPalette, ThemeProvider } from '@/ui/theme';
 
