@@ -7,18 +7,21 @@ import { ICONS } from '@/shared/ui/icons';
 import Empty from '@/shared/ui/Empty';
 import { bogotaDate } from '@/features/plans/model/plan';
 import { activityByDay } from '../model/calendar';
-import { longDay } from '../model/dates';
-import { initialPeriod, chipText } from '../model/period';
-import { overviewNotices, periodFigures, nextPayoutKpi, periodKpis, nextPayout } from '../model/overview';
+import { dayLabel } from '../model/dates';
+import { initialPeriod, chipText, previousPeriod } from '../model/period';
+import { overviewNotices, periodFigures, periodChanges, payoutCard, periodKpis, nextPayout } from '../model/overview';
 import { agencyDepartures, periodDepartures } from '../model/departures';
+import { periodTrends } from '../model/trends';
 import { yourPlans } from '../model/your-plans';
-import { reviewsForDisplay } from '../model/reviews';
+import { plansRating, reviewsForDisplay } from '../model/reviews';
 import { useOverview } from '../hooks/useOverview';
 import { useAttendees } from '../hooks/useAttendees';
 import ActionItems from '../components/ActionItems';
+import Freshness from '../components/Freshness';
 import PeriodSelector from '../components/PeriodSelector';
 import PeriodFiguresStrip from '../components/PeriodFiguresStrip';
 import PeriodDepartures from '../components/PeriodDepartures';
+import MonthCalendar from '../components/MonthCalendar';
 import YourPlans from '../components/YourPlans';
 import RecentReviews from '../components/RecentReviews';
 
@@ -33,6 +36,9 @@ export default function OverviewPage() {
     salesList,
     settlements,
     hasAccount,
+    payoutAccount,
+    previousSales,
+    loadedAt,
     reviews,
     period,
     shownPeriod,
@@ -49,8 +55,7 @@ export default function OverviewPage() {
       <Page>
         <div className="space-y-4" role="status" aria-label="Cargando">
           <Skeleton className="h-14 w-80 max-w-full rounded-card" />
-          <Skeleton className="h-24 rounded-card" />
-          <Skeleton className="h-24 rounded-card" />
+          <Skeleton className="h-32 rounded-card" />
           <Skeleton className="h-[360px] rounded-card" />
         </div>
       </Page>
@@ -63,24 +68,28 @@ export default function OverviewPage() {
   /** Los viajeros por día del calendario salen de los cupos tomados de todas las salidas ya cargadas, de cualquier mes. */
   const activity = activityByDay(all);
   const inPeriod = periodDepartures(all, salesList, shownPeriod);
-  const kpis = periodKpis(periodFigures(inPeriod, salesList, shownPeriod), agency.comision_pct ?? 0);
+  const figures = periodFigures(inPeriod, salesList, shownPeriod);
+  // El período anterior de igual largo: sus salidas salen de los mismos planes y sus ventas, de una lectura aparte (null si no llegó).
+  const prior = previousPeriod(shownPeriod);
+  const before = periodFigures(periodDepartures(all, previousSales ?? [], prior), previousSales ?? [], prior);
+  const kpis = periodKpis(
+    figures,
+    agency.comision_pct ?? 0,
+    periodChanges(figures, before, previousSales !== null),
+    periodTrends(inPeriod, salesList, shownPeriod),
+  );
   const notices = overviewNotices({ agency, plans, hasAccount, today });
-  const payout = nextPayoutKpi(settlements ? nextPayout(settlements, today) : null, settlements !== null);
-  /** Lo que depende del período se atenúa mientras llegan sus cifras. */
-  const dimmed = loadingPeriod ? 'opacity-60 transition-opacity' : 'transition-opacity';
+  const payout = payoutCard(settlements ? nextPayout(settlements, today) : null, settlements !== null, payoutAccount);
 
   return (
     <Page>
       <PageHeader
+        eyebrow={<time dateTime={todayISO}>{dayLabel(todayISO)}</time>}
         title="Resumen"
-        context={
-          <time dateTime={todayISO}>
-            {longDay(todayISO)} de {todayISO.slice(0, 4)}
-          </time>
-        }
         action={
           <>
             <PeriodSelector period={period} activity={activity} today={today} loading={loadingPeriod} onSelect={selectPeriod} />
+            <Freshness loadedAt={loadedAt} />
             <a className="btn btn-primary" href="#/planes/nuevo">
               <Icon path={ICONS.plus} className="size-4" />
               Nuevo plan
@@ -106,27 +115,30 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <div className={`mt-5 ${dimmed}`} aria-busy={loadingPeriod}>
-        <PeriodFiguresStrip kpis={kpis} payout={payout} />
-      </div>
+      <div className="mt-4 grid gap-4">
+        <PeriodFiguresStrip kpis={kpis} payout={payout} busy={loadingPeriod} />
 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className={dimmed} aria-busy={loadingPeriod}>
-          {/* `key`: cada período vuelve a montar la tabla (filtro y fila abierta de nuevo). */}
-          <PeriodDepartures
-            key={shownTurn}
-            departures={inPeriod}
-            period={shownPeriod}
-            onClearFilter={() => selectPeriod(initialPeriod(today))}
-            attendees={attendees}
-            onLoadAttendees={loadAttendees}
-          />
-        </div>
-        <div className="grid content-start gap-6">
-          <div className={dimmed} aria-busy={loadingPeriod}>
-            <YourPlans plans={yourPlans(inPeriod)} />
+        <div className="grid items-start gap-4 xl:grid-cols-12">
+          {/* Lo que depende del período se atenúa mientras llegan sus cifras. */}
+          <div className={`xl:col-span-8 ${loadingPeriod ? 'opacity-60 transition-opacity' : 'transition-opacity'}`} aria-busy={loadingPeriod}>
+            {/* `key`: cada período vuelve a montar la lista (filtro y fila abierta de nuevo). */}
+            <PeriodDepartures
+              key={shownTurn}
+              departures={inPeriod}
+              period={shownPeriod}
+              onClearFilter={() => selectPeriod(initialPeriod(today))}
+              attendees={attendees}
+              onLoadAttendees={loadAttendees}
+            />
           </div>
-          <RecentReviews reviews={reviews === null ? null : reviewsForDisplay(reviews, today)} />
+          <div className="grid content-start gap-4 xl:col-span-4">
+            <MonthCalendar period={shownPeriod} activity={activity} today={today} onSelect={selectPeriod} />
+            <RecentReviews reviews={reviews === null ? null : reviewsForDisplay(reviews, today)} rating={plansRating(plans)} />
+          </div>
+        </div>
+
+        <div className={loadingPeriod ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={loadingPeriod}>
+          <YourPlans plans={yourPlans(plans, inPeriod, today)} />
         </div>
       </div>
     </Page>

@@ -4,7 +4,7 @@ import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { bogotaDate } from '@/features/plans/model/plan';
-import { pickDay, calendarStatus, calendarMonth, moveFocus, type DailyActivity, type Level } from '../model/calendar';
+import { pickDay, calendarStatus, calendarMonth, moveFocus, WEEKDAYS, type DailyActivity, type Level } from '../model/calendar';
 import { monthStart, addMonths } from '../model/dates';
 import {
   isInitialPeriod,
@@ -16,15 +16,6 @@ import {
   type Preset,
 } from '../model/period';
 
-const WEEKDAYS = [
-  ['L', 'lunes'],
-  ['M', 'martes'],
-  ['M', 'miércoles'],
-  ['J', 'jueves'],
-  ['V', 'viernes'],
-  ['S', 'sábado'],
-  ['D', 'domingo'],
-];
 /** Cada nivel pinta su insignia: el relleno crece con los viajeros. */
 const LEVELS: Record<Level, string> = {
   0: 'border-edge text-ink-2',

@@ -5,13 +5,14 @@ import Spinner from '@/shared/ui/Spinner';
 import { ICONS } from '@/shared/ui/icons';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import type { DailyActivity } from '../model/calendar';
-import { isInitialPeriod, initialPeriod, chipText, type Period } from '../model/period';
+import { PRESETS, chipText, presetPeriod, type Period } from '../model/period';
 import ActivityCalendar from './ActivityCalendar';
 
 /**
- * El filtro de fecha de la cabecera: un botón con el ícono de calendario y el período (abre el calendario) y, si hay un
- * filtro, una equis que lo quita. El calendario es un diálogo (hoja inferior en el celular): el foco entra en él y,
- * al cerrar con Escape o al elegir, vuelve al botón.
+ * El filtro de fecha de la cabecera: los atajos (Hoy, Esta semana, Este mes, Próximos 30 días) en una pista segmentada y
+ * «Personalizado», que abre el calendario para elegir un día, una semana o un rango. Con un período personalizado ese
+ * botón dice cuál es. El calendario es un diálogo (hoja inferior en el celular): el foco entra en él y, al cerrar con
+ * Escape o al elegir, vuelve al botón.
  */
 export default function PeriodSelector({
   period,
@@ -23,7 +24,7 @@ export default function PeriodSelector({
   period: Period;
   activity: DailyActivity;
   today: Date;
-  /** Se están trayendo las cifras del período elegido: el chevron pasa a ser un indicador de carga. */
+  /** Se están trayendo las cifras del período elegido: junto al selector gira un indicador de carga. */
   loading: boolean;
   onSelect: (period: Period) => void;
 }) {
@@ -31,8 +32,8 @@ export default function PeriodSelector({
   const button = useRef<HTMLButtonElement>(null);
   const afterRender = useAfterRender();
 
+  const custom = !PRESETS.some((p) => p.kind === period.kind);
   const text = chipText(period, today);
-  const filtered = !isInitialPeriod(period);
 
   /** Cierra el calendario y devuelve el foco al botón (el navegador no siempre se lo da al hacer clic: Safari). */
   function close() {
@@ -45,42 +46,29 @@ export default function PeriodSelector({
     onSelect(p);
   }
 
-  function clear() {
-    onSelect(initialPeriod(today));
-    afterRender(() => button.current?.focus());
-  }
-
   return (
     <>
-      <div
-        className={`inline-flex max-w-full items-center rounded-pill border ${
-          filtered ? 'border-primary bg-primary/10' : 'border-edge bg-surface'
-        }`}
-        data-period=""
-      >
-        <button
-          type="button"
-          ref={button}
-          className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-pill pr-3.5 pl-4 font-bold hover:bg-sunken"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-label={`Filtrar por fecha. Período actual: ${text}`}
-          onClick={() => setOpen(true)}
-        >
-          <Icon path={ICONS.calendar} className="size-5" />
-          <span className="max-w-56 truncate sm:max-w-none">{text}</span>
-          {loading ? <Spinner className="size-4 motion-reduce:animate-none" /> : <Icon path={ICONS.chevron} className="size-4" />}
-        </button>
-        {filtered && (
+      <div className="flex max-w-full items-center gap-2" data-period="">
+        <div role="group" aria-label="Filtrar por fecha" className="seg">
+          {PRESETS.map((p) => (
+            <button key={p.kind} type="button" aria-pressed={period.kind === p.kind} onClick={() => onSelect(presetPeriod(p.kind, today))}>
+              {p.text}
+            </button>
+          ))}
           <button
             type="button"
-            className="mr-0.5 grid size-10 shrink-0 place-items-center rounded-full hover:bg-sunken"
-            aria-label="Quitar el filtro de fecha"
-            onClick={clear}
+            ref={button}
+            aria-pressed={custom}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-label={custom ? `Personalizado: ${text}` : undefined}
+            onClick={() => setOpen(true)}
           >
-            <Icon path={ICONS.close} className="size-4" />
+            <Icon path={ICONS.calendar} className="size-3.5" />
+            {custom ? text : 'Personalizado'}
           </button>
-        )}
+        </div>
+        {loading && <Spinner className="size-4 motion-reduce:animate-none" />}
       </div>
 
       <Dialog
