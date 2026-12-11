@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 
 import { DiversoError, Profile, UserRole, type Booking, type BookingRepository, type Public } from '@/core';
-import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
+import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 import { hideSnackbar } from '@/features/shared/snackbar';
 
 import { startApp, settle, visibleScreen } from '../support/app';

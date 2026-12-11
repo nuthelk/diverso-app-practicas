@@ -4,9 +4,9 @@ import {
   forgetPreloadedBooking,
   preloadedBooking,
   takeResult,
-} from '@/features/bookings/between-screens';
+} from '@/features/bookings/navigation/between-screens';
 
-import { testBooking } from '../../support/fake-booking-repository';
+import { testBooking } from '../../../support/fake-booking-repository';
 
 /**
  * Lo que viaja entre pantallas y Expo Router no lleva: la reserva adelantada y el «resultado al

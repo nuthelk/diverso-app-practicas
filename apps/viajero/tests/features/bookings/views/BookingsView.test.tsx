@@ -23,11 +23,11 @@ import {
   type BookingRepository,
   type Public,
 } from '@/core';
-import { bookingAccessibilityLabel } from '@/features/bookings/booking-format';
+import { bookingAccessibilityLabel } from '@/features/bookings/model/booking-format';
 import { BookingsView } from '@/features/bookings/views/BookingsView';
 import { lightPalette } from '@/ui/theme';
 import { hideSnackbar, showSnackbar } from '@/features/shared/snackbar';
-import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
+import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 
 import { testDependencies, stub } from '../../../support/test-dependencies';
 import { resetFakeRouter, fakeRouter } from '../../../support/fake-expo-router';

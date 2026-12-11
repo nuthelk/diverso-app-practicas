@@ -23,7 +23,7 @@ import {
   type Public,
 } from '@/core';
 import { hideSnackbar } from '@/features/shared/snackbar';
-import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
+import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 
 import { startApp, settle } from '../../../support/app';
 import { testDependencies, stub } from '../../../support/test-dependencies';

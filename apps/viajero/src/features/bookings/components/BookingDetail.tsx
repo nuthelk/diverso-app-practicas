@@ -34,7 +34,7 @@ import {
   refundTone,
   travelersText,
   type BookingStatusLabel,
-} from '../booking-format';
+} from '../model/booking-format';
 import { AgencyCancellationNotice } from './AgencyCancellationNotice';
 import { refundColor } from './BookingCard';
 import { BookingPhoto } from './BookingPhoto';

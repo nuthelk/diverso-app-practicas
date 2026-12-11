@@ -17,11 +17,11 @@ import { Button, StatusMessage, Text } from '@/ui/components';
 import { Appear, SegmentedControl, type AppearFrom } from '@/ui/components/motion';
 import { TypeScale, useTheme } from '@/ui/theme';
 
-import { useBookingActions } from '../booking-actions';
-import { bookingTabOptions, type BookingTab } from '../booking-format';
+import { useBookingActions } from '../hooks/booking-actions';
+import { bookingTabOptions, type BookingTab } from '../model/booking-format';
 import { BookingsSkeleton } from '../components/BookingsSkeleton';
 import { BookingCard } from '../components/BookingCard';
-import { preloadBooking, forgetPreloadedBooking, useOnReturn } from '../between-screens';
+import { preloadBooking, forgetPreloadedBooking, useOnReturn } from '../navigation/between-screens';
 import { useBookingsViewModel } from '../view-models/useBookingsViewModel';
 
 /** Del borde de arriba al título: los 54 del mockup menos sus 47 de barra de estado. */

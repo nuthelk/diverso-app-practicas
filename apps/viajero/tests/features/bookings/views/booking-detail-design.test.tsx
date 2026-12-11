@@ -19,7 +19,7 @@ import {
   utcDate,
   VerificationStatus,
 } from '@/core';
-import { forgetPreloadedBooking } from '@/features/bookings/between-screens';
+import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 import { BookingDetailView } from '@/features/bookings/views/BookingDetailView';
 import { hideSnackbar } from '@/features/shared/snackbar';
 import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';

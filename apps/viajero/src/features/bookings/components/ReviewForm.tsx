@@ -8,7 +8,7 @@ import { PlanPhoto } from '@/ui/components/plan';
 import { RatingLabel, RatingPicker } from '@/ui/components/rating/Rating';
 import { manropeFamily, tracking, useTheme, type TypeStyle } from '@/ui/theme';
 
-import { bookingDay } from '../booking-format';
+import { bookingDay } from '../model/booking-format';
 import type { ReviewViewModel } from '../view-models/useReviewViewModel';
 
 /** Máximo del comentario (lo que admite el servidor). */

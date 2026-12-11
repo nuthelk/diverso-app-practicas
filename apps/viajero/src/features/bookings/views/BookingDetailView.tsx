@@ -16,9 +16,9 @@ import { AppRoutes, useSafeBack } from '@/router';
 import { Button, IconButton, Skeleton, StatusMessage } from '@/ui/components';
 import { Radii, useTheme } from '@/ui/theme';
 
-import { useBookingActions } from '../booking-actions';
+import { useBookingActions } from '../hooks/booking-actions';
 import { BookingDetail, DETAIL_HERO_HEIGHT } from '../components/BookingDetail';
-import { preloadBooking, returnResult, preloadedBooking, useOnReturn } from '../between-screens';
+import { preloadBooking, returnResult, preloadedBooking, useOnReturn } from '../navigation/between-screens';
 import { useBookingDetailViewModel } from '../view-models/useBookingDetailViewModel';
 
 export interface BookingDetailViewProps {

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 
-import { forgetBetweenScreens } from '@/features/bookings/between-screens';
+import { forgetBetweenScreens } from '@/features/bookings/navigation/between-screens';
 import { loggableError } from '@/features/shared/error-message';
 
 /**

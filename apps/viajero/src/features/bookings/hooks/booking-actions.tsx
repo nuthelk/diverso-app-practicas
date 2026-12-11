@@ -5,8 +5,8 @@ import { PaymentOutcome, type OpenPayment } from '@/features/checkout/payment-ou
 import { showSnackbar } from '@/features/shared/snackbar';
 import { errorMessageFor } from '@/features/shared/error-message';
 
-import { CancelBookingSheet } from './components/CancelBookingSheet';
-import type { BookingActionsViewModel } from './view-models/useBookingActionsViewModel';
+import { CancelBookingSheet } from '../components/CancelBookingSheet';
+import type { BookingActionsViewModel } from '../view-models/useBookingActionsViewModel';
 
 /** Aviso cuando el viajero cierra el WebView del pago sin terminar. */
 export const PAYMENT_CLOSED_NOTICE = 'Cerraste el pago antes de terminar. Si ya pagaste, toca «Ya pagué, verificar».';

@@ -1,5 +1,5 @@
 import { AccountDeletionBlockers, Booking, Refund, RefundStatus, UserRole } from '@/core';
-import { joinCodes } from '@/features/bookings/booking-format';
+import { joinCodes } from '@/features/bookings/model/booking-format';
 import {
   ACCOUNT_DELETED_NOTICE,
   blockedReasons,

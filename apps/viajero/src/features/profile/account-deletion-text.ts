@@ -1,5 +1,5 @@
 import { RefundStatus, type AccountDeletionBlockers, type Booking } from '@/core';
-import { joinCodes } from '@/features/bookings/booking-format';
+import { joinCodes } from '@/features/bookings/model/booking-format';
 
 /**
  * Textos de «Eliminar cuenta» (T8, D-g, OK-5 A y reseñas i). Puros: la hoja (`DeleteAccountSheet`) los

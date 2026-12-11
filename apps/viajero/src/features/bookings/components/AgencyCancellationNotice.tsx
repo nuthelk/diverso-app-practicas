@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Icon, Text } from '@/ui/components';
 import { manropeFamily, Radii, useTheme, type TypeStyle } from '@/ui/theme';
 
-import type { AgencyCancellationNotice as Notice } from '../booking-format';
+import type { AgencyCancellationNotice as Notice } from '../model/booking-format';
 
 const type = (fontSize: number, weight: '600' | '700' | '800', lineHeight: number): TypeStyle => ({
   fontSize,

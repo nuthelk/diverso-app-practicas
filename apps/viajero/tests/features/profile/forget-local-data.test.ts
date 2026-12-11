@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 
-import { preloadBooking, preloadedBooking, returnResult, takeResult } from '@/features/bookings/between-screens';
+import { preloadBooking, preloadedBooking, returnResult, takeResult } from '@/features/bookings/navigation/between-screens';
 import { forgetLocalUserData } from '@/features/profile/forget-local-data';
 
 import { testBooking } from '../../support/fake-booking-repository';

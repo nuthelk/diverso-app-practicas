@@ -33,7 +33,7 @@ import {
   cancellationPolicyText,
   departureDayText,
   departureText,
-} from '@/features/bookings/booking-format';
+} from '@/features/bookings/model/booking-format';
 
 /**
  * Formatos de «Mis reservas» y del detalle (`FinalReservas`, `FinalReservaDetalle`) y el texto de la

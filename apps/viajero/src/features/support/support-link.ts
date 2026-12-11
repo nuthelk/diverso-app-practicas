@@ -1,5 +1,5 @@
 import { maskPhone, whatsAppNumber, type Booking } from '@/core';
-import { departureDayText, joinCodes } from '@/features/bookings/booking-format';
+import { departureDayText, joinCodes } from '@/features/bookings/model/booking-format';
 
 /**
  * Ayuda por WhatsApp (T4, D-h): el enlace `wa.me` al WhatsApp Business de Diverso con el mensaje ya

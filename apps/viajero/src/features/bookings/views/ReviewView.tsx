@@ -10,7 +10,7 @@ import { Button, ScreenHeader, StatusMessage } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { ReviewForm } from '../components/ReviewForm';
-import { returnResult, preloadedBooking } from '../between-screens';
+import { returnResult, preloadedBooking } from '../navigation/between-screens';
 import { useReviewViewModel } from '../view-models/useReviewViewModel';
 
 export interface ReviewViewProps {
