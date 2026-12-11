@@ -1,0 +1,18 @@
+---
+// El colibrí del logo como máscara CSS: toma el color del token, en claro y en oscuro.
+interface Props {
+  /** Ancho en rem; la proporción es la del PNG (120 × 128). */
+  size?: number;
+}
+
+const { size = 1.75 } = Astro.props;
+---
+
+<span class="mark" style={`width:${size}rem`} aria-hidden="true"></span>
+
+<style>
+  .mark {
+    display: inline-block; aspect-ratio: 120 / 128; flex: none; background: var(--brand);
+    -webkit-mask: var(--mark-img) center / contain no-repeat; mask: var(--mark-img) center / contain no-repeat;
+  }
+</style>

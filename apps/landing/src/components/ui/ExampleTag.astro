@@ -1,0 +1,22 @@
+---
+// Rótulo «Ejemplo»: todo plan, precio, agencia y reseña que sale en la página es inventado y así se dice (S5).
+interface Props {
+  /** `tag`: pequeño, para el teléfono. `chip`: más visible, para tarjetas y planes. */
+  variant?: 'tag' | 'chip';
+}
+
+const { variant = 'chip' } = Astro.props;
+---
+
+<span class={`${variant}-ex`}>Ejemplo</span>
+
+<style>
+  .tag-ex {
+    display: inline-block; padding: 1px 6px; border-radius: 6px; background: var(--tonal); color: var(--muted);
+    font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .chip-ex {
+    padding: 2px 8px; border-radius: 6px; background: var(--chip-bg, var(--surface)); color: var(--ink);
+    font-size: .75rem; font-weight: 800; letter-spacing: .06em;
+  }
+</style>

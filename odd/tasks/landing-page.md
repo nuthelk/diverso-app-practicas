@@ -1,7 +1,7 @@
 # Landing page de Diverso
 
 Página pública para promocionar la app del viajero y que la persona descargue el APK para Android. Rama
-`feat/landing-page` (sale de `main` en deafce8). Página estática autocontenida en `apps/landing/`.
+`feat/landing-page` (sale de `main` en deafce8). Sitio estático hecho con Astro en `apps/landing/` (ver L4).
 
 ## Specs
 
@@ -91,15 +91,23 @@ Bordes redondeados generosos (16 a 24 px), sombras muy suaves, mucho aire entre 
 - SEO y redes: title, meta description, Open Graph con imagen 1200×630 (colibrí + foto del Peñol), favicon del colibrí e idioma es-CO.
 - Modo claro y oscuro automáticos con la paleta de arriba.
 - Pon al inicio del código, como variables fáciles de cambiar: APK_URL, VERSION, TAMAÑO, FECHA, ANDROID_MIN y URL_PANEL.
-- Entrégala como una sola página autocontenida (HTML + CSS + JS, o React + Tailwind), lista para publicar en un hosting estático.»
+- ~~Entrégala como una sola página autocontenida (HTML + CSS + JS, o React + Tailwind), lista para publicar en un hosting estático.~~»
+
+Corrección de la persona usuaria (L4): «estas creando un solo index html, hazlo con astro». Entrega: un proyecto Astro
+con salida estática (`npm run build` → `dist/`), listo para publicar en un hosting estático. Las variables
+APK_URL, VERSION, TAMAÑO, FECHA, ANDROID_MIN y URL_PANEL siguen juntas y fáciles de cambiar, ahora en un archivo de
+configuración del proyecto.
+
+Pedido de la persona usuaria (L6): «ten buenas practicas y divide muy bien los archivos entre carpetas».
 
 ## Tasks
 
 | ID | Specs | Qué | Ruta | Estado | Commit |
 |---|---|---|---|---|---|
 | T1 | S2, S6 | Recursos: fotos de Unsplash en alta en WebP (varios anchos), colibrí recortado, favicons e imagen Open Graph 1200×630 | parent | hecho (ver L3) | ver L3 |
-| T2 | S1–S6 | La página `apps/landing/index.html` completa: las 12 secciones, interacciones, modo claro/oscuro, accesibilidad y rendimiento | worker | pendiente | — |
-| T3 | S3, S4, S6 | Verificación: 360 y 1440 px, modo oscuro, movimiento reducido, contraste, peso de la página, enlaces | parent | pendiente | — |
+| T2 | S1–S6 | La página completa: las 12 secciones, interacciones, modo claro/oscuro, accesibilidad y rendimiento. Primero como `index.html` único (L5); reabierta por L4: proyecto Astro con un componente por sección | worker | en curso | — |
+| T3 | S3, S4, S6 | Verificación: 360 y 1440 px, modo oscuro, movimiento reducido, contraste, peso de la página, enlaces | verify | hecho (ver L7) | — |
+| T4 | S3, S4, S6, L6 | Corregir los defectos de L7 y volver a verificarlos | worker + verify | hecho (ver L8) | ver git log |
 
 ## Log
 
@@ -122,3 +130,48 @@ Bordes redondeados generosos (16 a 24 px), sombras muy suaves, mucho aire entre 
   57 KB (480 px) a 146 KB (800 px). La foto del Peñol es de día: el amanecer es un tratamiento de color. Open Graph
   revisado a ojo (banda monte oscuro con el colibrí y el titular, degradado suave hacia la foto). Créditos y licencia
   en `apps/landing/assets/README.md`.
+- L4 (corrección de la persona usuaria, textual, durante T3): «estas creando un solo index html, hazlo con astro».
+  Se reescribe la última línea de S6 y se reabre T2. Decisiones del orquestador:
+  - Astro 7 (Node 24 instalado; Astro pide ≥ 22.23.4), salida estática, npm como el resto del monorepo.
+  - Un componente `.astro` por sección y piezas reutilizables (botón de descarga, teléfono, colibrí). Configuración en
+    `src/config.ts`. CSS con tokens globales y estilos por componente; scripts en TypeScript que Astro empaqueta.
+  - Fotos fuente en `src/assets/photos/` (JPG de 1600 a 2000 px, el Peñol con el recorte sobre la roca) servidas con
+    `<Picture>` de `astro:assets` en AVIF y WebP con `srcset`. Los WebP hechos a mano de T1 dejan de usarse.
+  - Manrope autoalojada con `@fontsource-variable/manrope`: es la misma fuente de Google Fonts, pero sin pedirla a un
+    tercero (mejor rendimiento y privacidad).
+- L5 (T2, primera versión, sin commit): `index.html` único de 109 KB, revisado en el navegador a 1280 y 360 px en
+  oscuro. Funciona: comparador (con 4 viajeros el Plan B sale «No alcanza: quedan 3 cupos» y gana el Plan C con
+  $ 660.000; la región viva lo anuncia), detección de dispositivo (6 UA reales), QR (decodificado con zxing: 33×33
+  para una URL de 47 caracteres y 49×49 para una de 125), pilares que se voltean y ventanas que cuentan. Se
+  corrigieron: la etiqueta «Ejemplo» encima del título en el teléfono, el trazo del colibrí que cruzaba el
+  contenido (ahora solo vive en el margen izquierdo si mide ≥ 72 px y se posa junto al antetítulo de cada sección), la
+  línea de recorrido de «Cómo funciona» y el botón de descarga en dos líneas a 360 px. Es la base de la versión Astro.
+- L6 (pedido de la persona usuaria, textual, durante T2): «ten buenas practicas y divide muy bien los archivos entre
+  carpetas». Contexto: la primera versión Astro (31 pruebas, `astro check` y build limpios) tenía `formatCOP` dentro
+  del comparador aunque lo usan tres secciones, piezas de una sola sección en `components/ui/` y `src/scripts/`
+  mezclando lógica pura con código del DOM. Decisión del orquestador (estructura por sección, como las `features/`
+  de las apps):
+  - `src/sections/<sección>/`: todo lo que usa una sola sección (su componente, sus piezas, su modelo y su script).
+  - `src/components/ui/`: piezas que usan dos o más secciones; `src/components/site/`: el marco de la página
+    (navegación, pie, colibrí guía).
+  - `src/lib/`: TypeScript puro sin DOM, con pruebas; `src/scripts/`: comportamiento del navegador que comparten varias
+    secciones. Nombres: `*.client.ts` corre en el navegador y toca el DOM; `*.ts` es lógica pura.
+  - `src/config/site.ts` para las variables; `tests/` es espejo de `src/`; un `README.md` de la app explica la
+    estructura, los comandos, la configuración, cómo agregar las capturas y cómo publicar.
+  - Se borran la versión de un solo archivo (`index.html`, sin commit) y los WebP hechos a mano (`assets/img/`).
+- L7 (T3, verificador independiente): S1, S2, S4, S5 aprobadas; S3, S6 y L6 parciales. Lighthouse móvil 97 / 100 / 100 /
+  100 (LCP 2,5 s, CLS 0, 217 KiB). Comparador, dispositivos (Android, iPhone, iPadOS, computador), FAQ y página sin
+  JS correctos. Defectos: (1) a 360 px el colibrí tapa los círculos 1–3 de «Cómo funciona»; (2) contraste AA en el
+  hero a 360 px en claro: «Ver cómo funciona» 3,97:1 y «APK · versión…» 4,47:1; (3) banda de niebla con canto recto
+  mientras se abre; (4) chips del teléfono cortados (1440) o ausentes (360); (5) tarjetas que se voltean al enfocar
+  con Tab y Enter las devuelve; (6) sin JS, a 360 px la navegación fija mide 151 px y tapa contenido;
+  (7) `scripts/dom.ts` usa el DOM sin ser `*.client.ts`; (8) `public/colibri-*.png` con nombre en español; detalles: QR
+  sin JS, script en línea del hero, tarjeta de precio a 360 px, palabra sola en la píldora, título de pasos en iPhone,
+  miniaturas más grandes de lo que se ven (~42 KiB).
+- L8 (T4): los 12 defectos corregidos y re-verificados por el verificador independiente, sin regresiones. Lighthouse
+  móvil 99 / 100 / 100 / 100 (LCP 2,2 s, CLS 0, 176 KiB). Contraste del hero a 360 px ≥ 6,03:1 en claro, oscuro y
+  movimiento reducido. El QR se genera al construir (decodifica al `APK_URL` configurado) y el JS del navegador baja a
+  11 KB. Prueba de estructura nueva (`tests/structure.test.ts`): ningún `*.ts` puro usa el DOM. Aviso del verificador
+  aplicado: `.topo` usa `overflow: clip` (con `hidden` la sección se desplazaba por dentro con `scrollIntoView`).
+  Queda como está, a propósito: sin JavaScript un iPhone también ve la oferta del APK (la detección necesita JS).
+  `npm test` 50/50, `astro check` 0 errores.

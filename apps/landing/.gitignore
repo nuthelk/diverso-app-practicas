@@ -1,0 +1,2 @@
+# Tipos y caché que genera Astro (node_modules y dist ya se ignoran en la raíz del repositorio)
+.astro/

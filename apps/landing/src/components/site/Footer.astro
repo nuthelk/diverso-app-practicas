@@ -1,0 +1,48 @@
+---
+import { CONTACT_EMAIL, PRIVACY_URL, TERMS_URL } from '@/config/site';
+import HummingbirdMark from '@/components/ui/HummingbirdMark.astro';
+
+// Crédito de las fotos (Unsplash). Autores y enlaces: src/assets/photos/README.md.
+const photoCredits = [
+  { author: 'Nicole Arango Lang', subject: 'Piedra del Peñol', href: 'https://unsplash.com/es/fotos/el-penol-con-escaleras-empinadas-y-edificios-coloridos-25m6pTLPhcU' },
+  { author: 'Ricardo Cifuentes T.', subject: 'Guatapé', href: 'https://unsplash.com/es/fotos/edificios-coloridos-bordean-una-empinada-escalera-en-una-ciudad-HhZwMRixrE4' },
+  { author: 'Nicolás Pinilla', subject: 'Santa Fe de Antioquia', href: 'https://unsplash.com/es/fotos/una-gran-iglesia-blanca-con-una-torre-del-reloj--AWvY3lYHy4' },
+];
+---
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <div class="footer-brand">
+        <HummingbirdMark size={3.25} />
+        <div><b>Diverso</b><span>Hecho en Antioquia</span></div>
+      </div>
+      <div class="credits">
+        <p>Fotografías en Unsplash (<a href="https://unsplash.com/es/licencia" rel="noopener">licencia</a>):</p>
+        <ul>
+          {photoCredits.map(({ author, subject, href }) => <li><a href={href} rel="noopener">{author} · {subject}</a></li>)}
+        </ul>
+      </div>
+    </div>
+    <nav class="footer-links" aria-label="Legal y contacto">
+      <a href={TERMS_URL}>Términos y condiciones</a>
+      <a href={PRIVACY_URL}>Política de tratamiento de datos (Ley 1581 de 2012)</a>
+      <a href={`mailto:${CONTACT_EMAIL}`}>Contacto: {CONTACT_EMAIL}</a>
+    </nav>
+  </div>
+  <div class="container"><p class="footer-pilot">Diverso es una versión piloto. Los pagos están en modo de prueba y no se cobra dinero real. Los planes, precios y reseñas que aparecen en esta página son ejemplos.</p></div>
+</footer>
+
+<style>
+  .site-footer { padding: 3.5rem 0 2.5rem; background: var(--tonal); border-top: 1px solid var(--border); }
+  .footer-grid { display: grid; gap: 2rem; }
+  .footer-brand { display: flex; align-items: center; gap: .9rem; }
+  .footer-brand b { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
+  .footer-brand span { font-size: .9375rem; color: var(--body); }
+  .footer-links { display: flex; flex-direction: column; }
+  .footer-links a, .credits a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  .credits { margin-top: 1.5rem; font-size: .875rem; color: var(--muted); }
+  .credits ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+  .footer-pilot { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: .875rem; color: var(--muted); }
+  @media (min-width: 720px) { .footer-grid { grid-template-columns: 1.1fr 1fr; } }
+</style>

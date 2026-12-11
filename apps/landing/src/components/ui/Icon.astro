@@ -1,0 +1,11 @@
+---
+// Ícono decorativo del sprite de IconSprite.astro. Si lleva significado, el texto de al lado lo dice.
+interface Props {
+  name: 'android' | 'shield' | 'tag' | 'chat' | 'flask' | 'search' | 'prev' | 'next' | 'check' | 'star';
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+---
+
+<svg class:list={['ico', className]} aria-hidden="true" focusable="false"><use href={`#i-${name}`}></use></svg>
