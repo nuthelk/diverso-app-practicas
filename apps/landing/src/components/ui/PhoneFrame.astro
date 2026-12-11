@@ -1,0 +1,19 @@
+---
+// Marco de teléfono para una captura real de la app (hero y carrusel). La captura entra por el slot; el ancho lo pone
+// quien lo usa (la clase `class`) y la altura sale de la proporción de las capturas, 9:19,5.
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={['phone-frame', className]}><div class="shot"><slot /></div></div>
+
+<style>
+  .phone-frame {
+    padding: 7px; border-radius: 34px; background: #0B1410; box-shadow: 0 26px 44px -22px rgba(8, 20, 14, .55), inset 0 0 0 1.5px #2B3B32;
+  }
+  .shot { display: grid; place-items: center; aspect-ratio: 9 / 19.5; border-radius: 27px; overflow: hidden; background: var(--tonal); }
+  .shot :global(img) { width: 100%; height: 100%; object-fit: cover; }
+</style>

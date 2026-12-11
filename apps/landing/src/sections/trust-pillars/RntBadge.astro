@@ -1,0 +1,21 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+---
+
+<!-- El brillo cruza una sola vez cuando entra en pantalla: motion.client.ts le pone `is-seen` -->
+<span class="badge-rnt"><Icon name="check" />Verificada RNT</span>
+
+<style>
+  .badge-rnt {
+    position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px 4px 8px; overflow: hidden;
+    border-radius: 999px; background: var(--mint); color: var(--on-mint); font-size: .875rem; font-weight: 700; white-space: nowrap;
+  }
+  .badge-rnt :global(.ico) { width: 16px; height: 16px; }
+  .badge-rnt::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-130%);
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .8) 50%, transparent 70%);
+  }
+  .badge-rnt.is-seen::after { animation: shine 1.3s ease-out 1 both; }
+  @keyframes shine { to { transform: translateX(130%); } }
+  @media (prefers-reduced-motion: reduce) { .badge-rnt::after { display: none; } }
+</style>

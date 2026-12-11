@@ -1,0 +1,58 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+
+// Las tres ventanas de cancelación que puede tener un plan (S1): 72, 48 o 24 horas antes de la salida.
+const windows = [
+  { hours: 72, title: 'Ventana amplia' },
+  { hours: 48, title: 'Ventana intermedia' },
+  { hours: 24, title: 'Ventana corta' },
+];
+---
+
+<section class="section cancel" id="cancelacion" aria-labelledby="cancel-title">
+  <div class="container">
+    <SectionHead eyebrow="Cancelación clara" title="Si cambias de planes, ya sabes qué pasa" titleId="cancel-title" perch>
+      <p>Cada plan te dice desde el inicio hasta cuándo puedes cancelar y cuánto te devuelven.</p>
+    </SectionHead>
+    <ol class="timeline">
+      <li class="tl-item is-edge" data-reveal><span class="tl-dot" aria-hidden="true"></span><p class="tl-edge-title">Reservas</p><p>Eliges tu plan y apartas tus cupos.</p></li>
+      {
+        windows.map(({ hours, title }) => (
+          <li class="tl-item" data-reveal>
+            <span class="tl-dot" aria-hidden="true"></span>
+            <p class="tl-num"><span data-count={hours}>{hours}</span><small>horas</small></p>
+            <h3>{title}</h3>
+            <p>Puedes cancelar hasta {hours} horas antes de la salida.</p>
+          </li>
+        ))
+      }
+      <li class="tl-item is-edge" data-reveal><span class="tl-dot" aria-hidden="true"></span><p class="tl-edge-title">Salida</p><p>Sales de viaje.</p></li>
+    </ol>
+    <p class="cancel-note" data-reveal>
+      <Icon name="shield" />
+      <span>Cada plan usa una de estas tres ventanas y la muestra antes de que pagues. El reembolso se calcula solo, según la política de ese plan.</span>
+    </p>
+  </div>
+</section>
+
+<style>
+  .timeline { position: relative; display: grid; gap: 1.75rem; }
+  .timeline::before { content: ""; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(180deg, var(--border), var(--brand) 20%, var(--brand) 80%, var(--border)); }
+  .tl-item { position: relative; padding-left: 2.5rem; }
+  .tl-dot { position: absolute; left: 0; top: .35rem; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 4px solid var(--brand); }
+  .tl-item.is-edge .tl-dot { border-color: var(--muted); }
+  .tl-num { display: flex; align-items: baseline; gap: .45rem; font-size: clamp(3.5rem, 12vw, 5rem); font-weight: 800; letter-spacing: -.05em; line-height: 1; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .tl-num small { font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+  .tl-item h3 { margin-top: .5rem; font-size: 1.125rem; }
+  .tl-item p { margin-top: .2rem; max-width: 18rem; }
+  .tl-edge-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; color: var(--ink); line-height: 1.1; }
+  .cancel-note { display: flex; gap: .75rem; margin-top: 2.5rem; padding: 1.1rem 1.25rem; max-width: 46rem; border-radius: var(--r-m); background: var(--surface); border: 1px solid var(--border); }
+  .cancel-note :global(.ico) { color: var(--brand); margin-top: .15rem; }
+  @media (min-width: 900px) {
+    .timeline { grid-template-columns: .8fr 1.2fr 1.2fr 1.2fr .8fr; gap: 1rem; }
+    .timeline::before { left: 10px; right: 10px; top: 20px; bottom: auto; width: auto; height: 2px; background: linear-gradient(90deg, var(--border), var(--brand) 20%, var(--brand) 80%, var(--border)); }
+    .tl-item { padding: 3rem 0 0; }
+    .tl-dot { top: 11px; }
+  }
+</style>

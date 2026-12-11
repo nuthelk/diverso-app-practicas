@@ -1,0 +1,32 @@
+---
+import { PANEL_URL } from '@/config/site';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+---
+
+<!-- Banda en monte oscuro. `on-dark` hace que el colibrí guía se pinte en claro cuando pasa por aquí. -->
+<section class="agencies topo on-dark" id="agencias" aria-labelledby="agencies-title">
+  <div class="container agencies-grid">
+    <div data-perch data-reveal>
+      <Eyebrow>Para agencias</Eyebrow>
+      <h2 id="agencies-title">¿Tienes una agencia con RNT? Publica tus planes en Diverso</h2>
+      <p class="lead">Muestra tu precio final, tus cupos y tu política de cancelación en una ficha clara, ante viajeros que buscan agencias en las que puedan confiar. Antes de publicar verificamos tu RNT y tu registro en la Cámara de Comercio.</p>
+    </div>
+    <div class="agencies-cta" data-reveal>
+      <a class="btn btn-light btn-lg" href={PANEL_URL}>Quiero publicar</a>
+      <small>Te lleva al panel de agencias.</small>
+    </div>
+  </div>
+</section>
+
+<style>
+  .agencies { position: relative; padding-block: clamp(4rem, 8vw, 6rem); background: var(--mount); color: var(--on-mount); overflow: hidden; }
+  .agencies h2 { max-width: 20ch; color: #FFFFFF; font-size: clamp(2rem, 6vw, 3.4rem); }
+  .agencies-grid { display: grid; gap: 1.75rem; align-items: center; }
+  .lead { margin-top: 1rem; max-width: 36rem; font-size: 1.0625rem; color: var(--on-mount); }
+  .agencies-cta { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
+  .agencies-cta small { font-size: .875rem; color: var(--on-mount); opacity: .9; }
+  @media (min-width: 900px) {
+    .agencies-grid { grid-template-columns: 1.6fr 1fr; gap: 3rem; }
+    .agencies-cta { align-items: flex-end; text-align: right; }
+  }
+</style>

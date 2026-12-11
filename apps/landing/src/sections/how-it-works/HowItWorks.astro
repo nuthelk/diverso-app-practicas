@@ -1,0 +1,64 @@
+---
+import SectionHead from '@/components/ui/SectionHead.astro';
+
+const steps = [
+  { title: 'Explora', text: 'Recorre planes de agencias verificadas por categoría: aventura, naturaleza, cultura, gastronomía, relax y urbano.' },
+  { title: 'Compara', text: 'Pon hasta tres planes lado a lado según cuántas personas viajan. El total ya viene calculado.' },
+  { title: 'Reserva y paga', text: 'Aparta tus cupos y paga dentro de la app con Wompi.' },
+  { title: 'Viaja y cuenta cómo te fue', text: 'Cuando vuelves dejas tu reseña. Solo opina quien de verdad viajó.' },
+];
+---
+
+<section class="section how" id="como-funciona" aria-labelledby="how-title">
+  <div class="container">
+    <SectionHead eyebrow="Cómo funciona" title="De la curiosidad al viaje, en cuatro pasos" titleId="how-title" perch="route" />
+    <ol class="steps">
+      {
+        steps.map((step, i) => (
+          <li class="step" data-reveal>
+            <span class="step-n" aria-hidden="true">{i + 1}</span>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .steps { position: relative; display: grid; gap: 2rem; }
+  .step { --p: 1; position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 1.1rem; }
+  /* El colibrí dibuja la línea con el scroll (guide.client.ts); sin JavaScript y con movimiento reducido queda completa */
+  :global(html.js) .step { --p: 0; }
+  @media (prefers-reduced-motion: reduce) { :global(html.js) .step { --p: 1; } }
+  /* La línea de recorrido: un tramo por paso, del centro de su círculo al del siguiente (vertical en pantallas angostas) */
+  .step:not(:last-child)::before, .step:not(:last-child)::after {
+    content: ""; position: absolute; left: 23px; top: 24px; width: 3px; height: calc(100% + 2rem); border-radius: 3px;
+  }
+  .step:not(:last-child)::before {
+    background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--brand) 45%, transparent) 0 7px, transparent 7px 14px);
+    width: 2px;
+  }
+  .step:not(:last-child)::after { background: var(--brand); transform: scaleY(var(--p)); transform-origin: top; }
+  .step-n {
+    position: relative; z-index: 1; grid-row: span 2; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+    background: var(--brand); color: var(--on-brand); font-weight: 800; font-size: 1.2rem;
+    box-shadow: 0 0 0 6px var(--bg); transition: background-color .5s, color .5s;
+  }
+  :global(html.reveal-on) .step:not(.is-in) .step-n { background: var(--tonal); color: var(--muted); }
+  .step h3 { align-self: end; padding-top: .35rem; }
+  .step p { margin-top: .35rem; max-width: 22rem; }
+  @media (min-width: 720px) {
+    .how :global(.section-head) { margin-bottom: clamp(5rem, 8vw, 6rem); } /* aire para que el colibrí vuele sobre la línea sin tocar el titular */
+    .steps { grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+    .step { display: block; }
+    .step:not(:last-child)::before, .step:not(:last-child)::after { left: 24px; top: 23px; width: calc(100% + 1.5rem); height: 3px; }
+    .step:not(:last-child)::before {
+      height: 2px; top: 23.5px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--brand) 45%, transparent) 0 7px, transparent 7px 14px);
+    }
+    .step:not(:last-child)::after { transform: scaleX(var(--p)); transform-origin: left; }
+    .step-n { margin-bottom: 1.25rem; }
+    .step h3 { padding-top: 0; }
+  }
+</style>

@@ -1,0 +1,21 @@
+---
+import Eyebrow from './Eyebrow.astro';
+
+interface Props {
+  eyebrow: string;
+  /** Texto del h2. Si el título cambia según el dispositivo, se pasa por el slot `title` y esto se omite. */
+  title?: string;
+  /** Id del h2: la sección lo referencia con aria-labelledby. */
+  titleId: string;
+  /** `data-perch`: el colibrí guía se posa aquí. Con `route` sigue después la línea de «Cómo funciona». */
+  perch?: true | 'route';
+}
+
+const { eyebrow, title, titleId, perch } = Astro.props;
+---
+
+<div class="section-head" data-perch={perch === 'route' ? 'route' : perch ? '' : undefined} data-reveal>
+  <Eyebrow>{eyebrow}</Eyebrow>
+  <h2 id={titleId}><slot name="title">{title}</slot></h2>
+  <slot />
+</div>

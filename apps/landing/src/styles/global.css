@@ -1,0 +1,97 @@
+/* Base, botones, antetítulo, espaciado de secciones, textura topográfica, entradas y movimiento reducido. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; font-family: var(--font); font-size: 1rem; line-height: 1.65; font-weight: 400;
+  color: var(--body); background: var(--bg); overflow-x: clip;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+img, svg { display: block; max-width: 100%; }
+/* <Picture> envuelve la <img> en un <picture>: que no cuente como caja, para que la <img> mida contra su contenedor */
+picture { display: contents; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { color: var(--ink); font-weight: 800; letter-spacing: -.03em; line-height: 1.08; text-wrap: balance; }
+h2 { font-size: clamp(1.9rem, 5.6vw, 3.1rem); }
+h3 { font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.2; }
+a { color: var(--brand); text-underline-offset: .2em; }
+b, strong { font-weight: 700; color: var(--ink); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+.on-dark :focus-visible { outline-color: var(--on-mount); }
+::selection { background: var(--mint); color: var(--on-mint); }
+main { position: relative; }
+
+.container { width: min(100% - 2rem, 1160px); margin-inline: auto; position: relative; z-index: 1; }
+.section { position: relative; padding-block: clamp(4.5rem, 10vw, 8rem); }
+.section-head { max-width: 44rem; margin-bottom: clamp(2rem, 5vw, 3.5rem); }
+.section-head p { margin-top: 1rem; font-size: 1.0625rem; max-width: 38rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: .6rem; margin-bottom: .9rem;
+  font-size: .8125rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand);
+}
+.eyebrow::before { content: ""; width: 1.75rem; height: 2px; background: currentColor; border-radius: 2px; }
+.on-dark .eyebrow { color: #9ADBBC; }
+
+/* Curvas de nivel como fondo de algunas secciones */
+.topo::before, .topo::after {
+  content: ""; position: absolute; width: min(760px, 120vw); aspect-ratio: 1; pointer-events: none; z-index: 0;
+  background: var(--topo-img) center / contain no-repeat;
+}
+.topo::before { right: -22%; top: -6%; }
+.topo::after { left: -30%; bottom: -14%; transform: rotate(150deg) scale(.8); }
+/* clip y no hidden: hidden deja la sección desplazable por dentro (scrollIntoView la mueve y el colibrí se desubica). */
+.topo { overflow: clip; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-l); box-shadow: var(--shadow); }
+.ico { width: 1.5rem; height: 1.5rem; flex: none; }
+
+/* ===== Botones ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .7rem; min-height: 52px;
+  padding: .8rem 1.6rem; border-radius: 999px; border: 2px solid transparent; font-weight: 700; font-size: 1.0625rem;
+  line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+  transition: background-color .2s, color .2s, transform .2s, box-shadow .2s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { --eye: var(--brand); background: var(--brand); color: var(--on-brand); box-shadow: 0 12px 26px -12px rgba(14, 110, 79, .75); }
+.btn-primary:hover { background: var(--brand-press); }
+.btn-light { --eye: var(--on-mount); background: var(--on-mount); color: #10261D; }
+.btn-light:hover { background: #FFFFFF; }
+/* El texto cabe en una línea desde 320 px: padding, gap y tamaño crecen con el ancho (la altura nunca baja de 44 px) */
+.btn-lg { min-height: 60px; gap: clamp(.5rem, 2.2vw, .7rem); padding-inline: clamp(.75rem, 3.5vw, 2rem); font-size: clamp(.9375rem, 4.2vw, 1.1875rem); }
+.btn.btn-lg .ico { width: clamp(1.25rem, 5vw, 1.6rem); height: clamp(1.25rem, 5vw, 1.6rem); }
+.btn-sm { min-height: 44px; padding: .5rem 1.15rem; font-size: .9375rem; }
+.btn .ico { width: 1.6rem; height: 1.6rem; }
+.btn-text {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; color: var(--ink); font-weight: 700;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; text-decoration-color: var(--brand);
+}
+.btn-text:hover { color: var(--brand); }
+.btn-soon { background: var(--tonal); color: var(--ink); border-color: var(--border); cursor: default; }
+
+/* ===== Según el dispositivo (data-device lo pone el script de BaseLayout.astro antes de pintar) ===== */
+.for-ios { display: none !important; }
+html[data-device="ios"] .for-ios { display: flex !important; }
+html[data-device="ios"] .not-ios { display: none !important; }
+
+/* ===== Entradas al hacer scroll ===== */
+html.reveal-on [data-reveal]:not(.is-in) { opacity: 0; }
+html.reveal-on [data-reveal].is-in { animation: rise .85s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes rise { from { opacity: 0; translate: 0 22px; } to { opacity: 1; translate: 0 0; } }
+
+/* ===== Movimiento reducido: todo estático y completo ===== */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important; transition-delay: 0s !important;
+  }
+}

@@ -1,0 +1,109 @@
+---
+import { ANDROID_MIN, APK_URL, RELEASE_DATE, SIZE_MB, VERSION } from '@/config/site';
+import DownloadButton from '@/components/ui/DownloadButton.astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+import { qrSvg } from './qr';
+
+// El QR se dibuja al construir (qr.ts es puro), así se ve igual con o sin JavaScript. Es lo que el brief pide: apunta a APK_URL.
+const qr = qrSvg(APK_URL);
+
+// La línea `dl-payments-note` es, junto con la respuesta del FAQ sobre los cobros, la única mención de que los pagos aún
+// no son reales. Se borran las dos cuando haya pagos en producción (ver README).
+
+const fileData = [
+  { label: 'Versión', value: VERSION },
+  { label: 'Tamaño', value: `${SIZE_MB} MB` },
+  { label: 'Fecha', value: RELEASE_DATE },
+  { label: 'Requisito mínimo', value: ANDROID_MIN },
+];
+---
+
+<section class="section download topo" id="descarga" aria-labelledby="download-title">
+  <div class="container">
+    <SectionHead eyebrow="Descarga" titleId="download-title" perch>
+      <Fragment slot="title">
+        <span class="not-ios">Llega a tu celular en tres pasos</span>
+        <span class="for-ios">Por ahora, solo para Android</span>
+      </Fragment>
+      <p class="not-ios">Diverso se instala desde un archivo APK que descargas aquí mismo.</p>
+    </SectionHead>
+    <!-- Según el dispositivo (data-device): en Android el botón queda arriba; en computador el QR va primero; en iPhone no se ofrece el APK. -->
+    <div class="dl-offer card" data-reveal>
+      <div class="dl-block dl-apk not-ios">
+        <DownloadButton id="download-apk" class="dl-button" />
+        <p class="dl-payments-note">Por ahora los pagos de la app no cobran dinero real.</p>
+        <p class="dl-install-hint">Como la app no viene de Google Play, Android puede pedirte permiso para instalarla. Es normal y lo explicamos en el paso 2.</p>
+      </div>
+      <div class="dl-block dl-qr not-ios">
+        <div class="qr-box"><div class="qr" role="img" aria-label="Código QR que descarga el APK de Diverso" set:html={qr} /></div>
+        <p class="qr-title">Escanéalo con tu celular Android</p>
+        <p>Abre la cámara y apunta al código. Te lleva al mismo archivo.</p>
+      </div>
+      <div class="dl-block dl-ios for-ios">
+        <p class="dl-ios-title">Muy pronto en iPhone</p>
+        <p>Por ahora Diverso es solo para Android. Cuando tengamos versión para iPhone, lo verás aquí.</p>
+      </div>
+    </div>
+    <ol class="dl-steps">
+      <li class="dl-step" data-reveal>
+        <svg viewBox="0 0 160 120" aria-hidden="true" focusable="false"><ellipse class="il-bg" cx="80" cy="62" rx="72" ry="52"/><rect class="il-phone" x="52" y="10" width="56" height="100" rx="11"/><circle class="il-brand" cx="80" cy="46" r="17"/><path class="il-stroke" d="M80 38v16m-7-7 7 7 7-7"/><rect class="il-soft" x="62" y="76" width="36" height="6" rx="3"/><rect class="il-brand" x="62" y="76" width="23" height="6" rx="3"/><rect class="il-soft" x="62" y="88" width="26" height="5" rx="2.5"/></svg>
+        <div><h3>Descarga el archivo</h3><p>Toca «Descargar para Android» o escanea el código. El archivo queda en tus descargas.</p></div>
+      </li>
+      <li class="dl-step" data-reveal>
+        <svg viewBox="0 0 160 120" aria-hidden="true" focusable="false"><ellipse class="il-bg" cx="80" cy="62" rx="72" ry="52"/><rect class="il-phone" x="52" y="10" width="56" height="100" rx="11"/><rect class="il-phone" x="58" y="34" width="44" height="50" rx="7"/><rect class="il-ink" x="64" y="42" width="26" height="4" rx="2"/><rect class="il-soft" x="64" y="50" width="32" height="3" rx="1.5"/><rect class="il-brand" x="64" y="60" width="26" height="11" rx="5.5"/><circle fill="#fff" cx="84.5" cy="65.5" r="3.8"/><rect class="il-soft" x="64" y="75" width="14" height="5" rx="2.5"/><rect class="il-brand" x="82" y="75" width="14" height="5" rx="2.5"/></svg>
+        <div><h3>Ábrelo y permite la instalación</h3><p>Si Android lo pide, permite instalar desde esta fuente. Solo tienes que hacerlo una vez.</p></div>
+      </li>
+      <li class="dl-step" data-reveal>
+        <svg viewBox="0 0 160 120" aria-hidden="true" focusable="false"><ellipse class="il-bg" cx="80" cy="62" rx="72" ry="52"/><rect class="il-phone" x="52" y="10" width="56" height="100" rx="11"/><rect class="il-brand" x="66" y="24" width="28" height="28" rx="8"/><text class="il-letter" x="80" y="45" text-anchor="middle">D</text><rect class="il-soft" x="62" y="62" width="36" height="9" rx="4.5"/><rect class="il-soft" x="62" y="75" width="36" height="9" rx="4.5"/><rect class="il-brand" x="62" y="89" width="36" height="10" rx="5"/></svg>
+        <div><h3>Abre Diverso y crea tu cuenta</h3><p>Crea tu cuenta y empieza a explorar planes de agencias verificadas.</p></div>
+      </li>
+    </ol>
+    <dl class="dl-data" aria-label="Datos del archivo">
+      {fileData.map(({ label, value }) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+  </div>
+</section>
+
+<style>
+  .dl-offer { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1.25rem; }
+  .dl-block { flex: 1 1 300px; display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-width: 0; }
+  .dl-apk { order: 1; align-items: flex-start; }
+  .dl-apk :global(.dl-button .btn) { width: 100%; }
+  .dl-qr { order: 2; align-items: center; text-align: center; padding: 1.5rem; border-radius: var(--r-l); background: var(--tonal); }
+  :global(html[data-device="desktop"]) .dl-qr { order: 0; }
+  :global(html[data-device="desktop"]) .dl-apk { order: 1; }
+  :global(html[data-device="android"]) .dl-qr { display: none; }
+  .qr-box { padding: 0; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: var(--shadow); line-height: 0; }
+  .qr { width: min(100%, 248px); }
+  .qr :global(svg) { width: 100%; height: auto; }
+  .qr-title { font-size: 1.375rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; color: var(--ink); }
+  .dl-qr p:not(.qr-title) { font-size: .9375rem; color: var(--muted); }
+  .dl-ios-title { font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--ink); }
+  .dl-payments-note { font-size: .875rem; font-weight: 600; color: var(--muted); }
+  .dl-install-hint { font-size: .9375rem; color: var(--muted); }
+  .dl-steps { display: grid; gap: 1rem; margin-top: 2rem; counter-reset: dl; }
+  .dl-step { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1.1rem; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--border); }
+  .dl-step svg { width: 112px; height: auto; }
+  .dl-step h3 { font-size: 1.125rem; }
+  .dl-step h3::before { counter-increment: dl; content: counter(dl) ". "; color: var(--brand); }
+  .dl-step p { margin-top: .25rem; font-size: .9375rem; line-height: 1.5; }
+  .il-bg { fill: var(--tonal); }
+  .il-phone { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+  .il-brand { fill: var(--brand); }
+  .il-soft { fill: var(--tonal); }
+  .il-ink { fill: var(--ink); }
+  .il-stroke { fill: none; stroke: var(--on-brand); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .il-letter { fill: var(--on-brand); font: 800 22px var(--font); }
+  .dl-data { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: .8125rem; }
+  .dl-data dt { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .dl-data dd { margin-top: .15rem; font-size: .9375rem; font-weight: 600; color: var(--ink); }
+  :global(html[data-device="ios"]) .dl-steps, :global(html[data-device="ios"]) .dl-data { display: none; }
+  @media (min-width: 900px) {
+    .dl-offer { padding: 2rem; gap: 2rem; }
+    .dl-apk :global(.dl-button .btn) { width: auto; }
+    .dl-steps { grid-template-columns: repeat(3, 1fr); }
+    .dl-step { grid-template-columns: 1fr; justify-items: start; padding: 1.5rem; gap: 1.1rem; }
+    .dl-step svg { width: 100%; max-width: 200px; }
+    .dl-data { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>

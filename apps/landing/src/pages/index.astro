@@ -1,0 +1,37 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AppTour from '@/sections/app-tour/AppTour.astro';
+import Cancellation from '@/sections/cancellation/Cancellation.astro';
+import Comparator from '@/sections/comparator/Comparator.astro';
+import Destinations from '@/sections/destinations/Destinations.astro';
+import Download from '@/sections/download/Download.astro';
+import Faq from '@/sections/faq/Faq.astro';
+import Footer from '@/components/site/Footer.astro';
+import ForAgencies from '@/sections/for-agencies/ForAgencies.astro';
+import Hero from '@/sections/hero/Hero.astro';
+import HowItWorks from '@/sections/how-it-works/HowItWorks.astro';
+import Nav from '@/components/site/Nav.astro';
+import TrustPillars from '@/sections/trust-pillars/TrustPillars.astro';
+import HummingbirdGuide from '@/components/site/hummingbird-guide/HummingbirdGuide.astro';
+---
+
+<BaseLayout
+  title="Diverso · Planes de agencias verificadas en Antioquia"
+  description="Diverso conecta a viajeros del Valle de Aburrá con agencias antioqueñas verificadas: precio final, cupos en tiempo real y reseñas de quien sí viajó. Descarga la app para Android."
+>
+  <Nav />
+  <main id="main">
+    <HummingbirdGuide />
+    <Hero />
+    <TrustPillars />
+    <HowItWorks />
+    <AppTour />
+    <Comparator />
+    <Destinations />
+    <Cancellation />
+    <ForAgencies />
+    <Download />
+    <Faq />
+  </main>
+  <Footer />
+</BaseLayout>
