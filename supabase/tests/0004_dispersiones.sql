@@ -199,6 +199,10 @@ reset role;
 -- D: dueña ecoandes, 12 %, 10 servicios pasados.   G: dueña graffiti, 10 pasados.
 -- E9: 9 pasados (más 3 cancelados que no cuentan).  BL: dueña patrimonio, 10 pasados, anticipo bloqueado.
 -- Q: comisión 10 %, para probar los límites de la semana.
+-- Desde 0032 un dueño tiene una sola agencia: las dueñas demo sueltan la suya (solo dentro de esta transacción) para que
+-- D, G y BL sean sus agencias de prueba.
+update agencies set owner_user_id = null
+ where owner_user_id in (pg_temp.uid('ecoandes@demo.com'), pg_temp.uid('graffiti@demo.com'), pg_temp.uid('patrimonio@demo.com'));
 select pg_temp.mk_agencia('D', '9900001', 'ecoandes@demo.com');
 select pg_temp.mk_agencia('G', '9900002', 'graffiti@demo.com');
 select pg_temp.mk_agencia('E9', '9900003', null);
