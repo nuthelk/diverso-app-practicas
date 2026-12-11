@@ -161,26 +161,23 @@ describe('Admin', () => {
     expect(text(container)).toContain('No hay agencias en esta categoría.');
   });
 
-  it('la barra marca Agencias como la pestaña activa y enlaza con Dispersiones', async () => {
+  it('el menú marca Agencias como la sección activa y enlaza con Dispersiones', async () => {
     allMock.mockResolvedValue(agencies);
     renderPage();
     await screen.findByText('Pendiente Plan');
-    const sections = screen.getByRole('navigation', { name: 'Secciones de administración' });
+    const sections = screen.getByRole('navigation', { name: 'Menú principal' });
     expect(within(sections).getByRole('link', { name: 'Dispersiones' }).getAttribute('href')).toBe('#/admin/dispersiones');
-    expect(within(sections).getAllByRole('link', { current: 'page' }).map((a) => text(a))).toEqual(['Agencias']);
+    expect(within(sections).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('aria-label'))).toEqual(['Agencias']);
     expect(screen.queryByRole('link', { name: 'Dispersiones de prueba' })).toBeNull();
   });
 
-  it('un solo «Modo de prueba» y el cierre de sesión en el menú de cuenta', async () => {
+  it('un solo «Modo de prueba» y el cierre de sesión en el riel', async () => {
     allMock.mockResolvedValue(agencies);
     renderPage();
     await screen.findByText('Pendiente Plan');
     expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Cuenta de Administración' }));
-    expect(screen.getByText('admin@diverso.app')).toBeTruthy();
-    expect(screen.getByRole('radiogroup', { name: 'Tema' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeTruthy();
   });
 
   it('si falla la carga muestra el error y deja reintentar', async () => {

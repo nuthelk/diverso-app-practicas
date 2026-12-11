@@ -2,7 +2,7 @@ import Skeleton from '@/shared/ui/Skeleton';
 import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
 import Empty from '@/shared/ui/Empty';
-import AdminHeader from '../components/AdminHeader';
+import AdminShell from '../components/AdminShell';
 import AgencyAdvances from '../components/AgencyAdvances';
 import ConfirmPayout from '../components/ConfirmPayout';
 import SettlementFilters from '../components/SettlementFilters';
@@ -17,9 +17,7 @@ export default function AdminPayoutsPage() {
 
   return (
     <>
-      <AdminHeader active="payouts" />
-
-      <main id="main-content" tabIndex={-1} className="outline-none">
+      <AdminShell active="payouts">
         <Page>
           <PageHeader
             title="Dispersiones de prueba"
@@ -78,7 +76,7 @@ export default function AdminPayoutsPage() {
 
           {!d.loading && !d.error && <AgencyAdvances agencies={d.verified} accountOf={d.accountOf} onToggle={d.toggleBlock} />}
         </Page>
-      </main>
+      </AdminShell>
 
       {toConfirm && (
         <ConfirmPayout
