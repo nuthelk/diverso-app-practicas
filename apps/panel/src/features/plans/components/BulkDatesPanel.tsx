@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Field from '@/shared/ui/Field';
 import { plural, shortDate, todayISO } from '@/shared/lib/format';
@@ -26,18 +25,12 @@ export default function BulkDatesPanel({
   onClose: () => void;
 }) {
   const bulk = useBulkDates(plan, onClose, initialSpots);
-  const uid = useId();
-  const titleId = `${uid}-title`;
   const { dates, problem } = bulk.preview;
   const skippedText = bulkSkippedText(bulk.preview.skipped);
   const today = todayISO();
 
   return (
-    <section id={id} aria-labelledby={titleId} className="-mx-5 flex flex-col gap-4 border-b border-line bg-sunken px-5 py-4">
-      <h3 id={titleId} className="text-lead">
-        Agregar varias fechas
-      </h3>
-
+    <section id={id} aria-label="Agregar varias fechas" className="flex flex-col gap-4 border-t border-line px-3.5 py-3.5">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <fieldset className="min-w-0">
           <legend className="field-label">Repetir los</legend>
@@ -110,7 +103,7 @@ export default function BulkDatesPanel({
           {dates.length > 0 && (
             <ul aria-label="Fechas que se agregarán" className="flex flex-wrap gap-1.5">
               {dates.map((d) => (
-                <li key={d} className="pill figure h-7 border border-line bg-surface px-2.5 text-ink-2">
+                <li key={d} className="figure inline-flex h-7 items-center rounded-pill border border-line bg-surface px-2.5 text-detail text-ink-2">
                   {shortDate(d)}
                 </li>
               ))}

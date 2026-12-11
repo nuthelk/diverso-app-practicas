@@ -16,14 +16,30 @@ import DateRow from './DateRow';
 import SpotsStepper from './SpotsStepper';
 
 /**
- * Diálogo «Fechas y cupos» de un plan, como lista por meses: arriba se agrega una salida (o varias de una vez); abajo,
- * las próximas de la más cercana a la más lejana, agrupadas por mes con sus salidas y cupos libres. Cada fila ofrece
- * solo la acción que le corresponde: una libre se elimina, una con reservas se cancela («Cancelar salida», con vista
- * previa y motivo) y una cancelada muestra su motivo y sus reembolsos. Las que ya salieron quedan plegadas y son de
- * solo lectura.
+ * Diálogo «Fechas y cupos» de un plan: arriba se agrega una fecha (o varias de una vez); abajo, las próximas de la más
+ * cercana a la más lejana, agrupadas por mes con sus salidas y cupos libres. Cada fila deja cambiar su cupo (se guarda
+ * con «Guardar cambios») y ofrece solo la acción que le corresponde: una libre se elimina, una con reservas se cancela
+ * («Cancelar salida», con vista previa y motivo; quitarla queda desactivado con su motivo) y una cancelada muestra su
+ * motivo y sus reembolsos. Las que ya salieron quedan plegadas y son de solo lectura.
  */
 export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () => void }) {
-  const { date, setDate, spots, setSpots, saving, error, removeError, add, remove } = usePlanDates(plan, onClose);
+  const {
+    date,
+    setDate,
+    spots,
+    setSpots,
+    saving,
+    error,
+    removeError,
+    spotEdits,
+    canSaveSpots,
+    savingSpots,
+    spotsError,
+    add,
+    remove,
+    editSpots,
+    saveSpots,
+  } = usePlanDates(plan, onClose);
   const { refunds, retrying, retryErrors, retry } = useCancelledDates(plan, onClose);
   const [cancelling, setCancelling] = useState<PlanDate | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -63,7 +79,7 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
             superior del contenido del diálogo: el navegador pega el encabezado al borde del relleno, no al del recuadro.
           */}
           <div className="sticky -top-4 z-10 flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line bg-surface pt-4 pb-2">
-            <h3 id={headingId} className="text-lead">
+            <h3 id={headingId} className="font-sans text-body font-semibold">
               {g.label}
             </h3>{' '}
             <span className="text-detail text-ink-3">{monthSummary(g.dates, { seats: !isPast })}</span>
@@ -78,6 +94,8 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
                 now={now}
                 detailsId={`${uid}-details-${d.id}`}
                 removeError={removeError?.planDateId === d.id ? removeError.message : undefined}
+                spots={d.id in spotEdits ? spotEdits[d.id] : d.cupo_total}
+                onSpots={(value) => editSpots(d, value)}
                 onRemove={() => void remove(d)}
                 onCancel={() => setCancelling(d)}
                 cancelledRow={{
@@ -107,88 +125,109 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
         footer={
           <>
             <p className="mr-auto self-center text-detail text-ink-2">{scheduleSummary(upcoming)}</p>{' '}
-            <button type="button" className="btn btn-primary px-7" onClick={onClose}>
-              Listo
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              Cancelar
+            </button>
+            <button type="button" className="btn btn-primary" disabled={!canSaveSpots} onClick={() => void saveSpots()}>
+              {savingSpots ? 'Guardando…' : 'Guardar cambios'}
             </button>
           </>
         }
       >
-        {/* La franja de agregar ocupa todo el ancho del diálogo (anula el relleno del contenido). */}
-        <div className="-mx-5 -mt-4 border-b border-line bg-sunken px-5 py-4">
-          <form aria-label="Agregar una salida" className="flex flex-wrap items-end gap-3" onSubmit={add}>
-            <Field
-              label="Fecha de salida"
-              className="w-44"
-              control={(attrs) => (
-                <input
-                  {...attrs}
-                  type="date"
-                  required
-                  min={todayISO()}
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="field figure"
-                />
-              )}
-            />
-            <SpotsStepper label="Cupo" value={spots} onChange={setSpots} />
-            <button type="submit" disabled={saving} className="btn btn-primary">
-              <Icon path={ICONS.plus} className="size-4" />
-              Agregar
-            </button>
+        <div className="flex flex-col gap-5">
+          <div>
+            <h3 className="mb-2.5 font-sans text-body font-semibold">
+              Agregar una fecha
+            </h3>
+            <form aria-label="Agregar una salida" className="flex flex-wrap items-end gap-3" onSubmit={add}>
+              <Field
+                label="Fecha de salida"
+                className="min-w-40 flex-1"
+                control={(attrs) => (
+                  <input
+                    {...attrs}
+                    type="date"
+                    required
+                    min={todayISO()}
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="field figure"
+                  />
+                )}
+              />
+              <SpotsStepper label="Cupo" value={spots} onChange={setSpots} />
+              <button type="submit" disabled={saving} className="btn btn-secondary min-h-10">
+                <Icon path={ICONS.plus} className="size-4" />
+                Agregar
+              </button>
+            </form>
+            {error && <ErrorAlert className="mt-3">{error}</ErrorAlert>}
+          </div>
+
+          <div className="rounded-block border border-line">
             <button
               type="button"
-              className="btn btn-text text-primary sm:ml-auto"
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-block px-3.5 text-left text-detail font-semibold hover:bg-hover"
               aria-expanded={bulkOpen}
               aria-controls={bulkOpen ? bulkId : undefined}
               onClick={() => setBulkOpen((open) => !open)}
             >
-              <Icon path={ICONS.calendar} className="size-4" />
               Agregar varias fechas
+              <Icon
+                path={ICONS.chevron}
+                className={`size-4 transition-transform motion-reduce:transition-none ${bulkOpen ? 'rotate-180' : ''}`}
+              />
             </button>
-          </form>
-          {error && <ErrorAlert className="mt-3">{error}</ErrorAlert>}
-        </div>
+            {bulkOpen && <BulkDatesPanel id={bulkId} plan={plan} initialSpots={spots} onClose={onClose} />}
+          </div>
 
-        {bulkOpen && <BulkDatesPanel id={bulkId} plan={plan} initialSpots={spots} onClose={onClose} />}
-
-        {plan.plan_dates.length === 0 ? (
-          <p className="py-6 text-center text-ink-2">Sin fechas todavía — agrega la primera.</p>
-        ) : (
-          <>
-            {upcoming.length > 0 ? (
-              months(groupByMonth(upcoming), { isPast: false })
-            ) : (
-              <p className="py-6 text-center text-ink-2">No hay salidas próximas — agrega la siguiente.</p>
+          <div>
+            {plan.plan_dates.length > 0 && (
+              <h3 className="mb-1 flex items-center gap-2 font-sans text-body font-semibold">
+                Próximas fechas
+                <span className="rounded-pill bg-sunken px-2 text-note font-semibold text-ink-3">{upcoming.length}</span>
+              </h3>
             )}
-
-            {past.length > 0 && (
+            {spotsError && <ErrorAlert className="mb-2">{spotsError}</ErrorAlert>}
+            {plan.plan_dates.length === 0 ? (
+              <p className="py-6 text-center text-ink-2">Sin fechas todavía — agrega la primera.</p>
+            ) : (
               <>
-                <div className="flex flex-wrap items-center gap-x-3 pt-3">
-                  <button
-                    type="button"
-                    className="btn btn-text pl-1"
-                    aria-expanded={showPast}
-                    aria-controls={pastId}
-                    onClick={() => setShowPast((show) => !show)}
-                  >
-                    <Icon
-                      path={ICONS.chevron}
-                      className={`size-4 transition-transform motion-reduce:transition-none ${showPast ? 'rotate-180' : ''}`}
-                    />
-                    {showPast ? 'Ocultar salidas pasadas' : 'Mostrar salidas pasadas'}
-                  </button>{' '}
-                  <span className="text-detail text-ink-3">
-                    {past.length} {plural(past.length, 'salida', 'salidas')} · Solo lectura
-                  </span>
-                </div>
-                <div id={pastId} hidden={!showPast}>
-                  {showPast && months(groupByMonth(past), { isPast: true })}
-                </div>
+                {upcoming.length > 0 ? (
+                  months(groupByMonth(upcoming), { isPast: false })
+                ) : (
+                  <p className="py-6 text-center text-ink-2">No hay salidas próximas — agrega la siguiente.</p>
+                )}
+
+                {past.length > 0 && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-x-3 pt-3">
+                      <button
+                        type="button"
+                        className="btn btn-text pl-1"
+                        aria-expanded={showPast}
+                        aria-controls={pastId}
+                        onClick={() => setShowPast((show) => !show)}
+                      >
+                        <Icon
+                          path={ICONS.chevron}
+                          className={`size-4 transition-transform motion-reduce:transition-none ${showPast ? 'rotate-180' : ''}`}
+                        />
+                        {showPast ? 'Ocultar salidas pasadas' : 'Mostrar salidas pasadas'}
+                      </button>{' '}
+                      <span className="text-detail text-ink-3">
+                        {past.length} {plural(past.length, 'salida', 'salidas')} · Solo lectura
+                      </span>
+                    </div>
+                    <div id={pastId} hidden={!showPast}>
+                      {showPast && months(groupByMonth(past), { isPast: true })}
+                    </div>
+                  </>
+                )}
               </>
             )}
-          </>
-        )}
+          </div>
+        </div>
       </Dialog>
 
       {cancelling && (
