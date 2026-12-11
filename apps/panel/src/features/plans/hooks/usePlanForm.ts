@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 import { myAgency } from '@/features/agencies/api/agencies.api';
+import type { Agency } from '@/features/agencies/model/agency';
 import { errorMessage } from '@/shared/api/errors';
 import { notify } from '@/shared/lib/toast';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
@@ -11,6 +12,7 @@ import { parseDuration, type DurationUnit } from '../model/duration';
 import { itineraryBlockedReason, itineraryDayCount, itineraryIssues } from '../model/itinerary';
 import { COORDINATES_ERROR, MEETING_POINT_MAP_FIELD, isValidCoordinates } from '../model/meeting-point';
 import { sectionStatuses, type SectionStatus } from '../model/plan-form-sections';
+import { isRntVerified, planPreview, type PlanPreview } from '../model/plan-preview';
 import { fullPolicyText, validatePolicy, type PolicyErrors } from '../model/policy';
 import { usePlanPhotos, type PlanPhotosController } from './usePlanPhotos';
 
@@ -54,6 +56,10 @@ export function usePlanForm(planId?: string): {
   saveBlockedReason: string;
   /** Qué tan lista está cada sección, para el índice (en el orden del formulario). */
   sections: SectionStatus[];
+  /** Lo que muestra «Así lo verá el viajero», sacado del borrador. */
+  preview: PlanPreview;
+  /** La agencia está verificada y con el RNT vigente: la vista previa lleva el sello «Verificada RNT». */
+  rntVerified: boolean;
   summaryRef: RefObject<HTMLDivElement | null>;
   formRef: RefObject<HTMLFormElement | null>;
   goToField: (field: string) => void;
@@ -67,6 +73,8 @@ export function usePlanForm(planId?: string): {
   const [status, setStatus] = useState<PlanStatus>('borrador');
   const [loadError, setLoadError] = useState('');
   const [serverError, setServerError] = useState('');
+  /** La agencia, solo para el sello de la vista previa; si no se puede leer, el sello no se muestra. */
+  const [agency, setAgency] = useState<Agency | null>(null);
   const [attempted, setAttempted] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -91,6 +99,7 @@ export function usePlanForm(planId?: string): {
         const agency = await myAgency();
         const plans = agency ? await myPlans(agency.id) : [];
         if (!active) return;
+        setAgency(agency ?? null);
         const p = plans.find((x) => x.id === planId);
         if (p) {
           setD(planToDraft(p));
@@ -113,6 +122,23 @@ export function usePlanForm(planId?: string): {
     };
   }, [planId, setSavedPhotos]);
 
+  // Un plan nuevo no necesita cargar nada más, pero la vista previa quiere el sello de la agencia.
+  useEffect(() => {
+    if (planId) return;
+    let active = true;
+    (async () => {
+      try {
+        const found = await myAgency();
+        if (active) setAgency(found ?? null);
+      } catch {
+        // Sin agencia leída, la vista previa no lleva el sello; guardar vuelve a leerla y avisa si falla.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [planId]);
+
   // El texto de la política se genera siempre desde estos números (plans.api.ts lo vuelve a generar al guardar).
   const policyErrors = validatePolicy(d);
   const policyValid = Object.keys(policyErrors).length === 0;
@@ -128,7 +154,7 @@ export function usePlanForm(planId?: string): {
 
   /**
    * Lo que se revisa al intentar guardar, en el orden del formulario (sin mirar `attempted`): precio y hora de salida
-   * («Lo esencial»), pasos del itinerario, el pin del mapa y la política de cancelación.
+   * («Esenciales»), pasos del itinerario, el pin del mapa y la política de cancelación.
    */
   function issues(): PendingIssue[] {
     const list: PendingIssue[] = [];
@@ -208,6 +234,8 @@ export function usePlanForm(planId?: string): {
     itineraryDays,
     saveBlockedReason,
     sections,
+    preview: planPreview(d),
+    rntVerified: isRntVerified(agency),
     summaryRef,
     formRef,
     goToField,
