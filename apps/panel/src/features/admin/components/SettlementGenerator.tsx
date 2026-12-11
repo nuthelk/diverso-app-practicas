@@ -25,7 +25,7 @@ export default function SettlementGenerator({
     <Card
       title="Generar a mano"
       description="Elige cualquier día de la semana que quieras liquidar. Solo se liquidan semanas completas."
-      className="mt-6"
+      className="mt-5"
     >
       <div className="flex flex-wrap items-end gap-3">
         <Field
@@ -45,7 +45,7 @@ export default function SettlementGenerator({
       {range && (
         <p className="mt-3 text-detail text-ink-2">
           Semana del lunes {proseDate(range.start)} al domingo {proseDate(range.end)}.{' '}
-          {!weekReady && <span className="font-bold text-warn">Aún no termina: solo se liquidan semanas completas.</span>}
+          {!weekReady && <span className="font-semibold text-warn">Aún no termina: solo se liquidan semanas completas.</span>}
         </p>
       )}
     </Card>

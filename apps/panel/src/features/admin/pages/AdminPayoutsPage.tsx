@@ -40,7 +40,7 @@ export default function AdminPayoutsPage() {
           <SettlementFilters filter={d.filter} counts={d.counts} onChoose={d.setFilter} />
 
           {d.loading ? (
-            <div className="mt-4 space-y-3" role="status" aria-label="Cargando">
+            <div className="mt-3 space-y-3" role="status" aria-label="Cargando">
               {Array.from({ length: 3 }, (_, i) => (
                 <Skeleton key={i} className="h-28 rounded-card" />
               ))}
@@ -59,7 +59,7 @@ export default function AdminPayoutsPage() {
           ) : d.visible.length === 0 ? (
             <Empty icon="receipt" title="Nada por aquí" message="No hay liquidaciones en esta categoría. Genera la semana o los anticipos." />
           ) : (
-            <ul className="mt-4 grid items-start gap-5 wide:grid-cols-2">
+            <ul className="mt-3 grid items-start gap-4 wide:grid-cols-2">
               {d.visible.map((l) => (
                 <SettlementCard
                   key={l.id}

@@ -36,7 +36,7 @@ export default function AgencyActionForm({
   const submitText = submitLabel(agency, type);
 
   return (
-    <form className="border-t border-line bg-canvas px-5 py-4" onSubmit={onSubmit}>
+    <form className="rounded-block bg-surface-2 p-4" onSubmit={onSubmit}>
       {type === 'reject' ? (
         <Field
           label={`Motivo del ${agency.estado_verificacion === 'verificado' ? 'retiro de la verificación' : 'rechazo'}`}

@@ -28,6 +28,8 @@ import {
   allSettlements,
 } from '@/features/admin/api/admin.api';
 import { payoutAccountSummaries, settlementDetail } from '@/features/settlements/api/settlements.api';
+import { rail } from '@/shared/lib/rail';
+import { theme } from '@/shared/lib/theme';
 import { toast } from '@/shared/lib/toast';
 import AdminPayoutsPage from '@/features/admin/pages/AdminPayoutsPage';
 
@@ -62,7 +64,12 @@ const paid = settlement({
   monto_a_pagar: 26400,
 });
 
+// El riel contraído y el tema del sistema: lo que las pruebas suponen, fijado aquí y no heredado de otro archivo.
 beforeEach(() => {
+  theme.set({ preference: 'system', dark: false });
+  rail.set({ open: false });
+  document.documentElement.classList.remove('dark');
+  localStorage.clear();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(TODAY); // domingo 25-oct-2026
   settlementsMock.mockResolvedValue([pending, withoutAccount, paid]);

@@ -19,7 +19,7 @@ export default function SettlementFilters({
   const options = FILTERS.map((f) => ({ ...f, count: counts[f.value] }));
 
   return (
-    <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 className="text-section">Liquidaciones</h2>
       <Chips label="Qué liquidaciones ver" options={options} value={filter} onChange={(v) => onChoose(v as SettlementsFilter)} />
     </div>

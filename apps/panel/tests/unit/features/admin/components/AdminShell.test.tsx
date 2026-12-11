@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
@@ -10,15 +10,20 @@ vi.mock('@/features/auth/model/auth', async () =>
 import { signOut } from '@/features/auth/model/auth';
 import { rail } from '@/shared/lib/rail';
 import { theme } from '@/shared/lib/theme';
+import { ICONS } from '@/shared/ui/icons';
 import AdminShell from '@/features/admin/components/AdminShell';
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
+// El riel contraído y el tema del sistema: lo que las pruebas suponen, fijado aquí y no heredado de otro archivo.
+beforeEach(() => {
   theme.set({ preference: 'system', dark: false });
   rail.set({ open: false });
   document.documentElement.classList.remove('dark');
   localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
 });
 
 // Se dibuja en un router en memoria (`renderWithRoute`): el marco lee la ruta y navega al salir.
@@ -50,6 +55,11 @@ describe('AdminShell · menú lateral', () => {
     expect(sectionLinks().map((a) => a.getAttribute('href'))).toEqual(['#/admin', '#/admin/dispersiones']);
     expect(screen.queryByRole('link', { name: 'Dispersiones de prueba' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Verificación de agencias' })).toBeNull();
+  });
+
+  it('los íconos del menú son los del juego compartido, no trazos escritos aquí', () => {
+    renderShell('agencies');
+    expect(sectionLinks().map((a) => a.querySelector('path')!.getAttribute('d'))).toEqual([ICONS['shield-check'], ICONS.wallet]);
   });
 
   it('marca con aria-current solo la sección de la pantalla en que estás', () => {
