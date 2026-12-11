@@ -9,7 +9,7 @@ import {
   type Plan,
   type PlanDate,
 } from '@/core';
-// De `routes` directo (no del índice de `@/router`, que trae el guard): como `open-plan.ts`.
+// De `routes` directo (no del índice de `@/router`, que trae el guard): como `navigation/open-plan.ts`.
 import type { PlanSectionKey } from '@/router/routes';
 
 export type { PlanSectionKey };

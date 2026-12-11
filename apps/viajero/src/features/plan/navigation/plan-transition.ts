@@ -8,7 +8,7 @@ import { screenOptions } from '@/ui/theme';
  * foto de la ficha y, al volver, regresa a su lugar.
  *
  * Al tocar la tarjeta, `openPlan` mide su foto (`measureNow`) y deja el origen aquí
- * (`rememberOrigin`, en memoria como `features/bookings/between-screens.ts`); la ficha lo toma una
+ * (`rememberOrigin`, en memoria como `features/bookings/navigation/between-screens.ts`); la ficha lo toma una
  * sola vez al montarse (`takeOrigin`) y anima con `containerTransformFrame`. Sin origen (comparador,
  * reservas, enlace directo o recarga web) la ficha entra con la entrada por defecto.
  */
@@ -35,7 +35,7 @@ export type PlanPhotoRef = RefObject<ComponentRef<typeof View> | null>;
 /**
  * Dónde estaba la foto de la tarjeta al abrir la ficha de [planId]. Su imagen ya no viaja aquí
  * (hasta L28, `photoUri`, que pintaba un marcador de carga): la tarjeta deja el plan entero
- * (`plan-preview.ts`) y la ficha crece con su propia galería desde el primer cuadro.
+ * (`model/plan-preview.ts`) y la ficha crece con su propia galería desde el primer cuadro.
  */
 export interface PlanOrigin {
   planId: string;

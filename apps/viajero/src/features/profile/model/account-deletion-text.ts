@@ -44,7 +44,7 @@ export const BLOCKED_TITLE = 'Aún no puedes eliminar tu cuenta';
 export const NOT_ALLOWED_TEXT = 'Esta cuenta no se puede eliminar desde la app.';
 export const HELP_BUTTON = 'Escríbenos por WhatsApp';
 
-/** Lo que dice el login al terminar (aviso entre pantallas, `features/auth/login-notice`). */
+/** Lo que dice el login al terminar (aviso entre pantallas, `features/auth/model/login-notice`). */
 export const ACCOUNT_DELETED_NOTICE = 'Eliminamos tu cuenta y tus datos personales.';
 
 /** La palabra, sin mirar mayúsculas ni espacios a los lados (el teclado puede poner la primera en mayúscula). */

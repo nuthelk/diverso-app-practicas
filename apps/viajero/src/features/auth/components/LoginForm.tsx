@@ -46,7 +46,7 @@ export function LoginForm({
   vm: LoginViewModel;
   fields: LoginFields;
   errors: LoginErrors;
-  /** Aviso de llegada (`features/auth/login-notice`); null sin aviso. */
+  /** Aviso de llegada (`features/auth/model/login-notice`); null sin aviso. */
   notice?: string | null;
   onFieldChange: (field: keyof LoginFields, value: string) => void;
   onSubmit: () => void;

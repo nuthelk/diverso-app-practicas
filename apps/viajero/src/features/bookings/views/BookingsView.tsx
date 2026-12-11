@@ -50,7 +50,7 @@ export function listEntranceFrom(tab: BookingTab): AppearFrom {
  * Conserva su estado al cambiar de pestaña (el shell no la desmonta: keep-alive). Al volver del
  * detalle o de la reseña SOLO se recarga si informan cambios (el detalle, «hubo cambios»; la reseña,
  * «publicada»), y en segundo plano: la lista sigue montada (sin esqueleto) y no pierde el
- * desplazamiento. Ver `between-screens.ts`.
+ * desplazamiento. Ver `navigation/between-screens.ts`.
  *
  * Una reserva cuya salida canceló la agencia (T5) lleva en su tarjeta la ayuda por WhatsApp (T4), si
  * hay número: no tiene otra acción y el viajero puede querer preguntarle a Diverso.

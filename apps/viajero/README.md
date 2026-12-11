@@ -92,7 +92,18 @@ Por funcionalidad (Screaming Architecture) en capas, patrón MVVM + Repository +
 - `src/app/` — Expo Router: solo rutas, layouts y guards; cada ruta re-exporta una pantalla.
 - `src/core/` — TypeScript puro sin React (config, modelos, errores, utils, legal, comparación, servicios y repositorios).
 - `src/ui/` — sistema de diseño compartido (`theme/` tokens claro/oscuro, `components/`).
-- `src/features/<funcionalidad>/` — `views/` (presentación pura), `view-models/` (hooks `useXxxViewModel`), `components/`.
+- `src/features/<funcionalidad>/` — `views/` (presentación pura), `view-models/` (hooks `useXxxViewModel`) y las carpetas por rol de abajo.
+
+  Dentro de cada funcionalidad no queda ningún archivo suelto: cada uno vive en la carpeta de su rol (se crea solo si hay archivos para ella).
+  Un archivo va a la carpeta de su **export principal** y nunca se parte.
+
+  - `components/` — piezas de interfaz (su export principal pinta).
+  - `hooks/` — hooks de React que no son view models (su export principal es `use*`).
+  - `model/` — TypeScript puro de la funcionalidad: reglas, formato, textos de la interfaz, tipos, filtros y valores en memoria que pasan de una pantalla a otra. Sin React que pinte, sin router ni módulos nativos.
+  - `navigation/` — moverse entre pantallas y las transiciones entre ellas (llamadas al router, helpers `open*`, estado de transición).
+  - `device/` — hablar con el teléfono o el sistema: portapapeles, mapas, WhatsApp/`Linking`, selector de fotos, almacenamiento local.
+
+  No hay `utils/` ni `helpers/`. Un hook que usan varias funcionalidades vive en `features/shared/hooks/`.
 - `src/router/` — tabla de rutas tipada, guard puro `sesionRedirect`, `destinoSeguro` y `volverSeguro`.
 - `src/composition/` — raíz de composición: crea los repositorios una vez y los provee por Context.
 - `tests/` — espejo de `src/`; el alias `@/` apunta a `src/` en TypeScript, Metro y Jest.

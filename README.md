@@ -53,7 +53,8 @@ tools/iconos          → generador de los íconos de la app y de las webs (Pill
 - **App del viajero** (`apps/viajero/src`): arquitectura por funcionalidad en capas y patrón
   MVVM + Repository + inyección de dependencias por Context. `app/` tiene solo las rutas de Expo
   Router; cada `features/<f>/` tiene `views/` (pantallas que solo pintan), `view-models/` (hooks
-  `useXxxViewModel` con el estado y los comandos) y `components/`; `ui/` es el sistema de diseño
+  `useXxxViewModel` con el estado y los comandos) y carpetas por rol (`components/`, `hooks/`, `model/`,
+  `navigation/`, `device/`; sin `utils/`); `ui/` es el sistema de diseño
   compartido, y `core/` es TypeScript puro, sin React.
 - **Capa de datos del viajero** (`apps/viajero/src/core/data`): un *service*
   (`services/*-api.ts`: `BookingApiSupabase`, `CatalogApiSupabase`, `EdgeFunctionsApiSupabase`) solo

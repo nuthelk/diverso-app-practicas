@@ -25,7 +25,7 @@ export interface OpenPlanRouter {
 /**
  * Abre la ficha (`/plan/:id`) con `push`, así atrás vuelve a la lista y a su scroll. Es el único
  * punto de entrada. Con el [plan] que ya tiene quien abre (tarjetas, comparador), lo deja para que la
- * ficha lo pinte en el primer cuadro y pida el fresco en segundo plano (`plan-preview.ts`, L28). Donde
+ * ficha lo pinte en el primer cuadro y pida el fresco en segundo plano (`model/plan-preview.ts`, L28). Donde
  * hay *container transform* (D-a, ver `planTransitionSupport`), además mide antes [photo] con
  * `measureInWindow` y deja el origen para que la foto crezca desde ahí. Sin [photo], sin medida o en
  * iOS, navega sin origen y la ficha entra con la animación por defecto. Solo con el id (reservas),

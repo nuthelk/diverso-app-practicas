@@ -117,7 +117,7 @@ export interface ContainerTransformOptions {
  *
  * Devuelve los estilos animados para la vista (que arma el recorte y sus capas) y la copia de la foto
  * para la vuelta desde la ficha scrolleada. La foto que crece es la galería de la ficha: desde una
- * tarjeta la ficha ya tiene el plan en el primer cuadro (`plan-preview.ts`, L28).
+ * tarjeta la ficha ya tiene el plan en el primer cuadro (`model/plan-preview.ts`, L28).
  */
 export function useContainerTransform({
   planId,

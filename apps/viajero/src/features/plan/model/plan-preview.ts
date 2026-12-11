@@ -6,8 +6,8 @@ import type { Plan } from '@/core';
  * esqueleto, y pide el fresco en segundo plano (cupos y fechas de ahora, y las reseñas).
  *
  * `openPlan` lo deja antes de navegar y la ficha lo toma una sola vez al montarse, como el origen del
- * *container transform* (`plan-transition.ts`) y la reserva adelantada de «Mis reservas»
- * (`bookings/between-screens.ts`). Estado de módulo, pequeño y consumible.
+ * *container transform* (`navigation/plan-transition.ts`) y la reserva adelantada de «Mis reservas»
+ * (`bookings/navigation/between-screens.ts`). Estado de módulo, pequeño y consumible.
  */
 
 let pending: Plan | null = null;
