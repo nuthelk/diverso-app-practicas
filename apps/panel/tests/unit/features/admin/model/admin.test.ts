@@ -5,6 +5,8 @@ import {
   actionConsequence,
   submitLabel,
   initialValidity,
+  advanceTotals,
+  queueLabel,
 } from '@/features/admin/model/admin';
 import { agency, TODAY } from '@tests/fixtures';
 
@@ -101,5 +103,33 @@ describe('consecuenciaAccion', () => {
     expect(actionConsequence(agency(), 'renew', '2028-03-31')).toBe(
       'La agencia seguirá vendiendo hasta el 31 de marzo de 2028.',
     );
+  });
+});
+
+describe('queueLabel', () => {
+  it('dice cuántas agencias hay en la cola elegida, en singular o plural', () => {
+    expect(queueLabel('pending', 3)).toBe('3 agencias por verificar');
+    expect(queueLabel('pending', 1)).toBe('1 agencia por verificar');
+    expect(queueLabel('attention', 2)).toBe('2 agencias con el RNT por renovar');
+    expect(queueLabel('verified', 12)).toBe('12 agencias verificadas');
+    expect(queueLabel('rejected', 1)).toBe('1 agencia rechazada');
+    expect(queueLabel('all', 18)).toBe('18 agencias');
+    expect(queueLabel('pending', 0)).toBe('0 agencias por verificar');
+  });
+});
+
+describe('advanceTotals', () => {
+  it('suma lo anticipado a cada agencia', () => {
+    const totals = advanceTotals([
+      { agencyId: 'a', amount: 1_000_000 },
+      { agencyId: 'b', amount: 850_000 },
+      { agencyId: 'a', amount: 200_000 },
+    ]);
+    expect(totals.get('a')).toBe(1_200_000);
+    expect(totals.get('b')).toBe(850_000);
+  });
+
+  it('una agencia sin anticipos no aparece', () => {
+    expect(advanceTotals([]).has('a')).toBe(false);
   });
 });
