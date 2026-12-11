@@ -6,8 +6,9 @@ import { chooseTheme } from '@/shared/lib/theme';
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
+  // Primero el tema y después la limpieza: si `chooseTheme` guarda la preferencia, no queda escrita para el test siguiente.
   chooseTheme('light');
+  localStorage.clear();
 });
 
 const draw = () =>
@@ -23,7 +24,7 @@ describe('AuthLayout', () => {
     expect(text(container)).toContain('DiversoPanel de agencias');
     expect(screen.getByRole('main').textContent).toContain('Entra a tu panel');
     expect(text(screen.getByRole('contentinfo'))).toContain('© Diverso · Turismo de Antioquia');
-    expect(screen.getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal');
+    expect(screen.getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal/terminos-agencias');
   });
 
   it('dibuja el panel de marca que le pasa cada pantalla', () => {

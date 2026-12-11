@@ -109,7 +109,7 @@ export default function AuthLayout({ children, panel }: { children: ReactNode; p
 
         <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-note text-ink-3">
           <span>© Diverso · Turismo de Antioquia</span>
-          <a href="#/legal" className="underline-offset-3 hover:text-ink hover:underline">
+          <a href="#/legal/terminos-agencias" className="underline-offset-3 hover:text-ink hover:underline">
             Términos y privacidad
           </a>
         </footer>
