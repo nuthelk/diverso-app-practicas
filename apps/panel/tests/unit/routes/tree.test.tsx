@@ -69,7 +69,8 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/legal/:doc?': { page: 'legal/pages/LegalPage', panel: false },
   '/admin': { page: 'admin/pages/AdminAgenciesPage', panel: false },
   '/admin/dispersiones': { page: 'admin/pages/AdminPayoutsPage', panel: false },
-  '/onboarding': { page: 'agencies/pages/OnboardingPage', panel: true },
+  // El registro de la agencia va sin el riel, en el layout enfocado (`FocusedLayout`).
+  '/onboarding': { page: 'agencies/pages/OnboardingPage', panel: false },
   '/perfil': { page: 'agencies/pages/AgencyProfilePage', panel: true },
   '/resenas': { page: 'reviews/pages/ReviewsPage', panel: true },
   '/dashboard': { page: 'overview/pages/OverviewPage', panel: true },
