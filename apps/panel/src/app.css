@@ -522,6 +522,77 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * Control segmentado (`SegmentedControl`, `Chips`): una pista hundida con botones en píldora; el elegido (`aria-pressed` o
+ * `aria-checked`) sube a la superficie. `.seg-sm` es la versión baja (filtros dentro de una tarjeta).
+ */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--sunken);
+}
+.seg > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  padding: 0 12px;
+  font-size: var(--text-detail);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-2);
+  transition: background-color 0.15s, color 0.15s;
+  cursor: pointer;
+}
+.seg > button:hover {
+  color: var(--ink);
+}
+.seg > button[aria-pressed='true'],
+.seg > button[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 0 0 1px var(--line);
+}
+.dark .seg > button[aria-pressed='true'],
+.dark .seg > button[aria-checked='true'] {
+  background: var(--line-strong);
+  box-shadow: none;
+}
+/* La pista recorta lo que sobresale: el anillo de foco va por dentro. */
+.seg > button:focus-visible {
+  outline-offset: -2px;
+}
+.seg-sm > button {
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: var(--text-note);
+}
+
+/* Capas flotantes (diálogos, listas de `Select` y `TimeField`): superficie con borde y la sombra de las capas. */
+.pop {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+/* Fondo que oscurece la pantalla tras un diálogo. */
+.scrim {
+  background: rgb(10 10 10 / 0.32);
+}
+.dark .scrim {
+  background: rgb(0 0 0 / 0.6);
+}
+
 /* Título de sección (el h2 ya trae la familia y el peso de los títulos). */
 .section-title {
   display: flex;

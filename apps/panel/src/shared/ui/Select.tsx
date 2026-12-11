@@ -128,8 +128,7 @@ export default function Select({
           <ul
             ref={list}
             id={listId}
-            className="appear fixed z-[85] max-h-60 max-w-[calc(100vw-16px)] overflow-y-auto rounded-card border
-          border-line bg-surface py-1 shadow-xl shadow-black/20"
+            className="pop appear fixed z-[85] max-h-60 max-w-[calc(100vw-16px)] overflow-y-auto rounded-block p-1"
             role="listbox"
             aria-labelledby={nameIds}
             onKeyDown={handleListKeyDown}
@@ -143,11 +142,11 @@ export default function Select({
                 ref={(el) => {
                   items.current[i] = el;
                 }}
-                className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-body transition-colors
-              ${o.value === value ? 'bg-sunken font-bold text-primary' : 'text-ink hover:bg-sunken'}`}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-soft px-2.5 py-2 text-left text-body transition-colors
+              ${o.value === value ? 'bg-sunken font-semibold text-ink' : 'text-ink hover:bg-hover'}`}
                 onClick={() => choose(o.value)}
               >
-                {o.value === value ? <Icon path={ICONS.check} className="size-3.5" /> : <span className="size-3.5 shrink-0"></span>}
+                {o.value === value ? <Icon path={ICONS.check} className="size-3.5 text-accent" /> : <span className="size-3.5 shrink-0"></span>}
                 {o.label}
               </li>
             ))}

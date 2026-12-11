@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 
-/** Tarjeta: con título lleva una cabecera con línea inferior, una acción a la derecha y descripción opcional. */
+/** Tarjeta: con título lleva una cabecera compacta (título y descripción a la izquierda, una acción a la derecha). */
 export default function Card({
   title,
   description,
@@ -28,17 +28,17 @@ export default function Card({
       aria-label={title ? undefined : label}
     >
       {title && (
-        <div className="border-b border-line px-5 pt-4 pb-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id={uid} className="text-section">
+        <div className="flex min-h-14 items-center justify-between gap-3 px-4.5 py-3.5">
+          <div className="min-w-0">
+            <h2 id={uid} className="font-sans text-body font-semibold">
               {title}
             </h2>{' '}
-            {action}
+            {description && <p className="text-detail text-ink-3">{description}</p>}
           </div>{' '}
-          {description && <p className="mt-0.5 text-detail text-ink-2">{description}</p>}
+          {action}
         </div>
       )}{' '}
-      <div className={flush ? '' : 'p-5'}>{children}</div>
+      <div className={flush ? '' : title ? 'px-4.5 pb-4.5' : 'p-4.5'}>{children}</div>
     </section>
   );
 }

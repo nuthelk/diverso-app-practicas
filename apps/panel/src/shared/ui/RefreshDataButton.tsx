@@ -31,15 +31,14 @@ export default function RefreshDataButton() {
   return (
     <button
       type="button"
-      className="grid size-11 shrink-0 place-items-center rounded-pill text-ink transition-colors hover:bg-sunken
-      in-[.hero]:text-on-hero in-[.hero]:hover:bg-hero-line"
+      className="icon-button in-[.hero]:border-hero-line in-[.hero]:bg-transparent in-[.hero]:text-on-hero in-[.hero]:hover:bg-hero-line"
       aria-label="Actualizar datos"
       title="Actualizar datos"
       aria-busy={busy}
       aria-disabled={busy || undefined}
       onClick={refresh}
     >
-      <Icon path={ICONS.refresh} className={`size-5 ${busy ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+      <Icon path={ICONS.refresh} className={`size-4 ${busy ? 'animate-spin motion-reduce:animate-none' : ''}`} />
     </button>
   );
 }

@@ -24,6 +24,15 @@ describe('Aviso', () => {
     expect(iconPath(container)).toBe(expected);
   });
 
+  it.each([
+    ['info', 'bg-surface-2', 'border-line'],
+    ['warning', 'bg-warn-soft', 'text-warn'],
+    ['error', 'bg-bad-soft', 'text-bad'],
+  ] as const)('el tono «%s» se pinta con su fondo suave', (tone, ...classes) => {
+    render(<Notice tone={tone} role="note">{content}</Notice>);
+    for (const cls of classes) expect(screen.getByRole('note').classList.contains(cls)).toBe(true);
+  });
+
   it('la acción aparece solo si se entrega', () => {
     render(<Notice>{content}</Notice>);
     expect(screen.queryByRole('button')).toBeNull();

@@ -61,6 +61,15 @@ describe('Dialogo', () => {
     expect(wide.classList.contains('max-w-lg')).toBe(false);
   });
 
+  it('el fondo oscurece la pantalla (.scrim) y la ventana es una capa flotante (.pop) con las esquinas de hoja', () => {
+    render(<Dialog {...props()} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.parentElement?.classList.contains('scrim')).toBe(true);
+    expect(dialog.classList.contains('pop')).toBe(true);
+    expect(dialog.className).toContain('rounded-t-sheet'); // hoja desde abajo; desde `sm` es una ventana centrada
+    expect(dialog.className).toContain('sm:rounded-sheet');
+  });
+
   it('puede ser alertdialog (confirmaciones)', () => {
     render(<Dialog {...props({ role: 'alertdialog' })} />);
     expect(screen.getByRole('alertdialog', { name: 'Fechas y cupos' })).toBeTruthy();

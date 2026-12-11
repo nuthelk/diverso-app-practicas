@@ -17,13 +17,13 @@ export default function Empty({
 }) {
   const extra = action ?? children;
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center sm:px-10 sm:py-16">
-      <div className="flex size-14 items-center justify-center rounded-block bg-sunken text-primary ring-1 ring-line">
-        <Icon path={ICONS[icon]} className="size-6" />
+    <div className="flex flex-col items-center justify-center px-6 py-10 text-center sm:px-10 sm:py-14">
+      <div className="flex size-11 items-center justify-center rounded-block bg-sunken text-ink-2">
+        <Icon path={ICONS[icon]} className="size-5" />
       </div>
-      <h3 className="mt-4 text-section">{title}</h3>{' '}
-      <p className="mt-1 max-w-sm text-body text-ink-2">{message}</p>{' '}
-      {extra != null && extra !== false && <div className="mt-5">{extra}</div>}
+      <h3 className="mt-3.5 text-lead">{title}</h3>{' '}
+      <p className="mt-1 max-w-sm text-detail text-ink-2">{message}</p>{' '}
+      {extra != null && extra !== false && <div className="mt-4">{extra}</div>}
     </div>
   );
 }
