@@ -19,7 +19,7 @@ export default function MeetingPointSection({ d, setD }: { d: PlanDraft; setD: D
   const { coordinates, lookup, pick, clear, applySuggestion } = useMeetingPointLocation(d, setD);
 
   return (
-    <Section section="meetingPoint">
+    <Section section="meetingPoint" description="Dónde se reúne el grupo antes de salir.">
       <div className="grid items-start gap-5 @xl:grid-cols-[7fr_5fr]">
         <MeetingPointLocation coordinates={coordinates} onPick={pick} describedBy={`${uid}-state`} />
         <div className="min-w-0 space-y-3">

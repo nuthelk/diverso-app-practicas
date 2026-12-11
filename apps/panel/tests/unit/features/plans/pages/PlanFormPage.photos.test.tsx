@@ -80,7 +80,7 @@ async function renderEdit(fotos: string[]) {
 
 const fileInput = () => screen.getByLabelText('Fotos del plan') as HTMLInputElement;
 const addButton = () => screen.getByRole('button', { name: 'Agregar fotos' }) as HTMLButtonElement;
-const saveButton = () => screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
+const saveButton = () => screen.getByRole('button', { name: 'Guardar plan' }) as HTMLButtonElement;
 const tile = (n: number) => screen.getByRole('group', { name: `Foto ${n}` });
 const tiles = () => screen.queryAllByRole('group', { name: /^Foto \d+$/ });
 const tileImage = (n: number) => tile(n).querySelector('img')?.getAttribute('src');

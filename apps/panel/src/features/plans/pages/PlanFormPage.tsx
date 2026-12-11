@@ -3,9 +3,13 @@ import PageSkeleton from '@/shared/ui/PageSkeleton';
 import Empty from '@/shared/ui/Empty';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
+import Notice from '@/shared/ui/Notice';
 import Page from '@/shared/ui/Page';
+import PageHeader from '@/shared/ui/PageHeader';
+import StatusPill from '@/shared/ui/StatusPill';
 import { usePlanForm } from '../hooks/usePlanForm';
 import PlanFormIndex from '../components/plan-form/PlanFormIndex';
+import PlanPreviewCard from '../components/plan-form/PlanPreviewCard';
 import EssentialsSection from '../components/plan-form/EssentialsSection';
 import PhotosSection from '../components/plan-form/PhotosSection';
 import ExperienceSection from '../components/plan-form/ExperienceSection';
@@ -13,14 +17,16 @@ import ItinerarySection from '../components/plan-form/ItinerarySection';
 import MeetingPointSection from '../components/plan-form/MeetingPointSection';
 import CancellationSection from '../components/plan-form/CancellationSection';
 
-/** El formulario usa el ancho disponible: índice a la izquierda y secciones anchas con sus propias columnas. */
+/** El formulario usa el ancho disponible: índice a la izquierda, secciones al centro y la vista previa a la derecha. */
 const FORM_WIDTH = 1440;
 
 /**
  * Crear (sin `planId`) o editar un plan. La ruta la rehace con otra `key` al cambiar de plan.
  *
- * Desde `lg`, dos columnas: el índice (`PlanFormIndex`: título, progreso, secciones y «Guardar») fijo a la izquierda, y
- * a la derecha el resumen de errores y las seis secciones. Más angosto, todo en una columna.
+ * La cabecera lleva el título, el estado y «Cancelar» / «Guardar plan» (que envía el formulario `plan-form`; con
+ * `saveBlockedReason` se desactiva y el motivo se ve debajo). Desde 1180 px, tres columnas: el índice de secciones
+ * (`PlanFormIndex`) y la vista previa (`PlanPreviewCard`) fijos a los lados, y al centro el resumen de errores y las
+ * seis secciones. Más angosto, todo en una columna.
  */
 export default function PlanFormPage({ planId }: { planId?: string }) {
   const uid = useId();
@@ -47,6 +53,8 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
     itineraryDays,
     saveBlockedReason,
     sections,
+    preview,
+    rntVerified,
     summaryRef,
     formRef,
     goToField,
@@ -71,18 +79,38 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
 
   return (
     <Page width={FORM_WIDTH}>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-        <PlanFormIndex
-          title={planId ? 'Editar plan' : 'Nuevo plan'}
-          status={status}
-          isNew={!planId}
-          saving={saving}
-          blockedReason={saveBlockedReason}
-          sections={sections}
-          end={end}
-        />
+      <PageHeader
+        back={{ href: '#/planes', text: 'Volver a planes' }}
+        title={planId ? 'Editar plan' : 'Nuevo plan'}
+        beside={<StatusPill status={status} />}
+        context={`${planId ? '' : 'Se guarda como borrador; lo publicas desde la lista de planes. '}Los campos con * son obligatorios.`}
+        action={
+          <>
+            <a href="#/planes" className="btn btn-text">
+              Cancelar
+            </a>
+            <button
+              form="plan-form"
+              type="submit"
+              disabled={saving || saveBlockedReason !== ''}
+              aria-describedby={saveBlockedReason ? `${uid}-blocked` : undefined}
+              className="btn btn-primary"
+            >
+              {saving ? 'Guardando…' : 'Guardar plan'}
+            </button>
+          </>
+        }
+      />
+      {saveBlockedReason && (
+        <div id={`${uid}-blocked`} className="mt-3">
+          <Notice>{saveBlockedReason}</Notice>
+        </div>
+      )}
 
-        <div className="min-w-0 space-y-4 lg:flex-[999_1_760px]">
+      <div className="mt-4 grid items-start gap-4 min-[1180px]:grid-cols-[200px_minmax(0,1fr)_320px]">
+        <PlanFormIndex sections={sections} end={end} />
+
+        <div className="min-w-0 space-y-4">
           {(pendingIssues.length > 0 || serverError) && (
             <div
               ref={summaryRef}
@@ -130,14 +158,16 @@ export default function PlanFormPage({ planId }: { planId?: string }) {
               priceError={priceErrorText}
               departureTimeError={attempted ? policyErrors.departureTime : undefined}
             />
-            <PhotosSection controller={photos} />
             <ExperienceSection d={d} setD={setD} />
             <ItinerarySection d={d} setD={setD} dayCount={itineraryDays} attempted={attempted} />
             <MeetingPointSection d={d} setD={setD} />
+            <PhotosSection controller={photos} />
             <CancellationSection d={d} setD={setD} errors={policyErrors} attempted={attempted} previewText={previewText} />
           </form>
           <div ref={end} aria-hidden="true" />
         </div>
+
+        <PlanPreviewCard preview={preview} verified={rntVerified} isNew={!planId} />
       </div>
     </Page>
   );

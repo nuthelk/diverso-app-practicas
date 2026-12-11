@@ -82,7 +82,7 @@ export default function PhotosSection({ controller }: { controller: PlanPhotosCo
   return (
     <Section
       section="photos"
-      aside={<p className="text-detail text-ink-2">{photoCounter(total)}</p>}
+      aside={<p className="text-detail text-ink-3">{photoCounter(total)}</p>}
       description="JPG, PNG o WebP. Las optimizamos antes de subirlas; la primera es la portada."
     >
       {/* La zona de agregar es el último elemento de la lista: así ocupa el hueco de la última fila. */}
@@ -160,8 +160,8 @@ export default function PhotosSection({ controller }: { controller: PlanPhotosCo
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
             }}
             onDrop={drop}
-            className={`flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-card border-2 p-4 text-center transition-colors ${
-              dragging ? 'border-primary bg-sunken' : 'border-line bg-canvas'
+            className={`flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed p-4 text-center transition-colors ${
+              dragging ? 'border-primary bg-sunken' : 'border-line-strong bg-transparent'
             }`}
           >
             <button

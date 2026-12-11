@@ -49,7 +49,7 @@ const timeInput = (n: number) => screen.getByLabelText(`Hora del paso ${n}`) as 
 const activityInput = (n: number) => screen.getByLabelText(`Actividad del paso ${n}`) as HTMLInputElement;
 const dayButton = (n: number) => screen.getByRole('button', { name: new RegExp(`^Día del paso ${n} `) });
 const dayHeadings = () => within(itinerary()).queryAllByRole('heading', { level: 3 }).map((h) => text(h));
-const saveButton = () => screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
+const saveButton = () => screen.getByRole('button', { name: 'Guardar plan' }) as HTMLButtonElement;
 const addStepButton = () => screen.getByRole('button', { name: 'Agregar paso' });
 /** «Paso en el día N» (planes de varios días): su nombre accesible dice qué hace. */
 const dayAddButton = (day: number) => screen.getByRole('button', { name: `Agregar paso en el día ${day}` });

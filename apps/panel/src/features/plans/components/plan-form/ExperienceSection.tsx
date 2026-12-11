@@ -16,7 +16,7 @@ type Props = { d: PlanDraft; setD: Dispatch<SetStateAction<PlanDraft>> };
 /** Cómo se cuenta el plan (resumen y descripción) y, al lado en una columna ancha, qué incluye el precio. */
 export default function ExperienceSection({ d, setD }: Props) {
   return (
-    <Section section="experience">
+    <Section section="experience" description="Cuenta qué vivirá el viajero.">
       <div className="grid items-start gap-6 @xl:grid-cols-2">
         <div className="space-y-4">
           <Field

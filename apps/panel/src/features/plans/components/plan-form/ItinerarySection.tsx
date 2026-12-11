@@ -109,7 +109,7 @@ export default function ItinerarySection({
   }
 
   return (
-    <Section section="itinerary">
+    <Section section="itinerary" description="Las paradas del día, en orden y con su hora.">
       <p className="mb-3 text-detail text-ink-2">
         Cada paso con su hora (24 h). Se ordenan solos por {byDay ? 'día y hora' : 'hora'}.
       </p>
