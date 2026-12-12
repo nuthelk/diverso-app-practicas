@@ -119,6 +119,7 @@ describe('ConsentView', () => {
     jest.spyOn(auth, 'pendingConsents').mockReturnValue(new Promise(() => {}));
     await renderConsent(auth);
     expect(screen.getByTestId('consent-checking')).toBeOnTheScreen();
+    expect(screen.queryByText('Antes de continuar')).toBeNull();
     expect(screen.queryByText('Aceptar y continuar')).toBeNull();
   });
 

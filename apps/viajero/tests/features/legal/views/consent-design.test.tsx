@@ -10,7 +10,7 @@ import { resetFakeRouter } from '../../../support/fake-expo-router';
 import { createGate, flushMicrotasks } from '../../../support/gate';
 import { renderScreen, restoreWindowSize, setWindowSize } from '../../../support/render-screen';
 import { testDependencies } from '../../../support/test-dependencies';
-import { icon, testTopInset } from '../../../ui/support/render-with-theme';
+import { icon, icons, testTopInset } from '../../../ui/support/render-with-theme';
 
 jest.mock('expo-router', () => require('../../../support/fake-expo-router'));
 
@@ -149,18 +149,32 @@ test('aceptada desde aquí pero el servidor pide otra versión: se puede volver 
   expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeEnabled();
 });
 
-test('al día sin aceptar nada aquí (el guard se la lleva): el progreso, nunca la tarjeta (T21)', async () => {
+/** El texto legal («Antes de continuar»), su párrafo y el escudo: lo que NO se ve mientras se verifica. */
+function expectNoLegalCopy() {
+  expect(screen.queryByText('Antes de continuar')).toBeNull();
+  expect(screen.queryByRole('header', { name: 'Antes de continuar' })).toBeNull();
+  expect(screen.queryByText(/Actualizamos nuestros documentos legales/)).toBeNull();
+  expect(screen.queryByTestId('consent-icon')).toBeNull();
+  expect(icons('shield-alert')).toEqual([]);
+}
+
+test('al día sin aceptar nada aquí (el guard se la lleva): el cargador, nunca la tarjeta ni el texto legal (T21)', async () => {
   await renderConsent({ auth: new FakeAuth() });
   expect(screen.getByTestId('consent-checking')).toBeOnTheScreen();
+  expectNoLegalCopy();
   expect(screen.queryByTestId('consent-card')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Aceptar y continuar' })).toBeNull();
 });
 
-test('verificando: el progreso de la marca en lugar de la tarjeta', async () => {
+test('verificando: un cargador neutro accesible, sin el título, el párrafo legal ni el escudo', async () => {
   const auth = new FakeAuth();
   jest.spyOn(auth, 'pendingConsents').mockReturnValue(new Promise(() => {}));
   await renderConsent({ auth });
   expect(screen.getByTestId('consent-checking')).toBeOnTheScreen();
+  expect(screen.getByRole('progressbar', { name: 'Verificando tu autorización' })).toBeOnTheScreen();
+  expectNoLegalCopy();
+  expect(screen.queryByRole('button', { name: 'Aceptar y continuar' })).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.queryByTestId('consent-card')).toBeNull();
   expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
 });

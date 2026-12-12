@@ -125,6 +125,7 @@ test('un enlace a una pantalla protegida con el consentimiento al día: el progr
   const r = await openApp(auth, '/perfil');
   expect(r.getPathnameWithParams()).toBe('/consentimiento?desde=%2Fperfil');
   expect(screen.getByTestId('consent-checking')).toBeOnTheScreen();
+  expect(screen.queryByText('Antes de continuar')).toBeNull();
   expect(screen.queryAllByTestId(/^screen-/)).toHaveLength(0);
 
   recording = true;
