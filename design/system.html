@@ -5,427 +5,675 @@
 <meta name="viewport" content="width=1440">
 <title>Sistema de diseño — Panel de agencias (Diverso)</title>
 <style>
-/* Tokens copiados de apps/panel/src/app.css (:root = claro, .dark = oscuro). */
+/* Tokens copiados de apps/panel/src/app.css (:root = claro, .dark = oscuro). Ambos temas se pintan a la vez con las clases .light y .dark. */
 :root, .light {
-  --fog: #edf0ea; --fog-2: #e1e7df; --surface: #f9fbf7; --line: #ccd6ca; --edge: #66786b;
-  --ink: #17261e; --ink-2: #405146; --ink-3: #566659;
-  --forest: #1d382a; --forest-2: #2b4b3a; --on-forest: #e8f0e4; --on-forest-2: #b9cdbe;
-  --fern: #3a6b43; --on-fern: #ffffff; --moss: #6a8c4b; --filled: #cbddb8;
-  --heliconia: #b5361e; --on-heliconia: #ffffff; --heliconia-bg: #fbe9e2; --peak: #9c6208;
-  --sandbox-bg: #f4e8c6; --sandbox-ink: #55400a; --halo: #0e5f7a; --halo-forest: #a9dceb;
+  --canvas: #f4f4f1;
+  --surface: #ffffff;
+  --surface-2: #fafaf8;
+  --sunken: #efefeb;
+  --hover: #f2f2ef;
+  --line: #e7e7e3;
+  --line-strong: #d6d6d1;
+  --edge: #8b8b85;
+  --ink: #121212;
+  --ink-2: #53534e;
+  --ink-3: #696963;
+  --ink-4: #a3a39d;
+  --primary: #121212;
+  --on-primary: #ffffff;
+  --primary-hover: #2b2b2b;
+  --hero: #121212;
+  --on-hero: #f4f4f1;
+  --on-hero-2: #a9a9a3;
+  --hero-line: rgb(255 255 255 / 0.09);
+  --accent: #1c7a4a;
+  --accent-soft: #e5f2ea;
+  --on-accent: #ffffff;
+  --accent-bright: #37b874;
+  --ok: #1c7a4a;
+  --ok-soft: #e5f2ea;
+  --on-ok: #ffffff;
+  --warn: #8a5300;
+  --warn-soft: #fbefd6;
+  --bad: #b42318;
+  --bad-soft: #fcebe8;
+  --on-bad: #ffffff;
+  --info: #1f5aa6;
+  --info-soft: #e7effa;
+  --star: #a66300;
+  --focus: #2563eb;
+  --focus-on-hero: #7ea6ff;
+  --knob: #ffffff;
+  --bar: #e3e3de;
+  --bar-hi: #121212;
+  --c1: #121212;
+  --c2: #1c7a4a;
+  --c3: #6f6f69;
+  --c4: #b9b9b3;
+  --c5: #e3e3de;
+  --tint-green: #e5f2ea;
+  --tint-green-ink: #1c6b42;
+  --tint-blue: #e6eefb;
+  --tint-blue-ink: #1f4f94;
+  --tint-amber: #fbefd6;
+  --tint-amber-ink: #7a4a00;
+  --tint-rose: #fbe8ea;
+  --tint-rose-ink: #9b2335;
   --haze: rgb(255 255 255 / 0.65);
-  --radius-leaf: 6px 20px 6px 20px; --radius-leaf-sm: 4px 14px 4px 14px; --radius-leaf-lg: 8px 30px 8px 30px;
-  --radius-bud: 50% 50% 50% 8px; --radius-pill: 999px; --radius-field: 12px;
-  --text-note: 12px; --text-detail: 14px; --text-body: 16px; --text-lead: 18px;
-  --text-section: 22px; --text-page: 28px; --text-figure-lg: 36px;
-  /* Pila de sistema: la fuente real de la interfaz es Atkinson Hyperlegible Next (ver system.md). */
-  --font-sans: Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(18 18 18 / 0.04);
+  --shadow-pop: 0 22px 48px -18px rgb(18 18 18 / 0.32), 0 2px 8px rgb(18 18 18 / 0.06);
   color-scheme: light;
 }
 .dark {
-  --fog: #0e1612; --fog-2: #141f19; --surface: #18261f; --line: #2a3d33; --edge: #7c9684;
-  --ink: #e6efe8; --ink-2: #b7c9bc; --ink-3: #97ad9e;
-  --forest: #08100c; --forest-2: #14241b; --on-forest: #e6efe8; --on-forest-2: #a9bfaf;
-  --fern: #8fcb93; --on-fern: #0b1f11; --moss: #7fa35c; --filled: #2d4b35;
-  --heliconia: #ff8f70; --on-heliconia: #2b0d06; --heliconia-bg: #3a1a12; --peak: #f0b94d;
-  --sandbox-bg: #3a3116; --sandbox-ink: #f0dda2; --halo: #8bd3ea; --halo-forest: #8bd3ea;
-  --haze: rgb(130 170 150 / 0.1);
+  --canvas: #0b0b0b;
+  --surface: #141414;
+  --surface-2: #181818;
+  --sunken: #1f1f1f;
+  --hover: #1c1c1c;
+  --line: #242424;
+  --line-strong: #333333;
+  --edge: #6e6e69;
+  --ink: #f2f2ef;
+  --ink-2: #b3b3ad;
+  --ink-3: #8f8f89;
+  --ink-4: #5e5e59;
+  --primary: #f2f2ef;
+  --on-primary: #0e0e0e;
+  --primary-hover: #d9d9d4;
+  --hero: #10251a;
+  --on-hero: #eaf4ee;
+  --on-hero-2: #9db8a8;
+  --hero-line: rgb(255 255 255 / 0.07);
+  --accent: #4cc38a;
+  --accent-soft: #122a1d;
+  --on-accent: #06120b;
+  --accent-bright: #4cc38a;
+  --ok: #4cc38a;
+  --ok-soft: #122a1d;
+  --on-ok: #06120b;
+  --warn: #e9b25a;
+  --warn-soft: #2a2010;
+  --bad: #f28b7d;
+  --bad-soft: #2e1512;
+  --on-bad: #2b0c08;
+  --info: #82aef0;
+  --info-soft: #14223a;
+  --star: #e9b25a;
+  --focus: #7ea6ff;
+  --focus-on-hero: #7ea6ff;
+  --knob: #f2f2ef;
+  --bar: #2a2a2a;
+  --bar-hi: #f2f2ef;
+  --c1: #f2f2ef;
+  --c2: #4cc38a;
+  --c3: #8f8f89;
+  --c4: #4a4a46;
+  --c5: #2c2c2a;
+  --tint-green: #122a1d;
+  --tint-green-ink: #7ed3a6;
+  --tint-blue: #14223a;
+  --tint-blue-ink: #9cc0f5;
+  --tint-amber: #2a2010;
+  --tint-amber-ink: #efc27a;
+  --tint-rose: #2e1519;
+  --tint-rose-ink: #f2a3ae;
+  --haze: rgb(255 255 255 / 0.06);
+  --shadow-card: none;
+  --shadow-pop: 0 22px 48px -16px rgb(0 0 0 / 0.75), 0 0 0 1px #2a2a2a;
   color-scheme: dark;
+}
+:root {
+  /* Texto: la fuente del sistema (--font-sans de app.css). */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Títulos y cifras: Barlow no está disponible en este artboard (sin fuentes remotas); se usa el respaldo de --font-display. */
+  --font-display: "Bahnschrift", "DIN Alternate", var(--font-sans);
+  --text-note: 12px;
+  --text-note--line-height: 1.5;
+  --text-detail: 13px;
+  --text-detail--line-height: 1.45;
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+  --text-lead: 16px;
+  --text-lead--line-height: 1.45;
+  --text-section: 18px;
+  --text-section--line-height: 1.3;
+  --text-page: 28px;
+  --text-page--line-height: 1.15;
+  --text-figure-lg: 27px;
+  --text-figure-lg--line-height: 1.15;
+  --radius-soft: 8px;
+  --radius-block: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-field: 10px;
+  --radius-pill: 999px;
+  --breakpoint-wide: 86rem;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: #d5dad2; font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-variant-numeric: lining-nums; }
-.artboard { width: 1440px; margin: 0 auto; background: var(--fog); color: var(--ink); padding: 48px 56px 64px; }
-h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; margin: 0; }
-h1 { font-size: var(--text-page); line-height: 1.15; }
-h2 { font-size: var(--text-section); line-height: 1.25; margin-bottom: 16px; }
-h3 { font-size: var(--text-lead); line-height: 1.45; margin-bottom: 12px; }
+html { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-size: var(--text-body); line-height: 1.5; font-variant-numeric: lining-nums; }
+h1, h2, h3, h4, h5 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
 p { margin: 0; }
-section.block { margin-top: 48px; }
-.muted { color: var(--ink-2); }
-.figure { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
-:focus-visible { outline: 3px solid var(--focus-halo, var(--halo)); outline-offset: 3px; }
-.canopy { --focus-halo: var(--halo-forest); }
-code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: var(--text-detail); }
+ul { margin: 0; padding: 0; list-style: none; }
+code { font-family: inherit; font-variant-numeric: lining-nums tabular-nums; }
+:focus-visible { outline: 2px solid var(--focus-ring, var(--focus)); outline-offset: 2px; }
+.hero { --focus-ring: var(--focus-on-hero); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-label { font-family: var(--font-sans); font-size: var(--text-note); font-weight: 600; letter-spacing: 0.02em; color: var(--ink-3); margin: 22px 0 10px; line-height: 1.5; }
+.figure { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: lining-nums tabular-nums; }
+.note { font-size: var(--text-note); color: var(--ink-3); }
 
-.section-label { font-size: var(--text-note); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+/* Lienzo */
+.artboard { width: 1440px; margin: 0 auto; padding: 48px 56px 64px; background: var(--canvas); color: var(--ink); }
+.artboard > header p { max-width: 72ch; margin-top: 8px; color: var(--ink-2); }
+h1 { font-size: var(--text-page); line-height: var(--text-page--line-height); }
+.block { margin-top: 48px; }
+.block > h2 { font-size: var(--text-section); line-height: var(--text-section--line-height); margin-bottom: 16px; display: flex; align-items: baseline; gap: 10px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.theme-panel { border-radius: var(--radius-card); border: 1px solid var(--line); background: var(--canvas); color: var(--ink); padding: 24px; }
+.panel-title { font-size: var(--text-section); line-height: var(--text-section--line-height); display: flex; align-items: baseline; gap: 10px; }
+.sw-note { font-family: var(--font-sans); font-size: var(--text-note); font-weight: 500; color: var(--ink-3); }
+
+/* Swatches */
+.sw-group h4 { margin-top: 18px; }
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; }
+.swatches li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chipcolor { position: relative; flex: none; width: 34px; height: 34px; border-radius: var(--radius-soft); border: 1px solid var(--edge); overflow: hidden; }
+.chipcolor i { position: absolute; inset: 0; }
+.sw-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.sw-text b { font-size: var(--text-detail); font-weight: 600; white-space: nowrap; }
+.sw-text code { font-size: var(--text-note); color: var(--ink-3); overflow-wrap: anywhere; }
+
+/* Tipografía */
+.type-row { display: grid; grid-template-columns: 240px 1fr; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.type-row:first-of-type { border-top: 0; }
+.type-row code { color: var(--ink-3); font-size: var(--text-note); }
+.fam { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 8px; }
+.fam .card { padding: 18px; }
+.fam .sample-d { font-family: var(--font-display); font-size: var(--text-page); line-height: var(--text-page--line-height); font-weight: 600; letter-spacing: -0.01em; }
+.fam .sample-s { font-size: var(--text-lead); line-height: var(--text-lead--line-height); }
+.fam code { display: block; margin-top: 8px; font-size: var(--text-note); color: var(--ink-3); overflow-wrap: anywhere; }
+
+/* Radios, espaciado, sombras */
+.radii { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.radius-box { height: 96px; background: var(--surface); border: 1px solid var(--edge); display: grid; place-items: center; }
+.radii b { display: block; margin-top: 8px; font-size: var(--text-detail); }
+.space-row { display: grid; grid-template-columns: 240px 90px 1fr; align-items: center; gap: 16px; padding: 5px 0; font-size: var(--text-detail); }
+.space-row code { color: var(--ink-3); }
+.space-bar { height: 12px; background: var(--primary); border-radius: var(--radius-soft); }
+.shadow-box { height: 110px; background: var(--surface); border-radius: var(--radius-card); display: grid; place-items: center; text-align: center; padding: 8px; font-size: var(--text-detail); }
+.shadow-card { border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+.shadow-pop { border: 1px solid var(--line); box-shadow: var(--shadow-pop); }
+.shadow-box code { display: block; font-size: var(--text-note); color: var(--ink-3); }
+.shadow-stage { padding: 24px; background: var(--canvas); border-radius: var(--radius-card); }
+.shadow-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.focus-demo { display: grid; place-items: center; }
+.focus-demo button { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Iconos */
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ic.sm { width: 14px; height: 14px; }
 
 /* Componentes (reglas de apps/panel/src/app.css) */
-.card { border-radius: var(--radius-leaf-sm); border: 1px solid var(--line); background: var(--surface); }
-.field { width: 100%; min-width: 0; min-height: 44px; border-radius: var(--radius-field); border: 1px solid var(--edge); background: var(--surface); color: var(--ink); padding: 9px 14px; font: inherit; font-size: var(--text-body); outline: none; }
-.field::placeholder { color: var(--ink-3); opacity: 1; }
-.field:focus, .field.is-focus { border-color: var(--halo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent); }
-.field[aria-invalid='true'] { border-color: var(--heliconia); }
-.field-label { display: block; margin-bottom: 6px; font-size: var(--text-detail); line-height: 1.45; font-weight: 700; color: var(--ink-2); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: var(--radius-pill); padding: 9px 20px; font: inherit; font-size: var(--text-body); font-weight: 700; cursor: pointer; border: 1px solid transparent; }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-primary { background: var(--fern); color: var(--on-fern); }
-.btn-secondary { border-color: var(--edge); background: var(--surface); color: var(--ink); }
-.btn-danger { border-color: var(--heliconia); background: transparent; color: var(--heliconia); }
-.btn-urgent { background: var(--heliconia); color: var(--on-heliconia); }
-.btn-text { background: transparent; padding: 7px 12px; color: var(--ink-2); }
-.btn-sm { min-height: 40px; padding: 6px 16px; font-size: var(--text-detail); }
-.btn:not(:disabled):hover.btn-secondary, .btn-text:not(:disabled):hover { background: var(--fog-2); }
-.btn-primary:not(:disabled):hover { filter: brightness(1.12); }
-.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: transparent; padding: 6px 16px; font: inherit; font-size: var(--text-detail); font-weight: 700; white-space: nowrap; color: var(--ink-2); cursor: pointer; }
-.chip:hover { background: var(--fog-2); }
-.chip[aria-pressed='true'] { border-color: var(--fern); background: var(--fern); color: var(--on-fern); }
-.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-pill); padding: 1px 10px; font-size: var(--text-note); line-height: 18px; font-weight: 700; white-space: nowrap; }
-.pill-ok { background: color-mix(in srgb, var(--fern) 10%, transparent); color: var(--fern); }
-.pill-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); }
-.pill-error { background: var(--heliconia-bg); color: var(--heliconia); }
-.pill-neutral { background: var(--fog-2); color: var(--ink-2); }
-.pill-today { background: var(--heliconia); color: var(--on-heliconia); }
-.strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-leaf-sm); margin: 0; }
-.strip > .card { margin: -1px 0 0 -1px; border-width: 1px 0 0 1px; border-radius: 0; }
-.metric { padding: 16px 20px; }
-.metric dt { font-size: var(--text-detail); font-weight: 700; color: var(--ink-2); }
-.metric dd { margin: 4px 0 0; }
-.metric .value { display: block; font-size: var(--text-page); font-weight: 700; }
-.metric .sub { display: block; margin-top: 2px; font-size: var(--text-detail); color: var(--ink-2); }
-.metric .value.accent { color: var(--fern); }
-.metric .value.warning { color: var(--sandbox-ink); }
-.metric.primary { border-color: var(--forest-2); background: var(--forest); color: var(--on-forest); }
-.metric.primary dt, .metric.primary .sub { color: var(--on-forest-2); }
-.ledger { width: 100%; font-size: var(--text-body); border-collapse: collapse; }
-.ledger caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ledger th { padding: 10px 12px; text-align: left; font-size: var(--text-note); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--ink-2); background: var(--fog-2); border-block: 1px solid var(--line); }
-.ledger th:first-child, .ledger td:first-child { padding-left: 20px; }
-.ledger th:last-child, .ledger td:last-child { padding-right: 20px; }
-.ledger td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
-.ledger tbody tr:first-child td { border-top: 0; }
-.ledger tbody tr:hover { background: color-mix(in srgb, var(--fog-2) 60%, transparent); }
-.ledger .num { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
-.link { font-weight: 700; color: var(--fern); text-decoration: underline; text-underline-offset: 4px; }
-.switch { appearance: none; flex-shrink: 0; width: 42px; height: 24px; border-radius: var(--radius-pill); background: var(--edge); position: relative; cursor: pointer; margin: 0; }
-.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
-.switch:checked { background: var(--fern); }
-.switch:checked::after { left: 21px; background: var(--on-fern); }
-.segmented { display: inline-grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-radius: var(--radius-pill); border: 1px solid var(--edge); background: var(--fog-2); padding: 3px; }
-.segmented button { min-height: 38px; border: 0; border-radius: var(--radius-pill); padding: 0 14px; background: transparent; color: var(--ink-2); font: inherit; font-size: var(--text-detail); font-weight: 700; cursor: pointer; }
-.segmented button[aria-checked='true'] { background: var(--fern); color: var(--on-fern); }
-.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border-radius: var(--radius-leaf); border: 1px solid; padding: 12px 16px; }
-.notice .badge { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-bud); flex-shrink: 0; font-weight: 700; }
-.notice-info { background: var(--fog-2); color: var(--ink); border-color: var(--line); }
-.notice-info .badge { background: var(--surface); color: var(--fern); }
-.notice-warning { background: var(--sandbox-bg); color: var(--sandbox-ink); border-color: color-mix(in srgb, var(--sandbox-ink) 40%, transparent); }
-.notice-warning .badge { background: var(--sandbox-ink); color: var(--sandbox-bg); }
-.notice-error { background: var(--heliconia-bg); color: var(--heliconia); border-color: var(--heliconia); }
-.notice-error .badge { background: var(--heliconia); color: var(--on-heliconia); }
-.empty { display: flex; flex-direction: column; align-items: center; padding: 40px 24px; text-align: center; }
-.empty .icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-bud); background: var(--fog-2); color: var(--fern); box-shadow: 0 0 0 1px var(--line); }
+.card { border-radius: var(--radius-card); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-card); }
+.field { width: 100%; min-width: 0; min-height: 40px; border-radius: var(--radius-field); border: 1px solid var(--edge); background: var(--surface); color: var(--ink); padding: 8px 12px; font: inherit; font-size: var(--text-body); outline: none; }
+.field::placeholder { color: var(--ink-3); }
+.field:hover { border-color: var(--ink-2); }
+.field:focus { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+.field[aria-invalid='true'] { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+.field-label { display: block; margin-bottom: 6px; font-size: var(--text-detail); line-height: var(--text-detail--line-height); font-weight: 600; color: var(--ink); }
+.help { margin-top: 6px; font-size: var(--text-detail); color: var(--ink-3); }
+.help.bad { color: var(--bad); }
+.switch { appearance: none; flex-shrink: 0; width: 38px; height: 22px; border-radius: var(--radius-pill); background: var(--edge); position: relative; cursor: pointer; margin: 0; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: var(--radius-pill); background: var(--knob); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { left: 19px; background: var(--on-accent); }
+.inline { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-detail); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; border-radius: var(--radius-pill); border: 1px solid transparent; padding: 6px 14px; font: inherit; font-size: var(--text-detail); font-weight: 600; white-space: nowrap; cursor: pointer; background: transparent; color: var(--ink); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:not(:disabled):hover { background: var(--primary-hover); }
+.btn-secondary { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
+.btn-secondary:not(:disabled):hover { border-color: var(--edge); background: var(--hover); }
+.btn-danger { border-color: color-mix(in srgb, var(--bad) 40%, transparent); color: var(--bad); }
+.btn-danger:not(:disabled):hover { background: var(--bad-soft); }
+.btn-urgent { background: var(--bad); color: var(--on-bad); }
+.btn-text { padding: 6px 12px; color: var(--ink-2); }
+.btn-text:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+.btn-sm { min-height: 30px; gap: 6px; padding: 4px 11px; font-size: var(--text-note); }
+.icon-button { display: inline-flex; width: 36px; height: 36px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-field); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); padding: 0; cursor: pointer; }
+.icon-button:hover { background: var(--hover); color: var(--ink); }
+.icon-button.flat { border-color: transparent; background: transparent; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--surface); padding: 4px 12px; font: inherit; font-size: var(--text-detail); font-weight: 500; white-space: nowrap; color: var(--ink-2); cursor: pointer; }
+.chip:hover { background: var(--hover); color: var(--ink); }
+.chip[aria-pressed='true'] { border-color: var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 600; }
+.seg { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px; border-radius: var(--radius-pill); background: var(--sunken); }
+.seg > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; border: 0; border-radius: var(--radius-pill); background: transparent; padding: 0 12px; font: inherit; font-size: var(--text-detail); font-weight: 500; white-space: nowrap; color: var(--ink-2); cursor: pointer; }
+.seg > button:hover { color: var(--ink); }
+.seg > button[aria-pressed='true'], .seg > button[aria-checked='true'] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 0 0 1px var(--line); }
+.dark .seg > button[aria-pressed='true'], .dark .seg > button[aria-checked='true'] { background: var(--line-strong); box-shadow: none; }
+.seg-sm > button { min-height: 26px; padding: 0 10px; font-size: var(--text-note); }
+.cnt { font-size: var(--text-note); font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; border-radius: var(--radius-pill); padding: 0 9px; font-size: var(--text-note); line-height: 18px; font-weight: 600; white-space: nowrap; }
+.pill::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill-ok { background: var(--ok-soft); color: var(--ok); }
+.pill-warning { background: var(--warn-soft); color: var(--warn); }
+.pill-error { background: var(--bad-soft); color: var(--bad); }
+.pill-neutral { background: var(--sunken); color: var(--ink-2); }
+.pill-today { background: var(--bad); color: var(--on-bad); }
+.hero .pill { background: color-mix(in srgb, var(--on-hero) 14%, transparent); color: var(--on-hero); }
+.sandbox { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; border-radius: var(--radius-pill); background: var(--warn-soft); color: var(--warn); padding: 4px 14px; font-size: var(--text-detail); font-weight: 500; }
+.av { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-block); font-size: 12px; font-weight: 700; letter-spacing: 0.025em; }
+.av.round { border-radius: 9999px; }
+.av-ink { background: var(--primary); color: var(--on-primary); }
+.av-neutral { background: var(--sunken); color: var(--ink-2); }
+.av-green { background: var(--tint-green); color: var(--tint-green-ink); }
+.av-blue { background: var(--tint-blue); color: var(--tint-blue-ink); }
+.av-amber { background: var(--tint-amber); color: var(--tint-amber-ink); }
+.av-rose { background: var(--tint-rose); color: var(--tint-rose-ink); }
 
-/* Layout del artboard */
-.grid { display: grid; gap: 24px; }
-.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.theme-panel { border-radius: var(--radius-leaf); padding: 24px; background: var(--fog); color: var(--ink); border: 1px solid var(--line); }
-.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; margin: 16px 0 0; padding: 0; list-style: none; }
-.swatch .chipcolor { height: 44px; border-radius: 8px; border: 1px solid var(--edge); }
-.swatch b { display: block; margin-top: 6px; font-size: var(--text-detail); }
-.swatch span { display: block; font-size: var(--text-note); color: var(--ink-2); font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
-.type-row { display: grid; grid-template-columns: 220px 1fr; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
-.type-row:first-of-type { border-top: 0; }
-.type-row code { color: var(--ink-2); }
-.space-row { display: grid; grid-template-columns: 300px 80px 1fr; align-items: center; gap: 16px; padding: 6px 0; }
-.space-bar { height: 16px; background: var(--fern); border-radius: 3px; }
-.radius-box { height: 88px; background: var(--surface); border: 1px solid var(--edge); }
-.shadow-box { height: 88px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-leaf-sm); display: grid; place-items: center; padding: 8px; text-align: center; }
-.listbox { list-style: none; margin: 0; padding: 4px 0; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-leaf-sm); width: 100%; }
-.listbox li { display: flex; gap: 8px; padding: 10px 14px; font-size: var(--text-body); color: var(--ink); }
-.listbox li[aria-selected='true'] { background: var(--fog-2); font-weight: 700; color: var(--fern); }
-.listbox li span.check { width: 14px; }
-.table-card { overflow: hidden; }
-.note { font-size: var(--text-detail); color: var(--ink-2); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.row.spaced { margin-top: 14px; }
+.row.tight { gap: 8px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid2.top { align-items: start; margin-top: 4px; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; margin: 0; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.strip > .card { margin: -1px 0 0 -1px; border-width: 1px 0 0 1px; border-radius: 0; box-shadow: none; }
+.metric { display: flex; flex-direction: column; padding: 16px 18px; }
+.metric dt { font-size: var(--text-detail); color: var(--ink-2); }
+.metric dd { margin: 4px 0 0; display: flex; flex: 1; flex-direction: column; }
+.metric .val { display: block; font-size: var(--text-figure-lg); line-height: var(--text-figure-lg--line-height); }
+.metric .val.warn { color: var(--warn); }
+.cur { font-family: var(--font-sans); font-size: var(--text-lead); font-weight: 400; color: var(--ink-3); }
+.metric .sub { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--text-note); color: var(--ink-3); }
+.delta { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; }
+.delta.up { color: var(--ok); }
+.delta.down { color: var(--bad); }
+.metric.hero { border-color: var(--hero-line); background: var(--hero); color: var(--on-hero); }
+.metric.hero dt, .metric.hero .sub, .metric.hero .cur { color: var(--on-hero-2); }
+.metric.hero .delta { color: var(--on-hero); }
+.spark { display: block; width: 100%; height: 30px; margin-top: auto; padding-top: 8px; overflow: visible; color: var(--ink); }
+.metric.hero .spark { color: var(--on-hero); }
+.meter-wrap { display: flex; flex-direction: column; gap: 4px; width: 170px; }
+.meter { height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: var(--sunken); }
+.meter.lg { height: 8px; }
+.meter span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--ink); }
+.meter span.full { background: var(--accent); }
+.stars { display: inline-flex; gap: 1px; color: var(--star); }
+.stars svg { width: 13px; height: 13px; }
+.stars .on { fill: currentColor; }
+.stars .off { fill: var(--line-strong); }
+.bars { gap: 28px; align-items: flex-end; }
+
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-radius: var(--radius-block); border: 1px solid transparent; padding: 12px 14px; font-size: var(--text-detail); }
+.notice > span { flex: 1; min-width: 200px; }
+.notice-info { background: var(--surface-2); color: var(--ink-2); border-color: var(--line); }
+.notice-warning { background: var(--warn-soft); color: var(--warn); }
+.notice-error { background: var(--bad-soft); color: var(--bad); }
+
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 14px 18px; }
+.card-head h5 { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 600; letter-spacing: 0; }
+.card-head p { font-size: var(--text-detail); color: var(--ink-3); }
+section.card { overflow: hidden; }
+.ledger { width: 100%; font-size: var(--text-body); border-collapse: collapse; }
+.ledger th { padding: 9px 12px; text-align: left; font-size: var(--text-note); font-weight: 600; white-space: nowrap; color: var(--ink-3); background: var(--surface-2); border-block: 1px solid var(--line); }
+.ledger th:first-child, .ledger td:first-child { padding-left: 18px; }
+.ledger th:last-child, .ledger td:last-child { padding-right: 18px; }
+.ledger td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+.ledger tbody tr:first-child td { border-top: 0; }
+.ledger tbody tr:hover { background: var(--surface-2); }
+.ledger td.date { font-variant-numeric: lining-nums tabular-nums; }
+.ledger .num { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.ledger tfoot th, .ledger tfoot td { background: var(--surface-2); border-top: 1px solid var(--line); font-size: var(--text-detail); font-weight: 600; color: var(--ink); }
+.ledger tfoot th { text-align: left; }
+
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 10px 18px; font-size: var(--text-note); color: var(--ink-3); }
+.icon-button.sm32 { width: 32px; height: 32px; }
+.icon-button:disabled { opacity: 0.4; pointer-events: none; }
+.pop { border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-pop); }
+.select { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.listbox { margin-top: 6px; border-radius: var(--radius-block); padding: 4px; }
+.listbox li { display: flex; align-items: center; gap: 8px; border-radius: var(--radius-soft); padding: 8px 10px; font-size: var(--text-body); }
+.listbox li.sel { background: var(--sunken); font-weight: 600; }
+.listbox .ck { width: 14px; height: 14px; flex: none; color: var(--accent); }
+.empty { display: flex; flex-direction: column; align-items: center; padding: 20px 16px; text-align: center; }
+.empty-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-block); background: var(--sunken); color: var(--ink-2); }
+.empty h5 { margin-top: 12px; font-size: var(--text-lead); }
+.empty p { margin: 4px 0 14px; max-width: 24rem; font-size: var(--text-detail); color: var(--ink-2); }
+.money { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 18px; border-color: var(--hero-line); background: var(--hero); color: var(--on-hero); }
+.money .dt { font-size: var(--text-detail); color: var(--on-hero-2); }
+.money .big { font-size: var(--text-figure-lg); line-height: var(--text-figure-lg--line-height); }
+.money .cur { color: var(--on-hero-2); }
+.money .sub { font-size: var(--text-note); color: var(--on-hero-2); }
+.topo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.topo ellipse { fill: none; stroke: var(--hero-line); }
+.topo ellipse.hi { stroke: color-mix(in srgb, var(--accent-bright) 55%, transparent); }
+.dialog-stage { display: grid; place-items: center; padding: 20px; border-radius: var(--radius-block); background: rgb(10 10 10 / 0.32); }
+.dark .dialog-stage { background: rgb(0 0 0 / 0.6); }
+.dialog { width: 100%; max-width: 440px; overflow: hidden; border-radius: var(--radius-sheet); }
+.dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.dlg-head h5 { font-size: var(--text-section); line-height: var(--text-section--line-height); }
+.dlg-head p { margin-top: 2px; font-size: var(--text-detail); color: var(--ink-3); }
+.dlg-body { padding: 16px 20px; font-size: var(--text-body); }
+.dlg-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+
+/* Riel */
+.rails { display: flex; align-items: stretch; gap: 20px; }
+.rail { display: flex; flex-direction: column; gap: 2px; padding: 14px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius-block); background: var(--surface); min-height: 420px; }
+.rail-c { width: 72px; }
+.rail-e { width: 248px; }
+.brand { display: flex; align-items: center; gap: 10px; height: 44px; margin-bottom: 10px; padding: 0 1px; color: var(--ink); text-decoration: none; }
+.logo { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-block); background: var(--primary); color: var(--on-primary); }
+.bn { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.bn b { font-family: var(--font-display); font-size: var(--text-lead); font-weight: 600; }
+.bn small { font-size: var(--text-detail); color: var(--ink-3); }
+.gl { padding: 12px 14px 4px; font-size: var(--text-note); font-weight: 600; letter-spacing: 0.025em; color: var(--ink-3); }
+.ri { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; border: 0; border-radius: var(--radius-block); background: transparent; padding: 0 15px; font: inherit; font-size: var(--text-detail); font-weight: 500; white-space: nowrap; color: var(--ink-2); text-decoration: none; cursor: pointer; }
+.ri:hover { background: var(--hover); color: var(--ink); }
+.ri.on { background: var(--primary); color: var(--on-primary); }
+.ri .dot { position: absolute; top: 8px; left: 28px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-bright); box-shadow: 0 0 0 2px var(--surface); }
+.cnt-b { margin-left: auto; min-width: 20px; border-radius: var(--radius-pill); padding: 0 6px; background: var(--primary); color: var(--on-primary); font-size: var(--text-note); font-style: normal; font-weight: 600; text-align: center; }
+.sp { flex: 1; }
+.theme-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 6px 14px; font-size: var(--text-detail); color: var(--ink-2); }
+.tg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--sunken); }
+.tg button { display: grid; place-items: center; width: 36px; height: 32px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-2); cursor: pointer; }
+.tg button[aria-checked='true'] { background: var(--surface); color: var(--ink); }
+.acct { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 6px 4px; border-top: 1px solid var(--line); }
+.rail-c .acct { justify-content: center; padding-inline: 0; }
+.an { min-width: 0; flex: 1; line-height: 1.25; }
+.an p:first-child { font-size: var(--text-detail); font-weight: 600; }
+.gbtn { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--ink-2); cursor: pointer; }
+.gbtn:hover { background: var(--hover); color: var(--ink); }
 </style>
 </head>
 <body>
 <main class="artboard">
   <header>
-    <p class="section-label">Diverso · Panel de agencias</p>
-    <h1>Sistema de diseño — «Bosque de niebla»</h1>
-    <p class="muted" style="margin-top:4px;max-width:68ch">Tokens y componentes base capturados de <code>apps/panel/src/app.css</code> y <code>apps/panel/src/shared/ui/</code>. La fuente real de la interfaz es Atkinson Hyperlegible Next; este artboard usa una pila de fuentes del sistema (sin fuentes remotas).</p>
+    <h1>Sistema de diseño — Panel de agencias</h1>
+    <p>Tokens y componentes de <code>apps/panel/src/app.css</code> y <code>apps/panel/src/shared/ui</code>. Cada tema se pinta con sus valores reales: la clase <code>dark</code> en <code>&lt;html&gt;</code> activa el oscuro. Los valores y las reglas están en <code>system.md</code>.</p>
   </header>
 
-  <!-- COLORES -->
   <section class="block" aria-labelledby="h-colors">
     <h2 id="h-colors">Colores</h2>
-    <div class="grid cols-2">
-      <div class="theme-panel light">
-        <h3>Tema claro <code>:root</code></h3>
-        <ul class="swatches">
-          <li class="swatch"><div class="chipcolor" style="background:var(--fog)"></div><b>--fog</b><span>#edf0ea</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--fog-2)"></div><b>--fog-2</b><span>#e1e7df</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--surface)"></div><b>--surface</b><span>#f9fbf7</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--line)"></div><b>--line</b><span>#ccd6ca</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--edge)"></div><b>--edge</b><span>#66786b</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--ink)"></div><b>--ink</b><span>#17261e</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--ink-2)"></div><b>--ink-2</b><span>#405146</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--ink-3)"></div><b>--ink-3</b><span>#566659</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--forest)"></div><b>--forest</b><span>#1d382a</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--forest-2)"></div><b>--forest-2</b><span>#2b4b3a</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest)"></div><b>--on-forest</b><span>#e8f0e4</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest-2)"></div><b>--on-forest-2</b><span>#b9cdbe</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--fern)"></div><b>--fern</b><span>#3a6b43</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-fern)"></div><b>--on-fern</b><span>#ffffff</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--moss)"></div><b>--moss</b><span>#6a8c4b</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--filled)"></div><b>--filled</b><span>#cbddb8</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia)"></div><b>--heliconia</b><span>#b5361e</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-heliconia)"></div><b>--on-heliconia</b><span>#ffffff</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia-bg)"></div><b>--heliconia-bg</b><span>#fbe9e2</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--peak)"></div><b>--peak</b><span>#9c6208</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-bg)"></div><b>--sandbox-bg</b><span>#f4e8c6</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-ink)"></div><b>--sandbox-ink</b><span>#55400a</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--halo)"></div><b>--halo</b><span>#0e5f7a</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--halo-forest)"></div><b>--halo-forest</b><span>#a9dceb</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--haze)"></div><b>--haze</b><span>rgb(255 255 255 / 0.65)</span></li>
-        </ul>
-      </div>
-      <div class="theme-panel dark">
-        <h3>Tema oscuro <code>.dark</code></h3>
-        <ul class="swatches">
-          <li class="swatch"><div class="chipcolor" style="background:var(--fog)"></div><b>--fog</b><span>#0e1612</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--fog-2)"></div><b>--fog-2</b><span>#141f19</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--surface)"></div><b>--surface</b><span>#18261f</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--line)"></div><b>--line</b><span>#2a3d33</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--edge)"></div><b>--edge</b><span>#7c9684</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--ink)"></div><b>--ink</b><span>#e6efe8</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--ink-2)"></div><b>--ink-2</b><span>#b7c9bc</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--ink-3)"></div><b>--ink-3</b><span>#97ad9e</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--forest)"></div><b>--forest</b><span>#08100c</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--forest-2)"></div><b>--forest-2</b><span>#14241b</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest)"></div><b>--on-forest</b><span>#e6efe8</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-forest-2)"></div><b>--on-forest-2</b><span>#a9bfaf</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--fern)"></div><b>--fern</b><span>#8fcb93</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-fern)"></div><b>--on-fern</b><span>#0b1f11</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--moss)"></div><b>--moss</b><span>#7fa35c</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--filled)"></div><b>--filled</b><span>#2d4b35</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia)"></div><b>--heliconia</b><span>#ff8f70</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--on-heliconia)"></div><b>--on-heliconia</b><span>#2b0d06</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--heliconia-bg)"></div><b>--heliconia-bg</b><span>#3a1a12</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--peak)"></div><b>--peak</b><span>#f0b94d</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-bg)"></div><b>--sandbox-bg</b><span>#3a3116</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--sandbox-ink)"></div><b>--sandbox-ink</b><span>#f0dda2</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--halo)"></div><b>--halo</b><span>#8bd3ea</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--halo-forest)"></div><b>--halo-forest</b><span>#8bd3ea</span></li>
-          <li class="swatch"><div class="chipcolor" style="background:var(--haze)"></div><b>--haze</b><span>rgb(130 170 150 / 0.1)</span></li>
-        </ul>
-      </div>
+    <div class="two">
+      <div class="theme-panel light"><h3 class="panel-title">Claro <span class="sw-note">:root · 53 colores</span></h3><div class="sw-group"><h4 class="section-label">Superficies</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--canvas)"></i></span><span class="sw-text"><b>--canvas</b><code>#f4f4f1</code></span></li><li><span class="chipcolor"><i style="background:var(--surface)"></i></span><span class="sw-text"><b>--surface</b><code>#ffffff</code></span></li><li><span class="chipcolor"><i style="background:var(--surface-2)"></i></span><span class="sw-text"><b>--surface-2</b><code>#fafaf8</code></span></li><li><span class="chipcolor"><i style="background:var(--sunken)"></i></span><span class="sw-text"><b>--sunken</b><code>#efefeb</code></span></li><li><span class="chipcolor"><i style="background:var(--hover)"></i></span><span class="sw-text"><b>--hover</b><code>#f2f2ef</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Bordes</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--line)"></i></span><span class="sw-text"><b>--line</b><code>#e7e7e3</code></span></li><li><span class="chipcolor"><i style="background:var(--line-strong)"></i></span><span class="sw-text"><b>--line-strong</b><code>#d6d6d1</code></span></li><li><span class="chipcolor"><i style="background:var(--edge)"></i></span><span class="sw-text"><b>--edge</b><code>#8b8b85</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Tinta</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--ink)"></i></span><span class="sw-text"><b>--ink</b><code>#121212</code></span></li><li><span class="chipcolor"><i style="background:var(--ink-2)"></i></span><span class="sw-text"><b>--ink-2</b><code>#53534e</code></span></li><li><span class="chipcolor"><i style="background:var(--ink-3)"></i></span><span class="sw-text"><b>--ink-3</b><code>#696963</code></span></li><li><span class="chipcolor"><i style="background:var(--ink-4)"></i></span><span class="sw-text"><b>--ink-4</b><code>#a3a39d</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Acción principal</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--primary)"></i></span><span class="sw-text"><b>--primary</b><code>#121212</code></span></li><li><span class="chipcolor"><i style="background:var(--on-primary)"></i></span><span class="sw-text"><b>--on-primary</b><code>#ffffff</code></span></li><li><span class="chipcolor"><i style="background:var(--primary-hover)"></i></span><span class="sw-text"><b>--primary-hover</b><code>#2b2b2b</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Bloque oscuro</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--hero)"></i></span><span class="sw-text"><b>--hero</b><code>#121212</code></span></li><li><span class="chipcolor" style="background:var(--hero)"><i style="background:var(--hero-line)"></i></span><span class="sw-text"><b>--hero-line</b><code>rgb(255 255 255 / 0.09)</code></span></li><li><span class="chipcolor"><i style="background:var(--on-hero)"></i></span><span class="sw-text"><b>--on-hero</b><code>#f4f4f1</code></span></li><li><span class="chipcolor"><i style="background:var(--on-hero-2)"></i></span><span class="sw-text"><b>--on-hero-2</b><code>#a9a9a3</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Acento</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--accent)"></i></span><span class="sw-text"><b>--accent</b><code>#1c7a4a</code></span></li><li><span class="chipcolor"><i style="background:var(--accent-soft)"></i></span><span class="sw-text"><b>--accent-soft</b><code>#e5f2ea</code></span></li><li><span class="chipcolor"><i style="background:var(--on-accent)"></i></span><span class="sw-text"><b>--on-accent</b><code>#ffffff</code></span></li><li><span class="chipcolor"><i style="background:var(--accent-bright)"></i></span><span class="sw-text"><b>--accent-bright</b><code>#37b874</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Estados</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--ok)"></i></span><span class="sw-text"><b>--ok</b><code>#1c7a4a</code></span></li><li><span class="chipcolor"><i style="background:var(--ok-soft)"></i></span><span class="sw-text"><b>--ok-soft</b><code>#e5f2ea</code></span></li><li><span class="chipcolor"><i style="background:var(--on-ok)"></i></span><span class="sw-text"><b>--on-ok</b><code>#ffffff</code></span></li><li><span class="chipcolor"><i style="background:var(--warn)"></i></span><span class="sw-text"><b>--warn</b><code>#8a5300</code></span></li><li><span class="chipcolor"><i style="background:var(--warn-soft)"></i></span><span class="sw-text"><b>--warn-soft</b><code>#fbefd6</code></span></li><li><span class="chipcolor"><i style="background:var(--bad)"></i></span><span class="sw-text"><b>--bad</b><code>#b42318</code></span></li><li><span class="chipcolor"><i style="background:var(--bad-soft)"></i></span><span class="sw-text"><b>--bad-soft</b><code>#fcebe8</code></span></li><li><span class="chipcolor"><i style="background:var(--on-bad)"></i></span><span class="sw-text"><b>--on-bad</b><code>#ffffff</code></span></li><li><span class="chipcolor"><i style="background:var(--info)"></i></span><span class="sw-text"><b>--info</b><code>#1f5aa6</code></span></li><li><span class="chipcolor"><i style="background:var(--info-soft)"></i></span><span class="sw-text"><b>--info-soft</b><code>#e7effa</code></span></li><li><span class="chipcolor"><i style="background:var(--star)"></i></span><span class="sw-text"><b>--star</b><code>#a66300</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Foco y controles</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--focus)"></i></span><span class="sw-text"><b>--focus</b><code>#2563eb</code></span></li><li><span class="chipcolor"><i style="background:var(--focus-on-hero)"></i></span><span class="sw-text"><b>--focus-on-hero</b><code>#7ea6ff</code></span></li><li><span class="chipcolor"><i style="background:var(--knob)"></i></span><span class="sw-text"><b>--knob</b><code>#ffffff</code></span></li><li><span class="chipcolor" style="background:var(--canvas)"><i style="background:var(--haze)"></i></span><span class="sw-text"><b>--haze</b><code>rgb(255 255 255 / 0.65)</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Gráficas</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--bar)"></i></span><span class="sw-text"><b>--bar</b><code>#e3e3de</code></span></li><li><span class="chipcolor"><i style="background:var(--bar-hi)"></i></span><span class="sw-text"><b>--bar-hi</b><code>#121212</code></span></li><li><span class="chipcolor"><i style="background:var(--c1)"></i></span><span class="sw-text"><b>--c1</b><code>#121212</code></span></li><li><span class="chipcolor"><i style="background:var(--c2)"></i></span><span class="sw-text"><b>--c2</b><code>#1c7a4a</code></span></li><li><span class="chipcolor"><i style="background:var(--c3)"></i></span><span class="sw-text"><b>--c3</b><code>#6f6f69</code></span></li><li><span class="chipcolor"><i style="background:var(--c4)"></i></span><span class="sw-text"><b>--c4</b><code>#b9b9b3</code></span></li><li><span class="chipcolor"><i style="background:var(--c5)"></i></span><span class="sw-text"><b>--c5</b><code>#e3e3de</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Tintes</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--tint-green)"></i></span><span class="sw-text"><b>--tint-green</b><code>#e5f2ea</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-green-ink)"></i></span><span class="sw-text"><b>--tint-green-ink</b><code>#1c6b42</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-blue)"></i></span><span class="sw-text"><b>--tint-blue</b><code>#e6eefb</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-blue-ink)"></i></span><span class="sw-text"><b>--tint-blue-ink</b><code>#1f4f94</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-amber)"></i></span><span class="sw-text"><b>--tint-amber</b><code>#fbefd6</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-amber-ink)"></i></span><span class="sw-text"><b>--tint-amber-ink</b><code>#7a4a00</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-rose)"></i></span><span class="sw-text"><b>--tint-rose</b><code>#fbe8ea</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-rose-ink)"></i></span><span class="sw-text"><b>--tint-rose-ink</b><code>#9b2335</code></span></li></ul></div></div>
+      <div class="theme-panel dark"><h3 class="panel-title">Oscuro <span class="sw-note">.dark · 53 colores</span></h3><div class="sw-group"><h4 class="section-label">Superficies</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--canvas)"></i></span><span class="sw-text"><b>--canvas</b><code>#0b0b0b</code></span></li><li><span class="chipcolor"><i style="background:var(--surface)"></i></span><span class="sw-text"><b>--surface</b><code>#141414</code></span></li><li><span class="chipcolor"><i style="background:var(--surface-2)"></i></span><span class="sw-text"><b>--surface-2</b><code>#181818</code></span></li><li><span class="chipcolor"><i style="background:var(--sunken)"></i></span><span class="sw-text"><b>--sunken</b><code>#1f1f1f</code></span></li><li><span class="chipcolor"><i style="background:var(--hover)"></i></span><span class="sw-text"><b>--hover</b><code>#1c1c1c</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Bordes</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--line)"></i></span><span class="sw-text"><b>--line</b><code>#242424</code></span></li><li><span class="chipcolor"><i style="background:var(--line-strong)"></i></span><span class="sw-text"><b>--line-strong</b><code>#333333</code></span></li><li><span class="chipcolor"><i style="background:var(--edge)"></i></span><span class="sw-text"><b>--edge</b><code>#6e6e69</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Tinta</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--ink)"></i></span><span class="sw-text"><b>--ink</b><code>#f2f2ef</code></span></li><li><span class="chipcolor"><i style="background:var(--ink-2)"></i></span><span class="sw-text"><b>--ink-2</b><code>#b3b3ad</code></span></li><li><span class="chipcolor"><i style="background:var(--ink-3)"></i></span><span class="sw-text"><b>--ink-3</b><code>#8f8f89</code></span></li><li><span class="chipcolor"><i style="background:var(--ink-4)"></i></span><span class="sw-text"><b>--ink-4</b><code>#5e5e59</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Acción principal</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--primary)"></i></span><span class="sw-text"><b>--primary</b><code>#f2f2ef</code></span></li><li><span class="chipcolor"><i style="background:var(--on-primary)"></i></span><span class="sw-text"><b>--on-primary</b><code>#0e0e0e</code></span></li><li><span class="chipcolor"><i style="background:var(--primary-hover)"></i></span><span class="sw-text"><b>--primary-hover</b><code>#d9d9d4</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Bloque oscuro</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--hero)"></i></span><span class="sw-text"><b>--hero</b><code>#10251a</code></span></li><li><span class="chipcolor" style="background:var(--hero)"><i style="background:var(--hero-line)"></i></span><span class="sw-text"><b>--hero-line</b><code>rgb(255 255 255 / 0.07)</code></span></li><li><span class="chipcolor"><i style="background:var(--on-hero)"></i></span><span class="sw-text"><b>--on-hero</b><code>#eaf4ee</code></span></li><li><span class="chipcolor"><i style="background:var(--on-hero-2)"></i></span><span class="sw-text"><b>--on-hero-2</b><code>#9db8a8</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Acento</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--accent)"></i></span><span class="sw-text"><b>--accent</b><code>#4cc38a</code></span></li><li><span class="chipcolor"><i style="background:var(--accent-soft)"></i></span><span class="sw-text"><b>--accent-soft</b><code>#122a1d</code></span></li><li><span class="chipcolor"><i style="background:var(--on-accent)"></i></span><span class="sw-text"><b>--on-accent</b><code>#06120b</code></span></li><li><span class="chipcolor"><i style="background:var(--accent-bright)"></i></span><span class="sw-text"><b>--accent-bright</b><code>#4cc38a</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Estados</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--ok)"></i></span><span class="sw-text"><b>--ok</b><code>#4cc38a</code></span></li><li><span class="chipcolor"><i style="background:var(--ok-soft)"></i></span><span class="sw-text"><b>--ok-soft</b><code>#122a1d</code></span></li><li><span class="chipcolor"><i style="background:var(--on-ok)"></i></span><span class="sw-text"><b>--on-ok</b><code>#06120b</code></span></li><li><span class="chipcolor"><i style="background:var(--warn)"></i></span><span class="sw-text"><b>--warn</b><code>#e9b25a</code></span></li><li><span class="chipcolor"><i style="background:var(--warn-soft)"></i></span><span class="sw-text"><b>--warn-soft</b><code>#2a2010</code></span></li><li><span class="chipcolor"><i style="background:var(--bad)"></i></span><span class="sw-text"><b>--bad</b><code>#f28b7d</code></span></li><li><span class="chipcolor"><i style="background:var(--bad-soft)"></i></span><span class="sw-text"><b>--bad-soft</b><code>#2e1512</code></span></li><li><span class="chipcolor"><i style="background:var(--on-bad)"></i></span><span class="sw-text"><b>--on-bad</b><code>#2b0c08</code></span></li><li><span class="chipcolor"><i style="background:var(--info)"></i></span><span class="sw-text"><b>--info</b><code>#82aef0</code></span></li><li><span class="chipcolor"><i style="background:var(--info-soft)"></i></span><span class="sw-text"><b>--info-soft</b><code>#14223a</code></span></li><li><span class="chipcolor"><i style="background:var(--star)"></i></span><span class="sw-text"><b>--star</b><code>#e9b25a</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Foco y controles</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--focus)"></i></span><span class="sw-text"><b>--focus</b><code>#7ea6ff</code></span></li><li><span class="chipcolor"><i style="background:var(--focus-on-hero)"></i></span><span class="sw-text"><b>--focus-on-hero</b><code>#7ea6ff</code></span></li><li><span class="chipcolor"><i style="background:var(--knob)"></i></span><span class="sw-text"><b>--knob</b><code>#f2f2ef</code></span></li><li><span class="chipcolor" style="background:var(--canvas)"><i style="background:var(--haze)"></i></span><span class="sw-text"><b>--haze</b><code>rgb(255 255 255 / 0.06)</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Gráficas</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--bar)"></i></span><span class="sw-text"><b>--bar</b><code>#2a2a2a</code></span></li><li><span class="chipcolor"><i style="background:var(--bar-hi)"></i></span><span class="sw-text"><b>--bar-hi</b><code>#f2f2ef</code></span></li><li><span class="chipcolor"><i style="background:var(--c1)"></i></span><span class="sw-text"><b>--c1</b><code>#f2f2ef</code></span></li><li><span class="chipcolor"><i style="background:var(--c2)"></i></span><span class="sw-text"><b>--c2</b><code>#4cc38a</code></span></li><li><span class="chipcolor"><i style="background:var(--c3)"></i></span><span class="sw-text"><b>--c3</b><code>#8f8f89</code></span></li><li><span class="chipcolor"><i style="background:var(--c4)"></i></span><span class="sw-text"><b>--c4</b><code>#4a4a46</code></span></li><li><span class="chipcolor"><i style="background:var(--c5)"></i></span><span class="sw-text"><b>--c5</b><code>#2c2c2a</code></span></li></ul></div><div class="sw-group"><h4 class="section-label">Tintes</h4><ul class="swatches"><li><span class="chipcolor"><i style="background:var(--tint-green)"></i></span><span class="sw-text"><b>--tint-green</b><code>#122a1d</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-green-ink)"></i></span><span class="sw-text"><b>--tint-green-ink</b><code>#7ed3a6</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-blue)"></i></span><span class="sw-text"><b>--tint-blue</b><code>#14223a</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-blue-ink)"></i></span><span class="sw-text"><b>--tint-blue-ink</b><code>#9cc0f5</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-amber)"></i></span><span class="sw-text"><b>--tint-amber</b><code>#2a2010</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-amber-ink)"></i></span><span class="sw-text"><b>--tint-amber-ink</b><code>#efc27a</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-rose)"></i></span><span class="sw-text"><b>--tint-rose</b><code>#2e1519</code></span></li><li><span class="chipcolor"><i style="background:var(--tint-rose-ink)"></i></span><span class="sw-text"><b>--tint-rose-ink</b><code>#f2a3ae</code></span></li></ul></div></div>
     </div>
   </section>
 
-  <!-- TIPOGRAFÍA -->
   <section class="block" aria-labelledby="h-type">
     <h2 id="h-type">Tipografía</h2>
-    <div class="card" style="padding:8px 24px">
-      <div class="type-row"><code>--text-note · 12px / 1.5</code><span style="font-size:12px;line-height:1.5">Nota: cupos disponibles para la salida del sábado</span></div>
-      <div class="type-row"><code>--text-detail · 14px / 1.45</code><span style="font-size:14px;line-height:1.45">Detalle: etiquetas de campo, ayudas y chips</span></div>
-      <div class="type-row"><code>--text-body · 16px / 1.5</code><span style="font-size:16px;line-height:1.5">Cuerpo: texto de la interfaz, campos y botones</span></div>
-      <div class="type-row"><code>--text-lead · 18px / 1.45</code><span style="font-size:18px;line-height:1.45">Texto destacado de una pantalla</span></div>
-      <div class="type-row"><code>--text-section · 22px / 1.25</code><span style="font-size:22px;line-height:1.25;font-weight:700">Título de sección</span></div>
-      <div class="type-row"><code>--text-page · 28px / 1.15</code><span style="font-size:28px;line-height:1.15;font-weight:700">Título de pantalla</span></div>
-      <div class="type-row"><code>--text-figure-lg · 36px / 1.1</code><span class="figure" style="font-size:36px;line-height:1.1;font-weight:700">$ 1.250.000</span></div>
-      <div class="type-row"><code>.section-label</code><span class="section-label">Etiqueta en mayúsculas</span></div>
+    <div class="fam">
+      <div class="card"><div class="sample-d">Salidas de la semana</div><code>--font-display: "Bahnschrift", "DIN Alternate", var(--font-sans)</code><code>En la app: Barlow 500 y 600 (autoalojada); aquí, el respaldo.</code></div>
+      <div class="card"><div class="sample-s">Texto de la interfaz con la fuente del sistema: etiquetas, ayudas y tablas.</div><code>--font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif</code></div>
     </div>
-    <p class="note" style="margin-top:12px">Pesos declarados: 400, 600 (<code>.figure</code>) y 700 (títulos, etiquetas, botones). Cifras con <code>lining-nums tabular-nums</code>.</p>
+    <div class="card" style="padding: 8px 20px">
+      <div class="type-row"><code>--text-figure-lg · 27px / 1.15</code><span class="figure" style="font-size:var(--text-figure-lg);line-height:var(--text-figure-lg--line-height);">$ 12.480.000</span></div><div class="type-row"><code>--text-page · 28px / 1.15</code><span class="" style="font-size:var(--text-page);line-height:var(--text-page--line-height);font-family:var(--font-display);font-weight:600;letter-spacing:-0.01em;">Resumen de la semana</span></div><div class="type-row"><code>--text-section · 18px / 1.3</code><span class="" style="font-size:var(--text-section);line-height:var(--text-section--line-height);font-family:var(--font-display);font-weight:600;letter-spacing:-0.01em;">Próximas salidas</span></div><div class="type-row"><code>--text-lead · 16px / 1.45</code><span class="" style="font-size:var(--text-lead);line-height:var(--text-lead--line-height);">Texto destacado de la pantalla</span></div><div class="type-row"><code>--text-body · 14px / 1.5</code><span class="" style="font-size:var(--text-body);line-height:var(--text-body--line-height);">Cuerpo: campos, tabla y descripciones largas</span></div><div class="type-row"><code>--text-detail · 13px / 1.45</code><span class="" style="font-size:var(--text-detail);line-height:var(--text-detail--line-height);">Detalle: etiquetas de campo, ayudas y botones</span></div><div class="type-row"><code>--text-note · 12px / 1.5</code><span class="" style="font-size:var(--text-note);line-height:var(--text-note--line-height);">Notas, píldoras y cabeceras de tabla</span></div>
+    </div>
   </section>
 
-  <!-- ESPACIADO -->
-  <section class="block" aria-labelledby="h-space">
-    <h2 id="h-space">Espaciado</h2>
-    <div class="card" style="padding:16px 24px">
-      <div class="space-row"><code>gap de .pill</code><span class="figure">4px</span><div class="space-bar" style="width:4px"></div></div>
-      <div class="space-row"><code>margin-bottom de .field-label</code><span class="figure">6px</span><div class="space-bar" style="width:6px"></div></div>
-      <div class="space-row"><code>gap de .btn, .chip, .sandbox</code><span class="figure">8px</span><div class="space-bar" style="width:8px"></div></div>
-      <div class="space-row"><code>padding vertical de .field y .btn</code><span class="figure">9px</span><div class="space-bar" style="width:9px"></div></div>
-      <div class="space-row"><code>padding vertical de celdas .ledger</code><span class="figure">10px</span><div class="space-bar" style="width:10px"></div></div>
-      <div class="space-row"><code>padding horizontal de celdas .ledger</code><span class="figure">12px</span><div class="space-bar" style="width:12px"></div></div>
-      <div class="space-row"><code>padding horizontal de .field</code><span class="figure">14px</span><div class="space-bar" style="width:14px"></div></div>
-      <div class="space-row"><code>padding horizontal de .btn-sm y .chip</code><span class="figure">16px</span><div class="space-bar" style="width:16px"></div></div>
-      <div class="space-row"><code>padding horizontal de .btn</code><span class="figure">20px</span><div class="space-bar" style="width:20px"></div></div>
-      <div class="space-row"><code>área táctil mínima (.btn, .field)</code><span class="figure">44px</span><div class="space-bar" style="width:44px"></div></div>
-    </div>
-    <p class="note" style="margin-top:12px">No hay tokens de espaciado: el panel usa la escala por defecto de Tailwind v4 y estos valores de <code>app.css</code>. Breakpoint propio: <code>--breakpoint-wide: 86rem</code>.</p>
-  </section>
-
-  <!-- RADIOS Y SOMBRAS -->
   <section class="block" aria-labelledby="h-radius">
     <h2 id="h-radius">Radios</h2>
-    <div class="grid" style="grid-template-columns:repeat(6,minmax(0,1fr))">
-      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-leaf)"></div><figcaption class="note"><code>--radius-leaf</code><br>6px 20px 6px 20px</figcaption></figure>
-      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-leaf-sm)"></div><figcaption class="note"><code>--radius-leaf-sm</code><br>4px 14px 4px 14px</figcaption></figure>
-      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-leaf-lg)"></div><figcaption class="note"><code>--radius-leaf-lg</code><br>8px 30px 8px 30px</figcaption></figure>
-      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-bud)"></div><figcaption class="note"><code>--radius-bud</code><br>50% 50% 50% 8px</figcaption></figure>
-      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-pill)"></div><figcaption class="note"><code>--radius-pill</code><br>999px</figcaption></figure>
-      <figure style="margin:0"><div class="radius-box" style="border-radius:var(--radius-field)"></div><figcaption class="note"><code>--radius-field</code><br>12px</figcaption></figure>
+    <div class="radii">
+      <div><div class="radius-box" style="border-radius:var(--radius-soft)"><span class="note">8px</span></div><b>--radius-soft</b><span class="note">Opciones de Select, globo del riel</span></div><div><div class="radius-box" style="border-radius:var(--radius-field)"><span class="note">10px</span></div><b>--radius-field</b><span class="note">Campos, .icon-button</span></div><div><div class="radius-box" style="border-radius:var(--radius-block)"><span class="note">12px</span></div><b>--radius-block</b><span class="note">Avatares, Notice, renglón del riel</span></div><div><div class="radius-box" style="border-radius:var(--radius-card)"><span class="note">16px</span></div><b>--radius-card</b><span class="note">.card, .strip</span></div><div><div class="radius-box" style="border-radius:var(--radius-sheet)"><span class="note">24px</span></div><b>--radius-sheet</b><span class="note">Diálogos</span></div><div><div class="radius-box" style="border-radius:var(--radius-pill)"><span class="note">999px</span></div><b>--radius-pill</b><span class="note">Botones, chips, píldoras</span></div>
     </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-space">
+    <h2 id="h-space">Espaciado</h2>
+    <div class="card" style="padding: 12px 20px">
+      <div class="space-row"><code>.field padding</code><code>8px 12px</code><span class="space-bar" style="width:48px"></span></div><div class="space-row"><code>.field-label margin-bottom</code><code>6px</code><span class="space-bar" style="width:36px"></span></div><div class="space-row"><code>.btn padding</code><code>6px 14px</code><span class="space-bar" style="width:84px"></span></div><div class="space-row"><code>.btn-sm padding</code><code>4px 11px</code><span class="space-bar" style="width:66px"></span></div><div class="space-row"><code>.btn-text padding</code><code>6px 12px</code><span class="space-bar" style="width:72px"></span></div><div class="space-row"><code>.icon-button tamaño</code><code>36px</code><span class="space-bar" style="width:216px"></span></div><div class="space-row"><code>.chip padding</code><code>4px 12px</code><span class="space-bar" style="width:72px"></span></div><div class="space-row"><code>.seg padding</code><code>3px</code><span class="space-bar" style="width:18px"></span></div><div class="space-row"><code>.seg > button padding</code><code>0 12px</code><span class="space-bar" style="width:72px"></span></div><div class="space-row"><code>.switch tamaño</code><code>38px</code><span class="space-bar" style="width:228px"></span></div><div class="space-row"><code>.pill padding</code><code>0 9px</code><span class="space-bar" style="width:54px"></span></div><div class="space-row"><code>.sandbox padding</code><code>4px 14px</code><span class="space-bar" style="width:84px"></span></div><div class="space-row"><code>.ledger th padding</code><code>9px 12px</code><span class="space-bar" style="width:72px"></span></div><div class="space-row"><code>.ledger td padding</code><code>8px 12px</code><span class="space-bar" style="width:72px"></span></div><div class="space-row"><code>.section-title gap</code><code>10px</code><span class="space-bar" style="width:60px"></span></div>
+    </div>
+    <p class="note" style="margin-top:10px">Sin tokens de espaciado: escala por defecto de Tailwind v4 y valores en píxeles dentro de las clases. Las barras muestran el valor mayor de cada fila a 6×. Único token: <code>--breakpoint-wide: 86rem</code>.</p>
   </section>
 
   <section class="block" aria-labelledby="h-shadow">
-    <h2 id="h-shadow">Sombras y foco</h2>
-    <div class="grid cols-3">
-      <figure style="margin:0"><div class="shadow-box" style="box-shadow:0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent);border-color:var(--halo)"><span class="note">Campo con foco</span></div><figcaption class="note"><code>0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent)</code></figcaption></figure>
-      <figure style="margin:0"><div class="shadow-box"><span aria-hidden="true" style="display:block;width:18px;height:18px;border-radius:999px;background:var(--surface);box-shadow:0 1px 3px rgb(0 0 0 / 0.3);border:1px solid var(--line)"></span></div><figcaption class="note"><code>0 1px 3px rgb(0 0 0 / 0.3)</code> (pulgar del interruptor)</figcaption></figure>
-      <figure style="margin:0"><div class="shadow-box" style="outline:3px solid var(--halo);outline-offset:3px"><span class="note">Anillo <code>:focus-visible</code></span></div><figcaption class="note"><code>outline: 3px solid var(--halo); outline-offset: 3px</code></figcaption></figure>
+    <h2 id="h-shadow">Sombras</h2>
+    <div class="two">
+      <div class="theme-panel light"><h3 class="panel-title">Claro</h3><div class="shadow-stage"><div class="shadow-trio">
+        <div class="shadow-box shadow-card"><span><b>--shadow-card</b><code>0 1px 2px rgb(18 18 18 / 0.04)</code></span></div>
+        <div class="shadow-box shadow-pop"><span><b>--shadow-pop</b><code>0 22px 48px -18px rgb(18 18 18 / 0.32), 0 2px 8px rgb(18 18 18 / 0.06)</code></span></div>
+        <div class="shadow-box focus-demo"><button class="btn btn-secondary" type="button">Foco · --focus</button></div>
+      </div></div></div><div class="theme-panel dark"><h3 class="panel-title">Oscuro</h3><div class="shadow-stage"><div class="shadow-trio">
+        <div class="shadow-box shadow-card"><span><b>--shadow-card</b><code>none</code></span></div>
+        <div class="shadow-box shadow-pop"><span><b>--shadow-pop</b><code>0 22px 48px -16px rgb(0 0 0 / 0.75), 0 0 0 1px #2a2a2a</code></span></div>
+        <div class="shadow-box focus-demo"><button class="btn btn-secondary" type="button">Foco · --focus</button></div>
+      </div></div></div>
     </div>
-    <p class="note" style="margin-top:12px">El diseño es plano: no hay tokens de sombra. La lista de <code>Select</code> usa <code>shadow-xl shadow-black/20</code> de Tailwind (valor numérico no presente en las fuentes, por eso no se dibuja aquí).</p>
   </section>
 
-  <!-- COMPONENTES -->
   <section class="block" aria-labelledby="h-comp">
     <h2 id="h-comp">Componentes</h2>
+    <div class="two">
+<div class="theme-panel light" data-theme-name="light">
+  <h3 class="panel-title">Claro <span class="sw-note">:root</span></h3>
 
-    <h3>Botones</h3>
-    <div class="row card" style="padding:20px">
-      <button type="button" class="btn btn-primary">Guardar cambios</button>
-      <button type="button" class="btn btn-secondary">Cancelar</button>
-      <button type="button" class="btn btn-danger">Cancelar salida</button>
-      <button type="button" class="btn btn-urgent">Renovar RNT</button>
-      <button type="button" class="btn btn-text">Editar</button>
-      <button type="button" class="btn btn-primary btn-sm">Pequeño</button>
-      <button type="button" class="btn btn-primary" disabled>Deshabilitado</button>
-      <a href="#h-comp" class="link">Enlace de texto</a>
+  <h4 class="section-label">Botones</h4>
+  <div class="row">
+    <button class="btn btn-primary" type="button">Publicar plan</button>
+    <button class="btn btn-secondary" type="button">Guardar borrador</button>
+    <button class="btn btn-danger" type="button">Cancelar salida</button>
+    <button class="btn btn-urgent" type="button">Renovar RNT</button>
+    <button class="btn btn-text" type="button">Editar</button>
+    <button class="btn btn-primary btn-sm" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5v14"/></svg>Nuevo</button>
+    <button class="btn btn-primary" type="button" disabled>Deshabilitado</button>
+    <button class="icon-button" type="button" aria-label="Actualizar datos"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg></button>
+  </div>
+
+  <h4 class="section-label">Campos, interruptor y selección</h4>
+  <div class="grid2">
+    <div><label class="field-label" for="n-light-2">Nombre del plan</label><input id="sel-light-1" class="field" value="Cañón del Chicamocha, 2 días" /></div>
+    <div><label class="field-label" for="c-light-3">Cupos</label><input id="c-light-4" class="field" aria-invalid="true" value="0" /><p class="help bad">Ingresa al menos 1 cupo.</p></div>
+  </div>
+  <div class="row spaced">
+    <label class="inline"><input class="switch" type="checkbox" checked /> Incluye transporte</label>
+    <label class="inline"><input class="switch" type="checkbox" /> Incluye seguro</label>
+    <button class="chip" type="button" aria-pressed="true">Aventura</button>
+    <button class="chip" type="button">Cultura</button>
+    <button class="chip" type="button">Naturaleza</button>
+  </div>
+  <div class="row spaced">
+    <div class="seg" role="group" aria-label="Qué salidas ver"><button type="button" aria-pressed="true">Próximas <span class="cnt">8</span></button><button type="button" aria-pressed="false">Pasadas <span class="cnt">24</span></button><button type="button" aria-pressed="false">Todas</button></div>
+    <div class="seg seg-sm" role="radiogroup" aria-label="Tema"><button type="button" role="radio" aria-checked="false"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM8 21h8M12 17v4"/></svg>Sistema</button><button type="button" role="radio" aria-checked="true"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0 -8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>Claro</button><button type="button" role="radio" aria-checked="false"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Oscuro</button></div>
+  </div>
+
+  <h4 class="section-label">Píldoras de estado y avatares</h4>
+  <div class="row">
+    <span class="pill pill-ok">Confirmada</span><span class="pill pill-warning">Pendiente</span><span class="pill pill-error">Cancelada</span><span class="pill pill-neutral">Borrador</span><span class="pill pill-today">Hoy</span>
+    <span class="sandbox"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0 -20 0M12 16v-4M12 8h.01"/></svg>Modo de prueba</span>
+    <span class="av av-ink round">SN</span><span class="av av-neutral">LP</span><span class="av av-green">MR</span><span class="av av-blue">JC</span><span class="av av-amber">AG</span><span class="av av-rose">DV</span>
+  </div>
+
+  <h4 class="section-label">Cifras, barra de avance y estrellas</h4>
+  <dl class="strip">
+    <div class="card metric hero"><dt>Ventas del mes</dt><dd><span class="figure val"><span class="cur">$</span> 12.480.000</span><span class="sub"><b class="delta"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 7 13.5 15.5l-5-5L2 17M16 7h6v6"/></svg><span class="sr">Subió </span>18 %</b> vs. mes anterior</span><svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0.0,26.0C5.6,25.4 22.2,22.6 33.3,22.6C44.4,22.6 55.6,27.1 66.7,26.0C77.8,24.9 88.9,16.9 100.0,15.7C111.1,14.6 122.2,20.3 133.3,19.1C144.4,18.0 155.6,11.7 166.7,8.9C177.8,6.0 194.4,3.1 200.0,2.0L200,28L0,28Z" fill="currentColor" opacity="0.1"/><path d="M0.0,26.0C5.6,25.4 22.2,22.6 33.3,22.6C44.4,22.6 55.6,27.1 66.7,26.0C77.8,24.9 88.9,16.9 100.0,15.7C111.1,14.6 122.2,20.3 133.3,19.1C144.4,18.0 155.6,11.7 166.7,8.9C177.8,6.0 194.4,3.1 200.0,2.0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></dd></div>
+    <div class="card metric"><dt>Reservas</dt><dd><span class="figure val">62</span><span class="sub"><b class="delta up"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 7 13.5 15.5l-5-5L2 17M16 7h6v6"/></svg><span class="sr">Subió </span>9 %</b> vs. mes anterior</span><svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0.0,26.0C5.6,25.2 22.2,21.2 33.3,21.2C44.4,21.2 55.6,26.8 66.7,26.0C77.8,25.2 88.9,18.8 100.0,16.4C111.1,14.0 122.2,11.6 133.3,11.6C144.4,11.6 155.6,18.0 166.7,16.4C177.8,14.8 194.4,4.4 200.0,2.0L200,28L0,28Z" fill="currentColor" opacity="0.1"/><path d="M0.0,26.0C5.6,25.2 22.2,21.2 33.3,21.2C44.4,21.2 55.6,26.8 66.7,26.0C77.8,25.2 88.9,18.8 100.0,16.4C111.1,14.0 122.2,11.6 133.3,11.6C144.4,11.6 155.6,18.0 166.7,16.4C177.8,14.8 194.4,4.4 200.0,2.0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></dd></div>
+    <div class="card metric"><dt>Cancelaciones</dt><dd><span class="figure val warn">3</span><span class="sub"><b class="delta down"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 17 13.5 8.5l-5 5L2 7M16 17h6v-6"/></svg><span class="sr">Bajó </span>2 %</b> vs. mes anterior</span><svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0.0,2.0C5.6,3.3 22.2,10.0 33.3,10.0C44.4,10.0 55.6,0.7 66.7,2.0C77.8,3.3 88.9,15.3 100.0,18.0C111.1,20.7 122.2,16.7 133.3,18.0C144.4,19.3 155.6,24.7 166.7,26.0C177.8,27.3 194.4,26.0 200.0,26.0L200,28L0,28Z" fill="currentColor" opacity="0.1"/><path d="M0.0,2.0C5.6,3.3 22.2,10.0 33.3,10.0C44.4,10.0 55.6,0.7 66.7,2.0C77.8,3.3 88.9,15.3 100.0,18.0C111.1,20.7 122.2,16.7 133.3,18.0C144.4,19.3 155.6,24.7 166.7,26.0C177.8,27.3 194.4,26.0 200.0,26.0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></dd></div>
+  </dl>
+  <div class="row spaced bars">
+    <div class="meter-wrap"><div class="meter" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="9" aria-label="9 de 12 cupos vendidos"><span style="width:75%"></span></div><span class="note">9 de 12 cupos</span></div>
+    <div class="meter-wrap"><div class="meter lg" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12" aria-label="12 de 12 cupos vendidos"><span class="full" style="width:100%"></span></div><span class="note">Cupo lleno</span></div>
+    <span class="row tight"><span class="stars" role="img" aria-label="4.8 de 5 estrellas"><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg></span><b class="figure">4,8</b><span class="note">(124 reseñas)</span></span>
+  </div>
+
+  <h4 class="section-label">Avisos</h4>
+  <div class="stack">
+    <div class="notice notice-info"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0 -20 0M12 16v-4M12 8h.01"/></svg><span>Las liquidaciones se generan cada lunes.</span><button class="btn btn-secondary btn-sm" type="button">Ver</button></div>
+    <div class="notice notice-warning"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg><span>Tu RNT vence en 12 días.</span><button class="btn btn-secondary btn-sm" type="button">Renovar</button></div>
+    <div class="notice notice-error"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg><span>No pudimos validar la cuenta para dispersiones.</span></div>
+  </div>
+
+  <h4 class="section-label">Tabla y tarjeta</h4>
+  <section class="card" aria-label="Próximas salidas">
+    <div class="card-head"><div><h5>Próximas salidas</h5><p>Los siguientes 14 días</p></div><div class="seg seg-sm" role="group" aria-label="Rango"><button type="button" aria-pressed="true">14 días</button><button type="button" aria-pressed="false">30 días</button></div></div>
+    <table class="ledger"><caption class="sr">Próximas salidas</caption>
+      <thead><tr><th scope="col">Plan</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col" class="num">Total</th></tr></thead>
+      <tbody>
+        <tr><td>Cañón del Chicamocha</td><td class="date">12 dic</td><td><span class="pill pill-today">Hoy</span></td><td class="num">$ 3.150.000</td></tr>
+        <tr><td>Ruta del café, Salento</td><td class="date">15 dic</td><td><span class="pill pill-ok">Confirmada</span></td><td class="num">$ 2.040.000</td></tr>
+        <tr><td>Paramo de Ocetá</td><td class="date">19 dic</td><td><span class="pill pill-warning">Pendiente</span></td><td class="num">$ 880.000</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="3">Total</th><td class="num">$ 6.070.000</td></tr></tfoot>
+    </table>
+    <nav class="pager" aria-label="Páginas"><span aria-live="polite">1–3 de 12 salidas</span><div class="row tight"><button class="icon-button sm32" type="button" aria-label="Página anterior" disabled><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg></button><button class="icon-button sm32" type="button" aria-label="Página siguiente"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18l 6-6-6-6"/></svg></button></div></nav>
+  </section>
+
+  <h4 class="section-label">Selector abierto, vacío y bloque con curvas de nivel</h4>
+  <div class="grid2 top">
+    <div>
+      <button class="field select" type="button" aria-haspopup="listbox" aria-expanded="true"><span>Medellín</span><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l 6 6 6-6"/></svg></button>
+      <ul class="pop listbox" role="listbox" aria-label="Ciudad"><li role="option" aria-selected="false"><span class="ck"></span>Bogotá</li><li role="option" aria-selected="true" class="sel"><svg class="ic sm ck" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Medellín</li><li role="option" aria-selected="false"><span class="ck"></span>Cali</li></ul>
     </div>
+    <div class="empty"><div class="empty-ic"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM16 2v4M8 2v4M3 10h18"/></svg></div><h5>Sin salidas este mes</h5><p>Crea una fecha para empezar a recibir reservas.</p><button class="btn btn-primary btn-sm" type="button">Nueva fecha</button></div>
+  </div>
+  <div class="card hero money"><svg class="topo" viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><ellipse cx="250" cy="40" rx="26" ry="22" class=""/><ellipse cx="250" cy="40" rx="54" ry="44" class=""/><ellipse cx="250" cy="40" rx="82" ry="66" class="hi"/><ellipse cx="250" cy="40" rx="110" ry="88" class=""/><ellipse cx="250" cy="40" rx="138" ry="110" class="hi"/><ellipse cx="250" cy="40" rx="166" ry="132" class=""/><ellipse cx="250" cy="40" rx="194" ry="154" class=""/></svg><span class="dt">Saldo por liquidar</span><span class="figure big"><span class="cur">$</span> 4.920.000</span><span class="sub">Próxima dispersión el lunes <span class="pill">Programada</span></span></div>
 
-    <div class="grid cols-2" style="margin-top:32px">
-      <div>
-        <h3>Campo y select</h3>
-        <div class="card" style="padding:20px">
-          <div style="margin-bottom:16px">
-            <label class="field-label" for="demo-name">Nombre del plan</label>
-            <input id="demo-name" class="field" type="text" placeholder="Ej. Caminata al amanecer" aria-describedby="demo-name-help">
-            <p id="demo-name-help" class="note" style="margin-top:4px">Lo verá quien reserve.</p>
-          </div>
-          <div style="margin-bottom:16px">
-            <label class="field-label" for="demo-price">Precio (con error)</label>
-            <input id="demo-price" class="field" type="text" value="abc" aria-invalid="true" aria-describedby="demo-price-error">
-            <p id="demo-price-error" class="note" style="margin-top:4px;color:var(--heliconia)">Escribe un valor numérico.</p>
-          </div>
-          <div class="field-label" id="demo-cat-label">Categoría</div>
-          <button type="button" class="field" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="demo-cat-label demo-cat-btn" id="demo-cat-btn" style="display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer">
-            <span>Senderismo</span>
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-2)"><path d="M3 6l5 5 5-5"/></svg>
-          </button>
-          <p class="note" style="margin-top:12px">Lista abierta (<code>role="listbox"</code>):</p>
-          <ul class="listbox" role="listbox" aria-label="Categoría" style="margin-top:6px">
-            <li role="option" aria-selected="true"><span class="check" aria-hidden="true">✓</span>Senderismo</li>
-            <li role="option" aria-selected="false"><span class="check" aria-hidden="true"></span>Avistamiento de aves</li>
-            <li role="option" aria-selected="false"><span class="check" aria-hidden="true"></span>Cultural</li>
-          </ul>
-          <div class="row" style="margin-top:16px">
-            <label class="row" style="gap:10px"><input type="checkbox" class="switch" checked> Incluye transporte</label>
-          </div>
-        </div>
-      </div>
+  <h4 class="section-label">Diálogo</h4>
+  <div class="dialog-stage"><div class="pop dialog" role="dialog" aria-label="Cancelar salida"><div class="dlg-head"><div><h5>Cancelar salida</h5><p>12 dic · Cañón del Chicamocha</p></div><button class="icon-button flat" type="button" aria-label="Cerrar"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="dlg-body">Se avisará a los 14 viajeros con reserva y se les devolverá el pago completo.</div><div class="dlg-foot"><button class="btn btn-secondary" type="button">Volver</button><button class="btn btn-urgent" type="button">Cancelar salida</button></div></div></div>
 
-      <div>
-        <h3>Chips, selector segmentado y píldoras</h3>
-        <div class="card" style="padding:20px">
-          <div role="group" aria-label="Qué salidas ver" class="row" style="gap:6px">
-            <button type="button" class="chip" aria-pressed="true">Todas <span class="figure">12</span></button>
-            <button type="button" class="chip" aria-pressed="false">Hoy <span class="figure">3</span></button>
-            <button type="button" class="chip" aria-pressed="false">Por confirmar <span class="figure">4</span></button>
-          </div>
-          <div style="margin-top:20px">
-            <span class="section-label" id="demo-theme-label">Tema</span>
-            <div style="margin-top:6px">
-              <div class="segmented" role="radiogroup" aria-labelledby="demo-theme-label">
-                <button type="button" role="radio" aria-checked="false" tabindex="-1">Sistema</button>
-                <button type="button" role="radio" aria-checked="true" tabindex="0">Claro</button>
-                <button type="button" role="radio" aria-checked="false" tabindex="-1">Oscuro</button>
-              </div>
-            </div>
-          </div>
-          <div class="row" style="margin-top:20px;gap:8px">
-            <span class="pill pill-ok">Confirmada</span>
-            <span class="pill pill-warning">Pendiente</span>
-            <span class="pill pill-error">Cancelada</span>
-            <span class="pill pill-neutral">Borrador</span>
-            <span class="pill pill-today">Hoy</span>
-          </div>
-        </div>
-      </div>
+  <h4 class="section-label">Riel lateral: contraído (72 px) y extendido (248 px)</h4>
+  <div class="rails">
+    <nav class="rail rail-c" aria-label="Menú principal contraído">
+      <a class="brand" href="#"><span class="logo"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg></span></a>
+      <a class="ri on" href="#" aria-current="page" aria-label="Resumen"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 3h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM15.5 3h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5zM15.5 12h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM4.5 16h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5z"/></svg></a>
+      <a class="ri" href="#" aria-label="Planes"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg></a>
+      <a class="ri" href="#" aria-label="Ventas, 3 pendientes"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg><i class="dot"></i></a>
+      <a class="ri" href="#" aria-label="Estadísticas"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3"/></svg></a>
+      <span class="sp"></span>
+      <button class="ri" type="button" aria-label="Cambiar a modo oscuro"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0 -8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+      <div class="acct"><span class="av av-ink round">SN</span></div>
+    </nav>
+    <nav class="rail rail-e" aria-label="Menú principal extendido">
+      <a class="brand" href="#"><span class="logo"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg></span><span class="bn"><b>Diverso</b><small>Panel de agencias</small></span></a>
+      <p class="gl">Operación</p>
+      <a class="ri on" href="#" aria-current="page"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 3h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM15.5 3h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5zM15.5 12h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM4.5 16h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5z"/></svg><span>Resumen</span></a>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg><span>Planes</span></a>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg><span>Ventas</span><em class="cnt-b">3</em></a>
+      <p class="gl">Dinero</p>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3"/></svg><span>Estadísticas</span></a>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Liquidaciones</span></a>
+      <span class="sp"></span>
+      <div class="theme-row"><span>Tema</span><div class="tg" role="radiogroup" aria-label="Tema"><button type="button" role="radio" aria-checked="false" aria-label="Sistema"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM8 21h8M12 17v4"/></svg></button><button type="button" role="radio" aria-checked="true" aria-label="Claro"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0 -8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button><button type="button" role="radio" aria-checked="false" aria-label="Oscuro"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div>
+      <div class="acct"><span class="av av-ink round">SN</span><div class="an"><p>Selva Norte</p><p class="note">Medellín · Verificada</p></div><button class="gbtn" type="button" aria-label="Cerrar sesión"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l 5-5-5-5M21 12H9"/></svg></button></div>
+    </nav>
+  </div>
+</div>
+<div class="theme-panel dark" data-theme-name="dark">
+  <h3 class="panel-title">Oscuro <span class="sw-note">.dark</span></h3>
+
+  <h4 class="section-label">Botones</h4>
+  <div class="row">
+    <button class="btn btn-primary" type="button">Publicar plan</button>
+    <button class="btn btn-secondary" type="button">Guardar borrador</button>
+    <button class="btn btn-danger" type="button">Cancelar salida</button>
+    <button class="btn btn-urgent" type="button">Renovar RNT</button>
+    <button class="btn btn-text" type="button">Editar</button>
+    <button class="btn btn-primary btn-sm" type="button"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5v14"/></svg>Nuevo</button>
+    <button class="btn btn-primary" type="button" disabled>Deshabilitado</button>
+    <button class="icon-button" type="button" aria-label="Actualizar datos"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg></button>
+  </div>
+
+  <h4 class="section-label">Campos, interruptor y selección</h4>
+  <div class="grid2">
+    <div><label class="field-label" for="n-dark-6">Nombre del plan</label><input id="sel-dark-5" class="field" value="Cañón del Chicamocha, 2 días" /></div>
+    <div><label class="field-label" for="c-dark-7">Cupos</label><input id="c-dark-8" class="field" aria-invalid="true" value="0" /><p class="help bad">Ingresa al menos 1 cupo.</p></div>
+  </div>
+  <div class="row spaced">
+    <label class="inline"><input class="switch" type="checkbox" checked /> Incluye transporte</label>
+    <label class="inline"><input class="switch" type="checkbox" /> Incluye seguro</label>
+    <button class="chip" type="button" aria-pressed="true">Aventura</button>
+    <button class="chip" type="button">Cultura</button>
+    <button class="chip" type="button">Naturaleza</button>
+  </div>
+  <div class="row spaced">
+    <div class="seg" role="group" aria-label="Qué salidas ver"><button type="button" aria-pressed="true">Próximas <span class="cnt">8</span></button><button type="button" aria-pressed="false">Pasadas <span class="cnt">24</span></button><button type="button" aria-pressed="false">Todas</button></div>
+    <div class="seg seg-sm" role="radiogroup" aria-label="Tema"><button type="button" role="radio" aria-checked="false"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM8 21h8M12 17v4"/></svg>Sistema</button><button type="button" role="radio" aria-checked="true"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0 -8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>Claro</button><button type="button" role="radio" aria-checked="false"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Oscuro</button></div>
+  </div>
+
+  <h4 class="section-label">Píldoras de estado y avatares</h4>
+  <div class="row">
+    <span class="pill pill-ok">Confirmada</span><span class="pill pill-warning">Pendiente</span><span class="pill pill-error">Cancelada</span><span class="pill pill-neutral">Borrador</span><span class="pill pill-today">Hoy</span>
+    <span class="sandbox"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0 -20 0M12 16v-4M12 8h.01"/></svg>Modo de prueba</span>
+    <span class="av av-ink round">SN</span><span class="av av-neutral">LP</span><span class="av av-green">MR</span><span class="av av-blue">JC</span><span class="av av-amber">AG</span><span class="av av-rose">DV</span>
+  </div>
+
+  <h4 class="section-label">Cifras, barra de avance y estrellas</h4>
+  <dl class="strip">
+    <div class="card metric hero"><dt>Ventas del mes</dt><dd><span class="figure val"><span class="cur">$</span> 12.480.000</span><span class="sub"><b class="delta"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 7 13.5 15.5l-5-5L2 17M16 7h6v6"/></svg><span class="sr">Subió </span>18 %</b> vs. mes anterior</span><svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0.0,26.0C5.6,25.4 22.2,22.6 33.3,22.6C44.4,22.6 55.6,27.1 66.7,26.0C77.8,24.9 88.9,16.9 100.0,15.7C111.1,14.6 122.2,20.3 133.3,19.1C144.4,18.0 155.6,11.7 166.7,8.9C177.8,6.0 194.4,3.1 200.0,2.0L200,28L0,28Z" fill="currentColor" opacity="0.1"/><path d="M0.0,26.0C5.6,25.4 22.2,22.6 33.3,22.6C44.4,22.6 55.6,27.1 66.7,26.0C77.8,24.9 88.9,16.9 100.0,15.7C111.1,14.6 122.2,20.3 133.3,19.1C144.4,18.0 155.6,11.7 166.7,8.9C177.8,6.0 194.4,3.1 200.0,2.0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></dd></div>
+    <div class="card metric"><dt>Reservas</dt><dd><span class="figure val">62</span><span class="sub"><b class="delta up"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 7 13.5 15.5l-5-5L2 17M16 7h6v6"/></svg><span class="sr">Subió </span>9 %</b> vs. mes anterior</span><svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0.0,26.0C5.6,25.2 22.2,21.2 33.3,21.2C44.4,21.2 55.6,26.8 66.7,26.0C77.8,25.2 88.9,18.8 100.0,16.4C111.1,14.0 122.2,11.6 133.3,11.6C144.4,11.6 155.6,18.0 166.7,16.4C177.8,14.8 194.4,4.4 200.0,2.0L200,28L0,28Z" fill="currentColor" opacity="0.1"/><path d="M0.0,26.0C5.6,25.2 22.2,21.2 33.3,21.2C44.4,21.2 55.6,26.8 66.7,26.0C77.8,25.2 88.9,18.8 100.0,16.4C111.1,14.0 122.2,11.6 133.3,11.6C144.4,11.6 155.6,18.0 166.7,16.4C177.8,14.8 194.4,4.4 200.0,2.0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></dd></div>
+    <div class="card metric"><dt>Cancelaciones</dt><dd><span class="figure val warn">3</span><span class="sub"><b class="delta down"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 17 13.5 8.5l-5 5L2 7M16 17h6v-6"/></svg><span class="sr">Bajó </span>2 %</b> vs. mes anterior</span><svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0.0,2.0C5.6,3.3 22.2,10.0 33.3,10.0C44.4,10.0 55.6,0.7 66.7,2.0C77.8,3.3 88.9,15.3 100.0,18.0C111.1,20.7 122.2,16.7 133.3,18.0C144.4,19.3 155.6,24.7 166.7,26.0C177.8,27.3 194.4,26.0 200.0,26.0L200,28L0,28Z" fill="currentColor" opacity="0.1"/><path d="M0.0,2.0C5.6,3.3 22.2,10.0 33.3,10.0C44.4,10.0 55.6,0.7 66.7,2.0C77.8,3.3 88.9,15.3 100.0,18.0C111.1,20.7 122.2,16.7 133.3,18.0C144.4,19.3 155.6,24.7 166.7,26.0C177.8,27.3 194.4,26.0 200.0,26.0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></dd></div>
+  </dl>
+  <div class="row spaced bars">
+    <div class="meter-wrap"><div class="meter" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="9" aria-label="9 de 12 cupos vendidos"><span style="width:75%"></span></div><span class="note">9 de 12 cupos</span></div>
+    <div class="meter-wrap"><div class="meter lg" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12" aria-label="12 de 12 cupos vendidos"><span class="full" style="width:100%"></span></div><span class="note">Cupo lleno</span></div>
+    <span class="row tight"><span class="stars" role="img" aria-label="4.8 de 5 estrellas"><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg><svg viewBox="0 0 24 24" class="on" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></svg></span><b class="figure">4,8</b><span class="note">(124 reseñas)</span></span>
+  </div>
+
+  <h4 class="section-label">Avisos</h4>
+  <div class="stack">
+    <div class="notice notice-info"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0 -20 0M12 16v-4M12 8h.01"/></svg><span>Las liquidaciones se generan cada lunes.</span><button class="btn btn-secondary btn-sm" type="button">Ver</button></div>
+    <div class="notice notice-warning"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg><span>Tu RNT vence en 12 días.</span><button class="btn btn-secondary btn-sm" type="button">Renovar</button></div>
+    <div class="notice notice-error"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg><span>No pudimos validar la cuenta para dispersiones.</span></div>
+  </div>
+
+  <h4 class="section-label">Tabla y tarjeta</h4>
+  <section class="card" aria-label="Próximas salidas">
+    <div class="card-head"><div><h5>Próximas salidas</h5><p>Los siguientes 14 días</p></div><div class="seg seg-sm" role="group" aria-label="Rango"><button type="button" aria-pressed="true">14 días</button><button type="button" aria-pressed="false">30 días</button></div></div>
+    <table class="ledger"><caption class="sr">Próximas salidas</caption>
+      <thead><tr><th scope="col">Plan</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col" class="num">Total</th></tr></thead>
+      <tbody>
+        <tr><td>Cañón del Chicamocha</td><td class="date">12 dic</td><td><span class="pill pill-today">Hoy</span></td><td class="num">$ 3.150.000</td></tr>
+        <tr><td>Ruta del café, Salento</td><td class="date">15 dic</td><td><span class="pill pill-ok">Confirmada</span></td><td class="num">$ 2.040.000</td></tr>
+        <tr><td>Paramo de Ocetá</td><td class="date">19 dic</td><td><span class="pill pill-warning">Pendiente</span></td><td class="num">$ 880.000</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="3">Total</th><td class="num">$ 6.070.000</td></tr></tfoot>
+    </table>
+    <nav class="pager" aria-label="Páginas"><span aria-live="polite">1–3 de 12 salidas</span><div class="row tight"><button class="icon-button sm32" type="button" aria-label="Página anterior" disabled><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg></button><button class="icon-button sm32" type="button" aria-label="Página siguiente"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18l 6-6-6-6"/></svg></button></div></nav>
+  </section>
+
+  <h4 class="section-label">Selector abierto, vacío y bloque con curvas de nivel</h4>
+  <div class="grid2 top">
+    <div>
+      <button class="field select" type="button" aria-haspopup="listbox" aria-expanded="true"><span>Medellín</span><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l 6 6 6-6"/></svg></button>
+      <ul class="pop listbox" role="listbox" aria-label="Ciudad"><li role="option" aria-selected="false"><span class="ck"></span>Bogotá</li><li role="option" aria-selected="true" class="sel"><svg class="ic sm ck" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Medellín</li><li role="option" aria-selected="false"><span class="ck"></span>Cali</li></ul>
     </div>
+    <div class="empty"><div class="empty-ic"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM16 2v4M8 2v4M3 10h18"/></svg></div><h5>Sin salidas este mes</h5><p>Crea una fecha para empezar a recibir reservas.</p><button class="btn btn-primary btn-sm" type="button">Nueva fecha</button></div>
+  </div>
+  <div class="card hero money"><svg class="topo" viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><ellipse cx="250" cy="40" rx="26" ry="22" class=""/><ellipse cx="250" cy="40" rx="54" ry="44" class=""/><ellipse cx="250" cy="40" rx="82" ry="66" class="hi"/><ellipse cx="250" cy="40" rx="110" ry="88" class=""/><ellipse cx="250" cy="40" rx="138" ry="110" class="hi"/><ellipse cx="250" cy="40" rx="166" ry="132" class=""/><ellipse cx="250" cy="40" rx="194" ry="154" class=""/></svg><span class="dt">Saldo por liquidar</span><span class="figure big"><span class="cur">$</span> 4.920.000</span><span class="sub">Próxima dispersión el lunes <span class="pill">Programada</span></span></div>
 
-    <h3 style="margin-top:32px">Franja de cifras (<code>MetricsStrip</code> + <code>Metric</code>)</h3>
-    <dl class="strip">
-      <div class="card metric"><dt>Ventas del mes</dt><dd><span class="value figure">$ 4.820.000</span><span class="sub">38 reservas</span></dd></div>
-      <div class="card metric"><dt>Por cobrar</dt><dd><span class="value figure warning">$ 640.000</span><span class="sub">6 pendientes</span></dd></div>
-      <div class="card metric"><dt>Ocupación</dt><dd><span class="value figure accent">82 %</span><span class="sub">cupos reservados</span></dd></div>
-      <div class="card metric"><dt>Salidas</dt><dd><span class="value figure">14</span><span class="sub">próximos 30 días</span></dd></div>
-      <div class="card metric canopy primary"><dt>Saldo disponible</dt><dd><span class="value figure">$ 3.910.000</span><span class="sub">listo para retirar</span></dd></div>
-    </dl>
+  <h4 class="section-label">Diálogo</h4>
+  <div class="dialog-stage"><div class="pop dialog" role="dialog" aria-label="Cancelar salida"><div class="dlg-head"><div><h5>Cancelar salida</h5><p>12 dic · Cañón del Chicamocha</p></div><button class="icon-button flat" type="button" aria-label="Cerrar"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="dlg-body">Se avisará a los 14 viajeros con reserva y se les devolverá el pago completo.</div><div class="dlg-foot"><button class="btn btn-secondary" type="button">Volver</button><button class="btn btn-urgent" type="button">Cancelar salida</button></div></div></div>
 
-    <div class="grid cols-2" style="margin-top:32px">
-      <div>
-        <h3>Tarjeta con título y tabla (<code>Card</code> + <code>DataTable</code>)</h3>
-        <section class="card table-card" aria-labelledby="demo-card-title">
-          <div style="border-bottom:1px solid var(--line);padding:16px 20px 12px">
-            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
-              <h2 id="demo-card-title" style="margin:0">Próximas reservas</h2>
-              <a href="#h-comp" class="link" style="font-size:var(--text-detail)">Ver todas</a>
-            </div>
-            <p class="note" style="margin-top:2px">Las del fin de semana.</p>
-          </div>
-          <table class="ledger">
-            <caption>Próximas reservas del fin de semana</caption>
-            <thead><tr><th scope="col">Viajero</th><th scope="col">Salida</th><th scope="col">Estado</th><th scope="col" class="num">Total</th></tr></thead>
-            <tbody>
-              <tr><td>Ana Gómez</td><td>Sáb 12 oct</td><td><span class="pill pill-ok">Confirmada</span></td><td class="num">$ 240.000</td></tr>
-              <tr><td>Luis Pérez</td><td>Sáb 12 oct</td><td><span class="pill pill-warning">Pendiente</span></td><td class="num">$ 120.000</td></tr>
-              <tr><td>Marta Ruiz</td><td>Dom 13 oct</td><td><span class="pill pill-error">Cancelada</span></td><td class="num">$ 180.000</td></tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
-      <div>
-        <h3>Avisos y estado vacío (<code>Notice</code>, <code>Empty</code>)</h3>
-        <div style="display:grid;gap:12px">
-          <div class="notice notice-info"><span class="badge" aria-hidden="true">i</span><span style="flex:1;min-width:200px">Información: tus cambios se publican al guardar.</span></div>
-          <div class="notice notice-warning" role="status"><span class="badge" aria-hidden="true">!</span><span style="flex:1;min-width:200px">Tu RNT vence en 20 días.</span><button type="button" class="btn btn-secondary btn-sm">Renovar</button></div>
-          <div class="notice notice-error" role="alert"><span class="badge" aria-hidden="true">!</span><span style="flex:1;min-width:200px">No se pudo guardar el plan.</span></div>
-          <div class="card empty">
-            <div class="icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></div>
-            <h3 style="margin:16px 0 0;font-size:var(--text-section)">Sin reservas todavía</h3>
-            <p class="muted" style="margin-top:4px;max-width:24rem">Cuando alguien reserve una salida, aparecerá aquí.</p>
-            <div style="margin-top:20px"><button type="button" class="btn btn-primary btn-sm">Crear plan</button></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <h3 style="margin-top:32px">Muestra en tema oscuro</h3>
-    <div class="theme-panel dark" style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
-      <div>
-        <div class="row" style="margin-bottom:16px">
-          <button type="button" class="btn btn-primary">Guardar</button>
-          <button type="button" class="btn btn-secondary">Cancelar</button>
-          <button type="button" class="btn btn-danger">Eliminar</button>
-          <button type="button" class="btn btn-urgent">Renovar</button>
-        </div>
-        <label class="field-label" for="demo-dark-field">Nombre del plan</label>
-        <input id="demo-dark-field" class="field" type="text" placeholder="Ej. Caminata al amanecer">
-        <div class="row" style="margin-top:16px;gap:8px">
-          <span class="pill pill-ok">Confirmada</span>
-          <span class="pill pill-warning">Pendiente</span>
-          <span class="pill pill-error">Cancelada</span>
-          <span class="pill pill-neutral">Borrador</span>
-          <span class="pill pill-today">Hoy</span>
-        </div>
-        <div class="row" style="margin-top:16px;gap:6px" role="group" aria-label="Filtro de ejemplo">
-          <button type="button" class="chip" aria-pressed="true">Todas</button>
-          <button type="button" class="chip" aria-pressed="false">Hoy</button>
-        </div>
-      </div>
-      <dl class="strip" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-        <div class="card metric"><dt>Ventas del mes</dt><dd><span class="value figure">$ 4.820.000</span><span class="sub">38 reservas</span></dd></div>
-        <div class="card metric"><dt>Por cobrar</dt><dd><span class="value figure warning">$ 640.000</span><span class="sub">6 pendientes</span></dd></div>
-        <div class="card metric"><dt>Ocupación</dt><dd><span class="value figure accent">82 %</span><span class="sub">cupos reservados</span></dd></div>
-        <div class="card metric canopy primary"><dt>Saldo disponible</dt><dd><span class="value figure">$ 3.910.000</span><span class="sub">listo para retirar</span></dd></div>
-      </dl>
-    </div>
+  <h4 class="section-label">Riel lateral: contraído (72 px) y extendido (248 px)</h4>
+  <div class="rails">
+    <nav class="rail rail-c" aria-label="Menú principal contraído">
+      <a class="brand" href="#"><span class="logo"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg></span></a>
+      <a class="ri on" href="#" aria-current="page" aria-label="Resumen"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 3h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM15.5 3h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5zM15.5 12h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM4.5 16h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5z"/></svg></a>
+      <a class="ri" href="#" aria-label="Planes"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg></a>
+      <a class="ri" href="#" aria-label="Ventas, 3 pendientes"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg><i class="dot"></i></a>
+      <a class="ri" href="#" aria-label="Estadísticas"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3"/></svg></a>
+      <span class="sp"></span>
+      <button class="ri" type="button" aria-label="Cambiar a modo oscuro"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+      <div class="acct"><span class="av av-ink round">SN</span></div>
+    </nav>
+    <nav class="rail rail-e" aria-label="Menú principal extendido">
+      <a class="brand" href="#"><span class="logo"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg></span><span class="bn"><b>Diverso</b><small>Panel de agencias</small></span></a>
+      <p class="gl">Operación</p>
+      <a class="ri on" href="#" aria-current="page"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 3h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM15.5 3h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5zM15.5 12h4a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-6a1.5 1.5 0 0 1 1.5 -1.5zM4.5 16h4a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5z"/></svg><span>Resumen</span></a>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0zM15 5.76v15M9 3.24v15"/></svg><span>Planes</span></a>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg><span>Ventas</span><em class="cnt-b">3</em></a>
+      <p class="gl">Dinero</p>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3"/></svg><span>Estadísticas</span></a>
+      <a class="ri" href="#"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Liquidaciones</span></a>
+      <span class="sp"></span>
+      <div class="theme-row"><span>Tema</span><div class="tg" role="radiogroup" aria-label="Tema"><button type="button" role="radio" aria-checked="false" aria-label="Sistema"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM8 21h8M12 17v4"/></svg></button><button type="button" role="radio" aria-checked="false" aria-label="Claro"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0 -8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button><button type="button" role="radio" aria-checked="true" aria-label="Oscuro"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div>
+      <div class="acct"><span class="av av-ink round">SN</span><div class="an"><p>Selva Norte</p><p class="note">Medellín · Verificada</p></div><button class="gbtn" type="button" aria-label="Cerrar sesión"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l 5-5-5-5M21 12H9"/></svg></button></div>
+    </nav>
+  </div>
+</div></div>
   </section>
 </main>
 </body>
