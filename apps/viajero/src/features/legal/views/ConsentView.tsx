@@ -32,8 +32,11 @@ function consentSpacing(windowHeight: number) {
  * en la tabla de rutas); la alternativa es cerrar sesión.
  *
  * Es el destino del guard por consentimiento: si no se pudo verificar qué falta aceptar, muestra
- * un aviso con «Reintentar» en vez de dejar pasar. Al aceptar, el guard saca al usuario de aquí y
- * esta pantalla sigue a la vista, sin ofrecer nada, hasta que entra la siguiente (T21).
+ * un aviso con «Reintentar» en vez de dejar pasar. Mientras se verifica (cada arranque, también de
+ * quien ya aceptó) solo muestra un cargador neutro con «Cerrar sesión»: el texto legal se ofrece
+ * únicamente cuando se sabe que falta aceptar, para que no parezca que la app olvidó la aceptación.
+ * Al aceptar, el guard saca al usuario de aquí y esta pantalla sigue a la vista, sin ofrecer nada,
+ * hasta que entra la siguiente (T21).
  */
 export function ConsentView() {
   const p = useTheme().palette;
@@ -88,12 +91,6 @@ export function ConsentView() {
         </Text>
       </View>
     );
-  } else if (checking) {
-    content = (
-      <View style={styles.checking} testID="consent-checking">
-        <ActivityIndicator size="large" color={p.brand} />
-      </View>
-    );
   } else {
     content = (
       <Card testID="consent-card" style={styles.card}>
@@ -117,27 +114,40 @@ export function ConsentView() {
 
   return (
     <View testID="consent-screen" style={[styles.screen, { backgroundColor: p.background }]}>
-      <ScrollView
-        testID="consent-scroll"
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.top }]}
-      >
-        <View style={styles.column}>
-          <View style={styles.header}>
-            <View testID="consent-icon" style={[styles.icon, { backgroundColor: p.mint }]}>
-              <Icon name="shield-alert" size={34} color={p.onMint} />
-            </View>
-            <Text accessibilityRole="header" style={[titleType, styles.centered, { color: p.ink }]}>
-              Antes de continuar
-            </Text>
-            <Text style={[TypeScale.body, styles.centered, { color: p.body }]}>
-              Actualizamos nuestros documentos legales. Necesitamos tu autorización expresa para seguir gestionando tu cuenta y
-              tus reservas.
-            </Text>
-          </View>
-          <View style={{ height: spacing.beforeCard }} />
-          {content}
+      {checking ? (
+        <View style={styles.center}>
+          <ActivityIndicator
+            testID="consent-checking"
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Verificando tu autorización"
+            size="large"
+            color={p.brand}
+          />
         </View>
-      </ScrollView>
+      ) : (
+        <ScrollView
+          testID="consent-scroll"
+          contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.top }]}
+        >
+          <View style={styles.column}>
+            <View style={styles.header}>
+              <View testID="consent-icon" style={[styles.icon, { backgroundColor: p.mint }]}>
+                <Icon name="shield-alert" size={34} color={p.onMint} />
+              </View>
+              <Text accessibilityRole="header" style={[titleType, styles.centered, { color: p.ink }]}>
+                Antes de continuar
+              </Text>
+              <Text style={[TypeScale.body, styles.centered, { color: p.body }]}>
+                Actualizamos nuestros documentos legales. Necesitamos tu autorización expresa para seguir gestionando tu cuenta y
+                tus reservas.
+              </Text>
+            </View>
+            <View style={{ height: spacing.beforeCard }} />
+            {content}
+          </View>
+        </ScrollView>
+      )}
       <View
         testID="consent-actions"
         style={[styles.actions, { paddingBottom: Math.max(24, insets.bottom + 6) }]}
@@ -175,7 +185,7 @@ const styles = StyleSheet.create({
   },
   centered: { textAlign: 'center' },
   card: { padding: 18, gap: 14 },
-  checking: { paddingVertical: 32, alignItems: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radii.field },
   noticeText: { flex: 1 },
   actions: { width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 8, gap: 8 },

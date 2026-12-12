@@ -274,6 +274,28 @@ describe('guardia: mientras se verifica el consentimiento', () => {
     expect(loads).toEqual(['BookingRepository.booking("b-1")']);
   });
 
+  test('arranque en frío con el consentimiento ya aceptado que responde tarde: no se ve el texto legal y al responder se entra a Explorar', async () => {
+    const auth = new ManualAuth('viajero-1');
+    const r = await openApp(auth, '/');
+
+    // Mientras se verifica: el guard espera en `/consentimiento`, pero solo con un cargador neutro.
+    expect(r.getPathname()).toBe('/consentimiento');
+    expect(screen.getByTestId('consent-checking')).toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Verificando tu autorización' })).toBeOnTheScreen();
+    expect(consentScreen()).toBeNull();
+    expect(screen.queryByText(/Actualizamos nuestros documentos legales/)).toBeNull();
+    expect(screen.queryByTestId('consent-icon')).toBeNull();
+    expect(bottomBar()).toBeNull();
+
+    await respond(auth.openQueries[0], []);
+
+    expect(r.getPathname()).toBe('/');
+    expect(visibleScreen('CatalogView')).toBeOnTheScreen();
+    expect(bottomBar()).toBeOnTheScreen();
+    expect(consentScreen()).toBeNull();
+    expect(screen.queryByTestId('consent-checking')).toBeNull();
+  });
+
   test('V1: pendiente, tras aceptar se llega al enlace original', async () => {
     const auth = new ManualAuth('viajero-1');
     const r = await openApp(auth, '/perfil');
