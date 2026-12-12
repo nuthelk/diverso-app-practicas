@@ -22,6 +22,7 @@ describe('cliente Supabase para React Native', () => {
       supabaseKey: 'clave',
       paymentResultPath: '/pago/resultado',
       mobilePaymentReturnUrl: 'https://diverso.app/pago/resultado',
+      versionManifestUrl: 'https://diverso-landing.vercel.app/version.json',
       supportWhatsApp: null,
     });
     expect(client.functions).toBeDefined();

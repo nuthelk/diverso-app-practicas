@@ -28,7 +28,11 @@ página muestra ese marcador tal cual.
 | `APK_URL` | `{APK_URL}` | Enlace de descarga del APK; también es lo que codifica el QR |
 | `VERSION` | `{VERSION}` | Versión de la app |
 | `SIZE_MB` | `{TAMAÑO}` | Peso del APK en MB |
+| `VERSION_CODE` | | `versionCode` del APK (`android.versionCode` de `apps/viajero/app.json`); la app avisa si es mayor que el suyo |
+| `MIN_VERSION_CODE` | | Versión más vieja permitida: con un `versionCode` menor, la actualización es obligatoria |
+| `RELEASE_NOTES` | | Qué cambió, en una o dos frases; es el texto del aviso en la app |
 | `RELEASE_DATE` | `{FECHA}` | Fecha de publicación del APK |
+| `RELEASE_DATE_ISO` | | Misma fecha en ISO (`AAAA-MM-DD`); cámbiala junto con `RELEASE_DATE` |
 | `ANDROID_MIN` | `{ANDROID_MIN}` | Requisito mínimo de Android |
 | `PANEL_URL` | `{URL_PANEL}` | Panel de agencias, al que lleva «Iniciar sesión» (abre en el login) |
 | `SIGNUP_URL` | | «Quiero publicar»: `PANEL_URL` + `/#/registro`, donde la agencia crea su cuenta |
@@ -43,6 +47,7 @@ página muestra ese marcador tal cual.
 src/
   config/site.ts        las variables de arriba
   pages/index.astro     compone el layout, el marco y las 12 secciones, en orden
+  pages/version.json.ts publica `/version.json` (`lib/version-manifest.ts`) con la versión vigente para la app
   layouts/              BaseLayout.astro: <head>, SEO, fuente, script previo al pintado
   styles/               tokens.css (paleta clara y oscura) y global.css (base, botones, reveal, movimiento reducido)
   assets/photos/        fotos fuente (Astro genera AVIF y WebP) y sus créditos; assets/screens/ para las capturas
@@ -108,7 +113,12 @@ Antes de fusionar un cambio: `npm run check && npm test && npm run build`.
 1. Genera el APK release y fírmalo con `tools/release/sign-apk.sh` (ver `apps/viajero/README.md`).
 2. Crea el release en GitHub con el archivo llamado exactamente `diverso.apk`, por ejemplo
    `gh release create v1.0.1 diverso.apk --title "Diverso 1.0.1" --latest`.
-3. Actualiza aquí `VERSION`, `SIZE_MB` y `RELEASE_DATE` en `src/config/site.ts`, y fusiona.
+3. Actualiza aquí `VERSION`, `VERSION_CODE`, `RELEASE_NOTES`, `SIZE_MB`, `RELEASE_DATE` y `RELEASE_DATE_ISO` en
+   `src/config/site.ts` (y `MIN_VERSION_CODE` solo si la versión nueva debe ser obligatoria), y fusiona. El build
+   publica `/version.json` con esos valores; la app del viajero lo consulta para avisar de la versión nueva. Su
+   `apkUrl` apunta al release con etiqueta `v${VERSION}` (`.../releases/download/v1.0.2/diverso.apk`), no al «latest»
+   (`APK_URL`, solo para la página y el QR): por eso el release debe llamarse `v<VERSION>` y existir antes de fusionar.
+   `VERSION_CODE` debe ser el `android.versionCode` del APK publicado.
 
 ## Reglas de honestidad (no se rompen)
 

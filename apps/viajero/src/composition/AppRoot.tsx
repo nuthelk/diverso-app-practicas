@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppUpdateView } from '@/features/app-update/views/AppUpdateView';
 import { SessionProvider } from '@/features/auth/view-models/SessionProvider';
 import { ConsentProvider } from '@/features/legal/view-models/ConsentProvider';
 import { AppNavigation } from '@/router/AppNavigation';
@@ -44,7 +45,8 @@ export function AppProviders({
 const styles = StyleSheet.create({ root: { flex: 1 } });
 
 /**
- * Raíz de la app (`buildViajeroApp` + `DiversoApp`): providers, carga de fuentes y navegación.
+ * Raíz de la app (`buildViajeroApp` + `DiversoApp`): providers, carga de fuentes, navegación y el aviso de versión nueva
+ * (encima de todo, con o sin sesión).
  * `src/app/_layout.tsx` la monta con las dependencias reales; las pruebas de arranque, con dobles
  * (mismo cableado que producción). La splash se oculta cuando las fuentes están listas (o
  * fallaron: entonces RN usa la del sistema).
@@ -60,6 +62,7 @@ export function AppRoot({ dependencies }: { dependencies: Dependencies }) {
   return (
     <AppProviders dependencies={dependencies}>
       <AppNavigation ready={ready} />
+      <AppUpdateView />
     </AppProviders>
   );
 }
