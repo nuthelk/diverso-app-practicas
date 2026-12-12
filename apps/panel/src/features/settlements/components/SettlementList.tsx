@@ -4,8 +4,8 @@ import DataTable, { type Column } from '@/shared/ui/DataTable';
 import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
 import { cop } from '@/shared/lib/format';
-import Pager from '@/features/sales/components/Pager';
-import { paginate } from '@/features/sales/model/pager';
+import { paginate } from '@/shared/lib/pagination';
+import Pager from '@/shared/ui/Pager';
 import { settlementTypeLabel, periodText, canExecute, type Settlement } from '../model/settlements';
 
 const COLUMNS: Column[] = [
@@ -32,7 +32,7 @@ export default function SettlementList({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(1);
   const paged = paginate(settlements, page, PAGE_SIZE);
 
   function cell(l: Settlement, column: Column) {

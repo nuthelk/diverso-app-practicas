@@ -13,6 +13,8 @@ import Empty from '@/shared/ui/Empty';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Spinner from '@/shared/ui/Spinner';
 import { cop, shortDate, plural } from '@/shared/lib/format';
+import { paginate } from '@/shared/lib/pagination';
+import Pager from '@/shared/ui/Pager';
 import type { SaleRow } from '../model/sales';
 import {
   ALL_PLANS,
@@ -30,9 +32,7 @@ import {
   type SalesFilter,
   type TripRange,
 } from '../model/sales';
-import { paginate } from '../model/pager';
 import { useSales } from '../hooks/useSales';
-import Pager from '../components/Pager';
 
 const FILTERS: { value: SalesFilter; label: string; emptyTitle: string }[] = [
   { value: 'all', label: 'Todas', emptyTitle: 'Sin ventas aquí' },
@@ -112,14 +112,14 @@ export default function SalesPage() {
   const { sales, commissionPct } = data;
   const [filter, setFilter] = useState<SalesFilter>('all');
   const [plan, setPlan] = useState(ALL_PLANS);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(1);
   const issueId = useId();
   const fromInput = useRef<HTMLInputElement>(null);
   const issue = rangeIssue(range);
 
   function changeRange(next: TripRange) {
     setRange(next);
-    setPage(0);
+    setPage(1);
     if (!rangeIssue(next)) setApplied(next);
   }
 
@@ -131,12 +131,12 @@ export default function SalesPage() {
 
   function changePlan(next: string) {
     setPlan(next);
-    setPage(0);
+    setPage(1);
   }
 
   function changeFilter(next: string) {
     setFilter(next as SalesFilter);
-    setPage(0);
+    setPage(1);
   }
 
   /** «Ver todas»: quita el filtro de estado y el de plan (las fechas se quedan). */
