@@ -111,9 +111,42 @@ Pasos para una versión nueva:
    del certificado, que debe ser la de arriba) y falla si no queda exactamente un firmante. `DIVERSO_SIGNING_DIR`
    cambia la carpeta de la llave. Para probar el script sin la llave real: `tools/release/sign-apk.test.sh <cualquier.apk>`.
 4. Publícalo: `gh release create vX.Y.Z diverso.apk --title "Diverso X.Y.Z" --latest`.
-5. Actualiza `VERSION`, `SIZE_MB` y `RELEASE_DATE` en `apps/landing/src/config/site.ts`.
+5. Cuando el release ya esté publicado, actualiza `apps/landing/src/config/site.ts`: `VERSION`, `SIZE_MB`,
+   `RELEASE_DATE` y `RELEASE_DATE_ISO` (juntas), `VERSION_CODE` (el mismo `android.versionCode` del paso 1) y
+   `RELEASE_NOTES` (qué cambió, en texto corto: es lo que lee la gente en el aviso). Si la versión **tiene** que
+   instalarse (p. ej. un cambio que rompe la compatibilidad con el backend), sube también `MIN_VERSION_CODE` a su
+   `versionCode`: quien tenga una menor verá una pantalla que bloquea. La landing publica todo eso en
+   `/version.json`; hasta que se despliegue, la app no avisa. **Hazlo después de publicar el release**: si no, el
+   aviso apuntaría a un APK que todavía no existe.
 
 Un APK firmado con otra llave no se instala encima de este: Android exige la misma firma para actualizar.
+
+### Aviso de versión nueva (actualizar desde la app)
+
+La app no usa Play Store ni `expo-updates`: avisa sola cuando hay un APK nuevo y lo descarga e instala sin
+salir de ella. Solo en Android (en iOS y web no hace nada). Código en `src/features/app-update/`.
+
+- **Qué consulta:** `https://diverso-landing.vercel.app/version.json` (`versionManifestUrl` en
+  `src/core/config/diverso-config.ts`), con `version`, `versionCode`, `minVersionCode`, `apkUrl`, `notes` y
+  `publishedAt`. Se valida estricto (enteros, textos no vacíos y `apkUrl` dentro de
+  `https://github.com/nuthelk/diverso-app-practicas/releases/`); un JSON inválido, sin red o que tarde más de 10 s
+  se ignora sin avisar ni fallar.
+  Si el `version.json` quedara comprometido, la app solo acepta APK de los releases de este repositorio en GitHub y
+  Android se niega a instalar una actualización de `com.diversoapp.viajero` firmada con otra llave.
+- **Cuándo:** al abrir la app y al volver a primer plano, esto último como máximo una vez cada 6 horas.
+- **Qué compara:** hay versión nueva si el `versionCode` remoto es mayor que el instalado (se lee del paquete
+  nativo con `expo-application`: `nativeBuildVersion`). Es obligatoria si el instalado es menor que
+  `minVersionCode`.
+- **Qué ve la persona:** si es opcional, una hoja con «Hay una versión nueva», la versión, las notas y
+  «Actualizar» / «Más tarde»; «Más tarde» oculta esa versión (`versionCode`) en el dispositivo
+  (AsyncStorage) hasta que salga otra. Si es obligatoria, una pantalla que bloquea con solo «Actualizar».
+- **Cómo se instala:** descarga el APK a la caché con `expo-file-system` (con el porcentaje), lo deja como
+  `diverso-<versionCode>.apk` (reutiliza el ya descargado y borra los de versiones viejas) y abre el instalador de
+  Android con `expo-intent-launcher` (`ACTION_VIEW`, URI `content://` y permiso de lectura). Si falla, dice «No se
+  pudo descargar la actualización.» con «Reintentar». `app.json` pide `REQUEST_INSTALL_PACKAGES`. Android siempre
+  pide confirmar la instalación y, la primera vez, permitir «instalar apps desconocidas» desde Diverso.
+- **Requiere build nativa:** `expo-application` y `expo-intent-launcher` son módulos nativos y el permiso va al
+  manifiesto; una development build anterior hay que reconstruirla (`npx expo run:android`). En Expo Go no se prueba.
 
 ## Testear
 

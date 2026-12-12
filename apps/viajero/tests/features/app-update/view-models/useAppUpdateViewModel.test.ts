@@ -1,0 +1,315 @@
+import { act, renderHook } from '@testing-library/react-native';
+
+import { downloadApk, openInstaller } from '@/features/app-update/device/apk-installer';
+import { fetchVersionManifest } from '@/features/app-update/device/fetch-version-manifest';
+import { installedVersionCode } from '@/features/app-update/device/installed-version';
+import { postponeVersionCode, readPostponedVersionCode } from '@/features/app-update/device/update-storage';
+import { CHECK_INTERVAL_MS } from '@/features/app-update/model/update-rules';
+import type { VersionManifest } from '@/features/app-update/model/version-manifest';
+import { useAppUpdateViewModel } from '@/features/app-update/view-models/useAppUpdateViewModel';
+
+import { controlAppState } from '../../../support/app-state';
+import { createGate } from '../../../support/gate';
+
+jest.mock('@/features/app-update/device/apk-installer', () => ({ downloadApk: jest.fn(), openInstaller: jest.fn() }));
+jest.mock('@/features/app-update/device/fetch-version-manifest', () => ({ fetchVersionManifest: jest.fn() }));
+jest.mock('@/features/app-update/device/installed-version', () => ({ installedVersionCode: jest.fn() }));
+jest.mock('@/features/app-update/device/update-storage', () => ({ postponeVersionCode: jest.fn(), readPostponedVersionCode: jest.fn() }));
+
+/**
+ * Estados del aviso de versión: `idle` → `available` → `downloading` (con progreso) → `installing` /
+ * `error` (→ reintentar). Los dispositivos (red, módulos nativos, almacenamiento) son dobles.
+ */
+const manifest = (over: Partial<VersionManifest> = {}): VersionManifest => ({
+  version: '1.0.2',
+  versionCode: 3,
+  minVersionCode: 1,
+  apkUrl: 'https://github.com/nuthelk/diverso-app-practicas/releases/latest/download/diverso.apk',
+  notes: 'Notas',
+  publishedAt: '2026-12-11',
+  ...over,
+});
+
+let appState: ReturnType<typeof controlAppState>;
+let now: number;
+
+beforeEach(() => {
+  appState = controlAppState();
+  now = 1_000_000_000_000;
+  jest.spyOn(Date, 'now').mockImplementation(() => now);
+  jest.mocked(installedVersionCode).mockReturnValue(2);
+  jest.mocked(fetchVersionManifest).mockResolvedValue(manifest());
+  jest.mocked(readPostponedVersionCode).mockResolvedValue(null);
+  jest.mocked(postponeVersionCode).mockResolvedValue(undefined);
+  jest.mocked(downloadApk).mockResolvedValue('file:///cache/diverso-3.apk');
+  jest.mocked(openInstaller).mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  appState.restore();
+  jest.restoreAllMocks();
+  jest.resetAllMocks();
+});
+
+async function mount() {
+  const hook = await renderHook(() => useAppUpdateViewModel());
+  await act(async () => {});
+  return hook;
+}
+
+describe('al abrir la app', () => {
+  test('con una versión nueva opcional queda `available`, con el manifiesto a la vista', async () => {
+    const { result } = await mount();
+    expect(result.current.phase).toBe('available');
+    expect(result.current.mandatory).toBe(false);
+    expect(result.current.manifest).toEqual(manifest());
+    expect(result.current.progress).toBe(0);
+  });
+
+  test('si el instalado es menor que minVersionCode la actualización es obligatoria', async () => {
+    jest.mocked(fetchVersionManifest).mockResolvedValue(manifest({ minVersionCode: 3 }));
+    const { result } = await mount();
+    expect(result.current.phase).toBe('available');
+    expect(result.current.mandatory).toBe(true);
+  });
+
+  test('con la misma versión instalada no avisa', async () => {
+    jest.mocked(installedVersionCode).mockReturnValue(3);
+    const { result } = await mount();
+    expect(result.current.phase).toBe('idle');
+    expect(result.current.manifest).toBeNull();
+  });
+
+  test('fuera de Android (sin versionCode) no consulta nada', async () => {
+    jest.mocked(installedVersionCode).mockReturnValue(null);
+    const { result } = await mount();
+    expect(fetchVersionManifest).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe('idle');
+  });
+
+  test('sin red o con un manifiesto inválido (null) no avisa ni falla', async () => {
+    jest.mocked(fetchVersionManifest).mockResolvedValue(null);
+    const { result } = await mount();
+    expect(result.current.phase).toBe('idle');
+  });
+
+  test('la versión pospuesta no se avisa, pero una obligatoria sí aunque se haya pospuesto', async () => {
+    jest.mocked(readPostponedVersionCode).mockResolvedValue(3);
+    const optional = await mount();
+    expect(optional.result.current.phase).toBe('idle');
+
+    jest.mocked(fetchVersionManifest).mockResolvedValue(manifest({ minVersionCode: 3 }));
+    const mandatory = await mount();
+    expect(mandatory.result.current.phase).toBe('available');
+    expect(mandatory.result.current.mandatory).toBe(true);
+  });
+
+  test('una versión más nueva que la pospuesta sí se avisa', async () => {
+    jest.mocked(readPostponedVersionCode).mockResolvedValue(3);
+    jest.mocked(fetchVersionManifest).mockResolvedValue(manifest({ versionCode: 4, version: '1.0.3' }));
+    const { result } = await mount();
+    expect(result.current.phase).toBe('available');
+  });
+});
+
+describe('al volver a primer plano', () => {
+  test('no consulta antes de 6 horas, y sí a las 6 horas', async () => {
+    await mount();
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(1);
+
+    now += CHECK_INTERVAL_MS - 1;
+    await appState.goToBackgroundAndBack();
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(1);
+
+    now += 1;
+    await appState.goToBackgroundAndBack();
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(2);
+  });
+
+  test('solo al pasar a `active` (no al ir a segundo plano)', async () => {
+    await mount();
+    now += CHECK_INTERVAL_MS;
+    await appState.emit('background');
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(1);
+    await appState.emit('active');
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(2);
+  });
+
+  test('una consulta sin respuesta no cuenta para el intervalo: al volver se reintenta', async () => {
+    jest.mocked(fetchVersionManifest).mockResolvedValueOnce(null);
+    const { result } = await mount();
+    expect(result.current.phase).toBe('idle');
+
+    await appState.goToBackgroundAndBack();
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(2);
+    expect(result.current.phase).toBe('available');
+  });
+
+  test('al abrir la app (montar de nuevo) siempre consulta aunque haya pasado poco', async () => {
+    await mount();
+    await mount();
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(2);
+  });
+
+  test('deja de escuchar el ciclo de vida al desmontar', async () => {
+    const { unmount } = await mount();
+    expect(appState.listenerCount).toBe(1);
+    await unmount();
+    expect(appState.listenerCount).toBe(0);
+  });
+
+  test('mientras descarga, una consulta nueva no pisa el estado', async () => {
+    const gate = createGate<string>();
+    jest.mocked(downloadApk).mockReturnValue(gate.promise);
+    const { result } = await mount();
+    await act(async () => {
+      void result.current.update();
+    });
+    expect(result.current.phase).toBe('downloading');
+
+    now += CHECK_INTERVAL_MS;
+    jest.mocked(installedVersionCode).mockReturnValue(3);
+    await appState.goToBackgroundAndBack();
+    expect(result.current.phase).toBe('downloading');
+    expect(result.current.manifest).toEqual(manifest());
+  });
+});
+
+describe('actualizar', () => {
+  test('descarga con progreso y luego abre el instalador', async () => {
+    const gate = createGate<string>();
+    let report: (percent: number) => void = () => {};
+    jest.mocked(downloadApk).mockImplementation((_manifest, onProgress) => {
+      report = onProgress;
+      return gate.promise;
+    });
+    const installer = createGate();
+    jest.mocked(openInstaller).mockReturnValue(installer.promise);
+
+    const { result } = await mount();
+    await act(async () => {
+      void result.current.update();
+    });
+    expect(downloadApk).toHaveBeenCalledWith(manifest(), expect.any(Function));
+    expect(result.current.phase).toBe('downloading');
+    expect(result.current.progress).toBe(0);
+
+    await act(async () => report(42));
+    expect(result.current.phase).toBe('downloading');
+    expect(result.current.progress).toBe(42);
+
+    await act(async () => gate.resolve('file:///cache/diverso-3.apk'));
+    expect(result.current.phase).toBe('installing');
+    expect(openInstaller).toHaveBeenCalledWith('file:///cache/diverso-3.apk');
+
+    // El instalador se cerró sin instalar (la persona canceló): el aviso sigue para intentarlo de nuevo.
+    await act(async () => installer.resolve());
+    expect(result.current.phase).toBe('available');
+    expect(result.current.manifest).toEqual(manifest());
+  });
+
+  test('si la descarga falla queda `error` sin perder el aviso, y reintentar descarga de nuevo', async () => {
+    jest.mocked(downloadApk).mockRejectedValueOnce(new Error('UnableToDownload'));
+    const { result } = await mount();
+    await act(async () => {
+      await result.current.update();
+    });
+    expect(result.current.phase).toBe('error');
+    expect(result.current.manifest).toEqual(manifest());
+    expect(openInstaller).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.update();
+    });
+    expect(downloadApk).toHaveBeenCalledTimes(2);
+    expect(openInstaller).toHaveBeenCalledTimes(1);
+    expect(result.current.phase).toBe('available');
+  });
+
+  test('si no se puede abrir el instalador queda `error` y se puede reintentar', async () => {
+    jest.mocked(openInstaller).mockRejectedValueOnce(new Error('ActivityNotFound'));
+    const { result } = await mount();
+    await act(async () => {
+      await result.current.update();
+    });
+    expect(result.current.phase).toBe('error');
+  });
+
+  test('una actualización obligatoria sigue siendo obligatoria tras un error', async () => {
+    jest.mocked(fetchVersionManifest).mockResolvedValue(manifest({ minVersionCode: 3 }));
+    jest.mocked(downloadApk).mockRejectedValueOnce(new Error('x'));
+    const { result } = await mount();
+    await act(async () => {
+      await result.current.update();
+    });
+    expect(result.current.phase).toBe('error');
+    expect(result.current.mandatory).toBe(true);
+  });
+
+  test('dos toques seguidos no inician dos descargas', async () => {
+    const gate = createGate<string>();
+    jest.mocked(downloadApk).mockReturnValue(gate.promise);
+    const { result } = await mount();
+    await act(async () => {
+      void result.current.update();
+      void result.current.update();
+    });
+    expect(downloadApk).toHaveBeenCalledTimes(1);
+  });
+
+  test('sin aviso no hace nada', async () => {
+    jest.mocked(installedVersionCode).mockReturnValue(3);
+    const { result } = await mount();
+    await act(async () => {
+      await result.current.update();
+    });
+    expect(downloadApk).not.toHaveBeenCalled();
+  });
+});
+
+describe('«Más tarde»', () => {
+  test('oculta el aviso y guarda el versionCode en el dispositivo', async () => {
+    const { result } = await mount();
+    await act(async () => {
+      await result.current.postpone();
+    });
+    expect(postponeVersionCode).toHaveBeenCalledWith(3);
+    expect(result.current.phase).toBe('idle');
+  });
+
+  test('también desde el error de una opcional', async () => {
+    jest.mocked(downloadApk).mockRejectedValueOnce(new Error('x'));
+    const { result } = await mount();
+    await act(async () => {
+      await result.current.update();
+    });
+    await act(async () => {
+      await result.current.postpone();
+    });
+    expect(postponeVersionCode).toHaveBeenCalledWith(3);
+    expect(result.current.phase).toBe('idle');
+  });
+
+  test('una actualización obligatoria no se puede posponer', async () => {
+    jest.mocked(fetchVersionManifest).mockResolvedValue(manifest({ minVersionCode: 3 }));
+    const { result } = await mount();
+    await act(async () => {
+      await result.current.postpone();
+    });
+    expect(postponeVersionCode).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe('available');
+  });
+
+  test('mientras descarga no se puede posponer', async () => {
+    jest.mocked(downloadApk).mockReturnValue(createGate<string>().promise);
+    const { result } = await mount();
+    await act(async () => {
+      void result.current.update();
+    });
+    await act(async () => {
+      await result.current.postpone();
+    });
+    expect(postponeVersionCode).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe('downloading');
+  });
+});
