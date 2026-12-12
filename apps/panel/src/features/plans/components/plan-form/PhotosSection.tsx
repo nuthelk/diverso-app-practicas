@@ -82,18 +82,18 @@ export default function PhotosSection({ controller }: { controller: PlanPhotosCo
   return (
     <Section
       section="photos"
-      aside={<p className="text-detail text-ink-2">{photoCounter(total)}</p>}
+      aside={<p className="text-detail text-ink-3">{photoCounter(total)}</p>}
       description="JPG, PNG o WebP. Las optimizamos antes de subirlas; la primera es la portada."
     >
       {/* La zona de agregar es el último elemento de la lista: así ocupa el hueco de la última fila. */}
       <ul ref={list} className="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-5">
         {photos.map((url, i) => (
           <li key={url}>
-            <div role="group" aria-label={`Foto ${i + 1}`} className="@container overflow-hidden rounded-leaf-sm border border-line bg-surface">
+            <div role="group" aria-label={`Foto ${i + 1}`} className="@container overflow-hidden rounded-card border border-line bg-surface">
               <div className="relative">
-                <img src={cardUrl(url)} alt="" className="aspect-4/3 w-full bg-fog-2 object-cover" loading="lazy" />
+                <img src={cardUrl(url)} alt="" className="aspect-4/3 w-full bg-sunken object-cover" loading="lazy" />
                 {i === 0 && (
-                  <span className="absolute top-2 left-2 rounded-pill bg-forest px-2.5 py-0.5 text-note font-bold text-on-forest">
+                  <span className="absolute top-2 left-2 rounded-pill bg-hero px-2.5 py-0.5 text-note font-bold text-on-hero">
                     Portada
                   </span>
                 )}
@@ -160,8 +160,8 @@ export default function PhotosSection({ controller }: { controller: PlanPhotosCo
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
             }}
             onDrop={drop}
-            className={`flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-leaf-sm border-2 p-4 text-center transition-colors ${
-              dragging ? 'border-fern bg-fog-2' : 'border-line bg-fog'
+            className={`flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed p-4 text-center transition-colors ${
+              dragging ? 'border-primary bg-sunken' : 'border-line-strong bg-transparent'
             }`}
           >
             <button
@@ -249,9 +249,9 @@ function PendingTile({
 }) {
   const failed = photo.status === 'failed';
   return (
-    <div role="group" aria-label={`Foto ${position}`} className="overflow-hidden rounded-leaf-sm border border-line bg-surface">
-      <div className="grid aspect-4/3 place-items-center bg-fog-2">
-        {failed ? <Icon path={ICONS.warning} className="size-7 text-heliconia" /> : <Spinner />}
+    <div role="group" aria-label={`Foto ${position}`} className="overflow-hidden rounded-card border border-line bg-surface">
+      <div className="grid aspect-4/3 place-items-center bg-sunken">
+        {failed ? <Icon path={ICONS.warning} className="size-7 text-bad" /> : <Spinner />}
       </div>
       <div className="space-y-1 p-3">
         <p className="truncate text-detail text-ink-2">{photo.name}</p>

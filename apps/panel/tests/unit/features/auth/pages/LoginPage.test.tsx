@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
@@ -40,6 +40,49 @@ describe('Login: cuentas demo (S4)', () => {
     expect(container.innerHTML).not.toContain('@demo.com');
     expect(emailInput().value).toBe('');
     expect(passwordInput().value).toBe('');
+  });
+});
+
+describe('Login: pantalla', () => {
+  it('el panel de marca promete lo que gana la agencia y muestra una salida de ejemplo', () => {
+    vi.stubEnv('DEV', false);
+    renderPage();
+    expect(screen.getByRole('heading', { level: 2, name: 'Vende Antioquia al viajero correcto' })).toBeTruthy();
+    for (const benefit of [
+      'Sello «Verificada RNT» en tus planes',
+      'Cupos por fecha en tiempo real, sin sobreventa',
+      'Conciliación clara de tu comisión y del saldo a dispersar',
+    ]) {
+      expect(screen.getByText(benefit)).toBeTruthy();
+    }
+    const sample = screen.getByRole('group', { name: 'Ejemplo de una salida en el panel' });
+    expect(text(sample)).toContain('Ejemplo');
+    expect(text(sample)).toContain('Guatapé y Piedra del Peñol');
+    expect(text(sample)).toContain('9 de 12 cupos');
+    expect(within(sample).getByRole('meter', { name: '9 de 12 cupos vendidos' }).getAttribute('aria-valuenow')).toBe('9');
+  });
+
+  it('la contraseña se puede mostrar y volver a ocultar', async () => {
+    vi.stubEnv('DEV', false);
+    renderPage();
+    const reveal = screen.getByRole('button', { name: 'Mostrar contraseña' });
+    await fireEvent.click(reveal);
+    expect(passwordInput().type).toBe('text');
+    expect(reveal.getAttribute('aria-pressed')).toBe('true');
+    await fireEvent.click(reveal);
+    expect(passwordInput().type).toBe('password');
+  });
+
+  it('mientras entra, el botón dice «Entrando…» y queda deshabilitado', async () => {
+    vi.stubEnv('DEV', false);
+    vi.mocked(signIn).mockReturnValue(new Promise(() => {}));
+    renderPage();
+    await fireEvent.input(emailInput(), { target: { value: 'ana@agencia.co' } });
+    await fireEvent.input(passwordInput(), { target: { value: 'secreta' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    const busy = (await screen.findByRole('button', { name: 'Entrando…' })) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+    expect(busy.getAttribute('aria-busy')).toBe('true');
   });
 });
 

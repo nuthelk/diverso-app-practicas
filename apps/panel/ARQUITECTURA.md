@@ -16,8 +16,8 @@ estructura, las convenciones que sigue todo el código y las razones detrás de 
 | Interfaz | React 19 | Componentes y hooks |
 | Empaquetador | Vite 7 (`@vitejs/plugin-react`) | Servidor de desarrollo y build estático (`dist/`) |
 | Rutas | React Router 7 (`createHashRouter`, modo «data») | URLs con hash: `#/planes`, `#/liquidaciones/123` |
-| Estilos | Tailwind CSS 4 (`@tailwindcss/vite`) + `src/app.css` | Tokens de diseño «Bosque de niebla», claro y oscuro |
-| Tipografía | `@fontsource/atkinson-hyperlegible-next` | Fuente autoalojada (sin peticiones a Google) |
+| Estilos | Tailwind CSS 4 (`@tailwindcss/vite`) + `src/app.css` | Tokens de diseño por rol (rediseño: blanco y casi negro con un acento verde), claro y oscuro |
+| Tipografía | `@fontsource/barlow` + fuente del sistema | Barlow autoalojada para títulos y cifras (sin peticiones a Google); el texto usa la fuente del equipo |
 | Datos | `@supabase/supabase-js` | Autenticación, tablas, funciones SQL y almacenamiento |
 | Pruebas | Vitest 5 + jsdom + Testing Library (React) | Pruebas unitarias y de componentes |
 
@@ -44,7 +44,7 @@ Al abrir `src/features/` lo primero que se ve es **de qué trata el negocio**, n
 ```
 src/features/
   auth/           crear cuenta, entrar, salir, decidir a dónde va cada quien (y cerrar el panel a cuentas de viajero)
-  agencies/       registro (onboarding), perfil, marco del panel (Shell)
+  agencies/       registro (onboarding), perfil, y el `Shell` de la agencia (su menú y su cuenta sobre el marco compartido)
   plans/          crear, editar y publicar planes con sus fechas y cupos
   plan-insights/  vista de un plan: compradores, medios de pago y reseña más reciente
   departures/     detalle de una salida: reservas y viajeros
@@ -82,7 +82,8 @@ apps/panel/
       router.tsx          Árbol de rutas (todas las URLs del panel)
       layouts/
         RootLayout.tsx    Envuelve TODO: tema, guard de sesión, spinner inicial, Toast y Confirmación
-        PanelLayout.tsx   Envuelve las secciones de la agencia con el marco (Shell); a una cuenta de viajero le muestra el aviso, no el panel
+        PanelLayout.tsx   Envuelve las secciones de la agencia con el marco (Shell, con el riel lateral); a una cuenta de viajero le muestra el aviso, no el panel
+        FocusedLayout.tsx La misma guarda que PanelLayout, sin el riel: pantallas con barra propia (el registro de la agencia)
       RouteAnnouncer.tsx  Anuncia el cambio de página a lectores de pantalla
       ErrorPage.tsx       Página de error (404 y errores inesperados)
       HomePage.tsx        «/»: con sesión manda al Starter
@@ -97,7 +98,8 @@ apps/panel/
     shared/               CAPA COMPARTIDA: lo que usan varias features
       api/                Cliente de Supabase y traducción de errores
       lib/                Formato (moneda, fechas), tema, toast, confirmación, store, useAfterRender
-      ui/                 Sistema de diseño: Dialog, Select, DataTable, Card, Field…
+      ui/                 Sistema de diseño: Dialog, Select, DataTable, Pager, Card, Field, Metric, Meter, Stars, Sparkline, Topography…
+        rail/             El marco del panel (`PanelFrame`, riel, barras del celular, tema) y los tipos de navegación (`NavItem`, `NavGroup`)
   tests/
     unit/                 Pruebas, con la MISMA estructura de carpetas que src/
     fixtures.ts           Datos de ejemplo (agency, plan, sale, settlement…)
@@ -121,7 +123,11 @@ app/  ──usa──▶  features/  ──usa──▶  shared/
                         pero shared/ NUNCA importa de features/ ni de app/
 ```
 
-`shared/` es la base del edificio: no sabe qué apartamentos hay encima.
+`shared/` es la base del edificio: no sabe qué apartamentos hay encima. Lo que una feature tiene de propio entra al
+componente compartido por props, callbacks o ranuras (`ReactNode`): el marco del panel (`shared/ui/rail/PanelFrame`)
+recibe el menú, la cuenta (con su `onSignOut`) y el aviso desde `agencies/components/Shell` y desde
+`admin/components/AdminShell`, y ninguna de las dos features depende de la otra por el marco. `tests/unit/shared/layering.test`
+lee el código y falla si `shared/` importa de `features/` o `app/`, o si `admin/` importa la interfaz o el menú de `agencies/`.
 
 ---
 
@@ -134,7 +140,7 @@ Cada feature se divide en capas con una responsabilidad clara. Ejemplo con `auth
 | `api/` | Llamadas a Supabase y el mapeo fila ↔ modelo (los modelos que se editan tienen claves en inglés; las filas, las columnas de la base). Reciben y devuelven datos, lanzan errores. | No | `agencies.api.ts → myAgency()`, `agency-row.ts → detailsFromAgency()` |
 | `model/` | Reglas de negocio puras (cálculos, validaciones, textos) y el estado global de la feature. | No (salvo el hook del store) | `session.ts → sessionRedirect()` |
 | `hooks/` | Lógica con estado de React: cargar datos, reaccionar a cambios, navegar. | Sí | `useStarterDestination()` |
-| `components/` | Piezas visuales de la feature. Reciben props y avisan con callbacks. | Sí | `AccountMenu` |
+| `components/` | Piezas visuales de la feature. Reciben props y avisan con callbacks. | Sí | `PlanCard` |
 | `pages/` | Pantallas completas: usan hooks y arman componentes. | Sí | `StarterPage` |
 
 La capa `model/` es **TypeScript puro**: es el corazón del negocio y no depende de React ni del router, así que sus
@@ -209,9 +215,11 @@ Cada módulo de estado expone sus funciones y suma un hook para los componentes:
 | --- | --- | --- | --- |
 | `features/auth/model/auth.ts` | `auth` `{ ready, userId, email }` | `signIn`, `signOut`, `currentProfile` | `useAuth()` |
 | `shared/lib/theme.ts` | `theme` `{ preference, dark }` | `initTheme`, `chooseTheme`, `readPreference`, `THEME_STORAGE_KEY` | `useTheme()` |
+| `shared/lib/rail.ts` | `rail` `{ open }` (riel lateral extendido, recordado en el dispositivo) | `initRail`, `setRailOpen`, `readRailOpen`, `RAIL_STORAGE_KEY` | `useRail()` |
 | `shared/lib/toast.ts` | `toast` `{ message }` | `notify` | `useToast()` |
 | `shared/lib/confirm.ts` | `pending` `{ question }` | `confirm` (promesa true/false), `answer` | `usePending()` |
 | `features/agencies/model/agency-changes.ts` | `agencyChanges` `{ version }` | `notifyAgencyChange` | `useAgencyChanges()` |
+| `features/reviews/model/review-changes.ts` | `reviewChanges` `{ version }` (recuenta las reseñas sin responder) | `notifyReviewChange` | `useReviewChanges()` |
 
 Ejemplo de uso de la confirmación global desde cualquier pantalla:
 
@@ -236,8 +244,9 @@ RootLayout                         (tema, guard, spinner inicial, Toast, Confirm
     ├── /legal/:doc?               LegalPage (doc debe existir; si no, 404)
     ├── /admin                     AdminAgenciesPage
     ├── /admin/dispersiones        AdminPayoutsPage
-    ├── PanelLayout (Shell)        secciones de la agencia, con el marco y la navegación
-    │   ├── /onboarding            OnboardingPage
+    ├── FocusedLayout              misma guarda que el panel, sin el riel
+    │   └── /onboarding            OnboardingPage
+    ├── PanelLayout (Shell)        secciones de la agencia, con el riel lateral
     │   ├── /perfil                AgencyProfilePage
     │   ├── /resenas               ReviewsPage
     │   ├── /dashboard             OverviewPage
@@ -308,25 +317,34 @@ cancelDeparture()`:
 
 ## 8. Diseño visual
 
-- `src/app.css` y `src/fonts.css` contienen los tokens (colores claro/oscuro, escala tipográfica de 7 pasos, radios
-  «hoja» `leaf*` y «brote» `bud`) y las clases compartidas (`.btn`, `.field`, `.card`, `.chip`, `.ledger`, `.pill`…)
-  dentro de `@layer components`.
-- Nombres de los tokens (la paleta es «Bosque de niebla»; el nombre en inglés describe el papel de cada color). En modo
-  oscuro las superficies son grafito neutro y `fern` es índigo (`design/panel-dark-palette/01-graphite-indigo.html`): el
-  verde queda solo para `ok`, así que un estado de éxito usa `ok` y nunca `fern`.
+- `src/app.css` y `src/fonts.css` contienen los tokens (colores claro/oscuro, escala tipográfica de 7 pasos, radios)
+  y las clases compartidas (`.btn`, `.field`, `.card`, `.chip`, `.ledger`, `.pill`…) dentro de `@layer components`.
+  Los valores salen de `design/panel-redesign/_source/base.css` (claro en `:root`, oscuro en `.dark`); dos del claro se
+  oscurecen para llegar al contraste: `edge` (`#8b8b85`, 3:1 sobre `canvas`) y `star` (`#a66300`, AA sobre `surface`).
+- Nombres de los tokens: son de **rol**, no de color; cambia el valor, nunca el nombre. El oscuro es casi negro con el
+  bloque `hero` en verde muy oscuro; la acción principal (`primary`) es negra en claro y casi blanca en oscuro, y el
+  verde (`accent`, `ok`) es el único color de marca.
 
   | Grupo | Tokens |
   |---|---|
-  | Colores (`bg-*`, `text-*`, `border-*`…) | `fog`, `fog-2` (niebla), `surface`, `line`, `edge` (contorno de controles), `ink`, `ink-2`, `ink-3` (tinta), `forest`, `forest-2` (bosque), `on-forest`, `on-forest-2`, `fern` (helecho: el acento de botones, enlaces y selección), `on-fern`, `ok`, `on-ok` (éxito: confirmado, pagado, llegó), `moss` (musgo), `filled` (relleno de cupos), `heliconia`, `on-heliconia`, `heliconia-bg`, `peak` (pico), `sandbox-bg`, `sandbox-ink` (modo de prueba), `halo` (foco) |
-  | Variables sin utilidad | `--halo-forest` (foco sobre el monte), `--haze` (bruma), `--focus-halo` (el anillo que toca), `--strip-columns` |
-  | Texto (`text-*`) | `note` 12, `detail` 14, `body` 16, `lead` 18, `section` 22, `page` 28, `figure-lg` 36 |
-  | Radios (`rounded-*`) | `leaf`, `leaf-sm`, `leaf-lg`, `bud`, `pill`, `field` |
+  | Fondos (`bg-*`, `border-*`) | `canvas` (página), `surface` (tarjeta), `surface-2` (cabeceras de tabla, avisos), `sunken` (pistas, píldoras neutras), `hover`, `line` (borde decorativo), `line-strong`, `edge` (contorno de controles, ≥ 3:1) |
+  | Tinta (`text-*`) | `ink`, `ink-2`, `ink-3` (≥ 4,5:1), `ink-4` (solo decorativa) |
+  | Acción principal | `primary`, `on-primary`, `primary-hover` |
+  | Bloque oscuro | `hero` (barra superior, tarjeta de dinero), `hero-line`, `on-hero`, `on-hero-2` |
+  | Acento verde | `accent`, `accent-soft`, `on-accent`, `accent-bright` (interruptor, selección, marcas) |
+  | Estados | `ok`, `ok-soft`, `on-ok` (éxito: confirmado, pagado, llegó), `warn`, `warn-soft` («Modo de prueba», avisos), `bad`, `bad-soft`, `on-bad` (hoy, urgente, errores), `info`, `info-soft`, `star` (estrellas de reseñas) |
+  | Gráficas y etiquetas | `bar`, `bar-hi`, `c1`…`c5`, `tint-{green,blue,amber,rose}` y `tint-*-ink`, `knob` (perilla del interruptor) |
+  | Foco | `focus` (anillo sobre claro) |
+  | Variables sin utilidad | `--focus-on-hero` (foco sobre el bloque oscuro), `--haze` (bruma), `--focus-ring` (el anillo que toca: `.hero` lo cambia), `--shadow-card`, `--shadow-pop`, `--strip-columns` |
+  | Tipografía | `font-sans`: la fuente del sistema (Segoe UI Variable, SF Pro, Roboto…) para el texto; `font-display`: Barlow 500 y 600 (autoalojada) con Bahnschrift / DIN Alternate de respaldo, para títulos (`h1`–`h4`, `.section-title`) y cifras (`.figure`, con números de ancho fijo) |
+  | Texto (`text-*`) | `note` 12, `detail` 13, `body` 14, `lead` 16, `section` 18, `page` 28, `figure-lg` 27 |
+  | Radios (`rounded-*`) | `soft` 8, `block` 12 (avatares y avisos), `card` 16 (tarjetas), `sheet` 24 (diálogos), `field` 10 (campos y botones de ícono), `pill` (botones, chips y etiquetas) |
   | Breakpoint | `wide:` (86rem) |
-  | Clases | `.appear`, `.breathe`, `.field`, `.field-label`, `.btn-primary`/`-secondary`/`-danger`/`-urgent`/`-text`/`-sm`, `.icon-button`, `.link`, `.section-title`, `.section-label`, `.figure` (cifras), `.ledger` + `.ledger-stack` (tabla de `DataTable`), `.strip` (`MetricsStrip`), `.pill` + `.pill-{ok,warning,error,neutral,today}`, `.skip-link`, `.card`, `.sandbox` (aviso «Modo de prueba»), `.canopy` (el monte oscuro: barra superior y tarjeta de dinero) |
+  | Clases | `.appear`, `.breathe`, `.field`, `.field-label`, `.btn-primary`/`-secondary`/`-danger`/`-urgent`/`-text`/`-sm`, `.icon-button`, `.link`, `.section-title`, `.section-label`, `.figure` (cifras), `.ledger` + `.ledger-stack` (tabla compacta de `DataTable`), `.strip` (`MetricsStrip`), `.pill` + `.pill-{ok,warning,error,neutral,today}` (etiqueta con punto), `.skip-link`, `.card`, `.sandbox` (aviso «Modo de prueba»), `.hero` (el bloque oscuro: barra superior y tarjeta de dinero) |
 
   Ningún nombre choca con Tailwind 4: ni con una utilidad o un variant propios, ni con una
-  paleta por defecto (`mist-*` existe desde Tailwind 4.2: por eso la niebla es `fog`), ni con una clave por defecto
-  de `--text-*`/`--radius-*`/`--breakpoint-*` (`sm`, `lg`, `full`, `base`…). Las utilidades que fijan la
+  paleta por defecto, ni con una clave por defecto de `--text-*`/`--radius-*`/`--breakpoint-*` (`sm`, `md`, `lg`, `xl`,
+  `full`, `base`…): por eso los radios son `soft`, `block`, `card` y `sheet`. Las utilidades que fijan la
   misma propiedad se ordenan por nombre en el CSS generado, así que ningún elemento lleva a la vez dos de ellas
   (van en ramas excluyentes de un ternario).
 - Ganchos del DOM en inglés: `id="main-content"` del `<main>` (el «Saltar al contenido» lo enfoca), atributos `data-*`
@@ -397,7 +415,7 @@ Dos reglas para las pruebas:
 8. **Referencias, portales e identificadores**: un elemento del DOM se alcanza con `useRef` + `ref={el}`; lo que debe
    salir a `<body>` (`Dialog`, `Select`) usa `createPortal(…, document.body)`; el foco y el Tab atrapado del `Dialog`,
    un `useLayoutEffect`; los ids para `aria-*` y `label`, `useId()`; un oyente global (`window`), un `useEffect` que lo
-   agrega y lo quita (`AccountMenu`).
+   agrega y lo quita (`PanelFrame`, el marco del riel en `shared/ui/rail/`, con la tecla Escape del menú del celular).
 9. **Eventos y callbacks**: `onClick`, `onChange`, `onBlur`; los campos son controlados (`value` + `onChange`). Las
    props de callback van en inglés y en camelCase (`onClose`, `onChange`…), como todo el código (ver `CLAUDE.md`).
 10. **Valores que el hijo edita**: el hijo recibe el valor y su función de cambio con el nombre del setter de React
@@ -429,8 +447,8 @@ Dos reglas para las pruebas:
     ve cuando termina el evento. Si justo después se hace `ref.current.focus()`, el elemento todavía no existe (o es el
     viejo). Hay dos casos:
     - **El foco depende de un estado** («al abrir, el foco entra»): un `useEffect` que mira ese estado
-      (`useEffect(() => { if (open) … }, [open])`). Así lo hacen `Select` y `AccountMenu`, porque el menú se
-      puede abrir de varias formas y siempre hay que enfocar.
+      (`useEffect(() => { if (open) … }, [open])`). Así lo hacen `Select` y `PanelFrame` (el menú deslizable del
+      celular), porque el menú se puede abrir de varias formas y siempre hay que enfocar.
     - **El foco lo pide una acción concreta** (guardar con errores, cambiar de mes, «Cargar más»): el hook compartido
       `shared/lib/useAfterRender.ts`.
 
@@ -461,7 +479,7 @@ Dos reglas para las pruebas:
 5. `StarterPage` usa `useStarterDestination()`: lee el perfil (`currentProfile`), la agencia (`agencies.api`) y los
    consentimientos (`legal.api`), y navega a `/onboarding` (agencia sin registro), a `/consentimiento` o a `/dashboard`. Una cuenta de viajero se queda
    en el aviso.
-6. `/dashboard` está dentro de `PanelLayout`: se dibuja el `Shell` (marco con navegación y `AccountMenu`) y, dentro,
-   `OverviewPage`.
-7. Desde `AccountMenu` la persona elige «Oscuro» (`chooseTheme('dark')`: guarda la preferencia y pone la clase `dark`) o
-   «Cerrar sesión» (`useSignOut`: `signOut()` y vuelta a `/login`).
+6. `/dashboard` está dentro de `PanelLayout`: se dibuja el `Shell` (el riel lateral con la navegación, el tema y la
+   cuenta; en el celular, barra inferior y menú deslizable) y, dentro, `OverviewPage`.
+7. Desde el pie del riel la persona elige «Oscuro» (`chooseTheme('dark')`: guarda la preferencia y pone la clase `dark`)
+   o «Cerrar sesión» (`useSignOut`: `signOut()` y vuelta a `/login`).

@@ -1,40 +1,36 @@
-import MetricsStrip from '@/shared/ui/MetricsStrip';
 import Metric from '@/shared/ui/Metric';
-import type { Kpi } from '../model/overview';
+import type { Kpi, PayoutCard } from '../model/overview';
+import NextPayoutCard from './NextPayoutCard';
 
 /**
- * Las cifras del período en una franja: cuatro cambian con el filtro de fecha y la quinta, el próximo pago, no depende
- * de él. `Metric` no admite un enlace en su aclaración: la quinta lleva su propia celda, con el mismo formato.
+ * Las cifras del período: una tarjeta con las cuatro que cambian con el filtro de fecha (cada una con su variación frente
+ * al período anterior y su tendencia) y, al lado, el próximo pago, que no depende de él. Las celdas de la tarjeta se
+ * separan con líneas finas (el hueco deja ver el fondo de la tarjeta, que es del color de la línea).
  */
-export default function PeriodFiguresStrip({
-  kpis,
-  payout,
-}: {
-  kpis: Kpi[];
-  payout: { label: string; value: string; sub: string };
-}) {
+export default function PeriodFiguresStrip({ kpis, payout, busy }: { kpis: Kpi[]; payout: PayoutCard; busy: boolean }) {
   return (
-    <section aria-labelledby="h-figures" data-figures="">
+    <section aria-labelledby="h-figures" data-figures="" className="grid items-stretch gap-4 xl:grid-cols-12">
       <h2 id="h-figures" className="sr-only">
         Cifras del período seleccionado
       </h2>
-      <MetricsStrip>
+      <dl
+        className={`card grid grid-cols-2 gap-px overflow-hidden bg-line transition-opacity sm:grid-cols-4 xl:col-span-8 ${busy ? 'opacity-60' : ''}`}
+        aria-busy={busy}
+      >
         {kpis.map((k) => (
-          <Metric key={k.key} label={k.label} value={k.value} sub={k.sub} tone={k.tone} primary={k.primary} />
+          <Metric
+            key={k.key}
+            className="rounded-none border-0 shadow-none"
+            label={k.label}
+            value={k.value}
+            sub={k.sub}
+            delta={k.delta}
+            direction={k.direction}
+            trend={k.trend}
+          />
         ))}
-        <div className="card px-4 py-4 sm:px-5">
-          <dt className="text-detail font-bold text-ink-2">{payout.label}</dt>
-          <dd className="mt-1">
-            <span className="figure block text-section font-bold [overflow-wrap:anywhere] sm:text-page">{payout.value}</span>
-            <span className="mt-0.5 block text-detail text-ink-2">
-              {payout.sub} ·{' '}
-              <a className="link" href="#/liquidaciones">
-                Ver liquidaciones
-              </a>
-            </span>
-          </dd>
-        </div>
-      </MetricsStrip>
+      </dl>
+      <NextPayoutCard payout={payout} className="xl:col-span-4" />
     </section>
   );
 }

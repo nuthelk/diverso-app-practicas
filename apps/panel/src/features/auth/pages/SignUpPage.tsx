@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import Field from '@/shared/ui/Field';
-import ErrorAlert from '@/shared/ui/ErrorAlert';
+import Icon from '@/shared/ui/Icon';
+import Notice from '@/shared/ui/Notice';
+import { ICONS } from '@/shared/ui/icons';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
 import { signUp, useAuth } from '../model/auth';
-import AuthLayout from '../components/AuthLayout';
+import AuthLayout, { AuthHeading } from '../components/AuthLayout';
+import AuthInput from './AuthInput';
+import SignUpPanel from './SignUpPanel';
 
 /** Mínimo de la contraseña: el mismo de Supabase y de la app del viajero. */
 const MIN_PASSWORD_LENGTH = 6;
@@ -68,41 +72,73 @@ export default function SignUpPage() {
   }, [userId, navigate]);
 
   return (
-    <AuthLayout>
+    <AuthLayout panel={<SignUpPanel />}>
       {confirmationSentTo ? (
         <div role="status">
-          <h1 className="text-page">Revisa tu correo</h1>
-          <p className="mt-2 text-body text-ink-2">
-            Te enviamos un enlace de confirmación a <b>{confirmationSentTo}</b>. Ábrelo para activar tu cuenta y luego entra a tu panel.
-          </p>
+          <span aria-hidden="true" className="mb-5 grid size-14 place-items-center rounded-full bg-sunken text-ink">
+            <Icon path={ICONS.mail} className="size-6" />
+          </span>
+          <AuthHeading
+            lead={
+              <>
+                Te enviamos un enlace de confirmación a <b>{confirmationSentTo}</b>. Ábrelo para activar tu cuenta y luego entra a tu
+                panel.
+              </>
+            }
+          >
+            Revisa tu correo
+          </AuthHeading>
+          <a href="#/login" className="btn btn-secondary mt-7 min-h-11 w-full text-body">
+            Volver a iniciar sesión
+          </a>
         </div>
       ) : (
         <>
-          <h1 className="text-page">Crea la cuenta de tu agencia</h1>
-          <p className="mt-2 text-body text-ink-2">
-            Después registras tu agencia y verificamos tu RNT antes de que publiques tus planes.
-          </p>
+          <AuthHeading lead="Después registras tu agencia y verificamos tu RNT antes de que publiques tus planes.">
+            Crea la cuenta de tu agencia
+          </AuthHeading>
 
-          <form ref={form} className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+          <form ref={form} className="mt-7 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+            {emailTaken && (
+              <Notice tone="error" role="alert">
+                Ese correo ya tiene una cuenta.{' '}
+                <a href="#/login" className="link">
+                  Inicia sesión
+                </a>
+              </Notice>
+            )}
+            {error && (
+              <Notice tone="error" role="alert">
+                {error}
+              </Notice>
+            )}
             <Field
               label="Tu nombre"
               error={errors.name}
               control={(a) => (
-                <input {...a} type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="field" />
+                <AuthInput
+                  {...a}
+                  icon={ICONS.user}
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Nombre y apellido"
+                  autoComplete="name"
+                />
               )}
             />
             <Field
               label="Correo de la agencia"
               error={errors.email}
               control={(a) => (
-                <input
+                <AuthInput
                   {...a}
+                  icon={ICONS.mail}
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="tucorreo@agencia.com"
                   autoComplete="email"
-                  className="field"
                 />
               )}
             />
@@ -111,40 +147,31 @@ export default function SignUpPage() {
               help={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres.`}
               error={errors.password}
               control={(a) => (
-                <input
+                <AuthInput
                   {...a}
+                  icon={ICONS.lock}
+                  reveal
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="new-password"
-                  className="field"
                 />
               )}
             />
 
-            {emailTaken && (
-              <ErrorAlert>
-                Ese correo ya tiene una cuenta.{' '}
-                <a href="#/login" className="link">
-                  Inicia sesión
-                </a>
-              </ErrorAlert>
-            )}
-            {error && <ErrorAlert>{error}</ErrorAlert>}
-
-            <button type="submit" disabled={sending} className="btn btn-primary w-full">
+            <button type="submit" disabled={sending} className="btn btn-primary mt-1 min-h-11 w-full text-body">
               {sending ? 'Creando cuenta…' : 'Crear cuenta'}
             </button>
           </form>
+
+          <p className="mt-5 text-center text-detail text-ink-2">
+            ¿Ya tienes cuenta?{' '}
+            <a href="#/login" className="link">
+              Entra aquí
+            </a>
+          </p>
         </>
       )}
-
-      <p className="mt-6 text-center text-body text-ink-2">
-        ¿Ya tienes cuenta?{' '}
-        <a href="#/login" className="link">
-          Entra aquí
-        </a>
-      </p>
     </AuthLayout>
   );
 }

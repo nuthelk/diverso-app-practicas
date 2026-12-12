@@ -1,6 +1,9 @@
-import type { Dispatch, FormEvent, SetStateAction } from 'react';
+import { useId, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from 'react';
 import StatusPill from '@/shared/ui/StatusPill';
 import Avatar from '@/shared/ui/Avatar';
+import Icon from '@/shared/ui/Icon';
+import Notice from '@/shared/ui/Notice';
+import { ICONS } from '@/shared/ui/icons';
 import { proseDate } from '@/shared/lib/format';
 import type { Agency, VerificationLog } from '@/features/agencies/model/agency';
 import { validityText } from '@/features/agencies/model/verification';
@@ -8,6 +11,14 @@ import type { ActionType } from '../model/admin';
 import AgencyActionForm from './AgencyActionForm';
 import AgencyHistory from './AgencyHistory';
 
+/** Lo que la agencia no llenó (teléfono, correo y WhatsApp son opcionales en la base) se marca con una raya. */
+const orDash = (value: string | null) => (value ?? '').trim() || '—';
+
+/**
+ * La ficha de la agencia seleccionada: sus datos de registro, la vigencia de su RNT, el motivo si fue rechazada, el
+ * formulario de la acción en curso (verificar, rechazar o renovar la vigencia) y el historial. Los botones de abajo
+ * ofrecen lo que corresponde a su estado.
+ */
 export default function AgencyCard({
   agency: a,
   action,
@@ -45,67 +56,76 @@ export default function AgencyCard({
   onExecute: (e: FormEvent<HTMLFormElement>) => void;
   onHistory: () => void;
 }) {
+  const nameId = useId();
   const validity = validityText(a);
+  const details: [string, ReactNode][] = [
+    ['RNT', a.numero_rnt],
+    ['Matrícula mercantil', a.matricula_camara_comercio],
+    ['Ciudad', a.ciudad],
+    ['Teléfono', orDash(a.telefono)],
+    ['Correo', orDash(a.email)],
+    ['WhatsApp', orDash(a.whatsapp)],
+    ['Enviada', a.created_at ? proseDate(a.created_at) : '—'],
+    ['Vigencia', <span className={`font-semibold ${validity.className}`}>{validity.text}</span>],
+  ];
 
   return (
-    <li className="card overflow-hidden">
-      <div className="flex items-center gap-3 px-5 pt-4 pb-3">
-        <Avatar initials={a.nombre} size={44} />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lead max-sm:break-words max-sm:whitespace-normal">{a.nombre}</h2>
-          <div className="text-detail text-ink-2">
-            {a.ciudad}
-            {a.created_at ? ` · registrada el ${proseDate(a.created_at)}` : ''}
+    <section className="card overflow-hidden" aria-labelledby={nameId}>
+      <header className="flex items-center justify-between gap-3 px-4.5 py-3.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar initials={a.nombre} size={40} tone="auto" />
+          <div className="min-w-0">
+            <h2 id={nameId} className="text-section leading-tight [overflow-wrap:anywhere]">
+              {a.nombre}
+            </h2>
+            <p className="text-detail text-ink-3">{a.ciudad}</p>
           </div>
         </div>
         <StatusPill status={a.estado_verificacion} />
-      </div>
+      </header>
 
-      <dl className="grid gap-x-6 gap-y-3 border-t border-line px-5 py-4 sm:grid-cols-3">
-        <div>
-          <dt className="text-detail text-ink-2">RNT</dt>
-          <dd className="text-lead font-semibold tabular-nums">{a.numero_rnt}</dd>
-        </div>
-        <div>
-          <dt className="text-detail text-ink-2">Matrícula mercantil</dt>
-          <dd className="text-lead font-semibold tabular-nums">{a.matricula_camara_comercio}</dd>
-        </div>
-        <div>
-          <dt className="text-detail text-ink-2">Vigencia</dt>
-          <dd className={`font-bold ${validity.className}`}>{validity.text}</dd>
-        </div>
-        {(a.email || a.telefono) && (
-          <div className="sm:col-span-3">
-            <dt className="text-detail text-ink-2">Contacto</dt>
-            <dd>{[a.email, a.telefono].filter(Boolean).join(' · ')}</dd>
+      <div className="grid gap-4 px-4.5 pb-4">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-detail">
+          {details.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-ink-3">{label}</dt>{' '}
+              <dd className="text-right font-medium tabular-nums [overflow-wrap:anywhere]">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {a.descripcion.trim() && (
+          <div>
+            <h3 className="section-title mb-1">Descripción</h3>
+            <p className="text-body leading-relaxed whitespace-pre-line text-ink-2 [overflow-wrap:anywhere]">{a.descripcion}</p>
           </div>
         )}
-      </dl>
 
-      {a.estado_verificacion === 'rechazado' && a.motivo_rechazo && (
-        <p className="mx-5 mb-4 rounded-field bg-heliconia-bg px-3.5 py-3 text-detail text-heliconia">
-          Motivo del rechazo: {a.motivo_rechazo}
-        </p>
-      )}
+        {a.estado_verificacion === 'rechazado' && a.motivo_rechazo && (
+          <p className="rounded-block bg-bad-soft px-3.5 py-3 text-detail text-bad">Motivo del rechazo: {a.motivo_rechazo}</p>
+        )}
 
-      {action && (
-        <AgencyActionForm
-          agency={a}
-          type={action}
-          validityDate={validityDate}
-          setValidityDate={setValidityDate}
-          reason={reason}
-          setReason={setReason}
-          confirmed={confirmed}
-          setConfirmed={setConfirmed}
-          processing={processing}
-          error={actionError}
-          onSubmit={onExecute}
-          onCancel={onCancel}
-        />
-      )}
+        {action ? (
+          <AgencyActionForm
+            agency={a}
+            type={action}
+            validityDate={validityDate}
+            setValidityDate={setValidityDate}
+            reason={reason}
+            setReason={setReason}
+            confirmed={confirmed}
+            setConfirmed={setConfirmed}
+            processing={processing}
+            error={actionError}
+            onSubmit={onExecute}
+            onCancel={onCancel}
+          />
+        ) : (
+          a.estado_verificacion !== 'verificado' && <Notice tone="info">Revisa el RNT en el Registro Nacional de Turismo antes de verificar.</Notice>
+        )}
+      </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+      <footer className="flex flex-wrap items-center gap-2 border-t border-line px-4.5 py-3">
         <button className="btn btn-text -ml-3" aria-expanded={historyOpen} onClick={onHistory}>
           {historyOpen ? 'Ocultar historial' : 'Ver historial'}
         </button>
@@ -114,15 +134,18 @@ export default function AgencyCard({
           (a.estado_verificacion === 'pendiente' ? (
             <>
               <button className="btn btn-danger" onClick={() => onOpen('reject')}>
+                <Icon path={ICONS.x} className="size-4" />
                 Rechazar
               </button>
               <button className="btn btn-primary" onClick={() => onOpen('verify')}>
-                Verificar
+                <Icon path={ICONS['shield-check']} className="size-4" />
+                Verificar agencia
               </button>
             </>
           ) : a.estado_verificacion === 'verificado' ? (
             <>
               <button className="btn btn-danger" onClick={() => onOpen('reject')}>
+                <Icon path={ICONS.x} className="size-4" />
                 Quitar verificación
               </button>
               <button className="btn btn-primary" onClick={() => onOpen('renew')}>
@@ -131,12 +154,13 @@ export default function AgencyCard({
             </>
           ) : (
             <button className="btn btn-secondary" onClick={() => onOpen('verify')}>
+              <Icon path={ICONS['shield-check']} className="size-4" />
               Verificar agencia
             </button>
           ))}
-      </div>
+      </footer>
 
       {historyOpen && <AgencyHistory history={history} />}
-    </li>
+    </section>
   );
 }

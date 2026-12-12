@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sale } from '@tests/fixtures';
-import { averagePerUnit, bucketUnit, revenueBuckets } from '@/features/statistics/model/revenue';
+import { averagePerUnit, bucketUnit, currentBucketIndex, revenueBuckets } from '@/features/statistics/model/revenue';
 
 const SIX_MONTHS = { from: '2026-06-01', to: '2026-11-30' };
 const THIRTY_DAYS = { from: '2026-10-05', to: '2026-11-03' };
@@ -93,5 +93,20 @@ describe('promedio por mes o por semana del período anterior (la línea de refe
 
   it('sin ventas antes, el promedio es 0', () => {
     expect(averagePerUnit(0, { from: '2025-12-01', to: '2026-05-31' }, 'month')).toBe(0);
+  });
+});
+
+describe('el tramo en curso', () => {
+  const buckets = revenueBuckets([], THIRTY_DAYS);
+
+  it('es el tramo que contiene el día de hoy', () => {
+    expect(currentBucketIndex(buckets, '2026-10-05')).toBe(0);
+    expect(currentBucketIndex(buckets, '2026-10-12')).toBe(1);
+    expect(currentBucketIndex(buckets, '2026-11-03')).toBe(buckets.length - 1);
+  });
+
+  it('si hoy cae fuera del período no hay tramo en curso', () => {
+    expect(currentBucketIndex(buckets, '2026-10-04')).toBeNull();
+    expect(currentBucketIndex(buckets, '2026-11-04')).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ export const DATA_WIDTH = 1920;
  */
 export default function Page({ width = DATA_WIDTH, children }: { width?: number; children: ReactNode }) {
   return (
-    <div className="appear px-4 pt-6 pb-12 sm:px-6 lg:px-10 lg:pt-8 print:p-0">
+    <div className="appear px-3.5 pt-4 pb-6 sm:px-7 sm:pt-5.5 sm:pb-10 print:p-0">
       <div className="mx-auto" style={{ maxWidth: width }}>
         {children}
       </div>

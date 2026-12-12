@@ -16,7 +16,7 @@ type Props = { d: PlanDraft; setD: Dispatch<SetStateAction<PlanDraft>> };
 /** Cómo se cuenta el plan (resumen y descripción) y, al lado en una columna ancha, qué incluye el precio. */
 export default function ExperienceSection({ d, setD }: Props) {
   return (
-    <Section section="experience">
+    <Section section="experience" description="Cuenta qué vivirá el viajero.">
       <div className="grid items-start gap-6 @xl:grid-cols-2">
         <div className="space-y-4">
           <Field
@@ -93,11 +93,11 @@ function Includes({ d, setD }: Props) {
       {d.includes.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2">
           {d.includes.map((item, i) => (
-            <li key={item} className="inline-flex items-center gap-1 rounded-pill bg-filled py-1 pr-1.5 pl-3.5 font-semibold text-ink">
+            <li key={item} className="inline-flex items-center gap-1 rounded-pill bg-bar py-1 pr-1.5 pl-3.5 font-semibold text-ink">
               {item}
               <button
                 type="button"
-                className="grid size-7 place-items-center rounded-pill hover:bg-heliconia-bg hover:text-heliconia"
+                className="grid size-7 place-items-center rounded-pill hover:bg-bad-soft hover:text-bad"
                 aria-label={`Quitar ${item}`}
                 onClick={() => setD((d) => ({ ...d, includes: d.includes.filter((_, j) => j !== i) }))}
               >

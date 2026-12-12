@@ -5,7 +5,7 @@
 
 import { weekMonday } from '@/features/settlements/model/settlements';
 import { bogotaDate } from '@/features/plans/model/plan';
-import { monthEnd, monthStart, MONTHS, shortRange, longRange, addDays } from './dates';
+import { monthEnd, monthStart, MONTHS, shortRange, longRange, addDays, daysIn } from './dates';
 
 export type Preset = 'today' | 'thisWeek' | 'thisMonth' | 'next30';
 export type PeriodKind = Preset | 'day' | 'week' | 'range';
@@ -41,6 +41,11 @@ export function presetPeriod(kind: Preset, today = new Date()): Period {
     case 'next30':
       return { kind, from: day, to: addDays(day, 29) };
   }
+}
+
+/** El período inmediatamente anterior y del mismo largo (para la variación de las cifras): «Este mes» de 30 días se compara con los 30 días previos. */
+export function previousPeriod(p: Pick<Period, 'from' | 'to'>): { from: string; to: string } {
+  return { from: addDays(p.from, -daysIn(p.from, p.to)), to: addDays(p.from, -1) };
 }
 
 export const initialPeriod = (today = new Date()) => presetPeriod(INITIAL, today);

@@ -33,6 +33,7 @@ vi.mock('@/features/auth/model/session', () => ({ sessionRedirect: () => null })
 import { routes } from '@/app/router';
 import { currentProfile } from '@/features/auth/model/auth';
 import PanelLayout from '@/app/layouts/PanelLayout';
+import FocusedLayout from '@/app/layouts/FocusedLayout';
 
 // El PanelLayout real consulta el rol antes de dibujar el panel: aquí es una agencia.
 beforeEach(() => vi.mocked(currentProfile).mockResolvedValue({ rol: 'agencia' }));
@@ -69,7 +70,8 @@ const EXPECTED: Record<string, { page: string | null; panel: boolean }> = {
   '/legal/:doc?': { page: 'legal/pages/LegalPage', panel: false },
   '/admin': { page: 'admin/pages/AdminAgenciesPage', panel: false },
   '/admin/dispersiones': { page: 'admin/pages/AdminPayoutsPage', panel: false },
-  '/onboarding': { page: 'agencies/pages/OnboardingPage', panel: true },
+  // El registro de la agencia va sin el riel, en el layout enfocado (`FocusedLayout`).
+  '/onboarding': { page: 'agencies/pages/OnboardingPage', panel: false },
   '/perfil': { page: 'agencies/pages/AgencyProfilePage', panel: true },
   '/resenas': { page: 'reviews/pages/ReviewsPage', panel: true },
   '/dashboard': { page: 'overview/pages/OverviewPage', panel: true },
@@ -158,4 +160,20 @@ describe('árbol de rutas', () => {
       expect(propsOf('legal/pages/LegalPage')).toBeNull();
     },
   );
+});
+
+describe('layout enfocado', () => {
+  /** El padre directo de la ruta con ese `path` en el árbol real. */
+  function parentOf(list: RouteObject[], path: string, parent?: RouteObject): RouteObject | undefined {
+    for (const route of list) {
+      if (route.path === path) return parent;
+      const found = parentOf(route.children ?? [], path, route);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  it('/onboarding cuelga de FocusedLayout, que aplica la guarda de acceso (no queda suelta sin layout)', () => {
+    expect((parentOf(routes, 'onboarding')?.element as { type?: unknown } | undefined)?.type).toBe(FocusedLayout);
+  });
 });

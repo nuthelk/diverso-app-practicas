@@ -1,5 +1,5 @@
-import Logo from '@/shared/ui/Logo';
-import ErrorAlert from '@/shared/ui/ErrorAlert';
+import Notice from '@/shared/ui/Notice';
+import { BrandMark, ThemeToggleButton } from '@/features/auth/components/AuthLayout';
 import { useSignOut } from '@/features/auth/hooks/useSignOut';
 import Consent from '../components/Consent';
 import { useAcceptDocuments } from '../hooks/useAcceptDocuments';
@@ -12,16 +12,19 @@ export default function AcceptDocumentsPage() {
   const signOut = useSignOut();
 
   return (
-    <main className="grid min-h-screen place-items-center bg-fog px-6 py-12">
+    <main className="relative grid min-h-screen place-items-center bg-canvas px-6 py-12">
+      <div className="absolute top-5 right-5">
+        <ThemeToggleButton />
+      </div>
       <form ref={form} className="card appear w-full max-w-lg p-6 sm:p-8" onSubmit={accept} noValidate>
-        <Logo size={36} className="text-fern" />
-        <h1 className="mt-4 text-page">Antes de continuar</h1>
+        <BrandMark size={44} />
+        <h1 className="mt-5 text-page">Antes de continuar</h1>
         <p className="mt-2 text-body text-ink-2">
           Actualizamos nuestros documentos legales. Necesitamos tu autorización expresa para seguir tratando los datos de tu
           cuenta. Léelos con los enlaces de cada casilla.
         </p>
 
-        <div className="mt-6">
+        <div className="mt-6 rounded-block bg-surface-2 p-4">
           <Consent
             privacy={privacy}
             setPrivacy={setPrivacy}
@@ -32,13 +35,19 @@ export default function AcceptDocumentsPage() {
           />
         </div>
 
-        {error && <ErrorAlert className="mt-4">{error}</ErrorAlert>}
+        {error && (
+          <div className="mt-4">
+            <Notice tone="error" role="alert">
+              {error}
+            </Notice>
+          </div>
+        )}
 
         <div className="mt-7 flex items-center justify-between gap-3">
-          <button type="button" className="btn btn-secondary" onClick={() => signOut()}>
+          <button type="button" className="btn btn-text" onClick={() => signOut()}>
             Salir
           </button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <button type="submit" className="btn btn-primary min-h-11 px-6 text-body" disabled={saving}>
             {saving ? 'Guardando…' : 'Aceptar y continuar'}
           </button>
         </div>

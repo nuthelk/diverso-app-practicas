@@ -193,6 +193,29 @@ export function periodText(start: string, end: string): string {
   return `${dayMonth(start, !sameYear)} – ${dayMonth(end, true)}`;
 }
 
+/** «Liquidación semanal · 2 feb – 8 feb 2026». */
+export function settlementTitle(l: Pick<Settlement, 'tipo' | 'periodo_inicio' | 'periodo_fin'>): string {
+  return `Liquidación ${settlementTypeLabel(l.tipo).toLowerCase()} · ${periodText(l.periodo_inicio, l.periodo_fin)}`;
+}
+
+/**
+ * La liquidación con que abre la lista y su detalle: la primera pendiente con saldo por dispersar (la que la agencia
+ * espera cobrar) o, si no hay, la primera de la lista (la más reciente). Sin liquidaciones, ninguna.
+ */
+export function initialSelection(settlements: Settlement[]): string | null {
+  return (settlements.find(canExecute) ?? settlements[0])?.id ?? null;
+}
+
+/** Lo que suma el detalle de una liquidación: las reservas (los conceptos sin reserva no cuentan como una) y sus tres montos. */
+export function itemsTotals(items: SettlementItem[]): { bookings: number; gross: number; commission: number; net: number } {
+  return {
+    bookings: items.filter((it) => it.booking_id !== null).length,
+    gross: items.reduce((sum, it) => sum + it.monto_bruto, 0),
+    commission: items.reduce((sum, it) => sum + it.comision, 0),
+    net: items.reduce((sum, it) => sum + it.monto_neto, 0),
+  };
+}
+
 /* Cuenta para dispersiones ---------------------------------------------- */
 
 /** «•••• 4321»: fuera del formulario nunca se muestra más que los 4 últimos dígitos. */

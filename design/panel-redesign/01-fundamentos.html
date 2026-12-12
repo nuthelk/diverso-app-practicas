@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="es" data-pref="light" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundamentos del rediseño · Diverso</title>
+<style>
+/* Diverso · Panel de agencias — rediseño total.
+   Fuente única de estilos: build.mjs la incrusta en cada artboard (cada HTML queda autocontenido).
+   Base monocroma (blanco / negro) con un solo acento verde, heredero del «helecho» de la marca. */
+
+:root {
+  color-scheme: light;
+  /* Tipografía de sistema: Bahnschrift (Windows) y DIN Alternate (macOS) son la familia DIN,
+     la letra de la señalética vial y de los tiquetes. Da números tabulares limpios para el dinero. */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Bahnschrift", "DIN Alternate", "DIN Next LT Pro", "Segoe UI Variable Display", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+
+  --canvas: #f4f4f1;
+  --surface: #ffffff;
+  --surface-2: #fafaf8;
+  --sunken: #efefeb;
+  --hover: #f2f2ef;
+  --line: #e7e7e3;
+  --line-strong: #d6d6d1;
+  --edge: #8e8e88;
+
+  --ink: #121212;
+  --ink-2: #53534e;
+  --ink-3: #696963;
+  --ink-4: #a3a39d;
+
+  --primary: #121212;
+  --on-primary: #ffffff;
+  --primary-hover: #2b2b2b;
+
+  --hero: #121212;
+  --on-hero: #f4f4f1;
+  --on-hero-2: #a9a9a3;
+  --hero-line: rgb(255 255 255 / 0.09);
+
+  --accent: #1c7a4a;
+  --accent-soft: #e5f2ea;
+  --on-accent: #ffffff;
+  --accent-bright: #37b874;
+
+  --ok: #1c7a4a;
+  --ok-soft: #e5f2ea;
+  --warn: #8a5300;
+  --warn-soft: #fbefd6;
+  --bad: #b42318;
+  --bad-soft: #fcebe8;
+  --info: #1f5aa6;
+  --info-soft: #e7effa;
+  --star: #b26b00;
+  --focus: #2563eb;
+  --knob: #ffffff;
+
+  --bar: #e3e3de;
+  --bar-hi: #121212;
+  --c1: #121212;
+  --c2: #1c7a4a;
+  --c3: #6f6f69;
+  --c4: #b9b9b3;
+  --c5: #e3e3de;
+
+  --tint-green: #e5f2ea;  --tint-green-ink: #1c6b42;
+  --tint-blue: #e6eefb;   --tint-blue-ink: #1f4f94;
+  --tint-amber: #fbefd6;  --tint-amber-ink: #7a4a00;
+  --tint-rose: #fbe8ea;   --tint-rose-ink: #9b2335;
+
+  --shadow-sm: 0 1px 2px rgb(18 18 18 / 0.04);
+  --shadow-pop: 0 22px 48px -18px rgb(18 18 18 / 0.32), 0 2px 8px rgb(18 18 18 / 0.06);
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+
+  --rail-w: 72px;
+  --rail-w-open: 248px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b0b0b;
+  --surface: #141414;
+  --surface-2: #181818;
+  --sunken: #1f1f1f;
+  --hover: #1c1c1c;
+  --line: #242424;
+  --line-strong: #333333;
+  --edge: #6e6e69;
+
+  --ink: #f2f2ef;
+  --ink-2: #b3b3ad;
+  --ink-3: #8f8f89;
+  --ink-4: #5e5e59;
+
+  --primary: #f2f2ef;
+  --on-primary: #0e0e0e;
+  --primary-hover: #d9d9d4;
+
+  --hero: #10251a;
+  --on-hero: #eaf4ee;
+  --on-hero-2: #9db8a8;
+  --hero-line: rgb(255 255 255 / 0.07);
+
+  --accent: #4cc38a;
+  --accent-soft: #122a1d;
+  --on-accent: #06120b;
+  --accent-bright: #4cc38a;
+
+  --ok: #4cc38a;
+  --ok-soft: #122a1d;
+  --warn: #e9b25a;
+  --warn-soft: #2a2010;
+  --bad: #f28b7d;
+  --bad-soft: #2e1512;
+  --info: #82aef0;
+  --info-soft: #14223a;
+  --star: #e9b25a;
+  --focus: #7ea6ff;
+  --knob: #f2f2ef;
+
+  --bar: #2a2a2a;
+  --bar-hi: #f2f2ef;
+  --c1: #f2f2ef;
+  --c2: #4cc38a;
+  --c3: #8f8f89;
+  --c4: #4a4a46;
+  --c5: #2c2c2a;
+
+  --tint-green: #122a1d;  --tint-green-ink: #7ed3a6;
+  --tint-blue: #14223a;   --tint-blue-ink: #9cc0f5;
+  --tint-amber: #2a2010;  --tint-amber-ink: #efc27a;
+  --tint-rose: #2e1519;   --tint-rose-ink: #f2a3ae;
+
+  --shadow-sm: none;
+  --shadow-pop: 0 22px 48px -16px rgb(0 0 0 / 0.75), 0 0 0 1px #2a2a2a;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font: 14px/1.5 var(--font-ui);
+  color: var(--ink);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.num { font-variant-numeric: tabular-nums; }
+.display { font-family: var(--font-display); }
+.mono { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 0.02em; }
+.muted { color: var(--ink-2); }
+.subtle { color: var(--ink-3); }
+.strong { font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip {
+  position: absolute; left: 12px; top: -48px; z-index: 200; padding: 8px 14px; border-radius: 999px;
+  background: var(--primary); color: var(--on-primary); font-weight: 600;
+}
+.skip:focus { top: 12px; }
+
+svg.i {
+  width: 18px; height: 18px; flex: none;
+  stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
+svg.i.sm { width: 16px; height: 16px; }
+svg.i.xs { width: 14px; height: 14px; }
+svg.i.lg { width: 20px; height: 20px; }
+
+/* ---------- Estructura: riel + contenido ---------- */
+.app {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns 0.2s ease;
+}
+html.rail-open .app { grid-template-columns: var(--rail-w-open) minmax(0, 1fr); }
+
+.rail {
+  position: sticky; top: 0; height: 100vh; z-index: 30;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 14px 12px 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.rail-handle {
+  position: absolute; right: -12px; top: 26px; z-index: 2;
+  width: 24px; height: 24px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+  box-shadow: var(--shadow-sm);
+}
+.rail-handle:hover { color: var(--ink); border-color: var(--edge); }
+.rail-handle svg { transition: transform 0.2s ease; }
+html.rail-open .rail-handle svg { transform: rotate(180deg); }
+
+.brand { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; margin-bottom: 10px; }
+.brand-mark { width: 40px; height: 40px; flex: none; display: block; }
+.brand-text { display: none; line-height: 1.15; white-space: nowrap; }
+.brand-text b { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; display: block; }
+.brand-text small { font-size: 12px; color: var(--ink-3); }
+
+.rail-nav { display: flex; flex-direction: column; gap: 2px; }
+.rail-group { display: flex; flex-direction: column; gap: 2px; }
+.rail-label { display: none; font-size: 11.5px; font-weight: 600; color: var(--ink-3); padding: 14px 12px 6px; letter-spacing: 0.02em; }
+.rail-sep { height: 1px; background: var(--line); margin: 8px 10px; }
+
+.rail-item {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  height: 40px; padding: 0 13px; border-radius: 12px; border: 0; background: transparent;
+  color: var(--ink-2); font-size: 13.5px; font-weight: 500; white-space: nowrap; text-align: left; width: 100%;
+}
+.rail-item:hover { background: var(--hover); color: var(--ink); }
+.rail-item[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
+.rail-item .rail-text { display: none; overflow: hidden; text-overflow: ellipsis; }
+.rail-item .pill { margin-left: auto; display: none; }
+.rail-item[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%);
+  padding: 5px 9px; border-radius: 8px; background: var(--ink); color: var(--canvas);
+  font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.12s ease;
+}
+.rail-item[data-tip]:hover::after, .rail-item[data-tip]:focus-visible::after { opacity: 1; }
+.rail-item .dot-badge {
+  position: absolute; top: 8px; left: 28px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent-bright); box-shadow: 0 0 0 2px var(--surface);
+}
+.rail-item[aria-current="page"] .dot-badge { box-shadow: 0 0 0 2px var(--primary); }
+
+.rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.theme-row { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 6px 12px; }
+.theme-row > span { font-size: 13px; color: var(--ink-2); }
+.theme-seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--sunken); border-radius: 999px; }
+.theme-seg button {
+  width: 30px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ink-3);
+}
+.theme-seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+[data-theme="dark"] .theme-seg button[aria-checked="true"] { background: #2e2e2e; }
+
+.account {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 6px 4px;
+  border-top: 1px solid var(--line);
+}
+.account .acc-text { display: none; min-width: 0; line-height: 1.25; }
+.account .acc-text b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account .acc-text small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.account .acc-text small svg { color: var(--ok); }
+.account .acc-out { display: none; margin-left: auto; }
+
+/* Riel abierto */
+html.rail-open .brand-text,
+html.rail-open .rail-label,
+html.rail-open .acc-text { display: block; }
+html.rail-open .rail-item .rail-text { display: block; }
+html.rail-open .rail-item .pill { display: inline-flex; }
+html.rail-open .rail-sep,
+html.rail-open .only-collapsed { display: none; }
+html.rail-open .theme-row { display: flex; }
+html.rail-open .account .acc-out { display: grid; }
+html.rail-open .rail-item[data-tip]::after { display: none; }
+html:not(.rail-open) .only-open { display: none; }
+html:not(.rail-open) .account { justify-content: center; padding-left: 0; padding-right: 0; }
+
+/* ---------- Contenido ---------- */
+.main { min-width: 0; display: flex; flex-direction: column; }
+.sandbox {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 30px; padding: 4px 16px; font-size: 12.5px; font-weight: 500;
+  background: var(--warn-soft); color: var(--warn);
+}
+.page { width: 100%; max-width: 1480px; padding: 22px 28px 40px; display: flex; flex-direction: column; gap: 16px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding-bottom: 4px; }
+.page-head .titles { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.eyebrow { font-size: 12.5px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 6px; }
+.crumb { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.crumb:hover { color: var(--ink); }
+.page-title { font-family: var(--font-display); font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; }
+.page-sub { font-size: 13.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.page-sub > span { display: inline-flex; align-items: center; gap: 6px; }
+.head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fresh { font-size: 12.5px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.grid.stretch { align-items: stretch; }
+.span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; }
+.span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; }
+.span-8 { grid-column: span 8; } .span-9 { grid-column: span 9; } .span-12 { grid-column: 1 / -1; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.row { display: flex; align-items: center; gap: 8px; }
+.row.between { justify-content: space-between; }
+.row.wrap { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+
+/* ---------- Tarjetas ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); min-width: 0; }
+.card.pad { padding: 18px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; min-height: 56px; }
+.card-head.tight { padding-bottom: 6px; min-height: 0; }
+.card-head.line { border-bottom: 1px solid var(--line); }
+.card-title { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card-title .count { font-size: 12px; font-weight: 600; color: var(--ink-3); background: var(--sunken); padding: 1px 7px; border-radius: 999px; }
+.card-sub { font-size: 12.5px; color: var(--ink-3); }
+.card-body { padding: 0 18px 18px; }
+.card-foot { border-top: 1px solid var(--line); padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-3); }
+.section-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+.divider { height: 1px; background: var(--line); border: 0; margin: 0; }
+
+.link {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink);
+  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.link:hover { text-decoration-color: currentColor; }
+.link.accent { color: var(--accent); }
+
+/* ---------- Cifras ---------- */
+.kpis { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+.kpi { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kpi + .kpi { border-left: 1px solid var(--line); }
+.kpi-label { font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kpi-value {
+  font-family: var(--font-display); font-size: 27px; line-height: 1.15; font-weight: 500;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap;
+}
+.kpi-value .cur { font-size: 15px; color: var(--ink-3); margin-right: 3px; font-weight: 400; }
+.kpi-value .unit { font-size: 15px; color: var(--ink-3); margin-left: 2px; font-weight: 400; }
+.kpi-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; min-height: 22px; }
+.delta { font-size: 12px; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; color: var(--ink-3); }
+.delta b { white-space: nowrap; }
+.delta b { font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+.delta.up b { color: var(--ok); }
+.delta.down b { color: var(--bad); }
+.spark { display: block; width: 100%; height: 30px; margin-top: auto; padding-top: 8px; overflow: visible; }
+.spark path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.spark .area { fill: var(--sunken); stroke: none; }
+
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: var(--hero); color: var(--on-hero); border-radius: var(--r-lg);
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
+}
+.hero .topo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.hero .topo path { fill: none; stroke: var(--hero-line); stroke-width: 1; }
+.hero .topo path.hl { stroke: var(--accent-bright); stroke-opacity: 0.55; }
+.hero .muted { color: var(--on-hero-2); }
+.hero .kpi-value .cur { color: var(--on-hero-2); }
+.btn.on-hero { background: var(--on-hero); color: var(--hero); }
+.btn.on-hero:hover { opacity: 0.9; }
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn svg.i { width: 16px; height: 16px; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+.btn-secondary:hover { background: var(--hover); border-color: var(--edge); }
+.btn-ghost { background: transparent; color: var(--ink-2); }
+.btn-ghost:hover { background: var(--hover); color: var(--ink); }
+.btn-danger { background: transparent; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.btn-danger:hover { background: var(--bad-soft); }
+.btn-accent { background: var(--accent); color: var(--on-accent); }
+.btn-sm { min-height: 30px; padding: 0 11px; font-size: 12.5px; gap: 6px; }
+.btn-sm svg.i { width: 14px; height: 14px; }
+.btn-lg { min-height: 44px; padding: 0 20px; font-size: 14.5px; }
+.btn-block { width: 100%; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.icon-btn {
+  width: 36px; height: 36px; flex: none; display: inline-grid; place-items: center; border-radius: 10px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+}
+.icon-btn:hover { color: var(--ink); background: var(--hover); }
+.icon-btn.ghost { border-color: transparent; background: transparent; }
+.icon-btn.ghost:hover { background: var(--hover); }
+.icon-btn.sm { width: 30px; height: 30px; border-radius: 8px; }
+
+/* ---------- Controles segmentados y pestañas ---------- */
+.seg { display: inline-flex; align-items: center; padding: 3px; gap: 2px; background: var(--sunken); border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg button {
+  min-height: 30px; padding: 0 12px; border: 0; background: transparent; border-radius: 999px; white-space: nowrap;
+  font-size: 13px; font-weight: 500; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 0 0 1px var(--line); }
+[data-theme="dark"] .seg button[aria-pressed="true"] { background: #2e2e2e; box-shadow: none; }
+.seg .n { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+.seg.sm button { min-height: 26px; padding: 0 10px; font-size: 12.5px; }
+
+.tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); padding: 0 18px; }
+.tabs button {
+  position: relative; border: 0; background: none; padding: 12px 0 11px; font-size: 13.5px; font-weight: 500; color: var(--ink-3);
+}
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); border-radius: 2px; }
+
+/* ---------- Etiquetas de estado ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--sunken); color: var(--ink-2);
+}
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.info { background: var(--info-soft); color: var(--info); }
+.badge.solid { background: var(--primary); color: var(--on-primary); }
+.badge.plain::before { display: none; }
+.badge.outline { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.badge svg.i { width: 13px; height: 13px; }
+.badge.icon::before { display: none; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 500; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap;
+}
+.chip b { color: var(--ink); font-weight: 600; }
+.tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tag.green { background: var(--tint-green); color: var(--tint-green-ink); }
+.tag.blue { background: var(--tint-blue); color: var(--tint-blue-ink); }
+.tag.amber { background: var(--tint-amber); color: var(--tint-amber-ink); }
+.tag.rose { background: var(--tint-rose); color: var(--tint-rose-ink); }
+
+/* ---------- Cupos ---------- */
+.meter { height: 6px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.meter > i { display: block; height: 100%; width: var(--v, 0%); background: var(--ink); border-radius: inherit; }
+.meter.full > i { background: var(--accent); }
+.meter.lg { height: 8px; }
+.seats { display: grid; gap: 6px; min-width: 0; }
+.seats .row { font-size: 12.5px; color: var(--ink-3); justify-content: space-between; }
+.seats .row b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Formularios ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.label { font-size: 13px; font-weight: 600; color: var(--ink); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.label .opt { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }
+.req { color: var(--bad); margin-left: 2px; }
+.input {
+  width: 100%; min-height: 40px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font-size: 14px;
+}
+.input::placeholder { color: var(--ink-3); }
+.input:hover { border-color: var(--ink-2); }
+.input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.input.invalid { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+textarea.input { padding: 10px 12px; min-height: 92px; resize: vertical; line-height: 1.5; }
+select.input { appearance: none; padding-right: 36px; }
+.input-wrap { position: relative; display: block; }
+.input-wrap > svg.i { position: absolute; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+.input-wrap > svg.i:first-child { left: 12px; }
+.input-wrap > svg.i.end { right: 12px; left: auto; }
+.input-wrap.lead .input { padding-left: 38px; }
+.input-wrap .affix { position: absolute; top: 50%; transform: translateY(-50%); left: 12px; font-size: 13px; color: var(--ink-3); font-weight: 600; pointer-events: none; }
+.input-wrap.pre .input { padding-left: 52px; }
+.input-wrap .end-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.input.sm { min-height: 34px; font-size: 13px; }
+.help { font-size: 12.5px; color: var(--ink-3); }
+.err { font-size: 12.5px; color: var(--bad); display: flex; gap: 6px; align-items: center; font-weight: 500; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.form-grid .full { grid-column: 1 / -1; }
+.check { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--primary); flex: none; }
+.check a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.switch {
+  position: relative; width: 38px; height: 22px; flex: none; border: 0; border-radius: 999px; background: var(--edge); padding: 0;
+  transition: background 0.15s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--knob); transition: transform 0.15s; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--on-accent); }
+.switch-row { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+
+.notice {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px;
+  font-size: 13px; line-height: 1.45; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2);
+}
+.notice svg.i { margin-top: 1px; }
+.notice b { color: var(--ink); }
+.notice.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.notice.warn b { color: inherit; }
+.notice.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.notice.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+
+/* ---------- Tablas ---------- */
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.table th {
+  font-size: 12px; font-weight: 600; color: var(--ink-3); text-align: left; padding: 9px 12px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); white-space: nowrap;
+}
+.table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table th:first-child, .table td:first-child { padding-left: 18px; }
+.table th:last-child, .table td:last-child { padding-right: 18px; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: var(--surface-2); }
+.table tr.is-selected td { background: var(--sunken); }
+.table tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
+.table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.table .c { text-align: center; }
+.table .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.table .who b { font-weight: 600; display: block; white-space: nowrap; }
+.table .who small { color: var(--ink-3); font-size: 12px; display: block; white-space: nowrap; }
+.table.compact td { padding-top: 8px; padding-bottom: 8px; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+
+/* ---------- Avatares y portadas ---------- */
+.av {
+  width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; background: var(--sunken); color: var(--ink-2); letter-spacing: 0.02em;
+}
+.av.sm { width: 26px; height: 26px; font-size: 10.5px; }
+.av.lg { width: 44px; height: 44px; font-size: 15px; }
+.av.green { background: var(--tint-green); color: var(--tint-green-ink); }
+.av.blue { background: var(--tint-blue); color: var(--tint-blue-ink); }
+.av.amber { background: var(--tint-amber); color: var(--tint-amber-ink); }
+.av.rose { background: var(--tint-rose); color: var(--tint-rose-ink); }
+.av.ink { background: var(--primary); color: var(--on-primary); }
+.thumb { width: 44px; height: 44px; flex: none; border-radius: 10px; overflow: hidden; display: block; }
+.thumb svg, .cover svg { display: block; width: 100%; height: 100%; }
+.cover { position: relative; border-radius: 12px; overflow: hidden; }
+
+.stars { display: inline-flex; gap: 1px; color: var(--star); vertical-align: middle; }
+.stars svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+.stars svg.off { fill: var(--line-strong); }
+
+/* ---------- Gráficas ---------- */
+.chart { position: relative; }
+.bars { display: flex; align-items: flex-end; gap: 10px; height: 180px; }
+.bars > .b { flex: 1; min-width: 0; height: var(--h); background: var(--bar); border-radius: 7px 7px 3px 3px; position: relative; }
+.bars > .b.hi { background: var(--bar-hi); }
+.bars > .b.acc { background: var(--accent); }
+.bars-axis { display: flex; gap: 10px; margin-top: 8px; }
+.bars-axis span { flex: 1; text-align: center; font-size: 11.5px; color: var(--ink-3); }
+.gridlines { position: absolute; inset: 0 0 26px 40px; pointer-events: none;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 45px); opacity: 0.7; }
+.y-axis { position: absolute; left: 0; top: -6px; bottom: 20px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--ink-3); }
+.tip {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow-pop);
+  border-radius: 10px; padding: 6px 10px; font-size: 12px; line-height: 1.3; z-index: 2;
+}
+.tip b { font-family: var(--font-display); font-size: 14px; font-weight: 600; display: block; }
+.hbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 13px; }
+.hbar .meter { grid-column: 1 / -1; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.donut { width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.donut::after { content: ""; width: 92px; height: 92px; border-radius: 50%; background: var(--surface); grid-area: 1 / 1; }
+.donut > div { grid-area: 1 / 1; z-index: 1; text-align: center; line-height: 1.15; }
+.stack-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px; }
+.stack-bar > i { display: block; height: 100%; }
+
+/* ---------- Calendario ---------- */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12.5px; }
+.cal .dow { font-size: 11px; color: var(--ink-3); font-weight: 600; padding: 4px 0; }
+.cal .d { position: relative; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--ink); font-variant-numeric: tabular-nums; border: 0; background: none; font-size: 12.5px; }
+.cal .d:hover { background: var(--hover); }
+.cal .d.out { visibility: hidden; }
+.cal .d.has::after { content: ""; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.cal .d.today { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 700; }
+.cal .d.sel { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.cal .d.sel::after { background: var(--on-primary); }
+
+/* ---------- Listas ---------- */
+.list > li { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.list > li:first-child { border-top: 0; }
+.list.hover > li:hover { background: var(--surface-2); }
+.datebox {
+  width: 48px; flex: none; text-align: center; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);
+  padding: 4px 0 5px; line-height: 1.1;
+}
+.datebox small { display: block; font-size: 10.5px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.datebox b { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 13.5px; }
+.kv dt { color: var(--ink-3); }
+.kv dd { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.kv .total { font-weight: 700; color: var(--ink); }
+.kv .sep { grid-column: 1 / -1; height: 1px; background: var(--line); }
+
+/* ---------- Capas: panel lateral derecho ---------- */
+.scrim { position: fixed; inset: 0; background: rgb(10 10 10 / 0.32); z-index: 60; }
+[data-theme="dark"] .scrim { background: rgb(0 0 0 / 0.6); }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: min(460px, 100%);
+  background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-pop);
+  display: flex; flex-direction: column;
+}
+.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 20px; }
+.drawer-foot { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------- Controles del prototipo (no son parte del producto) ---------- */
+.mock {
+  position: fixed; right: 16px; bottom: 16px; z-index: 120; display: flex; align-items: center; gap: 4px;
+  padding: 5px 5px 5px 12px; border-radius: 999px; background: var(--surface); border: 1px dashed var(--edge);
+  font-size: 12px; color: var(--ink-3); box-shadow: var(--shadow-pop);
+}
+.mock .seg { background: transparent; padding: 0; }
+
+/* ---------- Celular ---------- */
+.mbar, .tabbar, .rail-scrim { display: none; }
+@media (max-width: 760px) {
+  .app, html.rail-open .app { grid-template-columns: minmax(0, 1fr); }
+  .rail {
+    position: fixed; left: 0; top: 0; bottom: 0; height: auto; width: 284px; z-index: 80;
+    transform: translateX(-100%); visibility: hidden; transition: transform 0.2s ease, visibility 0.2s;
+    box-shadow: var(--shadow-pop);
+  }
+  html.rail-open .rail { transform: none; visibility: visible; }
+  html.rail-open .rail-scrim { display: block; position: fixed; inset: 0; z-index: 70; background: rgb(0 0 0 / 0.4); }
+  .rail-handle { display: none; }
+  .mbar {
+    display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 40;
+    height: 56px; padding: 0 12px; background: color-mix(in srgb, var(--canvas) 88%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  }
+  .mbar .brand-mark { width: 32px; height: 32px; }
+  .mbar b { font-family: var(--font-display); font-size: 17px; font-weight: 600; flex: 1; }
+  .tabbar {
+    display: grid; grid-template-columns: repeat(5, 1fr); position: sticky; bottom: 0; z-index: 40;
+    background: var(--surface); border-top: 1px solid var(--line); padding: 6px 6px 10px;
+  }
+  .tabbar a, .tabbar button {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 0; background: none;
+    font-size: 11px; font-weight: 600; color: var(--ink-3); border-radius: 12px;
+  }
+  .tabbar [aria-current="page"] { color: var(--ink); }
+  .tabbar svg.i { width: 44px; height: 26px; padding: 4px 12px; border-radius: 999px; }
+  .tabbar [aria-current="page"] svg.i { background: var(--primary); color: var(--on-primary); }
+  .page { padding: 16px 14px 24px; gap: 12px; }
+  .page-head { align-items: flex-start; }
+  .page-title { font-size: 24px; }
+  .head-actions { width: 100%; }
+  .head-actions .seg { flex: 1 1 100%; }
+  .head-actions .seg button { flex: 1; justify-content: center; padding: 0 6px; font-size: 12.5px; }
+  .head-actions .btn-primary { flex: 1; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .grid > [class*="span-"] { grid-column: 1 / -1; }
+  .kpis { --n: 2 !important; }
+  .kpi { padding: 12px 14px; }
+  .kpi + .kpi { border-left: 0; }
+  .kpi:nth-child(even) { border-left: 1px solid var(--line); }
+  .kpi:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .kpi-value { font-size: 22px; }
+  .spark { display: none; }
+  .hide-m { display: none !important; }
+  .list > li { padding: 12px 14px; gap: 12px; }
+  .sandbox { font-size: 12px; }
+  .fresh { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+
+.fd { width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px 32px 24px; display: flex; flex-direction: column; gap: 16px; }
+.fd .hero { padding: 16px 26px; flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 24px; min-height: 92px; }
+.fd .hero .topo { opacity: 0.9; }
+.hero-brand { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--on-hero-2); font-weight: 500; }
+.hero-brand .brand-mark { width: 28px; height: 28px; }
+.hero-title { font-family: var(--font-display); font-size: 36px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; color: var(--on-hero); margin-top: 6px; }
+.hero-facts { display: flex; gap: 28px; }
+.hero-facts div { display: flex; flex-direction: column; gap: 2px; }
+.hero-facts b { font-family: var(--font-display); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.hero-facts span { font-size: 12.5px; color: var(--on-hero-2); }
+
+.principles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.principle { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 12px 16px; }
+.principle .tile { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--sunken); color: var(--ink); grid-row: span 2; }
+.principle h3 { font-size: 14.5px; font-weight: 600; align-self: center; }
+.principle p { font-size: 13px; color: var(--ink-2); }
+
+/* Color: el contenedor con data-theme="dark" recibe los tokens oscuros de base.css */
+.tones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.tone { border-radius: var(--r-lg); background: var(--canvas); color: var(--ink); border: 1px solid var(--line-strong); padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tone-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tone-head h2 { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.tone-head p { font-size: 12.5px; color: var(--ink-3); }
+.swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.swatch { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.swatch-chip { display: block; height: 32px; border-radius: 10px; border: 1px solid var(--line-strong); margin-bottom: 5px; }
+.swatch b { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.swatch .hex { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
+.swatch .token { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+.tone-demo { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.tone-demo .row { flex-wrap: wrap; gap: 8px 10px; }
+.tone-demo .meter-box { width: 84px; }
+.hero-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 11px; border-radius: 999px; background: var(--hero); color: var(--on-hero); font-size: 12px; font-weight: 600; }
+
+/* Tipografía */
+.specimens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.specimen { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; min-width: 0; }
+.spec-label { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.spec-big { font-size: 34px; line-height: 1.15; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.spec-chars { font-size: 13px; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
+.spec-use { font-size: 12.5px; color: var(--ink-3); }
+.scale { border-top: 1px solid var(--line); margin-top: 12px; }
+.scale-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; align-items: center; min-height: 33px; border-bottom: 1px solid var(--line); }
+.scale-row .size { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+.scale-row .use { font-size: 12.5px; color: var(--ink-2); }
+.scale-row .use code { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+.type-note { margin-top: 12px; }
+
+/* Componentes */
+.comps { display: grid; grid-template-columns: 1.05fr 1.15fr 1fr; grid-template-areas: "a b c" "a d d"; gap: 18px 36px; padding: 0 18px 18px; }
+.comps > div, .comps > section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.comps .area-a { grid-area: a; }
+.comps .area-b { grid-area: b; }
+.comps .area-c { grid-area: c; }
+.comps .area-d { grid-area: d; }
+.comp-title { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-bottom: 8px; }
+.comp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.comp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fd .tabs { padding: 0; }
+.fd .tabs button { padding-top: 6px; }
+.comps .table-wrap { border: 1px solid var(--line); border-radius: var(--r-md); }
+.comps .table td { white-space: nowrap; }
+.comps .table th:first-child, .comps .table td:first-child { padding-left: 12px; }
+.comps .table th:last-child, .comps .table td:last-child { padding-right: 12px; }
+.comps .table thead th { border-top: 0; }
+
+/* Navegación: muestras estáticas del riel (recrea las reglas de html.rail-open con un ámbito propio) */
+.nav-card { display: flex; flex-direction: column; }
+.rail-stage { flex: 1; display: flex; align-items: stretch; gap: 52px; padding: 0 16px 14px; }
+.rail-fig { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.rail-fig.is-closed { width: 100px; }
+.rail-fig figcaption { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.rail-sample { flex: 1; display: flex; }
+.rail-sample .rail { position: relative; top: auto; z-index: auto; flex: 1; min-height: 560px; height: auto; width: var(--rail-w); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.nav-notes { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
+.nav-notes li { display: flex; gap: 8px; align-items: flex-start; }
+.nav-notes svg { margin-top: 2px; color: var(--ink-3); }
+.nav-notes b { color: var(--ink); font-weight: 600; }
+.rail-sample .rail-item.show-tip::after { opacity: 1; }
+.rail-sample.is-open .rail { width: var(--rail-w-open); }
+.rail-sample.is-open .brand-text,
+.rail-sample.is-open .rail-label,
+.rail-sample.is-open .acc-text { display: block; }
+.rail-sample.is-open .rail-item .rail-text { display: block; }
+.rail-sample.is-open .rail-item .pill { display: inline-flex; }
+.rail-sample.is-open .rail-sep,
+.rail-sample.is-open .only-collapsed { display: none; }
+.rail-sample.is-open .theme-row { display: flex; }
+.rail-sample.is-open .account .acc-out { display: grid; }
+.rail-sample.is-open .account { justify-content: flex-start; padding-left: 6px; padding-right: 6px; }
+.rail-sample.is-open .rail-item[data-tip]::after { display: none; }
+.rail-sample.is-open .rail-handle svg { transform: rotate(180deg); }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15M9 3.24v15"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.13l-5.62 2.97 1.07-6.27L2.9 9.4l6.3-.9z"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7"/><path d="M12 2 20 7H4z"/></symbol><symbol id="i-store" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54z"/></symbol><symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10M7 17 17 7"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol><symbol id="i-trend-up" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5l-5-5L2 17"/><path d="M16 7h6v6"/></symbol><symbol id="i-trend-down" viewBox="0 0 24 24"><path d="M22 17 13.5 8.5l-5 5L2 7"/><path d="M16 17h6v-6"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.31M14 9.3V2M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.64 0 8.58 3.01 9.96 7.18a1 1 0 0 1 0 .64 10.75 10.75 0 0 1-1.44 2.49M14.08 14.16a3 3 0 0 1-4.24-4.24M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14M2 2l20 20"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol><symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol><symbol id="i-reply" viewBox="0 0 24 24"><path d="M20 18v-2a4 4 0 0 0-4-4H4"/><path d="m9 17-5-5 5-5"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol><symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol><symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol><symbol id="i-mountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></symbol><symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol></defs></svg>
+<main class="fd" id="contenido">
+<header class="hero" aria-labelledby="fd-title">
+<svg class="topo" viewBox="0 0 1376 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M1195.8,40C1195.6,40.6 1195.5,41.2 1195.4,41.9C1195.3,42.5 1195.3,43.1 1195.2,43.8C1195.2,44.5 1195.2,45.1 1195.2,45.9C1195.1,46.6 1195.1,47.4 1195,48.2C1194.9,48.9 1194.7,49.8 1194.4,50.6C1194.1,51.4 1193.7,52.2 1193.2,52.9C1192.7,53.6 1192,54.3 1191.3,54.9C1190.6,55.5 1189.7,56 1188.9,56.5C1188,56.9 1187,57.2 1186.1,57.5C1185.1,57.8 1184.1,57.9 1183.1,58C1182.1,58.2 1181,58.2 1180,58.1C1179,58.1 1178,57.9 1177,57.7C1176,57.5 1175.1,57.2 1174.2,56.8C1173.3,56.5 1172.4,56 1171.7,55.5C1170.9,55 1170.2,54.3 1169.6,53.7C1169,53.1 1168.5,52.4 1168.1,51.7C1167.6,51 1167.3,50.3 1166.9,49.6C1166.6,48.9 1166.3,48.2 1166,47.6C1165.7,47 1165.5,46.4 1165.2,45.7C1164.9,45.1 1164.6,44.5 1164.2,43.9C1163.9,43.3 1163.6,42.7 1163.3,42C1163,41.4 1162.7,40.7 1162.5,40C1162.3,39.3 1162.1,38.6 1162.1,37.8C1162,37.1 1162.1,36.3 1162.3,35.6C1162.4,34.9 1162.7,34.1 1163,33.4C1163.4,32.7 1163.8,32.1 1164.3,31.4C1164.8,30.8 1165.3,30.2 1165.9,29.6C1166.4,29 1167,28.5 1167.6,27.9C1168.2,27.3 1168.9,26.8 1169.6,26.3C1170.3,25.7 1171,25.2 1171.8,24.7C1172.6,24.3 1173.4,23.8 1174.3,23.5C1175.2,23.1 1176.1,22.8 1177.1,22.6C1178,22.5 1179,22.4 1180,22.4C1181,22.3 1182,22.5 1182.9,22.6C1183.9,22.8 1184.9,23.1 1185.8,23.4C1186.7,23.7 1187.5,24.1 1188.4,24.5C1189.2,24.9 1190,25.4 1190.7,25.9C1191.4,26.4 1192.2,26.9 1192.8,27.5C1193.4,28.1 1194,28.7 1194.5,29.3C1195,30 1195.4,30.7 1195.8,31.4C1196.1,32.1 1196.3,32.9 1196.4,33.6C1196.6,34.4 1196.6,35.2 1196.5,35.9C1196.5,36.6 1196.4,37.3 1196.2,38C1196.1,38.7 1195.9,39.4 1195.8,40Z"/><path d="M1217.3,40C1217.1,41.5 1217,43 1217,44.5C1217,46 1217.1,47.6 1217.1,49.2C1217.2,50.9 1217.4,52.6 1217.4,54.5C1217.4,56.3 1217.4,58.2 1217,60.2C1216.7,62.1 1216.2,64.1 1215.4,66C1214.6,67.9 1213.6,69.8 1212.2,71.5C1210.9,73.2 1209.2,74.8 1207.4,76.1C1205.6,77.5 1203.5,78.6 1201.3,79.6C1199.2,80.5 1196.8,81.2 1194.5,81.7C1192.1,82.3 1189.7,82.6 1187.3,82.7C1184.8,82.9 1182.4,82.8 1180,82.6C1177.6,82.4 1175.2,82 1173,81.4C1170.7,80.8 1168.5,80.1 1166.4,79.1C1164.4,78.2 1162.5,77 1160.7,75.7C1159,74.5 1157.5,73 1156.1,71.5C1154.7,70 1153.6,68.4 1152.5,66.9C1151.5,65.3 1150.7,63.7 1149.8,62.2C1148.9,60.7 1148.2,59.2 1147.4,57.7C1146.6,56.3 1145.8,54.9 1145,53.6C1144.1,52.2 1143.2,50.8 1142.3,49.4C1141.4,47.9 1140.5,46.5 1139.7,44.9C1138.9,43.3 1138.1,41.7 1137.6,40C1137.1,38.3 1136.8,36.5 1136.7,34.7C1136.7,33 1136.8,31.1 1137.3,29.4C1137.7,27.6 1138.4,25.9 1139.2,24.2C1140.1,22.6 1141.1,21 1142.3,19.4C1143.4,17.9 1144.7,16.5 1146,15C1147.3,13.6 1148.7,12.2 1150.2,10.8C1151.7,9.5 1153.2,8.1 1154.9,6.9C1156.5,5.6 1158.3,4.3 1160.2,3.2C1162.1,2.2 1164.1,1.1 1166.3,0.4C1168.4,-0.4 1170.7,-1.1 1173,-1.4C1175.3,-1.8 1177.7,-1.9 1180,-1.9C1182.3,-1.8 1184.7,-1.5 1187,-1C1189.2,-0.5 1191.4,0.2 1193.5,1C1195.6,1.8 1197.6,2.7 1199.6,3.7C1201.5,4.7 1203.3,5.8 1205,7C1206.7,8.2 1208.4,9.5 1209.8,10.8C1211.3,12.2 1212.6,13.7 1213.7,15.2C1214.9,16.8 1215.8,18.4 1216.5,20.1C1217.3,21.8 1217.7,23.5 1218.1,25.3C1218.4,27 1218.4,28.8 1218.4,30.5C1218.3,32.1 1218.1,33.8 1217.9,35.4C1217.7,37 1217.4,38.5 1217.3,40Z"/><path d="M1239.1,40C1239.2,42.4 1239.3,44.7 1239.6,47.3C1239.8,49.8 1240.3,52.3 1240.6,55.1C1240.9,57.8 1241.3,60.7 1241.3,63.7C1241.4,66.7 1241.3,70 1240.8,73.1C1240.2,76.2 1239.3,79.5 1237.8,82.5C1236.4,85.5 1234.5,88.4 1232.2,91C1229.8,93.6 1227,96 1223.9,97.9C1220.9,99.9 1217.4,101.6 1213.9,102.9C1210.4,104.2 1206.6,105.1 1202.8,105.8C1199,106.5 1195.2,106.8 1191.4,106.9C1187.6,107 1183.7,106.8 1180,106.3C1176.3,105.9 1172.6,105.1 1169.1,104.1C1165.6,103.1 1162.2,101.8 1159.1,100.2C1156,98.7 1153.1,96.8 1150.5,94.8C1147.9,92.8 1145.5,90.5 1143.4,88.2C1141.3,85.9 1139.6,83.5 1137.9,81.2C1136.2,78.8 1134.8,76.5 1133.4,74.2C1131.9,72 1130.6,69.8 1129.1,67.7C1127.7,65.6 1126.2,63.6 1124.6,61.4C1123,59.3 1121.3,57.3 1119.7,55C1118.2,52.7 1116.5,50.4 1115.1,47.9C1113.8,45.4 1112.6,42.7 1111.8,40C1111,37.3 1110.5,34.4 1110.5,31.5C1110.4,28.7 1110.8,25.8 1111.6,23C1112.3,20.2 1113.5,17.4 1114.9,14.8C1116.2,12.2 1117.9,9.6 1119.7,7.2C1121.5,4.7 1123.5,2.4 1125.6,0.1C1127.7,-2.2 1129.9,-4.5 1132.3,-6.7C1134.6,-8.9 1137.1,-11.1 1139.8,-13.1C1142.4,-15.1 1145.3,-17.1 1148.4,-18.7C1151.4,-20.4 1154.7,-21.9 1158.2,-23C1161.6,-24.2 1165.3,-25 1168.9,-25.5C1172.5,-25.9 1176.3,-26 1180,-25.7C1183.7,-25.5 1187.4,-24.8 1190.9,-24C1194.4,-23.2 1197.8,-22 1201,-20.7C1204.3,-19.4 1207.4,-17.9 1210.4,-16.3C1213.3,-14.7 1216.1,-13 1218.8,-11.1C1221.4,-9.3 1223.9,-7.3 1226.1,-5.1C1228.4,-3 1230.4,-0.7 1232.1,1.7C1233.8,4.1 1235.3,6.7 1236.4,9.3C1237.5,11.9 1238.2,14.6 1238.7,17.3C1239.2,19.9 1239.3,22.6 1239.4,25.2C1239.5,27.8 1239.3,30.3 1239.3,32.8C1239.2,35.2 1239.1,37.6 1239.1,40Z"/><path d="M1261.8,40C1262.3,43.3 1263,46.6 1263.6,50.2C1264.3,53.8 1265.3,57.4 1265.9,61.4C1266.5,65.3 1267.2,69.5 1267.2,73.8C1267.3,78 1267.1,82.6 1266.1,86.9C1265.1,91.2 1263.6,95.7 1261.3,99.7C1259.1,103.8 1256.1,107.7 1252.6,111C1249.2,114.4 1245,117.4 1240.6,119.9C1236.2,122.4 1231.3,124.4 1226.3,125.9C1221.4,127.5 1216.1,128.6 1210.9,129.3C1205.8,130 1200.5,130.3 1195.3,130.2C1190.1,130.2 1185,129.7 1180,129C1175,128.2 1170.1,127 1165.5,125.5C1160.9,124.1 1156.4,122.2 1152.3,120C1148.2,117.8 1144.4,115.2 1140.9,112.6C1137.4,109.9 1134.4,106.8 1131.6,103.9C1128.7,100.9 1126.3,97.8 1124,94.8C1121.6,91.8 1119.5,88.9 1117.3,86C1115.1,83.2 1113,80.5 1110.7,77.7C1108.4,75 1106,72.4 1103.6,69.6C1101.1,66.8 1098.5,64 1096.1,60.9C1093.8,57.8 1091.3,54.5 1089.4,51C1087.5,47.6 1085.8,43.8 1084.8,40C1083.8,36.2 1083.2,32.1 1083.3,28.2C1083.3,24.3 1084,20.2 1085.2,16.4C1086.3,12.6 1088,8.8 1089.9,5.1C1091.9,1.5 1094.3,-1.9 1096.8,-5.3C1099.2,-8.7 1102,-12 1104.8,-15.2C1107.7,-18.4 1110.7,-21.6 1114,-24.6C1117.2,-27.6 1120.6,-30.6 1124.4,-33.4C1128.1,-36.1 1132.1,-38.7 1136.4,-40.9C1140.7,-43.1 1145.3,-45 1150.1,-46.4C1154.8,-47.8 1159.9,-48.8 1164.9,-49.2C1169.9,-49.6 1175,-49.5 1180,-49C1185,-48.5 1189.9,-47.5 1194.6,-46.3C1199.3,-45 1203.9,-43.4 1208.3,-41.6C1212.6,-39.8 1216.8,-37.7 1220.7,-35.6C1224.7,-33.4 1228.5,-31.1 1232,-28.5C1235.5,-26 1238.8,-23.3 1241.8,-20.5C1244.8,-17.6 1247.5,-14.5 1249.8,-11.3C1252.1,-8 1254,-4.6 1255.5,-1.1C1256.9,2.4 1257.9,6 1258.7,9.5C1259.5,13.1 1259.8,16.6 1260.2,20.1C1260.5,23.5 1260.6,26.8 1260.8,30.2C1261.1,33.5 1261.4,36.7 1261.8,40Z" class="hl"/><path d="M1285.9,40C1287,44.3 1288.4,48.7 1289.6,53.4C1290.8,58 1292.3,63 1293.2,68.2C1294.1,73.4 1295,78.9 1294.9,84.5C1294.9,90 1294.4,95.9 1292.8,101.4C1291.3,107 1288.9,112.6 1285.6,117.6C1282.4,122.5 1278.1,127.3 1273.4,131.3C1268.6,135.3 1262.9,138.8 1257.1,141.7C1251.3,144.5 1244.8,146.7 1238.4,148.4C1232,150.1 1225.3,151.2 1218.7,151.8C1212.2,152.5 1205.5,152.6 1199.1,152.4C1192.6,152.1 1186.2,151.4 1180,150.3C1173.8,149.2 1167.8,147.6 1162.1,145.6C1156.4,143.7 1150.9,141.2 1145.9,138.5C1140.9,135.7 1136.2,132.5 1131.9,129.2C1127.6,125.9 1123.9,122.3 1120.3,118.8C1116.7,115.2 1113.6,111.5 1110.4,108C1107.3,104.6 1104.4,101.1 1101.3,97.8C1098.2,94.5 1095.1,91.3 1091.8,88C1088.5,84.8 1085,81.6 1081.5,78.1C1078.1,74.6 1074.4,71 1071.2,67.1C1068,63.1 1064.8,58.8 1062.4,54.3C1059.9,49.8 1057.8,44.9 1056.7,40C1055.5,35.1 1055,29.9 1055.2,24.8C1055.5,19.7 1056.6,14.6 1058.2,9.7C1059.7,4.8 1062.1,0 1064.6,-4.7C1067.2,-9.3 1070.2,-13.7 1073.4,-18.1C1076.6,-22.4 1080,-26.6 1083.7,-30.7C1087.4,-34.8 1091.2,-38.9 1095.4,-42.8C1099.6,-46.6 1104,-50.5 1108.8,-53.9C1113.7,-57.3 1118.9,-60.5 1124.4,-63.1C1130,-65.7 1136,-68 1142.1,-69.5C1148.1,-71.1 1154.6,-72 1160.9,-72.3C1167.3,-72.6 1173.8,-72.2 1180,-71.4C1186.2,-70.7 1192.4,-69.2 1198.2,-67.5C1204.1,-65.9 1209.8,-63.8 1215.2,-61.5C1220.6,-59.2 1225.7,-56.7 1230.7,-54C1235.6,-51.3 1240.3,-48.4 1244.7,-45.3C1249,-42.1 1253.2,-38.8 1256.9,-35.2C1260.6,-31.6 1264,-27.8 1266.8,-23.8C1269.7,-19.8 1272.1,-15.5 1274,-11.2C1275.9,-6.9 1277.3,-2.4 1278.5,1.9C1279.6,6.2 1280.3,10.6 1281.1,14.9C1281.8,19.1 1282.3,23.2 1283.1,27.4C1284,31.6 1284.8,35.7 1285.9,40Z"/><path d="M1311.8,40C1313.6,45.4 1315.8,50.9 1317.6,56.8C1319.4,62.7 1321.5,69 1322.6,75.5C1323.7,82 1324.7,89 1324.3,95.9C1324,102.7 1322.9,109.9 1320.5,116.5C1318.2,123.2 1314.7,129.8 1310.2,135.6C1305.8,141.4 1300.1,146.9 1293.9,151.4C1287.7,155.9 1280.5,159.7 1273.1,162.8C1265.8,165.9 1257.8,168.2 1250,169.9C1242.1,171.6 1234,172.6 1226.1,173.1C1218.2,173.7 1210.3,173.6 1202.6,173.1C1194.9,172.6 1187.3,171.7 1180,170.2C1172.7,168.7 1165.6,166.8 1158.9,164.4C1152.2,161.9 1145.8,159 1139.9,155.8C1134,152.5 1128.5,148.8 1123.4,145C1118.3,141.2 1113.8,137.1 1109.4,133.1C1105,129.2 1101,125.1 1096.9,121.3C1092.8,117.4 1088.9,113.7 1084.8,109.9C1080.6,106.2 1076.3,102.7 1071.9,98.9C1067.4,95.1 1062.7,91.4 1058.2,87.2C1053.7,82.9 1048.9,78.5 1044.8,73.6C1040.8,68.7 1036.8,63.4 1033.9,57.8C1031,52.2 1028.7,46.1 1027.5,40C1026.2,33.9 1025.9,27.5 1026.5,21.3C1027,15.1 1028.7,8.8 1030.8,2.9C1032.8,-3.1 1035.8,-8.9 1039,-14.6C1042.2,-20.2 1045.9,-25.6 1049.8,-30.9C1053.7,-36.2 1057.8,-41.4 1062.3,-46.4C1066.8,-51.4 1071.5,-56.4 1076.6,-61.1C1081.8,-65.8 1087.3,-70.4 1093.3,-74.4C1099.3,-78.4 1105.8,-82.2 1112.6,-85.1C1119.4,-88.1 1126.8,-90.5 1134.2,-92.1C1141.7,-93.6 1149.5,-94.5 1157.2,-94.6C1164.8,-94.7 1172.6,-94 1180,-92.9C1187.4,-91.7 1194.7,-89.9 1201.7,-87.8C1208.6,-85.8 1215.3,-83.2 1221.8,-80.5C1228.2,-77.8 1234.3,-74.8 1240.2,-71.7C1246,-68.5 1251.7,-65.1 1256.9,-61.4C1262.1,-57.7 1267.1,-53.8 1271.6,-49.5C1276,-45.3 1280,-40.7 1283.5,-36C1287,-31.3 1289.8,-26.2 1292.3,-21.2C1294.8,-16.1 1296.6,-10.9 1298.3,-5.8C1300,-0.7 1301.2,4.4 1302.6,9.5C1304,14.6 1305.2,19.5 1306.7,24.6C1308.2,29.6 1310,34.6 1311.8,40Z"/><path d="M1339.7,40C1342.4,46.5 1345.5,53.2 1347.8,60.4C1350.2,67.7 1352.7,75.4 1353.9,83.3C1355.1,91.1 1355.8,99.6 1355,107.7C1354.1,115.8 1352.2,124.3 1348.8,132C1345.5,139.6 1340.6,147.1 1334.7,153.6C1328.9,160.1 1321.6,166 1313.8,170.9C1306.1,175.8 1297.2,179.8 1288.4,183C1279.6,186.1 1270.1,188.4 1260.9,190C1251.6,191.7 1242.2,192.6 1233,193C1223.8,193.3 1214.7,193.1 1205.9,192.4C1197,191.7 1188.3,190.5 1180,188.7C1171.7,186.9 1163.6,184.6 1155.9,181.8C1148.3,179.1 1141,175.7 1134.2,172.1C1127.5,168.5 1121.2,164.3 1115.2,160.2C1109.3,156.1 1103.9,151.6 1098.6,147.4C1093.2,143.1 1088.3,138.9 1083.1,134.8C1077.9,130.6 1072.9,126.7 1067.4,122.7C1062,118.6 1056.4,114.7 1050.7,110.4C1045,106.1 1038.8,101.8 1033.2,96.8C1027.6,91.8 1021.7,86.5 1016.9,80.6C1012,74.7 1007.5,68.2 1004.2,61.4C1001,54.7 998.6,47.3 997.4,40C996.2,32.7 996.3,25.1 997.3,17.7C998.2,10.4 1000.4,3 1003.1,-4C1005.8,-11.1 1009.4,-17.9 1013.2,-24.5C1017.1,-31.2 1021.5,-37.6 1026.1,-43.8C1030.7,-50.1 1035.6,-56.2 1040.9,-62.2C1046.2,-68.1 1051.8,-74 1057.9,-79.4C1064.1,-84.8 1070.7,-90.2 1077.9,-94.7C1085,-99.2 1092.9,-103.4 1101,-106.6C1109.1,-109.8 1117.9,-112.3 1126.7,-113.8C1135.5,-115.4 1144.7,-116 1153.6,-115.9C1162.4,-115.7 1171.4,-114.7 1180,-113.2C1188.6,-111.7 1196.9,-109.5 1205,-107.1C1213,-104.6 1220.6,-101.7 1228,-98.7C1235.4,-95.6 1242.6,-92.3 1249.4,-88.7C1256.1,-85.1 1262.7,-81.3 1268.8,-77.1C1274.9,-72.9 1280.7,-68.4 1285.9,-63.6C1291.1,-58.8 1295.9,-53.5 1300,-48.1C1304.2,-42.7 1307.6,-36.9 1310.7,-31.2C1313.8,-25.5 1316.2,-19.5 1318.6,-13.7C1321,-7.8 1322.9,-2 1325.1,3.9C1327.4,9.7 1329.5,15.5 1331.9,21.5C1334.3,27.5 1337.1,33.5 1339.7,40Z" class="hl"/><path d="M1369.9,40C1373.4,47.7 1377.3,55.8 1380.1,64.4C1382.9,73 1385.7,82.2 1386.8,91.4C1387.8,100.7 1388.1,110.6 1386.5,119.9C1384.9,129.2 1381.8,138.8 1377.1,147.4C1372.5,155.9 1366,164.1 1358.6,171.2C1351.2,178.2 1342.2,184.4 1332.8,189.5C1323.5,194.6 1313,198.6 1302.7,201.8C1292.4,205 1281.5,207.1 1270.9,208.7C1260.3,210.3 1249.7,211 1239.3,211.2C1229,211.5 1218.8,211.1 1208.9,210.2C1199,209.3 1189.3,207.9 1180,205.9C1170.7,203.9 1161.7,201.3 1153.1,198.3C1144.6,195.3 1136.5,191.6 1128.8,187.7C1121.2,183.9 1114,179.5 1107.2,175.2C1100.3,170.9 1094,166.3 1087.6,161.9C1081.1,157.5 1075.1,153.2 1068.6,148.9C1062.2,144.6 1055.7,140.6 1048.9,136.2C1042.1,131.9 1035,127.7 1027.9,122.8C1020.8,118 1013.3,112.9 1006.6,107.1C999.8,101.3 992.9,94.9 987.4,87.9C981.9,80.9 976.8,73.2 973.4,65.2C969.9,57.2 967.6,48.5 966.7,40C965.8,31.5 966.4,22.6 967.8,14.1C969.3,5.7 972.2,-2.8 975.5,-10.9C978.7,-19 983.1,-26.8 987.5,-34.5C992,-42.1 997.1,-49.5 1002.4,-56.7C1007.8,-63.9 1013.4,-71 1019.5,-77.8C1025.7,-84.6 1032.2,-91.4 1039.4,-97.5C1046.6,-103.6 1054.4,-109.6 1062.8,-114.6C1071.2,-119.5 1080.4,-124 1089.8,-127.4C1099.3,-130.7 1109.5,-133.2 1119.5,-134.6C1129.6,-136 1140.1,-136.3 1150.1,-136C1160.2,-135.6 1170.3,-134.2 1180,-132.4C1189.7,-130.6 1199,-128.1 1208.1,-125.4C1217.1,-122.7 1225.7,-119.5 1234.1,-116.2C1242.5,-112.8 1250.6,-109.2 1258.3,-105.3C1266,-101.4 1273.6,-97.2 1280.6,-92.6C1287.5,-88 1294.2,-83 1300.3,-77.6C1306.3,-72.2 1311.8,-66.4 1316.7,-60.4C1321.6,-54.3 1325.7,-47.9 1329.6,-41.5C1333.5,-35.1 1336.6,-28.5 1339.9,-21.9C1343.2,-15.3 1346,-8.8 1349.2,-2.1C1352.4,4.6 1355.7,11.2 1359.1,18.2C1362.5,25.2 1366.4,32.3 1369.9,40Z"/><path d="M1402.3,40C1406.6,49 1411.2,58.6 1414.3,68.5C1417.4,78.5 1420.1,89.3 1420.7,99.9C1421.4,110.5 1420.8,121.8 1418.2,132.2C1415.5,142.6 1411,153.2 1404.8,162.5C1398.7,171.7 1390.4,180.5 1381.4,187.9C1372.3,195.3 1361.5,201.6 1350.5,206.8C1339.6,212 1327.5,215.9 1315.8,219.1C1304,222.2 1291.8,224.2 1280.1,225.7C1268.3,227.2 1256.5,227.8 1245.1,228C1233.7,228.1 1222.5,227.7 1211.7,226.7C1200.8,225.7 1190.2,224.1 1180,222C1169.8,219.9 1159.9,217.2 1150.5,214C1141.1,210.9 1132.1,207.1 1123.5,203.1C1114.9,199.2 1106.9,194.7 1099,190.4C1091.1,186 1083.7,181.5 1076,177.1C1068.4,172.7 1061,168.4 1053.1,164.1C1045.3,159.7 1037.2,155.6 1028.9,150.9C1020.6,146.3 1011.8,141.7 1003.4,136.2C994.9,130.7 986,124.9 978.2,118.1C970.4,111.3 962.6,103.8 956.5,95.6C950.5,87.4 945.2,78.3 941.7,69C938.3,59.8 936.3,49.7 935.7,40C935.2,30.3 936.4,20.2 938.4,10.6C940.5,0.9 944.1,-8.6 948,-17.7C952,-26.9 957,-35.7 962.1,-44.3C967.3,-52.9 973,-61.3 979,-69.5C985.1,-77.6 991.4,-85.7 998.4,-93.3C1005.5,-101 1012.9,-108.5 1021.2,-115.3C1029.5,-122 1038.5,-128.5 1048.2,-133.9C1057.8,-139.2 1068.3,-143.8 1079.1,-147.2C1089.9,-150.6 1101.4,-153 1112.7,-154.2C1124,-155.5 1135.7,-155.5 1146.9,-154.9C1158.1,-154.3 1169.3,-152.6 1180,-150.6C1190.7,-148.6 1201,-145.8 1211,-142.9C1221,-140 1230.6,-136.7 1240,-133.2C1249.4,-129.6 1258.4,-125.9 1267.2,-121.7C1275.9,-117.5 1284.4,-113.1 1292.3,-108.1C1300.2,-103.1 1307.9,-97.7 1314.8,-91.8C1321.7,-85.9 1328,-79.5 1333.8,-72.9C1339.5,-66.3 1344.5,-59.3 1349.3,-52.2C1354.1,-45.2 1358.2,-37.9 1362.5,-30.6C1366.8,-23.3 1370.8,-16.1 1375.1,-8.5C1379.4,-1 1383.9,6.5 1388.4,14.6C1393,22.7 1398,31 1402.3,40Z"/><path d="M122.9,120C122.6,121.3 122.2,122.6 121.8,123.9C121.3,125.1 120.8,126.3 120.1,127.5C119.4,128.6 118.7,129.8 117.8,130.7C116.8,131.7 115.8,132.6 114.6,133.4C113.4,134.1 112.1,134.8 110.8,135.2C109.4,135.7 108,136 106.7,136.3C105.4,136.6 104.1,136.8 102.9,137C101.7,137.3 100.7,137.5 99.6,137.9C98.6,138.3 97.7,138.8 96.7,139.5C95.8,140.1 94.8,141 93.7,141.9C92.6,142.8 91.4,143.9 90,144.8C88.6,145.7 87,146.7 85.4,147.3C83.7,148 81.8,148.5 80.1,148.7C78.3,148.8 76.4,148.7 74.7,148.3C73,148 71.4,147.2 70,146.4C68.6,145.5 67.4,144.3 66.3,143.2C65.3,142 64.4,140.6 63.7,139.3C62.9,138.1 62.3,136.7 61.7,135.4C61.2,134.1 60.7,132.8 60.3,131.5C59.9,130.2 59.5,128.9 59.3,127.6C59.1,126.4 58.9,125.1 59,123.8C59.1,122.5 59.3,121.2 59.6,120C60,118.8 60.6,117.6 61.2,116.5C61.8,115.4 62.7,114.4 63.4,113.4C64.2,112.4 65,111.5 65.8,110.6C66.5,109.7 67.2,108.9 67.8,107.9C68.5,107 69,106 69.6,105C70.2,104 70.7,102.9 71.4,101.8C72.1,100.7 72.8,99.5 73.7,98.5C74.6,97.5 75.7,96.5 76.9,95.8C78.2,95 79.6,94.4 81,94.1C82.5,93.7 84,93.6 85.5,93.7C87,93.8 88.6,94.1 90,94.4C91.4,94.8 92.8,95.3 94.1,95.7C95.5,96.1 96.7,96.6 98,96.9C99.3,97.3 100.6,97.6 102,97.8C103.3,98.1 104.8,98.2 106.3,98.5C107.8,98.8 109.5,99 111,99.4C112.6,99.9 114.2,100.4 115.6,101.2C117.1,101.9 118.5,102.8 119.6,103.9C120.6,105 121.6,106.2 122.2,107.5C122.9,108.8 123.3,110.3 123.5,111.7C123.7,113.1 123.7,114.5 123.6,115.9C123.5,117.3 123.2,118.7 122.9,120Z"/><path d="M151.9,120C151.3,122.5 150.5,124.9 149.6,127.3C148.7,129.6 147.7,131.9 146.4,134C145.1,136.2 143.6,138.2 141.8,140C140,141.9 137.9,143.5 135.8,144.9C133.6,146.3 131,147.4 128.6,148.4C126.2,149.3 123.6,149.9 121.3,150.6C119,151.3 116.7,151.7 114.6,152.4C112.5,153.2 110.7,153.9 108.9,155C107,156.1 105.4,157.5 103.5,159.1C101.6,160.6 99.8,162.7 97.6,164.6C95.3,166.4 92.8,168.7 90,170.4C87.2,172.2 83.9,174 80.7,175.1C77.4,176.2 73.7,176.9 70.3,177C66.8,177 63.3,176.4 60.1,175.4C57,174.4 54.1,172.6 51.5,170.7C49,168.9 46.8,166.4 44.9,164.1C43.1,161.7 41.6,159.1 40.2,156.6C38.9,154 37.8,151.5 36.7,149C35.7,146.5 34.8,144.1 34.1,141.6C33.3,139.2 32.7,136.8 32.3,134.4C31.9,131.9 31.7,129.5 31.8,127.1C32,124.7 32.4,122.3 33.1,120C33.8,117.7 34.9,115.5 36.1,113.4C37.2,111.4 38.7,109.4 40,107.6C41.3,105.7 42.7,104 43.9,102.2C45.1,100.3 46.2,98.6 47.2,96.7C48.3,94.8 49.1,92.8 50.1,90.7C51.2,88.6 52.1,86.4 53.4,84.2C54.7,82.1 56.2,79.8 58,77.9C59.9,76 62.1,74.1 64.6,72.8C67,71.5 69.8,70.5 72.7,69.9C75.5,69.4 78.6,69.4 81.4,69.6C84.3,69.8 87.3,70.5 90,71.1C92.7,71.7 95.3,72.6 97.9,73.3C100.5,74 102.9,74.7 105.5,75.2C108.1,75.7 110.7,76.1 113.5,76.4C116.3,76.8 119.2,77 122.2,77.5C125.2,78 128.5,78.5 131.5,79.4C134.5,80.4 137.6,81.6 140.2,83.1C142.9,84.7 145.4,86.6 147.3,88.8C149.2,91 150.7,93.5 151.8,96.1C152.8,98.7 153.3,101.5 153.6,104.2C153.9,106.9 153.7,109.6 153.4,112.3C153.1,114.9 152.5,117.5 151.9,120Z"/><path d="M179.3,120C178.4,123.6 177.3,127.1 175.9,130.5C174.5,133.8 173,137.1 171.1,140.2C169.2,143.2 167,146.2 164.4,148.8C161.9,151.4 158.8,153.8 155.7,155.8C152.5,157.8 149,159.4 145.6,160.8C142.3,162.3 138.7,163.3 135.6,164.6C132.4,165.8 129.4,166.8 126.6,168.2C123.8,169.7 121.3,171.3 118.8,173.4C116.2,175.5 113.9,178 111.1,180.8C108.2,183.5 105.4,186.9 101.9,189.9C98.3,192.9 94.4,196.2 90,198.7C85.6,201.2 80.6,203.6 75.6,204.9C70.6,206.2 65.1,206.8 60.1,206.4C55,206 49.9,204.6 45.5,202.6C41,200.7 36.9,197.7 33.4,194.6C29.9,191.5 27,187.7 24.4,184.1C21.9,180.5 19.9,176.6 18,172.9C16.1,169.2 14.5,165.5 13.1,161.9C11.6,158.3 10.3,154.8 9.2,151.3C8.2,147.7 7.2,144.2 6.7,140.7C6.1,137.2 5.9,133.7 6.1,130.2C6.3,126.8 7,123.3 8,120C9,116.7 10.5,113.5 12.1,110.5C13.6,107.5 15.5,104.7 17.2,101.9C18.8,99.1 20.5,96.5 22,93.7C23.5,90.9 24.7,88.2 26,85.2C27.3,82.2 28.3,79 29.7,75.8C31.2,72.5 32.5,69 34.5,65.8C36.5,62.5 38.9,59.1 41.8,56.4C44.7,53.7 48.2,51.1 51.9,49.3C55.7,47.5 60,46.3 64.3,45.7C68.5,45.1 73.1,45.3 77.4,45.7C81.7,46 85.9,47.1 90,47.9C94.1,48.8 97.9,49.9 101.7,50.7C105.6,51.6 109.3,52.3 113.3,52.8C117.2,53.4 121.2,53.6 125.5,54.1C129.8,54.5 134.4,54.7 138.9,55.5C143.5,56.2 148.3,57.1 152.7,58.6C157.2,60.2 161.6,62.2 165.3,64.7C169,67.2 172.4,70.4 174.9,73.7C177.5,77.1 179.3,81.1 180.6,84.9C181.8,88.8 182.3,93 182.5,97C182.6,101 182.2,105 181.7,108.8C181.1,112.7 180.3,116.4 179.3,120Z"/><path d="M205.1,120C203.9,124.7 202.5,129.2 200.8,133.5C199,137.8 197.1,142.1 194.6,146C192.1,150 189.2,153.8 185.9,157.1C182.6,160.5 178.7,163.5 174.7,166.2C170.8,168.8 166.3,170.9 162.2,173C158.1,175.1 153.9,176.7 150,178.7C146.2,180.7 142.7,182.5 139.3,185C135.9,187.4 132.9,190.2 129.6,193.6C126.3,196.9 123.3,200.9 119.4,205C115.6,209 111.5,213.8 106.6,217.9C101.7,222 96.1,226.4 90,229.4C83.9,232.5 77,235.1 70.3,236.2C63.6,237.4 56.3,237.4 49.7,236.3C43.2,235.1 36.6,232.6 31,229.4C25.4,226.3 20.4,221.9 16.1,217.5C11.8,213.1 8.3,207.9 5.1,203C2,198.1 -0.5,193 -2.9,188.2C-5.2,183.3 -7.2,178.6 -9.1,174C-11,169.4 -12.8,164.9 -14.3,160.3C-15.7,155.8 -17,151.3 -17.7,146.8C-18.4,142.3 -18.7,137.7 -18.4,133.2C-18.2,128.7 -17.3,124.3 -16.1,120C-14.9,115.7 -13,111.6 -11.2,107.7C-9.5,103.7 -7.3,100 -5.5,96.2C-3.7,92.5 -1.9,88.9 -0.3,85C1.2,81.2 2.4,77.3 3.9,73.1C5.3,68.9 6.4,64.4 8.2,60C10,55.5 11.9,50.7 14.7,46.4C17.5,42.1 20.9,37.7 24.9,34.2C29,30.7 33.9,27.6 39.1,25.5C44.2,23.4 50.2,22.2 55.9,21.6C61.6,21 67.7,21.4 73.4,22C79.1,22.5 84.6,23.9 90,24.8C95.4,25.8 100.4,27 105.6,27.9C110.8,28.7 115.9,29.2 121.3,29.7C126.7,30.2 132.3,30.2 138.1,30.7C144,31.2 150.3,31.4 156.3,32.5C162.4,33.6 168.9,35 174.6,37.3C180.3,39.5 186,42.5 190.6,46.2C195.1,49.8 199.1,54.3 202,59C205,63.7 206.9,69 208.2,74.3C209.5,79.5 209.7,85 209.7,90.2C209.7,95.4 209,100.6 208.2,105.6C207.5,110.6 206.4,115.3 205.1,120Z"/><path d="M229.4,120C227.9,125.6 226.4,131.1 224.3,136.4C222.3,141.6 220,146.8 217,151.6C214.1,156.4 210.5,161 206.6,165.1C202.7,169.2 198,172.9 193.4,176.3C188.8,179.7 183.6,182.4 179,185.3C174.3,188.2 169.5,190.6 165.2,193.6C160.9,196.5 157,199.5 153.1,203.2C149.2,207 145.8,211.2 141.7,216C137.7,220.8 133.8,226.5 128.8,231.9C123.8,237.4 118.3,243.5 111.8,248.6C105.3,253.6 97.8,258.7 90,262C82.2,265.3 73.2,267.7 64.8,268.4C56.4,269 47.4,268.1 39.5,265.9C31.5,263.6 23.8,259.6 17.2,255.1C10.6,250.6 4.9,244.6 -0.1,238.8C-5.1,233.1 -9,226.5 -12.7,220.5C-16.4,214.4 -19.3,208.2 -22.1,202.3C-25,196.5 -27.5,190.9 -29.9,185.3C-32.3,179.7 -34.6,174.4 -36.5,168.9C-38.3,163.5 -40,158 -40.9,152.6C-41.8,147.1 -42.2,141.5 -42,136.1C-41.7,130.7 -40.7,125.2 -39.4,120C-38.1,114.8 -36.1,109.8 -34.3,104.9C-32.4,99.9 -30.3,95.3 -28.5,90.5C-26.7,85.7 -25.1,81.1 -23.6,76C-22.2,71 -21.1,65.8 -19.6,60.3C-18.1,54.8 -16.8,48.9 -14.6,43.2C-12.3,37.5 -9.7,31.4 -6,26.1C-2.3,20.8 2.3,15.5 7.6,11.4C13,7.3 19.5,3.8 26.2,1.6C32.8,-0.7 40.4,-1.8 47.6,-2.3C54.8,-2.8 62.3,-2.1 69.4,-1.4C76.5,-0.7 83.3,0.8 90,1.7C96.7,2.7 103,3.8 109.6,4.5C116.2,5.2 122.7,5.4 129.6,5.7C136.5,6 143.8,5.8 151.3,6.3C158.7,6.8 166.7,7.3 174.3,8.8C181.9,10.4 189.9,12.5 196.7,15.6C203.6,18.8 210.2,23 215.4,27.9C220.7,32.8 225,38.7 228.1,44.8C231.3,50.8 233.1,57.6 234.3,64.2C235.5,70.7 235.4,77.5 235.2,83.9C235,90.3 234,96.5 233,102.6C232.1,108.6 230.8,114.4 229.4,120Z"/></svg>
+<div>
+<p class="hero-brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<rect width="40" height="40" rx="12" fill="var(--primary)"/>
+<path d="M13 11h6.5a9 9 0 0 1 0 18H13z" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M15.6 24.6l3.1-4.5 2.3 2.8 1.7-2 2.1 3.7" fill="none" stroke="var(--accent-bright)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Diverso · Panel de agencias</p>
+<h1 class="hero-title" id="fd-title">Fundamentos del rediseño</h1>
+</div>
+<div class="hero-facts" aria-label="Resumen del sistema">
+<div><b>2</b><span>modos: claro y oscuro</span></div>
+<div><b>1</b><span>acento verde</span></div>
+<div><b>72 → 248</b><span>px del riel</span></div>
+</div>
+</header>
+<section class="principles" aria-label="Principios">
+<h2 class="sr-only">Principios</h2><article class="card principle"><span class="tile"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-moon"/></svg></span><h3>Blanco y negro, un acento</h3><p>El verde solo marca estados, cupos llenos e interruptores.</p></article><article class="card principle"><span class="tile"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-grid"/></svg></span><h3>Compacto, no apretado</h3><p>Filas de 44–52 px y controles de 30–40 px.</p></article><article class="card principle"><span class="tile"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-chart"/></svg></span><h3>Cifras en DIN</h3><p>Números tabulares, alineados a la derecha en las tablas.</p></article><article class="card principle"><span class="tile"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-check-circle"/></svg></span><h3>El estado siempre con texto</h3><p>Cada estado lleva su etiqueta además del color.</p></article>
+</section>
+<section class="tones" aria-label="Color">
+<section class="tone" aria-labelledby="tone-light">
+<header class="tone-head"><h2 id="tone-light"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-sun"/></svg>Color · claro</h2><p>Blanco cálido, verde profundo</p></header>
+<ul class="swatches">
+<li class="swatch"><span class="swatch-chip" style="background:var(--canvas)"></span><b>Lienzo</b><span class="hex">#f4f4f1</span><span class="token">--canvas</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--surface)"></span><b>Superficie</b><span class="hex">#ffffff</span><span class="token">--surface</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--sunken)"></span><b>Hundido</b><span class="hex">#efefeb</span><span class="token">--sunken</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--line)"></span><b>Borde</b><span class="hex">#e7e7e3</span><span class="token">--line</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ink)"></span><b>Texto</b><span class="hex">#121212</span><span class="token">--ink</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ink-2)"></span><b>Texto 2</b><span class="hex">#53534e</span><span class="token">--ink-2</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ink-3)"></span><b>Texto 3</b><span class="hex">#696963</span><span class="token">--ink-3</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--primary)"></span><b>Principal</b><span class="hex">#121212</span><span class="token">--primary</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--accent)"></span><b>Acento</b><span class="hex">#1c7a4a</span><span class="token">--accent</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ok)"></span><b>Correcto</b><span class="hex">#1c7a4a</span><span class="token">--ok</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--warn)"></span><b>Atención</b><span class="hex">#8a5300</span><span class="token">--warn</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--bad)"></span><b>Error</b><span class="hex">#b42318</span><span class="token">--bad</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--info)"></span><b>Información</b><span class="hex">#1f5aa6</span><span class="token">--info</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--hero)"></span><b>Destacado</b><span class="hex">#121212</span><span class="token">--hero</span></li>
+</ul>
+<div class="tone-demo" aria-label="Los tokens en uso, modo claro">
+<div class="row"><button class="btn btn-primary btn-sm" type="button"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>Nuevo plan</button><button class="btn btn-secondary btn-sm" type="button">Cancelar</button>
+<span class="switch-row"><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="sw-light"></button><span id="sw-light">Publicado</span></span>
+<div class="meter-box"><div class="meter full" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12" aria-label="12 de 12 cupos vendidos"><i style="--v:100%"></i></div></div><span class="hero-chip">Próximo pago</span></div>
+<div class="row"><span class="badge ok">Pagada</span><span class="badge warn">Pendiente de pago</span><span class="badge bad">Cancelada</span><span class="badge info">Por verificar</span></div>
+</div>
+</section>
+<section class="tone" data-theme="dark" aria-labelledby="tone-dark">
+<header class="tone-head"><h2 id="tone-dark"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-moon"/></svg>Color · oscuro</h2><p>Casi negro, verde atenuado</p></header>
+<ul class="swatches">
+<li class="swatch"><span class="swatch-chip" style="background:var(--canvas)"></span><b>Lienzo</b><span class="hex">#0b0b0b</span><span class="token">--canvas</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--surface)"></span><b>Superficie</b><span class="hex">#141414</span><span class="token">--surface</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--sunken)"></span><b>Hundido</b><span class="hex">#1f1f1f</span><span class="token">--sunken</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--line)"></span><b>Borde</b><span class="hex">#242424</span><span class="token">--line</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ink)"></span><b>Texto</b><span class="hex">#f2f2ef</span><span class="token">--ink</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ink-2)"></span><b>Texto 2</b><span class="hex">#b3b3ad</span><span class="token">--ink-2</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ink-3)"></span><b>Texto 3</b><span class="hex">#8f8f89</span><span class="token">--ink-3</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--primary)"></span><b>Principal</b><span class="hex">#f2f2ef</span><span class="token">--primary</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--accent)"></span><b>Acento</b><span class="hex">#4cc38a</span><span class="token">--accent</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--ok)"></span><b>Correcto</b><span class="hex">#4cc38a</span><span class="token">--ok</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--warn)"></span><b>Atención</b><span class="hex">#e9b25a</span><span class="token">--warn</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--bad)"></span><b>Error</b><span class="hex">#f28b7d</span><span class="token">--bad</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--info)"></span><b>Información</b><span class="hex">#82aef0</span><span class="token">--info</span></li><li class="swatch"><span class="swatch-chip" style="background:var(--hero)"></span><b>Destacado</b><span class="hex">#10251a</span><span class="token">--hero</span></li>
+</ul>
+<div class="tone-demo" aria-label="Los tokens en uso, modo oscuro">
+<div class="row"><button class="btn btn-primary btn-sm" type="button"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>Nuevo plan</button><button class="btn btn-secondary btn-sm" type="button">Cancelar</button>
+<span class="switch-row"><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="sw-dark"></button><span id="sw-dark">Publicado</span></span>
+<div class="meter-box"><div class="meter full" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12" aria-label="12 de 12 cupos vendidos"><i style="--v:100%"></i></div></div><span class="hero-chip">Próximo pago</span></div>
+<div class="row"><span class="badge ok">Pagada</span><span class="badge warn">Pendiente de pago</span><span class="badge bad">Cancelada</span><span class="badge info">Por verificar</span></div>
+</div>
+</section>
+</section>
+<div class="grid stretch">
+<div class="span-8 stack">
+<article class="card" aria-labelledby="type-title">
+<header class="card-head"><h2 class="card-title" id="type-title">Tipografía</h2><span class="card-sub">Fuentes del sistema, sin descargas externas</span></header>
+<div class="card-body">
+<div class="specimens">
+<div class="specimen"><p class="spec-label">Display · Bahnschrift / DIN Alternate</p><p class="display spec-big">$ 165.000</p><p class="display spec-chars">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ abcdefghijklmnñopqrstuvwxyz 0123456789</p><p class="spec-use">Títulos, cifras y fechas</p></div>
+<div class="specimen"><p class="spec-label">Texto · Segoe UI Variable / SF Pro</p><p class="spec-big" style="font-weight:600">Guatapé</p><p class="spec-chars">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ abcdefghijklmnñopqrstuvwxyz 0123456789</p><p class="spec-use">Etiquetas, párrafos, tablas y formularios</p></div>
+<div class="specimen"><p class="spec-label">Código · Cascadia Mono / SF Mono</p><p class="spec-big mono" style="font-size:30px;letter-spacing:0.02em">DV-7Q4K2</p><p class="spec-chars mono">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ 0123456789</p><p class="spec-use">Códigos de reserva</p></div>
+</div>
+<div class="scale" role="list" aria-label="Escala tipográfica">
+<div class="scale-row" role="listitem"><span class="size">28 px</span><span><span class="page-title">Resumen</span></span><span class="use">Título de página · <code>.page-title</code></span></div><div class="scale-row" role="listitem"><span class="size">27 px</span><span><span class="kpi-value"><span class="cur">$</span>9.504.000</span></span><span class="use">Cifras clave · <code>.kpi-value</code></span></div><div class="scale-row" role="listitem"><span class="size">15 px</span><span><span class="strong" style="font-size:15px">Ventas pagadas</span></span><span class="use">Títulos de tarjeta (14,5 px) y signo de cifras</span></div><div class="scale-row" role="listitem"><span class="size">14 px</span><span><span style="font-size:14px">Cupos por fecha en tiempo real</span></span><span class="use">Texto base y campos de formulario</span></div><div class="scale-row" role="listitem"><span class="size">13 px</span><span><span style="font-size:13px;font-weight:600">Fechas y cupos</span></span><span class="use">Botones, tablas y etiquetas de campo (13–13,5 px)</span></div><div class="scale-row" role="listitem"><span class="size">12 px</span><span><span style="font-size:12px;color:var(--ink-3)">De 4 a 8 dígitos.</span></span><span class="use">Ayudas, encabezados de tabla y etiquetas de estado</span></div>
+</div>
+<p class="notice type-note"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span>En la app se autoaloja una fuente web equivalente de la familia DIN para que se vea igual en todos los equipos.</span></p>
+</div>
+</article>
+<article class="card" aria-labelledby="comps-title">
+<header class="card-head"><h2 class="card-title" id="comps-title">Componentes</h2><span class="card-sub">Hechos con las clases reales de las pantallas</span></header>
+<div class="comps">
+<div class="area-a">
+<section aria-labelledby="c-buttons"><h3 class="comp-title" id="c-buttons">Botones</h3>
+<div class="comp-row">
+<button class="btn btn-primary" type="button"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>Nuevo plan</button>
+<button class="btn btn-secondary" type="button">Cancelar</button>
+<button class="btn btn-ghost" type="button">Ver detalle</button>
+<button class="btn btn-danger" type="button">Cancelar salida</button>
+<button class="btn btn-secondary btn-sm" type="button">Fechas y cupos</button>
+</div></section>
+<section aria-labelledby="c-fields"><h3 class="comp-title" id="c-fields">Campos</h3>
+<div class="comp-pair">
+<div class="field"><label class="label" for="fd-rnt">Número de RNT<span class="req" aria-hidden="true">*</span></label><input class="input" id="fd-rnt" value="85421" aria-describedby="fd-rnt-help"><p class="help" id="fd-rnt-help">De 4 a 8 dígitos.</p></div>
+<div class="field"><label class="label" for="fd-rnt-err">Número de RNT<span class="req" aria-hidden="true">*</span></label><input class="input invalid" id="fd-rnt-err" value="85" aria-invalid="true" aria-describedby="fd-rnt-error"><p class="err" id="fd-rnt-error"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>De 4 a 8 dígitos.</p></div>
+</div></section>
+<section aria-labelledby="c-notices"><h3 class="comp-title" id="c-notices">Aviso</h3>
+<p class="notice warn"><svg class="i sm" aria-hidden="true" focusable="false"><use href="#i-flask"/></svg><span>Modo de prueba: los pagos no mueven dinero real.</span></p></section>
+</div>
+<div class="area-b">
+<section aria-labelledby="c-seg"><h3 class="comp-title" id="c-seg">Segmentado</h3>
+<div class="seg sm" role="group" aria-label="Qué planes ver"><button type="button" aria-pressed="true">Todos <span class="n">5</span></button><button type="button" aria-pressed="false">Publicados <span class="n">4</span></button><button type="button" aria-pressed="false">Sin publicar <span class="n">1</span></button></div></section>
+<section aria-labelledby="c-tabs"><h3 class="comp-title" id="c-tabs">Pestañas</h3>
+<div class="tabs" role="tablist" aria-label="Secciones del plan"><button type="button" role="tab" aria-selected="true">Resumen</button><button type="button" role="tab" aria-selected="false">Reservas</button><button type="button" role="tab" aria-selected="false">Reseñas</button></div></section>
+<section aria-labelledby="c-switch"><h3 class="comp-title" id="c-switch">Interruptor</h3>
+<div class="comp-row"><span class="switch-row"><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="fd-sw-on"></button><span id="fd-sw-on">Publicado</span></span>
+<span class="switch-row"><button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="fd-sw-off"></button><span id="fd-sw-off">Sin publicar</span></span></div></section>
+</div>
+<div class="area-c">
+<section aria-labelledby="c-seats"><h3 class="comp-title" id="c-seats">Cupos</h3>
+<div class="stack" style="gap:10px"><div class="seats"><div class="row"><span><b>9</b> de 12 cupos</span><span>3 libres</span></div><div class="meter" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="9" aria-label="9 de 12 cupos vendidos"><i style="--v:75%"></i></div></div><div class="seats"><div class="row"><span><b>12</b> de 12 cupos</span><span class="strong" style="color:var(--accent)">Lleno</span></div><div class="meter full" role="meter" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12" aria-label="12 de 12 cupos vendidos"><i style="--v:100%"></i></div></div></div></section>
+<section aria-labelledby="c-badges"><h3 class="comp-title" id="c-badges">Etiquetas de estado</h3>
+<div class="comp-row"><span class="badge ok">Pagada</span><span class="badge warn">Pendiente de pago</span><span class="badge bad">Cancelada</span><span class="badge info">Por verificar</span><span class="badge ok icon"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-shield-check"/></svg>Verificada RNT</span></div></section>
+</div>
+<section class="area-d" aria-labelledby="c-row"><h3 class="comp-title" id="c-row" style="margin-bottom:0">Fila de tabla</h3>
+<div class="table-wrap"><table class="table compact">
+<thead><tr><th scope="col">Código</th><th scope="col">Plan</th><th scope="col" class="r">Monto</th><th scope="col">Estado</th></tr></thead>
+<tbody>
+<tr><td class="mono">DV-7Q4K2</td><td>Guatapé y Piedra del Peñol</td><td class="r">$ 165.000</td><td><span class="badge ok">Pagada</span></td></tr>
+</tbody></table></div></section>
+</div>
+</article>
+</div>
+<article class="card span-4 nav-card" aria-labelledby="nav-title">
+<header class="card-head"><h2 class="card-title" id="nav-title">Navegación</h2><span class="card-sub">Menú lateral izquierdo</span></header>
+<div class="rail-stage">
+<figure class="rail-fig is-closed"><div class="rail-sample" aria-hidden="true"><div class="rail">
+<span class="rail-handle"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></span>
+<div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<rect width="40" height="40" rx="12" fill="var(--primary)"/>
+<path d="M13 11h6.5a9 9 0 0 1 0 18H13z" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M15.6 24.6l3.1-4.5 2.3 2.8 1.7-2 2.1 3.7" fill="none" stroke="var(--accent-bright)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-text"><b>Diverso</b><small>Panel de agencias</small></span></div>
+<div class="rail-nav">
+<div class="rail-group">
+<div class="rail-item" data-tip="Resumen"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-grid"/></svg><span class="rail-text">Resumen</span></div>
+<div class="rail-item" data-tip="Planes" aria-current="page"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-map"/></svg><span class="rail-text">Planes</span></div>
+<div class="rail-item show-tip" data-tip="Ventas"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-ticket"/></svg><span class="rail-text">Ventas</span></div>
+<div class="rail-item" data-tip="Estadísticas"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-chart"/></svg><span class="rail-text">Estadísticas</span></div>
+<div class="rail-item" data-tip="Reseñas"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span class="rail-text">Reseñas</span><span class="badge plain pill">2</span><span class="dot-badge only-collapsed"></span></div>
+</div>
+<div class="rail-group"><p class="rail-label">Pagos</p><span class="rail-sep"></span>
+<div class="rail-item" data-tip="Liquidaciones"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-wallet"/></svg><span class="rail-text">Liquidaciones</span></div>
+<div class="rail-item" data-tip="Cuenta para dispersiones"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-bank"/></svg><span class="rail-text">Cuenta para dispersiones</span></div>
+</div>
+<div class="rail-group"><p class="rail-label">Agencia</p><span class="rail-sep"></span>
+<div class="rail-item" data-tip="Perfil de la agencia"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-store"/></svg><span class="rail-text">Perfil de la agencia</span></div>
+</div>
+</div>
+<div class="rail-bottom">
+<div class="rail-item only-collapsed" data-tip="Cambiar a modo oscuro"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></div>
+<div class="theme-row"><span>Tema</span><div class="theme-seg">
+<button type="button" disabled tabindex="-1"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-monitor"/></svg></button><button type="button" disabled tabindex="-1" aria-checked="true"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button><button type="button" disabled tabindex="-1"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg></button>
+</div></div>
+<div class="account"><span class="av ink " aria-hidden="true">EA</span><span class="acc-text"><b>EcoAndes Viajes</b><small><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-shield-check"/></svg>Verificada · Medellín</small></span><span class="icon-btn ghost sm acc-out"><svg class="i sm" aria-hidden="true" focusable="false"><use href="#i-logout"/></svg></span></div>
+</div>
+</div></div><figcaption>Cerrado · 72 px</figcaption></figure>
+<figure class="rail-fig"><div class="rail-sample is-open" aria-hidden="true"><div class="rail">
+<span class="rail-handle"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></span>
+<div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<rect width="40" height="40" rx="12" fill="var(--primary)"/>
+<path d="M13 11h6.5a9 9 0 0 1 0 18H13z" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M15.6 24.6l3.1-4.5 2.3 2.8 1.7-2 2.1 3.7" fill="none" stroke="var(--accent-bright)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-text"><b>Diverso</b><small>Panel de agencias</small></span></div>
+<div class="rail-nav">
+<div class="rail-group">
+<div class="rail-item" data-tip="Resumen"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-grid"/></svg><span class="rail-text">Resumen</span></div>
+<div class="rail-item" data-tip="Planes" aria-current="page"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-map"/></svg><span class="rail-text">Planes</span></div>
+<div class="rail-item" data-tip="Ventas"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-ticket"/></svg><span class="rail-text">Ventas</span></div>
+<div class="rail-item" data-tip="Estadísticas"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-chart"/></svg><span class="rail-text">Estadísticas</span></div>
+<div class="rail-item" data-tip="Reseñas"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span class="rail-text">Reseñas</span><span class="badge plain pill">2</span><span class="dot-badge only-collapsed"></span></div>
+</div>
+<div class="rail-group"><p class="rail-label">Pagos</p><span class="rail-sep"></span>
+<div class="rail-item" data-tip="Liquidaciones"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-wallet"/></svg><span class="rail-text">Liquidaciones</span></div>
+<div class="rail-item" data-tip="Cuenta para dispersiones"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-bank"/></svg><span class="rail-text">Cuenta para dispersiones</span></div>
+</div>
+<div class="rail-group"><p class="rail-label">Agencia</p><span class="rail-sep"></span>
+<div class="rail-item" data-tip="Perfil de la agencia"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-store"/></svg><span class="rail-text">Perfil de la agencia</span></div>
+</div>
+</div>
+<div class="rail-bottom">
+<div class="rail-item only-collapsed" data-tip="Cambiar a modo oscuro"><svg class="i " aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></div>
+<div class="theme-row"><span>Tema</span><div class="theme-seg">
+<button type="button" disabled tabindex="-1"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-monitor"/></svg></button><button type="button" disabled tabindex="-1" aria-checked="true"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button><button type="button" disabled tabindex="-1"><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg></button>
+</div></div>
+<div class="account"><span class="av ink " aria-hidden="true">EA</span><span class="acc-text"><b>EcoAndes Viajes</b><small><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-shield-check"/></svg>Verificada · Medellín</small></span><span class="icon-btn ghost sm acc-out"><svg class="i sm" aria-hidden="true" focusable="false"><use href="#i-logout"/></svg></span></div>
+</div>
+</div></div><figcaption>Abierto · 248 px</figcaption></figure>
+</div>
+<ul class="nav-notes">
+<li><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg><span><b>Cerrado:</b> solo iconos; el nombre sale al pasar el cursor y un punto verde avisa de pendientes.</span></li>
+<li><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-chevron-left"/></svg><span><b>Abierto:</b> nombres, grupos, tema y cuenta; el contenido se desplaza, no se tapa.</span></li>
+<li><svg class="i xs" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span><b>Celular:</b> barra inferior con accesos rápidos y menú deslizable.</span></li>
+</ul>
+</article>
+</div>
+</main>
+<script>
+// Comportamiento compartido de los artboards: tema, riel lateral, segmentados, interruptores, capas y estados de prototipo.
+(() => {
+  const root = document.documentElement;
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  let preference = root.dataset.pref || 'light';
+  let lastTrigger = null;
+
+  function applyTheme() {
+    const theme = preference === 'system' ? (darkQuery.matches ? 'dark' : 'light') : preference;
+    root.dataset.theme = theme;
+    document.querySelectorAll('[data-theme-set]').forEach((button) => {
+      button.setAttribute('aria-checked', String(button.dataset.themeSet === preference));
+    });
+    document.querySelectorAll('[data-theme-cycle]').forEach((button) => {
+      const label = theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+      button.setAttribute('aria-label', label);
+      button.dataset.tip = label;
+      button.querySelector('use')?.setAttribute('href', theme === 'dark' ? '#i-moon' : '#i-sun');
+    });
+  }
+
+  function syncRail() {
+    const open = root.classList.contains('rail-open');
+    document.querySelectorAll('[data-rail-toggle]').forEach((button) => {
+      button.setAttribute('aria-expanded', String(open));
+      if (button.dataset.labelOpen) {
+        button.setAttribute('aria-label', open ? button.dataset.labelOpen : button.dataset.labelClosed);
+      }
+    });
+  }
+
+  function showState(state) {
+    root.dataset.state = state;
+    document.querySelectorAll('[data-when]').forEach((element) => {
+      element.hidden = !element.dataset.when.split(' ').includes(state);
+    });
+    document.querySelectorAll('.mock [data-state]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.state === state));
+    });
+  }
+
+  function openLayer(id, trigger) {
+    const layer = document.getElementById(id);
+    if (!layer) return;
+    layer.hidden = false;
+    lastTrigger = trigger;
+    layer.querySelector('[data-autofocus], input, select, textarea, button')?.focus();
+  }
+
+  function closeLayer(layer) {
+    layer.hidden = true;
+    lastTrigger?.focus();
+  }
+
+  darkQuery.addEventListener('change', () => preference === 'system' && applyTheme());
+
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    const themeSet = target.closest('[data-theme-set]');
+    if (themeSet) { preference = themeSet.dataset.themeSet; applyTheme(); return; }
+
+    const themeCycle = target.closest('[data-theme-cycle]');
+    if (themeCycle) { preference = root.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(); return; }
+
+    const railToggle = target.closest('[data-rail-toggle]');
+    if (railToggle) { root.classList.toggle('rail-open'); syncRail(); return; }
+
+    // Solo los botones del prototipo: <html> también lleva data-state y no debe atrapar los clics.
+    const state = target.closest('.mock [data-state]');
+    if (state) { showState(state.dataset.state); return; }
+
+    const opener = target.closest('[data-open]');
+    if (opener) { event.preventDefault(); openLayer(opener.dataset.open, opener); return; }
+
+    const closer = target.closest('[data-close]');
+    if (closer) { closeLayer(closer.closest('[data-layer]')); return; }
+
+    const toggleSwitch = target.closest('[role="switch"]');
+    if (toggleSwitch) {
+      const on = toggleSwitch.getAttribute('aria-checked') !== 'true';
+      toggleSwitch.setAttribute('aria-checked', String(on));
+      const label = document.getElementById(toggleSwitch.dataset.labelFor || '');
+      if (label) label.textContent = on ? toggleSwitch.dataset.on : toggleSwitch.dataset.off;
+      return;
+    }
+
+    const reveal = target.closest('[data-reveal]');
+    if (reveal) {
+      const input = document.getElementById(reveal.dataset.reveal);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      reveal.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      reveal.querySelector('use')?.setAttribute('href', show ? '#i-eye-off' : '#i-eye');
+      return;
+    }
+
+    const option = target.closest('.seg button, [role="tab"]');
+    if (option && !option.closest('.mock')) {
+      const isTab = option.getAttribute('role') === 'tab';
+      const group = option.parentElement;
+      group.querySelectorAll(':scope > button').forEach((button) => {
+        button.setAttribute(isTab ? 'aria-selected' : 'aria-pressed', String(button === option));
+      });
+      if (option.dataset.panel) {
+        document.querySelectorAll(`[data-panel-group="${group.dataset.group}"]`).forEach((panel) => {
+          panel.hidden = panel.id !== option.dataset.panel;
+        });
+      }
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const layers = [...document.querySelectorAll('[data-layer]:not([hidden])')];
+    if (layers.length) { closeLayer(layers[layers.length - 1]); return; }
+    if (root.classList.contains('rail-open') && matchMedia('(max-width: 760px)').matches) {
+      root.classList.remove('rail-open');
+      syncRail();
+    }
+  });
+
+  applyTheme();
+  syncRail();
+  if (root.dataset.state) showState(root.dataset.state);
+})();
+
+</script>
+</body>
+</html>

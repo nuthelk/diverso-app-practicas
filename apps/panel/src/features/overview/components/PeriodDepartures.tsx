@@ -1,11 +1,12 @@
 import { Fragment, useRef, useState } from 'react';
 import Chips from '@/shared/ui/Chips';
 import Icon from '@/shared/ui/Icon';
+import Meter from '@/shared/ui/Meter';
 import StatusPill from '@/shared/ui/StatusPill';
 import { ICONS } from '@/shared/ui/icons';
-import { cop, plural } from '@/shared/lib/format';
+import { plural } from '@/shared/lib/format';
 import { useAfterRender } from '@/shared/lib/useAfterRender';
-import { shortDay, longDay } from '../model/dates';
+import { dayAbbr, longDay } from '../model/dates';
 import { isInitialPeriod, periodTitle, periodPhrase, type Period } from '../model/period';
 import {
   countsByFilter,
@@ -13,7 +14,6 @@ import {
   initialFilter,
   DEPARTURES_PER_PAGE,
   showingText,
-  departuresTotals,
   type DeparturesFilter,
   type Departure,
 } from '../model/departures';
@@ -21,9 +21,9 @@ import type { DepartureAttendees } from '../hooks/useAttendees';
 import Attendees from './Attendees';
 
 /**
- * «Salidas del período»: tabla con la ocupación, los pendientes de pago y lo vendido de cada salida, el filtro «Qué
- * salidas ver» y, bajo cada fila, «Ver quiénes van». Quien la usa la vuelve a montar al cambiar de período (`key`):
- * el filtro, las filas visibles y la fila abierta arrancan de nuevo.
+ * «Salidas»: las del período como una lista (fecha, plan, hora y lugar, cupos con su barra), con el filtro «Qué salidas
+ * ver» y, en cada fila, «Ver quiénes van» y el enlace a la salida. Quien la usa la vuelve a montar al cambiar de período
+ * (`key`): el filtro, las filas visibles y la fila abierta arrancan de nuevo.
  *
  * Es presentacional: no pide «Quiénes van» por su cuenta, recibe `attendees` y pide con
  * `onLoadAttendees` (el estado y las peticiones viven en `useAttendees`, que usa la página).
@@ -53,9 +53,6 @@ export default function PeriodDepartures({
   const counts = countsByFilter(departures);
   const list = filterDepartures(departures, filter);
   const visible = list.slice(0, limit);
-  const totals = departuresTotals(list);
-
-  // Con `display: block` en pantallas angostas las filas pierden su semántica de tabla: el rol la conserva (como TablaDatos).
 
   function toggle(id: string) {
     if (open === id) {
@@ -82,24 +79,26 @@ export default function PeriodDepartures({
 
   return (
     <section className="card overflow-hidden" aria-labelledby="h-departures" ref={root}>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-5 pt-4 pb-3">
-        <div>
-          <h2 id="h-departures" className="text-section">
-            Salidas del período
-          </h2>
-          {departures.length > 0 && <p className="mt-0.5 text-detail text-ink-2">Ordenadas por fecha · {periodTitle(period)}</p>}
-        </div>
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4.5 py-3">
+        <h2 id="h-departures" className="flex items-center gap-2 font-sans text-body font-semibold">
+          Salidas{' '}
+          <span className="rounded-pill bg-sunken px-1.75 text-note font-semibold text-ink-3" data-departures-count="">
+            {counts.all}
+          </span>
+        </h2>
         <Chips
           label="Qué salidas ver"
+          size="sm"
           value={filter}
           onChange={(v) => selectFilter(v)}
           options={[
-            { value: 'upcoming', label: 'Próximas', count: counts.upcoming },
-            { value: 'past', label: 'Ya salieron', count: counts.past },
-            { value: 'all', label: 'Todas', count: counts.all },
+            { value: 'upcoming', label: 'Próximas' },
+            { value: 'past', label: 'Ya salieron' },
+            { value: 'all', label: 'Todas' },
           ]}
         />
       </div>
+      {departures.length > 0 && <p className="sr-only">Ordenadas por fecha · {periodTitle(period)}</p>}
 
       {list.length === 0 ? (
         <div className="border-t border-line px-5 py-7 text-center text-ink-2" data-empty="">
@@ -128,126 +127,110 @@ export default function PeriodDepartures({
           )}
         </div>
       ) : (
-        <>
-          <div className="ledger-stack overflow-x-auto">
-            <table className="ledger" role="table">
-              <caption className="sr-only">Salidas del período seleccionado, ordenadas por fecha</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Fecha y hora</th>
-                  <th scope="col">Plan</th>
-                  <th scope="col">Ocupación</th>
-                  <th scope="col" className="num">
-                    Viajeros
-                  </th>
-                  <th scope="col" className="num">
-                    Pendientes
-                  </th>
-                  <th scope="col" className="num">
-                    Vendido
-                  </th>
-                </tr>
-              </thead>
-              <tbody role="rowgroup">
-                {visible.map((s) => (
-                  <Fragment key={s.id}>
-                    <tr role="row" data-departure-id={s.id}>
-                      <td role="cell" data-th="Fecha y hora" data-primary="">
-                        <span className="whitespace-nowrap">
-                          <b>{shortDay(s.date)}</b> {s.today && <span className="pill pill-today">Hoy</span>}{' '}
-                          {s.cancelled ? <StatusPill status="cancelada" /> : s.departed && <span className="pill pill-neutral">Salió</span>}{' '}
-                          <span className="figure ml-1.5 text-detail font-normal text-ink-2">{s.time}</span>
+        <ul aria-label="Salidas del período seleccionado, ordenadas por fecha">
+          {visible.map((s) => {
+            const full = !s.cancelled && s.total > 0 && s.free === 0;
+            const label = `${s.title}, ${longDay(s.date)}`;
+            const day = Number(s.date.slice(8));
+            return (
+              <Fragment key={s.id}>
+                <li
+                  data-departure-id={s.id}
+                  className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-line px-4.5 py-3 first:border-t-0 hover:bg-surface-2"
+                >
+                  <span className="w-12 flex-none rounded-block border border-line bg-surface-2 pt-1 pb-1.5 text-center leading-tight" aria-hidden="true">
+                    <small className="block text-note font-semibold tracking-wide text-ink-3 uppercase">{dayAbbr(s.date)}</small>
+                    <b className="figure block text-section">{day}</b>
+                  </span>
+                  <div className="min-w-0 flex-1 basis-0">
+                    <a
+                      href={`#/salidas/${s.id}`}
+                      className="block truncate text-body font-semibold underline-offset-3 hover:underline"
+                      aria-label={`Abrir salida de ${label}`}
+                    >
+                      {s.title}
+                    </a>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-detail text-ink-3">
+                      <span className="sr-only">{longDay(s.date)},</span>{' '}
+                      <span className="inline-flex items-center gap-1.5">
+                        <Icon path={ICONS.clock} className="size-3.5" />
+                        <span className="figure">{s.time}</span>
+                      </span>{' '}
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <Icon path={ICONS.pin} className="size-3.5" />
+                        {s.place}
+                      </span>{' '}
+                      {s.today && <span className="pill pill-today">Hoy</span>}{' '}
+                      {s.cancelled ? <StatusPill status="cancelada" /> : s.departed && <span className="pill pill-neutral">Salió</span>}{' '}
+                      {s.pending > 0 && <span className="pill pill-warning">{s.pending} sin pagar</span>}
+                    </p>
+                  </div>
+                  <div className="grid w-48 min-w-0 flex-none gap-1.5 max-sm:order-last max-sm:w-full max-sm:pl-15.5">
+                    <p className="flex items-center justify-between gap-2 text-detail text-ink-3">
+                      <span>
+                        <b className="figure font-semibold text-ink">{s.booked}</b> de {s.total} cupos
+                      </span>{' '}
+                      {full ? (
+                        <span className="font-semibold text-ok">Lleno</span>
+                      ) : (
+                        <span>
+                          {s.free} {plural(s.free, 'libre', 'libres')}
                         </span>
-                        <a
-                          href={`#/salidas/${s.id}`}
-                          className="link mt-0.5 block w-fit text-detail font-bold"
-                          aria-label={`Abrir salida de ${s.title}, ${longDay(s.date)}`}
-                        >
-                          Abrir salida
-                        </a>
-                      </td>
-                      <td role="cell" data-th="Plan" data-primary="">
-                        <button
-                          type="button"
-                          data-plan-btn=""
-                          className="-ml-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-field px-2.5 text-left font-semibold hover:bg-fog-2"
-                          aria-expanded={open === s.id}
-                          aria-controls={`detail-${s.id}`}
-                          aria-label={`${s.title}, ${longDay(s.date)}. Ver quiénes van`}
-                          onClick={() => toggle(s.id)}
-                        >
-                          {s.title}{' '}
-                          <Icon path={ICONS.chevron} className={`size-4 transition-transform ${open === s.id ? 'rotate-180' : ''}`} />
-                        </button>
-                      </td>
-                      <td role="cell" data-th="Ocupación">
-                        <span className="flex items-center gap-2.5 whitespace-nowrap">
-                          <span
-                            className="block h-2 w-24 shrink-0 overflow-hidden rounded-pill border border-edge bg-fog-2 max-[820px]:w-full max-[820px]:max-w-48"
-                            aria-hidden="true"
-                          >
-                            <i className="block h-full bg-fern" style={{ width: `${s.percent}%` }}></i>
-                          </span>{' '}
-                          <span className="figure min-w-14 text-detail">
-                            {s.booked}/{s.total} <span className="sr-only">cupos ocupados</span>
-                          </span>{' '}
-                          {!s.cancelled && s.total > 0 && s.free === 0 && <span className="pill pill-ok">Lleno</span>}
-                        </span>
-                      </td>
-                      <td role="cell" className="num" data-th="Viajeros">
-                        {s.booked}
-                      </td>
-                      <td role="cell" className="num" data-th="Pendientes">
-                        {s.pending > 0 ? <span className="pill pill-warning">{s.pending}</span> : <span className="text-ink-3">0</span>}
-                      </td>
-                      <td role="cell" className="num font-bold" data-th="Vendido">
-                        {cop(s.sold)}
-                      </td>
-                    </tr>
-                    {open === s.id && (
-                      <tr role="row" id={`detail-${s.id}`} data-detail="">
-                        <td role="cell" colSpan={6} data-primary="" className="bg-fog p-0">
-                          <div className="px-5 pt-3.5 pb-4 max-[820px]:px-0">
-                            <Attendees
-                              departure={s}
-                              status={attendees[s.id]?.status ?? 'loading'}
-                              bookings={attendees[s.id]?.bookings ?? []}
-                              onRetry={() => onLoadAttendees(s.id)}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                ))}
-              </tbody>
-              <tfoot role="rowgroup">
-                <tr role="row" className="max-[820px]:flex-wrap max-[820px]:gap-y-1">
-                  <th scope="row" colSpan={3} role="rowheader">
-                    Total · {totals.departures} {plural(totals.departures, 'salida', 'salidas')}
-                  </th>
-                  <td role="cell" className="num">
-                    <span className="hidden font-normal text-ink-2 max-[820px]:inline">Viajeros</span> {totals.travelers}
-                  </td>
-                  <td role="cell" className="num">
-                    <span className="hidden font-normal text-ink-2 max-[820px]:inline">Pendientes</span> {totals.pending}
-                  </td>
-                  <td role="cell" className="num">
-                    <span className="hidden font-normal text-ink-2 max-[820px]:inline">Vendido</span> {cop(totals.sold)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-detail text-ink-2">
-            <span data-showing="">{showingText(visible.length, list.length)}</span>
+                      )}
+                    </p>
+                    <Meter value={s.booked} max={s.total} label={`${s.booked} de ${s.total} cupos vendidos`} />
+                  </div>
+                  <div className="flex flex-none items-center gap-0.5">
+                    <button
+                      type="button"
+                      data-plan-btn=""
+                      className="icon-button size-8 border-transparent bg-transparent"
+                      aria-expanded={open === s.id}
+                      aria-controls={`detail-${s.id}`}
+                      aria-label={`${label}. Ver quiénes van`}
+                      onClick={() => toggle(s.id)}
+                    >
+                      <Icon path={ICONS.users} className="size-4" />
+                    </button>
+                    <a
+                      href={`#/salidas/${s.id}`}
+                      className="icon-button size-8 border-transparent bg-transparent"
+                      aria-label={`Ver la salida del ${dayAbbr(s.date)} ${day}`}
+                    >
+                      <Icon path={ICONS['chevron-right']} className="size-4" />
+                    </a>
+                  </div>
+                </li>
+                {open === s.id && (
+                  <li id={`detail-${s.id}`} data-detail="" className="border-t border-line bg-canvas px-4.5 pt-3.5 pb-4">
+                    <Attendees
+                      departure={s}
+                      status={attendees[s.id]?.status ?? 'loading'}
+                      bookings={attendees[s.id]?.bookings ?? []}
+                      onRetry={() => onLoadAttendees(s.id)}
+                    />
+                  </li>
+                )}
+              </Fragment>
+            );
+          })}
+        </ul>
+      )}
+
+      {list.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line px-4.5 py-2.5 text-detail text-ink-3">
+          <span data-showing="">{showingText(filter, visible.length, list.length)}</span>
+          <span className="flex items-center gap-4">
             {list.length > limit && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={showMore}>
+              <button type="button" className="link" onClick={showMore}>
                 Mostrar más ({list.length - limit})
               </button>
             )}
-          </div>
-        </>
+            <a className="link" href="#/planes">
+              Ver por plan
+            </a>
+          </span>
+        </div>
       )}
     </section>
   );

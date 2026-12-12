@@ -28,6 +28,8 @@ import {
   allSettlements,
 } from '@/features/admin/api/admin.api';
 import { payoutAccountSummaries, settlementDetail } from '@/features/settlements/api/settlements.api';
+import { rail } from '@/shared/lib/rail';
+import { theme } from '@/shared/lib/theme';
 import { toast } from '@/shared/lib/toast';
 import AdminPayoutsPage from '@/features/admin/pages/AdminPayoutsPage';
 
@@ -62,7 +64,12 @@ const paid = settlement({
   monto_a_pagar: 26400,
 });
 
+// El riel contraído y el tema del sistema: lo que las pruebas suponen, fijado aquí y no heredado de otro archivo.
 beforeEach(() => {
+  theme.set({ preference: 'system', dark: false });
+  rail.set({ open: false });
+  document.documentElement.classList.remove('dark');
+  localStorage.clear();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(TODAY); // domingo 25-oct-2026
   settlementsMock.mockResolvedValue([pending, withoutAccount, paid]);
@@ -95,11 +102,11 @@ async function openPage() {
 }
 
 describe('AdminDispersiones', () => {
-  it('el «Modo de prueba» es el de la barra y no se repite en la página; lista las pendientes con su cuenta enmascarada', async () => {
+  it('el «Modo de prueba» es el del marco y no se repite en la página; lista las pendientes con su cuenta enmascarada', async () => {
     const { container } = await openPage();
     const t = text(container);
     expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
-    expect(screen.queryByRole('note')).toBeNull(); // el aviso de página que repetía la barra ya no está
+    expect(screen.getAllByRole('note').map((n) => text(n))).toEqual(['Modo de prueba: los pagos no mueven dinero real.']); // el del marco, no uno de la página
     expect(t).not.toContain('Dispersión de prueba — no se mueve dinero real');
     expect(cards()).toEqual(['EcoAndes', 'Graffiti Tours']);
     expect(t).toContain('Bancolombia · Ahorros •••• 4321');
@@ -287,11 +294,11 @@ describe('AdminDispersiones', () => {
     expect(text(row)).toContain('Habilitados');
   });
 
-  it('la barra marca Dispersiones como la pestaña activa y enlaza con Agencias', async () => {
+  it('el menú marca Dispersiones como la sección activa y enlaza con Agencias', async () => {
     await openPage();
-    const sections = screen.getByRole('navigation', { name: 'Secciones de administración' });
+    const sections = screen.getByRole('navigation', { name: 'Menú principal' });
     expect(within(sections).getByRole('link', { name: 'Agencias' }).getAttribute('href')).toBe('#/admin');
-    expect(within(sections).getAllByRole('link', { current: 'page' }).map((a) => text(a))).toEqual(['Dispersiones']);
+    expect(within(sections).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('aria-label'))).toEqual(['Dispersiones']);
   });
 
   it('explica en palabras simples cuándo se generan solas las liquidaciones y los anticipos', async () => {
@@ -302,12 +309,10 @@ describe('AdminDispersiones', () => {
     expect(t).not.toMatch(/06:00|Bogotá|cron/i);
   });
 
-  it('«Cerrar sesión» y el tema viven en el menú de cuenta, no sueltos en la barra', async () => {
+  it('«Cerrar sesión» y el tema viven en el riel, junto al menú', async () => {
     await openPage();
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Cuenta de Administración' }));
-    expect(screen.getByRole('radiogroup', { name: 'Tema' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeTruthy();
   });
 
   it('si falla la carga muestra el error y deja reintentar', async () => {

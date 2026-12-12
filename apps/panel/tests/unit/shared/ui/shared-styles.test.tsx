@@ -13,7 +13,7 @@ const sheets = import.meta.glob(['/src/**/*.css', '!/src/app.css', '!/src/fonts.
   eager: true,
 }) as Record<string, string>;
 
-const SHARED_CLASSES = ['field', 'field-label', 'section-label', 'switch', 'btn', 'card', 'chip', 'ledger', 'ledger-stack', 'strip', 'pill'];
+const SHARED_CLASSES = ['field', 'field-label', 'section-label', 'switch', 'btn', 'card', 'chip', 'ledger', 'ledger-stack', 'strip', 'pill', 'seg', 'pop', 'scrim'];
 
 const stylesOf = (source: string) => [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 

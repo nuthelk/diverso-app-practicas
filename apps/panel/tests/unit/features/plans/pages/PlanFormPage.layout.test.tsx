@@ -73,15 +73,15 @@ async function renderEdit(partial: Partial<Plan> = {}) {
   return r;
 }
 
-const TITLES = ['Lo esencial', 'Fotos', 'La experiencia', 'Itinerario', 'Punto de encuentro', 'Cancelación y reembolsos'];
-const IDS = ['plan-essentials', 'plan-photos', 'plan-experience', 'plan-itinerary', 'plan-meeting-point', 'plan-cancellation'];
+const TITLES = ['Esenciales', 'Experiencia', 'Itinerario', 'Punto de encuentro', 'Fotos', 'Cancelación'];
+const IDS = ['plan-essentials', 'plan-experience', 'plan-itinerary', 'plan-meeting-point', 'plan-photos', 'plan-cancellation'];
 
 const index = () => screen.getByRole('navigation', { name: 'Secciones del plan' });
 const indexLinks = () => within(index()).getAllByRole('link');
 const indexLink = (title: string) => within(index()).getByRole('link', { name: new RegExp(`^${title}`) });
 const current = () => indexLinks().filter((l) => l.getAttribute('aria-current') === 'true').map((l) => text(l.querySelector('[data-section-title]')));
 const sectionEl = (title: string) => screen.getByRole('region', { name: title });
-const saveButton = () => screen.getByRole('button', { name: 'Guardar' });
+const saveButton = () => screen.getByRole('button', { name: 'Guardar plan' });
 
 /** Pone el borde de arriba de cada sección (px desde arriba de la ventana): jsdom no mide nada. */
 function place(tops: Record<string, number>) {
@@ -92,12 +92,12 @@ function place(tops: Record<string, number>) {
 
 /** Las secciones con «Itinerario» pasando la línea de lectura y «Punto de encuentro» todavía debajo. */
 const READING_ITINERARY = {
-  'Lo esencial': -1400,
-  Fotos: -1000,
-  'La experiencia': -700,
+  Esenciales: -1400,
+  Experiencia: -1000,
   Itinerario: 120,
   'Punto de encuentro': 420,
-  'Cancelación y reembolsos': 900,
+  Fotos: 700,
+  Cancelación: 900,
 };
 
 describe('Formulario de plan · las secciones', () => {
@@ -150,12 +150,12 @@ describe('Formulario de plan · índice de secciones', () => {
     renderForm();
     expect(indexLinks().map((l) => l.getAttribute('href'))).toEqual(IDS.map((id) => `#${id}`));
     expect(indexLinks().map((l) => text(l))).toEqual([
-      'Lo esencial (por revisar) Falta: título',
-      'Fotos Opcional',
-      'La experiencia Opcional',
+      'Esenciales (por revisar) Falta: título',
+      'Experiencia Opcional',
       'Itinerario Sin pasos todavía',
       'Punto de encuentro Opcional',
-      'Cancelación y reembolsos (lista) Gratis hasta 48 h antes',
+      'Fotos Opcional',
+      'Cancelación (lista) Gratis hasta 48 h antes',
     ]);
   });
 
@@ -172,13 +172,13 @@ describe('Formulario de plan · índice de secciones', () => {
   it('el estado cambia mientras se escribe', () => {
     renderForm();
     fireEvent.input(screen.getByLabelText('Título del plan *'), { target: { value: 'Guatapé' } });
-    expect(text(indexLink('Lo esencial'))).toContain('Falta: destino');
+    expect(text(indexLink('Esenciales'))).toContain('Falta: destino');
     fireEvent.input(screen.getByLabelText('Destino *'), { target: { value: 'Guatapé' } });
     fireEvent.input(screen.getByLabelText(/^Precio final/), { target: { value: '150000' } });
-    expect(text(indexLink('Lo esencial'))).toMatch(/^Lo esencial \(lista\) .*150\.000 · 1 día$/);
+    expect(text(indexLink('Esenciales'))).toMatch(/^Esenciales \(lista\) .*150\.000 · 1 día$/);
 
     fireEvent.input(screen.getByLabelText('Resumen corto'), { target: { value: 'Un día en el embalse' } });
-    expect(text(indexLink('La experiencia'))).toBe('La experiencia (lista) Con resumen');
+    expect(text(indexLink('Experiencia'))).toBe('Experiencia (lista) Con resumen');
 
     const bar = within(index()).getByRole('progressbar', { name: 'Secciones listas' });
     expect(bar.getAttribute('aria-valuenow')).toBe('3');
@@ -197,7 +197,7 @@ describe('Formulario de plan · índice de secciones', () => {
 
   it('al arrancar la sección actual es la primera', () => {
     renderForm();
-    expect(current()).toEqual(['Lo esencial']);
+    expect(current()).toEqual(['Esenciales']);
   });
 });
 
@@ -222,16 +222,16 @@ describe('Formulario de plan · el índice sigue el desplazamiento', () => {
 
   it('arriba de todo, antes de que alguna sección llegue a la línea, marca la primera', () => {
     renderForm();
-    place({ 'Lo esencial': 260, Fotos: 700, 'La experiencia': 1000, Itinerario: 1400, 'Punto de encuentro': 1600, 'Cancelación y reembolsos': 2000 });
-    sectionsObserver().emit([[sectionEl('Lo esencial'), false]]);
-    expect(current()).toEqual(['Lo esencial']);
+    place({ Esenciales: 260, Experiencia: 700, Itinerario: 1000, 'Punto de encuentro': 1400, Fotos: 1600, Cancelación: 2000 });
+    sectionsObserver().emit([[sectionEl('Esenciales'), false]]);
+    expect(current()).toEqual(['Esenciales']);
   });
 
   it('al final de la página marca la última, aunque sea muy corta para llegar a la línea', () => {
     renderForm();
     place(READING_ITINERARY);
     endObserver().emit([[[...endObserver().targets][0]!, true]]);
-    expect(current()).toEqual(['Cancelación y reembolsos']);
+    expect(current()).toEqual(['Cancelación']);
   });
 
   it('la sección elegida en el índice se mantiene mientras la página se desplaza hacia ella, hasta que la persona desplace', () => {
@@ -247,21 +247,72 @@ describe('Formulario de plan · el índice sigue el desplazamiento', () => {
   });
 });
 
-describe('Formulario de plan · «Guardar» según el ancho', () => {
-  it('en pantallas anchas va al pie del índice, después de la lista de secciones', () => {
+describe('Formulario de plan · cabecera con «Cancelar» y «Guardar plan»', () => {
+  it('«Guardar plan» envía el formulario y «Cancelar» vuelve a la lista, ambos en la cabecera junto al título', () => {
     renderForm();
-    expect(screen.getAllByRole('button', { name: 'Guardar' })).toHaveLength(1);
-    expect(index().compareDocumentPosition(saveButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Guardar plan' })).toHaveLength(1);
     expect(saveButton().getAttribute('form')).toBe('plan-form');
+    const cancel = screen.getByRole('link', { name: 'Cancelar' });
+    expect(cancel.getAttribute('href')).toBe('#/planes');
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
+    expect(header.contains(saveButton())).toBe(true);
+    expect(header.contains(cancel)).toBe(true);
   });
 
-  it('en pantallas angostas va arriba, con el título, antes del índice (un solo botón)', () => {
+  it('en pantallas angostas sigue habiendo un solo título y un solo botón de guardar', () => {
     mockScreen(true);
     renderForm();
-    expect(screen.getAllByRole('button', { name: 'Guardar' })).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(index().compareDocumentPosition(saveButton()) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(text(screen.getByRole('heading', { level: 1 }).parentElement)).toContain('Guardar');
-    expect(saveButton().getAttribute('form')).toBe('plan-form');
+    expect(screen.getAllByRole('button', { name: 'Guardar plan' })).toHaveLength(1);
+  });
+
+  it('el índice y la vista previa acompañan al formulario: índice, secciones y vista previa, en ese orden', () => {
+    renderForm();
+    const preview = screen.getByRole('complementary', { name: 'Así lo verá el viajero' });
+    const firstSection = sectionEl('Esenciales');
+    expect(index().compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(firstSection.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('Formulario de plan · «Así lo verá el viajero»', () => {
+  const preview = () => screen.getByRole('complementary', { name: 'Así lo verá el viajero' });
+
+  it('un plan nuevo sin escribir muestra marcadores atenuados, sin inventar nada, y avisa que las fechas vienen después de guardar', () => {
+    renderForm();
+    expect(text(preview())).toContain('El título del plan');
+    expect(text(preview())).toContain('1 día');
+    expect(text(preview())).toContain('Después de guardar podrás agregar fechas y cupos.');
+    expect(within(preview()).queryByRole('img')).toBeNull();
+  });
+
+  it('se arma con lo que se escribe: título, «destino · duración» y precio «por persona»', () => {
+    renderForm();
+    fireEvent.input(screen.getByLabelText('Título del plan *'), { target: { value: 'Jardín: pueblo, café y cascadas' } });
+    fireEvent.input(screen.getByLabelText('Destino *'), { target: { value: 'Jardín' } });
+    fireEvent.input(screen.getByLabelText(/^Precio final/), { target: { value: '189000' } });
+    const card = within(preview()).getByRole('article', { name: 'Vista previa del plan' });
+    expect(within(card).getByRole('heading', { level: 3 }).textContent).toBe('Jardín: pueblo, café y cascadas');
+    expect(text(card)).toContain('Jardín · 1 día');
+    expect(text(card)).toMatch(/\$\s?189\.000 por persona/);
+  });
+
+  it('con la agencia verificada y el RNT vigente lleva el sello «Verificada RNT»', async () => {
+    renderForm();
+    await within(preview()).findByText('Verificada RNT');
+  });
+
+  it('sin agencia verificada no hay sello', async () => {
+    myAgencyMock.mockResolvedValue(agency({ estado_verificacion: 'pendiente' }));
+    renderForm();
+    await act(async () => {});
+    expect(text(preview())).not.toContain('Verificada RNT');
+  });
+
+  it('al editar muestra la portada de la primera foto y no el aviso de las fechas', async () => {
+    await renderEdit({ fotos: ['https://picsum.photos/seed/guatape/1200/800'], titulo: 'Guatapé' });
+    expect(preview().querySelector('img')?.getAttribute('src')).toBe('https://picsum.photos/seed/guatape/1200/800');
+    expect(text(preview())).not.toContain('Después de guardar');
+    expect(within(preview()).getByRole('heading', { level: 3 }).textContent).toBe('Guatapé');
   });
 });

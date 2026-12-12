@@ -7,7 +7,7 @@ import Section from './Section';
 
 /**
  * Horas y porcentajes de la política y sus notas, con sus errores (solo tras intentar guardar), y al lado el texto que
- * leerá el viajero, generado desde esos números. La hora de salida, base de la cuenta, está en «Lo esencial».
+ * leerá el viajero, generado desde esos números. La hora de salida, base de la cuenta, está en «Esenciales».
  */
 export default function CancellationSection({
   d,
@@ -115,7 +115,7 @@ export default function CancellationSection({
             )}
           />
         </div>
-        <div role="group" aria-labelledby={previewId} className="rounded-leaf-sm border border-line bg-fog p-4">
+        <div role="group" aria-labelledby={previewId} className="rounded-card border border-line bg-canvas p-4">
           <h3 id={previewId} className="field-label">
             Lo que verá el viajero
           </h3>

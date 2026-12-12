@@ -43,7 +43,7 @@ export default function EssentialsSection({
   }
 
   return (
-    <Section section="essentials">
+    <Section section="essentials" description="Lo básico que ve el viajero en la lista de planes.">
       {/* Arriba (no estiradas): la ayuda del precio crece debajo de su campo sin mover a los vecinos. */}
       <div className="grid items-start gap-4 @xl:grid-cols-12">
         <Field

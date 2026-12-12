@@ -1,8 +1,8 @@
+import { Fragment } from 'react';
 import { plural } from '@/shared/lib/format';
 import { shortDay } from '@/features/overview/model/dates';
 import { compactCop, percentText } from '../model/format';
 import type { StatisticsView } from '../model/statistics';
-import BarRows from './BarRows';
 import ChangeText from './ChangeText';
 import Panel, { PanelEmpty } from './Panel';
 
@@ -33,51 +33,71 @@ function departuresLine(list: { planTitle: string; date: string }[]): string {
 }
 
 /**
- * «Cancelaciones»: la tasa (bajar es bueno), las canceladas por origen, los reembolsos y, aparte, las reservas que
- * nunca se pagaron (vencidas o canceladas antes del pago), que no cuentan en la tasa.
+ * «Cancelaciones»: la tasa (bajar es bueno), cuántas fueron de cada plan y por qué origen, los reembolsos y, aparte, las
+ * reservas que nunca se pagaron (vencidas o canceladas antes del pago), que no cuentan en la tasa.
  */
-export default function CancellationsPanel({ cancellations }: { cancellations: StatisticsView['cancellations'] }) {
+export default function CancellationsPanel({
+  cancellations,
+  className = '',
+}: {
+  cancellations: StatisticsView['cancellations'];
+  className?: string;
+}) {
   const c = cancellations;
   const unpaid =
     c.unpaid > 0
       ? `Aparte, ${c.unpaid} ${plural(c.unpaid, 'reserva venció o se canceló', 'reservas vencieron o se cancelaron')} sin pagarse y no ${plural(c.unpaid, 'cuenta', 'cuentan')} aquí.`
       : null;
   const share = (n: number) => (c.paid > 0 ? n / c.paid : 0);
-  // La barra más larga es la del origen con más cancelaciones; la parte de las pagadas va escrita.
-  const largest = Math.max(c.traveler, c.departure);
   const origins = [
-    { key: 'traveler', label: 'Por el viajero', spoken: 'por el viajero', count: c.traveler, fill: 'bg-heliconia' },
-    { key: 'departure', label: 'Por salida cancelada', spoken: 'por salida cancelada', count: c.departure, fill: 'bg-peak' },
+    { key: 'traveler', label: 'Por el viajero', count: c.traveler },
+    { key: 'departure', label: 'Por salida cancelada', count: c.departure },
   ];
 
   return (
-    <Panel title="Cancelaciones" description={c.paid > 0 ? `${c.cancelled} de ${bookings(c.paid)} pagadas` : undefined}>
+    <Panel title="Cancelaciones" description={c.paid > 0 ? `${c.cancelled} de ${bookings(c.paid)} pagadas` : undefined} className={className}>
       {c.rate === null ? (
         <PanelEmpty>No hay reservas pagadas en este período.</PanelEmpty>
       ) : (
         <>
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1" data-testid="cancellation-rate">
-            <span className="figure text-figure-lg font-bold">{percentText(c.rate)}</span>{' '}
+            <span className="figure text-[40px] leading-[1.1]">{percentText(c.rate)}</span>{' '}
             <ChangeText
               change={c.change}
               goodWhen="down"
               before={c.previousRate === null ? 'sin ventas antes' : `antes ${percentText(c.previousRate)}`}
             />
           </p>
-          <BarRows
-            label={`Cancelaciones por origen: ${origins.map((o) => `${o.spoken}, ${percentText(share(o.count))} (${bookings(o.count)})`).join('; ')}.`}
-            rows={origins.map((o) => ({
-              key: o.key,
-              label: o.label,
-              ratio: largest > 0 ? o.count / largest : 0,
-              fill: o.fill,
-              value: (
-                <>
-                  <b>{percentText(share(o.count))}</b> · {bookings(o.count)}
-                </>
-              ),
-            }))}
-          />
+          {c.cancelled === 0 ? (
+            <p className="text-detail text-ink-2">Ninguna reserva pagada se canceló.</p>
+          ) : (
+            <>
+              <section aria-label="Cancelaciones por plan">
+                <h3 className="section-label mb-1.5">Por plan</h3>{' '}
+                <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-detail">
+                  {c.byPlan.map((p) => (
+                    <Fragment key={p.title}>
+                      <dt className="min-w-0 truncate text-ink-2">{p.title}</dt>{' '}
+                      <dd className="figure font-semibold">{p.count}</dd>{' '}
+                    </Fragment>
+                  ))}
+                </dl>
+              </section>
+              <section aria-label="Cancelaciones por origen">
+                <h3 className="section-label mb-1.5">Por origen</h3>{' '}
+                <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-detail">
+                  {origins.map((o) => (
+                    <Fragment key={o.key}>
+                      <dt className="min-w-0 truncate text-ink-2">{o.label}</dt>{' '}
+                      <dd className="figure">
+                        <b>{percentText(share(o.count))}</b> · {bookings(o.count)}
+                      </dd>{' '}
+                    </Fragment>
+                  ))}
+                </dl>
+              </section>
+            </>
+          )}
         </>
       )}
       {(c.cancelledDepartures.length > 0 || c.cancelled > 0 || unpaid) && (

@@ -6,11 +6,16 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ ready: false }));
 
 import { auth } from '@/features/auth/model/auth';
+import { RAIL_STORAGE_KEY, rail } from '@/shared/lib/rail';
 import { notify } from '@/shared/lib/toast';
 import RootLayout from '@/app/layouts/RootLayout';
 
 beforeEach(() => auth.set({ ready: false, userId: null }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  rail.set({ open: false });
+});
 
 async function openAt(url: string) {
   const router = createMemoryRouter(
@@ -65,5 +70,11 @@ describe('RaizLayout', () => {
   it('monta una sola vez el anunciador de rutas, también mientras carga la sesión', async () => {
     await openAt('/ventas');
     expect(document.querySelectorAll('#route-announcer')).toHaveLength(1);
+  });
+
+  it('al arrancar recupera si el riel lateral quedó extendido en el dispositivo', async () => {
+    localStorage.setItem(RAIL_STORAGE_KEY, 'open');
+    await openAt('/ventas');
+    expect(rail.get().open).toBe(true);
   });
 });

@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import Field from '@/shared/ui/Field';
-import ErrorAlert from '@/shared/ui/ErrorAlert';
+import Notice from '@/shared/ui/Notice';
+import { ICONS } from '@/shared/ui/icons';
 import { signIn, useAuth } from '../model/auth';
-import AuthLayout from '../components/AuthLayout';
+import AuthLayout, { AuthHeading } from '../components/AuthLayout';
+import AuthInput from './AuthInput';
 import DemoAccounts from './DemoAccounts';
+import LoginPanel from './LoginPanel';
 
 export default function LoginPage() {
   const { userId } = useAuth();
@@ -33,44 +36,47 @@ export default function LoginPage() {
   }, [userId, navigate]);
 
   return (
-    <AuthLayout>
-      <h1 className="text-page">Entra a tu panel</h1>
-      <p className="mt-2 text-body text-ink-2">Publica planes, gestiona cupos y concilia tus pagos.</p>
+    <AuthLayout panel={<LoginPanel />}>
+      <AuthHeading lead="Publica planes, gestiona cupos y concilia tus pagos.">Entra a tu panel</AuthHeading>
 
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+      <form className="mt-7 flex flex-col gap-4" onSubmit={handleSubmit}>
+        {error && (
+          <Notice tone="error" role="alert">
+            {error}
+          </Notice>
+        )}
         <Field
           label="Correo de la agencia"
           control={(a) => (
-            <input
+            <AuthInput
               {...a}
+              icon={ICONS.mail}
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tucorreo@agencia.com"
               autoComplete="username"
-              className="field"
             />
           )}
         />
         <Field
           label="Contraseña"
           control={(a) => (
-            <input
+            <AuthInput
               {...a}
+              icon={ICONS.lock}
+              reveal
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
-              className="field"
             />
           )}
         />
 
-        {error && <ErrorAlert>{error}</ErrorAlert>}
-
-        <button type="submit" disabled={loading} className="btn btn-primary w-full">
+        <button type="submit" disabled={loading} aria-busy={loading || undefined} className="btn btn-primary mt-1 min-h-11 w-full text-body">
           {loading ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
@@ -85,7 +91,7 @@ export default function LoginPage() {
         />
       )}
 
-      <p className="mt-6 text-center text-body text-ink-2">
+      <p className="mt-5 text-center text-detail text-ink-2">
         ¿Tu agencia aún no tiene cuenta?{' '}
         <a href="#/registro" className="link">
           Créala aquí

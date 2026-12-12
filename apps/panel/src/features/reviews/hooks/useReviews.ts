@@ -6,6 +6,7 @@ import { agencyReviews } from '../api/reviews.api';
 import { replyToReview, reviewReplies } from '../api/replies.api';
 import { PAGE_SIZE, type AgencyReview } from '../model/reviews';
 import { withReplies, type ReviewWithReply } from '../model/replies';
+import { notifyReviewChange } from '../model/review-changes';
 
 /**
  * Una página de reseñas con la respuesta de cada una (una consulta más, por ids). Si cualquiera de las dos falla, falla
@@ -136,12 +137,14 @@ export function useReviews() {
   }
 
   /**
-   * Publica la respuesta a la reseña o cambia su texto, y la pone en su tarjeta sin recargar nada. Si el servidor la
-   * rechaza, la promesa se rechaza con su error y la lista sigue igual.
+   * Publica la respuesta a la reseña o cambia su texto, y la pone en su tarjeta sin recargar nada; avisa del cambio para
+   * que el menú y la calificación general vuelvan a contar lo que falta por responder. Si el servidor la rechaza, la
+   * promesa se rechaza con su error y la lista sigue igual.
    */
   async function saveReply(reviewId: string, text: string): Promise<void> {
     const reply = await replyToReview(reviewId, text);
     setReviews((current) => current.map((r) => (r.id === reviewId ? { ...r, reply } : r)));
+    notifyReviewChange();
   }
 
   return {

@@ -1,6 +1,7 @@
 import { createHashRouter, data, useParams, type LoaderFunctionArgs, type RouteObject } from 'react-router';
 import RootLayout, { LoadingScreen } from './layouts/RootLayout';
 import PanelLayout from './layouts/PanelLayout';
+import FocusedLayout from './layouts/FocusedLayout';
 import ErrorPage from './ErrorPage';
 import HomePage from './HomePage';
 import { match as isLegalDocument } from './params/doc';
@@ -88,10 +89,11 @@ export const routes: RouteObject[] = [
           },
           { path: 'admin', element: <AdminAgenciesPage /> },
           { path: 'admin/dispersiones', element: <AdminPayoutsPage /> },
+          // El registro de la agencia va sin el riel: misma guarda que el panel, con la barra propia de la página.
+          { element: <FocusedLayout />, children: [{ path: 'onboarding', element: <OnboardingPage /> }] },
           {
             element: <PanelLayout />,
             children: [
-              { path: 'onboarding', element: <OnboardingPage /> },
               { path: 'perfil', element: <AgencyProfilePage /> },
               { path: 'resenas', element: <ReviewsPage /> },
               { path: 'dashboard', element: <OverviewPage /> },

@@ -14,12 +14,12 @@ import { priceError, type PlanDraft } from './plan';
 import { validatePolicy, type PolicyErrors } from './policy';
 
 export const PLAN_SECTIONS = [
-  { key: 'essentials', id: 'plan-essentials', title: 'Lo esencial' },
-  { key: 'photos', id: 'plan-photos', title: 'Fotos' },
-  { key: 'experience', id: 'plan-experience', title: 'La experiencia' },
+  { key: 'essentials', id: 'plan-essentials', title: 'Esenciales' },
+  { key: 'experience', id: 'plan-experience', title: 'Experiencia' },
   { key: 'itinerary', id: 'plan-itinerary', title: 'Itinerario' },
   { key: 'meetingPoint', id: 'plan-meeting-point', title: 'Punto de encuentro' },
-  { key: 'cancellation', id: 'plan-cancellation', title: 'Cancelación y reembolsos' },
+  { key: 'photos', id: 'plan-photos', title: 'Fotos' },
+  { key: 'cancellation', id: 'plan-cancellation', title: 'Cancelación' },
 ] as const;
 
 export type PlanSection = (typeof PLAN_SECTIONS)[number];
@@ -112,7 +112,7 @@ const POLICY_ATTENTION: [keyof PolicyErrors, string][] = [
 ];
 
 function cancellation(d: PlanDraft, policyErrors: PolicyErrors): Status {
-  // La hora de salida también la valida `validatePolicy`, pero se edita (y se cuenta) en «Lo esencial».
+  // La hora de salida también la valida `validatePolicy`, pero se edita (y se cuenta) en «Esenciales».
   const first = POLICY_ATTENTION.find(([field]) => policyErrors[field]);
   if (first) return attention(first[1]);
   return ready(`Gratis hasta ${d.freeCancellationHours} h antes`);

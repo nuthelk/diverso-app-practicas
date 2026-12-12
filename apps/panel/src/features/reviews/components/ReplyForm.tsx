@@ -15,9 +15,9 @@ export default function ReplyForm({ form: f }: { form: ReplyFormState }) {
   const counterId = `${uid}-counter`;
 
   return (
-    <form className="mt-3 rounded-leaf-sm bg-fog px-4 py-3" onSubmit={f.submit} onKeyDown={f.handleKeyDown} noValidate>
+    <form className="mt-3" onSubmit={f.submit} onKeyDown={f.handleKeyDown} noValidate>
       <Field
-        label="Tu respuesta"
+        label="Escribe tu respuesta"
         error={f.validationError}
         control={(attrs) => (
           <textarea
@@ -29,7 +29,7 @@ export default function ReplyForm({ form: f }: { form: ReplyFormState }) {
             maxLength={REPLY_MAX_LENGTH}
             value={f.draft}
             onChange={(e) => f.setDraft(e.target.value)}
-            className="field resize-y"
+            className="field min-h-[76px] resize-y"
           ></textarea>
         )}
       />{' '}
@@ -46,11 +46,8 @@ export default function ReplyForm({ form: f }: { form: ReplyFormState }) {
 
       {f.error && <ErrorAlert className="mt-3 text-detail">{f.error}</ErrorAlert>}
 
-      <div className="mt-3 flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn btn-secondary" onClick={f.cancel} disabled={f.saving}>
-          Cancelar
-        </button>{' '}
-        <button ref={f.submitButton} type="submit" className="btn btn-primary" disabled={f.saving}>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <button ref={f.submitButton} type="submit" className="btn btn-primary btn-sm" disabled={f.saving}>
           {f.saving ? (
             <>
               <Spinner className="size-4 motion-reduce:animate-none" />
@@ -61,6 +58,9 @@ export default function ReplyForm({ form: f }: { form: ReplyFormState }) {
           ) : (
             'Publicar respuesta'
           )}
+        </button>{' '}
+        <button type="button" className="btn btn-text btn-sm" onClick={f.cancel} disabled={f.saving}>
+          Cancelar
         </button>
       </div>
     </form>

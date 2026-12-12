@@ -41,13 +41,13 @@ export default function MeetingPointLocation({
       tabIndex={-1}
       role="group"
       aria-label="Mapa del punto de encuentro"
-      className="min-w-0 space-y-1.5 rounded-leaf-sm"
+      className="min-w-0 space-y-1.5 rounded-card"
     >
       {shown ? (
         <>
           <Suspense
             fallback={
-              <div role="status" className="grid h-72 place-items-center rounded-leaf-sm border border-line bg-fog-2">
+              <div role="status" className="grid h-72 place-items-center rounded-card border border-line bg-sunken">
                 <span className="flex items-center gap-2 text-detail text-ink-2">
                   <Spinner className="size-5" />
                   Cargando el mapa…
@@ -67,7 +67,7 @@ export default function MeetingPointLocation({
           </p>
         </>
       ) : (
-        <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-leaf-sm border border-line bg-fog-2 p-6 text-center">
+        <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-card border border-line bg-sunken p-6 text-center">
           <Icon path={ICONS.map} className="size-8 text-ink-2" />
           <p className="max-w-[40ch] text-detail text-ink-2">
             Marca el punto exacto para que el viajero llegue sin perderse. Es opcional.

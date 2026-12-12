@@ -26,6 +26,16 @@ export function timeAgo(iso: string, today = new Date()): string {
 /** Estrellas llenas (de 5) de una calificación. */
 export const filledStars = (rating: number) => Math.min(Math.max(Math.round(rating), 0), 5);
 
+/**
+ * La calificación general de la agencia con lo que ya trae cada plan (`rating_promedio` y `reviews_count`, que mantiene
+ * la base al escribirse una reseña): promedio ponderado por reseñas. Null si ningún plan tiene reseñas.
+ */
+export function plansRating(plans: { rating_promedio: number; reviews_count: number }[]): { average: number; count: number } | null {
+  const count = plans.reduce((sum, p) => sum + p.reviews_count, 0);
+  if (count === 0) return null;
+  return { average: plans.reduce((sum, p) => sum + p.rating_promedio * p.reviews_count, 0) / count, count };
+}
+
 export interface DisplayedReview {
   /** Solo la lista completa de reseñas lo trae (llave de la lista); la del Resumen no lo necesita. */
   id?: string;

@@ -1,7 +1,7 @@
-import Logo from '@/shared/ui/Logo';
 import Notice from '@/shared/ui/Notice';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
+import { BrandMark, ThemeToggleButton } from '@/features/auth/components/AuthLayout';
 import { DOCUMENTS, LEGAL_VERSION, type LegalDocument } from '../model/legal';
 import { useLegalBack } from '../hooks/useLegalBack';
 
@@ -10,14 +10,15 @@ export default function LegalPage({ doc }: { doc: string }) {
   const goBack = useLegalBack();
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-line bg-fog/90 backdrop-blur">
+    <div className="min-h-screen bg-canvas">
+      <header className="sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4 sm:px-6">
-          <Logo size={28} className="text-fern" />
-          <span className="text-lead font-bold">
+          <BrandMark size={32} />
+          <span className="font-display text-lead font-semibold">
             <span className="max-sm:hidden">Diverso&nbsp;·&nbsp;</span>Documentos legales
           </span>
           <div className="flex-1"></div>
+          <ThemeToggleButton />
           <button type="button" className="btn btn-secondary whitespace-nowrap" onClick={goBack}>
             <Icon path={ICONS.back} className="size-4" />
             Volver

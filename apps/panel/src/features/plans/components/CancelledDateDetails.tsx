@@ -33,10 +33,10 @@ export default function CancelledDateDetails({
   const day = proseDate(planDate.fecha);
 
   return (
-    <div id={id} className="mb-3 flex flex-col gap-3 rounded-leaf-sm bg-heliconia-bg px-4 py-3.5 md:ml-19">
+    <div id={id} className="mb-3 flex flex-col gap-3 rounded-card bg-bad-soft px-4 py-3.5 md:ml-19">
       {planDate.motivo_cancelacion && (
         <div>
-          <p className="text-detail font-bold text-heliconia">Motivo de la cancelación</p>{' '}
+          <p className="text-detail font-bold text-bad">Motivo de la cancelación</p>{' '}
           <p className="text-ink">{planDate.motivo_cancelacion}</p>
         </div>
       )}
@@ -62,7 +62,7 @@ export default function CancelledDateDetails({
       </div>
 
       {rejected && (
-        <p className="flex items-start gap-2 text-detail font-semibold text-heliconia">
+        <p className="flex items-start gap-2 text-detail font-semibold text-bad">
           <Icon path={ICONS.warning} className="mt-0.5 size-4 shrink-0" />
           <span>{rejected}</span>
         </p>

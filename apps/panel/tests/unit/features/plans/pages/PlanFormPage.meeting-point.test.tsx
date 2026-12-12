@@ -76,7 +76,7 @@ function fillBasics(container: HTMLElement) {
 const section = () => screen.getByRole('region', { name: 'Punto de encuentro' });
 const meetingPoint = () => screen.getByLabelText('Dirección o referencia') as HTMLInputElement;
 const mapArea = () => within(section()).getByRole('group', { name: 'Mapa del punto de encuentro' });
-const saveButton = () => screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
+const saveButton = () => screen.getByRole('button', { name: 'Guardar plan' }) as HTMLButtonElement;
 
 /** Un plan sin pin muestra el recuadro con «Ubicar en el mapa»: lo monta en su lugar. */
 async function openMap() {

@@ -13,13 +13,13 @@ const NOTICE_ICONS: Record<OverviewNotice['key'], IconName> = {
 export default function ActionItems({ notices }: { notices: OverviewNotice[] }) {
   return (
     <section className="card mt-5 overflow-hidden" aria-labelledby="h-notices">
-      <h2 id="h-notices" className="flex items-center gap-2 border-b border-line bg-fog-2 px-4 py-2.5 text-body">
+      <h2 id="h-notices" className="flex items-center gap-2 border-b border-line bg-sunken px-4 py-2.5 text-body">
         Por resolver
         {notices.length > 0 && (
           <>
             {' '}
             <span
-              className="figure inline-grid h-6 min-w-6 place-items-center rounded-full bg-heliconia px-1.5 text-detail leading-none font-bold text-on-heliconia"
+              className="figure inline-grid h-6 min-w-6 place-items-center rounded-full bg-bad px-1.5 text-detail leading-none font-bold text-on-bad"
               data-count=""
               aria-hidden="true"
             >
@@ -44,14 +44,14 @@ export default function ActionItems({ notices }: { notices: OverviewNotice[] }) 
               key={a.key}
               data-notice={a.key}
               className={`grid grid-cols-[auto_1fr] items-center gap-x-3.5 gap-y-1.5 border-t border-line px-4 py-2.5 first:border-t-0 sm:grid-cols-[auto_1fr_auto] ${
-                a.urgent ? 'bg-heliconia-bg' : ''
+                a.urgent ? 'bg-bad-soft' : ''
               }`}
             >
-              <span className={`grid size-9 place-items-center rounded-field ${a.urgent ? 'bg-heliconia text-on-heliconia' : 'bg-fog-2 text-fern'}`}>
+              <span className={`grid size-9 place-items-center rounded-field ${a.urgent ? 'bg-bad text-on-bad' : 'bg-sunken text-primary'}`}>
                 <Icon path={ICONS[NOTICE_ICONS[a.key]]} className="size-5" />
               </span>
               <p className="font-semibold">
-                <span className={`section-label mr-1.5 ${a.urgent ? 'text-heliconia' : ''}`}>{a.label}</span>
+                <span className={`section-label mr-1.5 ${a.urgent ? 'text-bad' : ''}`}>{a.label}</span>
                 {a.text}
               </p>
               {a.action && (

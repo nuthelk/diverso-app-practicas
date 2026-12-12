@@ -1,0 +1,140 @@
+{
+  "title": "Rediseño total del panel de agencias",
+  "feature": "odd/tasks/panel-redesign.md",
+  "brief": "Panel de agencias de Diverso rediseñado desde el login: limpio, compacto, moderno, blanco y negro con modo claro y oscuro, tipografía DIN y menú lateral pequeño con iconos que se extiende.",
+  "artboards": [
+    {
+      "file": "01-fundamentos.html",
+      "title": "01 · Fundamentos del rediseño",
+      "tradeoff": "Un solo acento verde sobre blanco y negro: calma y legibilidad; el estado depende de etiquetas, no del color",
+      "width": 1440,
+      "height": 1640
+    },
+    {
+      "file": "02-login.html",
+      "title": "02 · Iniciar sesión",
+      "tradeoff": "Panel de marca con curvas de nivel junto al formulario; en celular el panel de marca desaparece",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-registro.html",
+      "title": "03 · Crear cuenta",
+      "tradeoff": "Explica los tres pasos antes de pedir datos; un formulario corto de tres campos",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "04-onboarding.html",
+      "title": "04 · Registrar la agencia",
+      "tradeoff": "Pantalla enfocada sin menú: la agencia no puede usar el panel hasta enviar sus datos",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "05-resumen.html",
+      "title": "05 · Resumen",
+      "tradeoff": "El próximo pago y las salidas mandan; los planes quedan como lista compacta al final",
+      "width": 1440,
+      "height": 1440
+    },
+    {
+      "file": "06-resumen-oscuro.html",
+      "title": "06 · Resumen en modo oscuro, menú abierto",
+      "tradeoff": "Negro suave con verde atenuado; el menú extendido empuja el contenido en vez de taparlo",
+      "width": 1440,
+      "height": 1440
+    },
+    {
+      "file": "07-resumen-movil.html",
+      "title": "07 · Resumen en el celular",
+      "tradeoff": "El riel se vuelve barra inferior y menú deslizable; las cifras pasan a 2 × 2",
+      "width": 390,
+      "height": 2540
+    },
+    {
+      "file": "08-planes.html",
+      "title": "08 · Planes",
+      "tradeoff": "Tarjetas con portada para reconocer cada plan; menos densas que una tabla",
+      "width": 1440,
+      "height": 1060
+    },
+    {
+      "file": "09-fechas-y-cupos.html",
+      "title": "09 · Fechas y cupos (panel lateral)",
+      "tradeoff": "Se editan fechas sin salir de Planes; el panel tapa parte de la lista mientras está abierto",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "10-nuevo-plan.html",
+      "title": "10 · Nuevo plan",
+      "tradeoff": "Índice fijo y vista previa al lado del formulario; exige pantalla ancha para lucirse",
+      "width": 1440,
+      "height": 1910
+    },
+    {
+      "file": "11-plan.html",
+      "title": "11 · Página del plan",
+      "tradeoff": "Cifras, ventas por mes y compradores en una vista; mucha información en poco espacio",
+      "width": 1440,
+      "height": 1370
+    },
+    {
+      "file": "12-salida.html",
+      "title": "12 · Salida y lista de viajeros",
+      "tradeoff": "La lista de viajeros con llegada marcable es el centro; las descargas quedan como acciones secundarias",
+      "width": 1440,
+      "height": 930
+    },
+    {
+      "file": "13-ventas.html",
+      "title": "13 · Ventas",
+      "tradeoff": "Filtros en una sola fila y tabla densa; el detalle de cada reserva queda a un clic",
+      "width": 1440,
+      "height": 970
+    },
+    {
+      "file": "14-estadisticas.html",
+      "title": "14 · Estadísticas (modo oscuro)",
+      "tradeoff": "Barras grises con el período actual resaltado; se lee la tendencia sin leyendas largas",
+      "width": 1440,
+      "height": 1030
+    },
+    {
+      "file": "15-liquidaciones.html",
+      "title": "15 · Liquidaciones",
+      "tradeoff": "Lista y detalle lado a lado: se compara sin abrir otra página; en celular el detalle va debajo",
+      "width": 1440,
+      "height": 960
+    },
+    {
+      "file": "16-cuenta-dispersiones.html",
+      "title": "16 · Cuenta para dispersiones",
+      "tradeoff": "Formulario corto con la explicación al lado; nada de tarjetas vacías",
+      "width": 1440,
+      "height": 760
+    },
+    {
+      "file": "17-resenas.html",
+      "title": "17 · Reseñas",
+      "tradeoff": "Resumen de calificaciones fijo a la izquierda y respuesta en línea en cada reseña",
+      "width": 1440,
+      "height": 1050
+    },
+    {
+      "file": "18-perfil.html",
+      "title": "18 · Perfil de la agencia",
+      "tradeoff": "La verificación (RNT) se ve aparte de los datos editables, para que no se confundan",
+      "width": 1440,
+      "height": 760
+    },
+    {
+      "file": "19-admin-verificacion.html",
+      "title": "19 · Admin: verificación de agencias",
+      "tradeoff": "Lista y ficha de la agencia lado a lado para decidir sin cambiar de página",
+      "width": 1440,
+      "height": 1030
+    }
+  ]
+}

@@ -16,7 +16,7 @@ export default function AgencyAvatar({
   round?: boolean;
 }) {
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
-  const shape = round ? 'rounded-full' : 'rounded-bud';
+  const shape = round ? 'rounded-full' : 'rounded-block';
 
   const logo = agency.logo_url || null;
   const showImage = logo !== null && logo !== brokenUrl;

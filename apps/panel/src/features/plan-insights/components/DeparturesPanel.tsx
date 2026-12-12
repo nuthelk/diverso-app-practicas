@@ -3,8 +3,10 @@ import Avatar from '@/shared/ui/Avatar';
 import Card from '@/shared/ui/Card';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
+import Meter from '@/shared/ui/Meter';
 import StatusPill from '@/shared/ui/StatusPill';
 import { plural, shortDate } from '@/shared/lib/format';
+import { longDay } from '@/features/overview/model/dates';
 import type { Plan } from '@/features/plans/model/plan';
 import { buyerMethodText } from '../model/buyers';
 import { departureTimeText, type Departure } from '../model/departures';
@@ -37,80 +39,80 @@ export default function DeparturesPanel({
           ? `Las ${shown.length} siguientes de ${departures.length} programadas`
           : countOf(departures.length, 'salida programada', 'salidas programadas')
       }
+      action={
+        departures.length > shown.length && (
+          <button type="button" className="link text-detail" onClick={onSeeAll}>
+            Ver todas las salidas
+          </button>
+        )
+      }
       flush
     >
       {shown.length === 0 ? (
-        <p className="px-5 py-8 text-ink-2">
+        <p className="px-4.5 pb-5 text-ink-2">
           <b className="text-ink">Este plan no tiene salidas próximas.</b> Agrega fechas en «Fechas y cupos» para poder vender.
         </p>
       ) : (
-        <ul className="divide-y divide-line">
-          {shown.map((d, i) => (
-            <DepartureItem key={d.date.id} plan={plan} departure={d} next={i === 0} details={details} />
+        <ul>
+          {shown.map((d) => (
+            <DepartureItem key={d.date.id} plan={plan} departure={d} details={details} />
           ))}
         </ul>
-      )}
-      {departures.length > shown.length && (
-        <div className="border-t border-line px-5 py-2">
-          <button type="button" className="btn btn-text -ml-3" onClick={onSeeAll}>
-            Ver todas las salidas
-            <Icon path={ICONS.arrow} className="size-4" />
-          </button>
-        </div>
       )}
     </Card>
   );
 }
 
-function DepartureItem({ plan, departure: d, next, details }: { plan: Plan; departure: Departure; next: boolean; details: BuyerDetailsState }) {
+function DepartureItem({ plan, departure: d, details }: { plan: Plan; departure: Departure; details: BuyerDetailsState }) {
   const [open, setOpen] = useState(false);
   const total = d.date.cupo_total;
-  const share = (n: number) => `${total > 0 ? Math.min(100, (n / total) * 100) : 0}%`;
   const listId = `departure-${d.date.id}`;
+  const day = longDay(d.date.fecha);
   const date = shortDate(d.date.fecha);
-  const parts = [
+  const weekday = day.slice(0, 3).toLowerCase();
+  const breakdown = [
     d.paidSeats > 0 && countOf(d.paidSeats, 'confirmado', 'confirmados'),
     d.pendingSeats > 0 && `${d.pendingSeats} por pagar`,
-    countOf(d.free, 'libre', 'libres'),
   ].filter(Boolean);
 
   return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="w-36 shrink-0">
-          <h3 className="figure font-bold">{date}</h3>
-          <span className="figure text-detail text-ink-2">{departureTimeText(plan.hora_salida)}</span>
+    <li className="border-t border-line px-4.5 py-3">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="w-12 shrink-0 rounded-block border border-line bg-surface-2 py-1 text-center leading-tight"
+        >
+          <small className="block text-[10.5px] font-semibold tracking-wide text-ink-3 uppercase">{weekday}</small>
+          <b className="figure block text-section">{Number(d.date.fecha.slice(8))}</b>
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-sans text-detail font-semibold">
+            <a href={`#/salidas/${d.date.id}`} className="block truncate hover:underline" aria-label={`Abrir salida del ${day}`}>
+              {day}
+            </a>
+          </h3>{' '}
+          <p className="figure text-note text-ink-3">
+            {departureTimeText(plan.hora_salida)} · {countOf(d.buyers.length, 'reserva', 'reservas')}
+          </p>
         </div>
-        <div className="min-w-[220px] flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-detail">
+        <div className="w-32 shrink-0">
+          <p className="mb-1 flex items-baseline justify-between gap-2 text-note text-ink-3">
             <span>
-              <b className="figure">
+              <b className="figure text-ink">
                 {d.reserved} de {total}
               </b>{' '}
               ocupados
-            </span>
-            {next && <span className="pill pill-neutral">Próxima salida</span>}
-          </div>
-          <div
-            role="img"
-            aria-label={`${countOf(d.paidSeats, 'cupo confirmado', 'cupos confirmados')} y ${d.pendingSeats} por pagar, de ${total}`}
-            className="mt-1.5 flex h-2 overflow-hidden rounded-pill border border-edge bg-fog-2"
-          >
-            <i className="block h-full bg-fern" style={{ width: share(d.paidSeats) }}></i>
-            <i className="block h-full bg-peak" style={{ width: share(d.pendingSeats) }}></i>
-          </div>
-          <p className="mt-1 text-detail text-ink-2">{parts.join(' · ')}</p>
+            </span>{' '}
+            <span>{d.free === 0 ? 'Lleno' : countOf(d.free, 'libre', 'libres')}</span>
+          </p>
+          <Meter value={d.reserved} max={total} label={`${d.reserved} de ${total} cupos ocupados`} />
         </div>
-        <p className="text-center text-detail text-ink-2">
-          <span className="figure block text-section font-bold text-ink">{d.buyers.length}</span>{' '}
-          {plural(d.buyers.length, 'reserva', 'reservas')}
-        </p>
-        <a href={`#/salidas/${d.date.id}`} className="btn btn-secondary btn-sm" aria-label={`Abrir salida del ${date}`}>
-          Abrir salida
-        </a>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 pl-15">
+        <p className="text-note text-ink-3">{breakdown.join(' · ')}</p>{' '}
         <button
           type="button"
-          className="btn btn-secondary btn-sm"
+          className="btn btn-text btn-sm -mr-2"
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen(!open)}
@@ -121,9 +123,9 @@ function DepartureItem({ plan, departure: d, next, details }: { plan: Plan; depa
       </div>
 
       {open && (
-        <div id={listId} className="mt-4">
+        <div id={listId} className="mt-2">
           {d.buyers.length === 0 ? (
-            <p className="rounded-leaf-sm bg-fog-2 px-4 py-3 text-detail text-ink-2">
+            <p className="rounded-block bg-sunken px-3.5 py-3 text-detail text-ink-2">
               <b className="text-ink">Todavía nadie reserva esta salida.</b> Los {total} cupos siguen libres.
             </p>
           ) : (
@@ -131,14 +133,14 @@ function DepartureItem({ plan, departure: d, next, details }: { plan: Plan; depa
               {d.buyers.map((b) => {
                 const showing = details.entries[b.bookingId];
                 return (
-                  <li key={b.bookingId} className="rounded-field border border-line bg-fog-2/60">
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
+                  <li key={b.bookingId} className="rounded-block border border-line bg-surface-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
                       <span aria-hidden="true">
-                        <Avatar initials={b.shortName} size={32} />
+                        <Avatar initials={b.shortName} size={30} tone="auto" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-bold">{b.shortName}</span>
-                        <span className="figure block text-detail text-ink-2">
+                        <span className="block text-detail font-semibold">{b.shortName}</span>
+                        <span className="figure block text-note text-ink-3">
                           {b.code} · {buyerMethodText(b)}
                         </span>
                       </span>

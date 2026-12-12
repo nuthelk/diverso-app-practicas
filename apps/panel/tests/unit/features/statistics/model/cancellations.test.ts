@@ -104,7 +104,24 @@ describe('resumen de cancelaciones del período', () => {
       traveler: 0,
       departure: 0,
       unpaid: 1,
+      byPlan: [],
       refunds: { total: 0, approved: 0, pending: 0, rejected: 0 },
     });
+  });
+
+  it('por plan: las canceladas después de pagar de cada plan, de más a menos y por nombre a igual cantidad; las que nunca se pagaron no cuentan', () => {
+    const byPlan = [
+      sale({ booking_id: 'a', plan_titulo: 'Río Claro' }),
+      { ...cancelled('b'), plan_titulo: 'Río Claro' },
+      { ...cancelled('c'), plan_titulo: 'Guatapé' },
+      { ...cancelled('d'), plan_titulo: 'Escapada' },
+      { ...cancelled('e'), plan_titulo: 'Río Claro' },
+      { ...cancelled('f', null), plan_titulo: 'Santa Fe' },
+    ];
+    expect(cancellationSummary(byPlan, [], []).byPlan).toEqual([
+      { title: 'Río Claro', count: 2 },
+      { title: 'Escapada', count: 1 },
+      { title: 'Guatapé', count: 1 },
+    ]);
   });
 });

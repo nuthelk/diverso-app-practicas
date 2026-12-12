@@ -267,8 +267,7 @@ export default function TimeField({
             id={popoverId}
             role="dialog"
             aria-label="Elegir hora"
-            className="appear fixed z-[85] flex max-h-60 max-w-[calc(100vw-16px)] overflow-hidden rounded-leaf-sm border
-              border-line bg-surface shadow-xl shadow-black/20"
+            className="pop appear fixed z-[85] flex max-h-60 max-w-[calc(100vw-16px)] overflow-hidden rounded-block"
             onKeyDown={handlePopoverKeyDown}
           >
             <TimeColumn heading="Hora" label="Hora" listRef={hourList} options={HOURS} selected={shown?.hour} onChoose={chooseHour} />
@@ -320,11 +319,11 @@ function TimeColumn({
             tabIndex={-1}
             data-value={option}
             aria-selected={option === selected}
-            className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-body lining-nums tabular-nums
-              transition-colors ${option === selected ? 'bg-fog-2 font-bold text-fern' : 'text-ink hover:bg-fog-2'}`}
+            className={`flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-left text-body lining-nums tabular-nums
+              transition-colors ${option === selected ? 'bg-sunken font-semibold text-ink' : 'text-ink hover:bg-hover'}`}
             onClick={() => onChoose(option)}
           >
-            {option === selected ? <Icon path={ICONS.check} className="size-3.5" /> : <span className="size-3.5 shrink-0"></span>}
+            {option === selected ? <Icon path={ICONS.check} className="size-3.5 text-accent" /> : <span className="size-3.5 shrink-0"></span>}
             {option}
           </li>
         ))}

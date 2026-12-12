@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 
-/** Un panel de Estadísticas: tarjeta de hoja con su título (h2), una línea que lo explica y el contenido. */
+/** Un panel de Estadísticas: tarjeta con su título (h2), una línea que lo explica y el contenido. */
 export default function Panel({
   title,
   description,
@@ -17,13 +17,13 @@ export default function Panel({
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={`card flex min-w-0 flex-col gap-4 rounded-leaf p-5 sm:p-6 ${className}`}>
+    <section aria-labelledby={id} className={`card flex min-w-0 flex-col gap-4 p-4.5 ${className}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
-          <h2 id={id} className="text-section">
+          <h2 id={id} className="font-sans text-body font-semibold">
             {title}
           </h2>{' '}
-          {description && <p className="mt-1 text-detail text-ink-2">{description}</p>}
+          {description && <p className="mt-0.5 text-detail text-ink-3">{description}</p>}
         </div>{' '}
         {aside}
       </div>{' '}
@@ -34,5 +34,5 @@ export default function Panel({
 
 /** Lo que dice un panel cuando no tiene datos del período. */
 export function PanelEmpty({ children }: { children: ReactNode }) {
-  return <p className="rounded-leaf-sm bg-fog-2 px-4 py-3 text-detail text-ink-2">{children}</p>;
+  return <p className="rounded-block bg-sunken px-4 py-3 text-detail text-ink-2">{children}</p>;
 }

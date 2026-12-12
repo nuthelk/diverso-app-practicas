@@ -37,12 +37,12 @@ export default function Field({
       </label>{' '}
       {control({ id: `${uid}-field`, 'aria-describedby': describedby, 'aria-invalid': error ? 'true' : undefined })}{' '}
       {help && (
-        <p id={helpId} className="mt-1 text-detail text-ink-2">
+        <p id={helpId} className="mt-1.5 text-detail text-ink-3">
           {help}
         </p>
       )}{' '}
       {error && (
-        <ErrorAlert id={errorId} className="mt-1 text-detail">
+        <ErrorAlert id={errorId} className="mt-1.5 text-detail">
           {error}
         </ErrorAlert>
       )}

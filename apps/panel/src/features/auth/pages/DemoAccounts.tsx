@@ -8,14 +8,14 @@ const DEMO_ACCOUNTS = [
 /** Cuentas de demostración del login: la página solo las dibuja con `import.meta.env.DEV`, nunca en el build publicado. */
 export default function DemoAccounts({ onSelect }: { onSelect: (email: string, password: string) => void }) {
   return (
-    <section className="mt-8 border-t border-line pt-5" aria-labelledby="demo-title">
+    <section className="mt-6 rounded-block border border-dashed border-line-strong px-3.5 py-3" aria-labelledby="demo-title">
       <h2 id="demo-title" className="section-label">
         Cuentas de demostración
       </h2>
-      <p className="mt-1 text-detail text-ink-2">
-        Solo en desarrollo. Contraseña de todas: <span className="font-bold text-ink">{DEMO_PASSWORD}</span>
+      <p className="mt-1 text-note text-ink-3">
+        Solo en desarrollo. Contraseña de todas: <span className="font-semibold text-ink">{DEMO_PASSWORD}</span>
       </p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
         {DEMO_ACCOUNTS.map((c) => (
           <button key={c.email} type="button" className="chip" onClick={() => onSelect(c.email, DEMO_PASSWORD)}>
             {c.label}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { agency, text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
@@ -40,18 +40,34 @@ async function fillIn() {
 }
 
 describe('Cuenta para dispersiones', () => {
-  it('muestra el formulario con la privacidad de la cuenta y sin repetir el aviso de «Modo de prueba» del marco', async () => {
+  it('muestra el formulario con la privacidad de la cuenta y sin repetir el aviso de «Dispersión de prueba» del marco', async () => {
     myAgencyMock.mockResolvedValue(agency());
     accountMock.mockResolvedValue(null);
     const { container } = renderPage();
     await screen.findByRole('heading', { name: 'Cuenta para dispersiones' });
     const t = text(container);
     expect(t).not.toContain('Dispersión de prueba');
-    expect(t).not.toContain('Modo de prueba');
+    expect(t).toContain('A esta cuenta enviamos el saldo de tus ventas.');
     expect(t).toContain('solo se muestran los 4 últimos dígitos');
+    expect(screen.getByRole('region', { name: 'Datos de la cuenta' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Guardar cuenta' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Cancelar' }).getAttribute('href')).toBe('#/liquidaciones');
   });
 
+  it('explica en tres pasos cómo se paga, con la comisión de la agencia, y avisa que es modo de prueba', async () => {
+    myAgencyMock.mockResolvedValue(agency({ comision_pct: 15 }));
+    accountMock.mockResolvedValue(null);
+    renderPage();
+    await screen.findByRole('heading', { name: 'Cuenta para dispersiones' });
+    const how = screen.getByRole('region', { name: 'Cómo te pagamos' });
+    const steps = within(how).getAllByRole('listitem');
+    expect(steps.map((step) => text(step))).toEqual([
+      '1 Vendes El viajero paga con Wompi: tarjeta, PSE, Nequi, Daviplata o Bancolombia.',
+      '2 Liquidamos Cada semana sumamos tus ventas pagadas y descontamos la comisión del 15 %.',
+      '3 Dispersamos Enviamos el saldo a esta cuenta.',
+    ]);
+    expect(text(screen.getByRole('note'))).toBe('Modo de prueba: las dispersiones no mueven dinero real.');
+  });
   it('una leyenda dice que todos los campos son obligatorios, en vez de un asterisco por etiqueta', async () => {
     myAgencyMock.mockResolvedValue(agency());
     accountMock.mockResolvedValue(null);

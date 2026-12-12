@@ -1,5 +1,6 @@
 import { rntValidity, suggestedValidity, type Agency } from '@/features/agencies/model/agency';
-import { proseDate } from '@/shared/lib/format';
+import { plural, proseDate } from '@/shared/lib/format';
+import type { AgencyFilter } from '@/features/agencies/model/verification';
 import { periodText } from '@/features/settlements/model/settlements';
 
 export type ActionType = 'verify' | 'reject' | 'renew';
@@ -47,4 +48,30 @@ export function actionConsequence(a: Agency, type: ActionType, validityDate: str
   return a.estado_verificacion === 'verificado'
     ? 'La agencia dejará de vender: sus planes dejan de mostrarse y de recibir reservas. Verá el motivo en su panel.'
     : 'La agencia seguirá sin poder publicar planes. Verá el motivo en su panel.';
+}
+
+/** Cuántas agencias hay en la cola elegida, para el pie de la lista: «3 agencias por verificar». */
+export function queueLabel(filter: AgencyFilter, count: number): string {
+  const noun = plural(count, 'agencia', 'agencias');
+  const suffix: Record<AgencyFilter, string> = {
+    pending: ' por verificar',
+    attention: ' con el RNT por renovar',
+    verified: plural(count, ' verificada', ' verificadas'),
+    rejected: plural(count, ' rechazada', ' rechazadas'),
+    all: '',
+  };
+  return `${count} ${noun}${suffix[filter]}`;
+}
+
+/** Un anticipo dispersado a una agencia. */
+export interface AdvancePayment {
+  agencyId: string;
+  amount: number;
+}
+
+/** Lo anticipado en total a cada agencia (las que no tienen anticipos no aparecen). */
+export function advanceTotals(payments: AdvancePayment[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const payment of payments) totals.set(payment.agencyId, (totals.get(payment.agencyId) ?? 0) + payment.amount);
+  return totals;
 }

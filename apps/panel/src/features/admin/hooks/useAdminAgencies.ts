@@ -17,8 +17,9 @@ import { initialValidity, type ActionType } from '../model/admin';
 type Action = { type: ActionType; agency: Agency };
 
 /**
- * La cola de verificación de agencias: carga, filtro y búsqueda, la acción en curso sobre una agencia (verificar,
- * rechazar o renovar la vigencia del RNT) con los campos de su formulario, y el historial desplegado.
+ * La cola de verificación de agencias: carga, filtro y búsqueda, la agencia seleccionada de la lista (la primera de la
+ * cola mientras no se elija otra), la acción en curso sobre ella (verificar, rechazar o renovar la vigencia del RNT) con
+ * los campos de su formulario, y el historial desplegado.
  */
 export function useAdminAgencies() {
   const [loading, setLoading] = useState(true);
@@ -26,6 +27,7 @@ export function useAdminAgencies() {
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [filter, setFilter] = useState<AgencyFilter>('pending');
   const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   // Si la persona eligió un filtro, recargar no se lo cambia (no se dibuja: basta una ref).
   const filterChosen = useRef(false);
 
@@ -92,10 +94,19 @@ export function useAdminAgencies() {
 
   const counts = agencyCounts(agencies);
   const visible = filterAgencies(agencies, filter, search);
+  const verified = agencies.filter((a) => a.estado_verificacion === 'verificado');
+  /** La elegida si sigue en la cola a la vista; si no (otro filtro, una búsqueda, ya verificada), la primera. */
+  const selected = visible.find((a) => a.id === selectedId) ?? visible[0] ?? null;
 
   function chooseFilter(value: AgencyFilter) {
     setFilter(value);
     filterChosen.current = true;
+  }
+
+  /** Elige otra agencia de la lista: el formulario abierto sobre la anterior se cierra sin guardar. */
+  function select(a: Agency) {
+    setSelectedId(a.id);
+    if (action && action.agency.id !== a.id) setAction(null);
   }
 
   function open(type: ActionType, a: Agency) {
@@ -160,6 +171,9 @@ export function useAdminAgencies() {
     filter,
     counts,
     visible,
+    verified,
+    selected,
+    select,
     search,
     setSearch,
     chooseFilter,

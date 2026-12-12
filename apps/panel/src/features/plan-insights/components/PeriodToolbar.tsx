@@ -18,25 +18,24 @@ export default function PeriodToolbar({
 }) {
   const labelId = useId();
   return (
-    <div className="mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div className="mt-6 mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div className="min-w-0 flex-1 basis-[280px]">
-        <h2 id={headingId} className="text-section">
+        <h2 id={headingId} className="font-sans text-body font-semibold">
           Resumen de ventas
-        </h2>
-        <p className="mt-1 text-detail text-ink-2">{periodText(range)} Aplica a las cifras, las gráficas y los compradores.</p>
+        </h2>{' '}
+        <p className="text-detail text-ink-3">{periodText(range)} Aplica a las cifras, las gráficas y los compradores.</p>
       </div>
-      <div className="w-full sm:w-auto">
-        <span id={labelId} className="section-label mb-1.5 block">
+      <div>
+        <span id={labelId} className="sr-only">
           Período
         </span>
-        <div className="sm:min-w-[460px]">
-          <SegmentedControl
-            options={INSIGHTS_PERIODS}
-            value={period}
-            onChange={(next) => onChange(next as InsightsPeriod)}
-            labelledBy={labelId}
-          />
-        </div>
+        <SegmentedControl
+          options={INSIGHTS_PERIODS}
+          value={period}
+          onChange={(next) => onChange(next as InsightsPeriod)}
+          labelledBy={labelId}
+          size="sm"
+        />
       </div>
     </div>
   );

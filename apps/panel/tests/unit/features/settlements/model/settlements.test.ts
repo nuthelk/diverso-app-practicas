@@ -19,9 +19,12 @@ import {
   weekEnded,
   accountText,
   validateAccount,
+  settlementTitle,
+  initialSelection,
+  itemsTotals,
   type PayoutAccount,
 } from '@/features/settlements/model/settlements';
-import { payoutAccountSummary, settlement } from '@tests/fixtures';
+import { payoutAccountSummary, settlement, settlementItem } from '@tests/fixtures';
 
 const account: PayoutAccount = {
   bank: 'Bancolombia',
@@ -270,5 +273,36 @@ describe('estados y conceptos de las retenciones y saldos', () => {
     expect(filterSettlements(list, 'pending').map((l) => l.id)).toEqual(['a']);
     expect(filterSettlements(list, 'paid').map((l) => l.id)).toEqual(['d']);
     expect(filterSettlements(list, 'all').map((l) => l.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+
+describe('detalle de una liquidación', () => {
+  it('el título dice el tipo y el periodo', () => {
+    expect(settlementTitle(settlement())).toBe('Liquidación semanal · 2 feb – 8 feb 2026');
+    expect(settlementTitle(settlement({ tipo: 'anticipo', periodo_inicio: '2026-02-04', periodo_fin: '2026-02-04' }))).toBe(
+      'Liquidación anticipo · 4 feb 2026',
+    );
+  });
+
+  it('abre en la primera pendiente con saldo por pagar; si no hay, en la más reciente (la primera de la lista); sin liquidaciones, en ninguna', () => {
+    const list = [
+      settlement({ id: 'a', estado: 'pagada_prueba' }),
+      settlement({ id: 'b', estado: 'pendiente', monto_a_pagar: -500 }),
+      settlement({ id: 'c', estado: 'pendiente', monto_a_pagar: 1000 }),
+      settlement({ id: 'd', estado: 'pendiente', monto_a_pagar: 2000 }),
+    ];
+    expect(initialSelection(list)).toBe('c');
+    expect(initialSelection(list.slice(0, 2))).toBe('a');
+    expect(initialSelection([])).toBeNull();
+  });
+
+  it('los totales del pie suman las reservas con bruto, comisión y neto; los conceptos sin reserva no cuentan como reserva', () => {
+    const items = [
+      settlementItem({ id: 'a', monto_bruto: 100000, comision: 12000, monto_neto: 88000 }),
+      settlementItem({ id: 'b', booking_id: 'bk-2', tipo: 'ajuste', monto_bruto: -24000, comision: -2880, monto_neto: -21120 }),
+      settlementItem({ id: 'c', booking_id: null, tipo: 'saldo_anterior', monto_bruto: -8800, comision: 0, monto_neto: -8800, bookings: null }),
+    ];
+    expect(itemsTotals(items)).toEqual({ bookings: 2, gross: 67200, commission: 9120, net: 58080 });
+    expect(itemsTotals([])).toEqual({ bookings: 0, gross: 0, commission: 0, net: 0 });
   });
 });

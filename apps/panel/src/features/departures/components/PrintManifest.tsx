@@ -238,7 +238,7 @@ export default function PrintManifest({ sheet, now }: { sheet: DepartureSheet; n
                 <th
                   key={title}
                   scope="col"
-                  className={`${width} ${className ?? ''} border-y-[1.5px] border-ink bg-fog-2 px-2 py-1 align-bottom text-[8pt] font-bold tracking-wide text-ink-2 uppercase`}
+                  className={`${width} ${className ?? ''} border-y-[1.5px] border-ink bg-sunken px-2 py-1 align-bottom text-[8pt] font-bold tracking-wide text-ink-2 uppercase`}
                 >
                   {title}
                 </th>
@@ -289,7 +289,7 @@ export default function PrintManifest({ sheet, now }: { sheet: DepartureSheet; n
           <span />
         )}
         <p className="flex items-center gap-2 text-ink-2">
-          <Icon path={ICONS.shield} className="size-4 text-fern" />
+          <Icon path={ICONS.shield} className="size-4 text-primary" />
           Datos compartidos para operar el viaje y el seguro (Ley 1581).
         </p>
       </footer>

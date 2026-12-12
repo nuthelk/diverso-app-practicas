@@ -7,6 +7,7 @@ import {
   periodDepartures,
   showingText,
   departuresTotals,
+  DEPARTURES_PER_PAGE,
   type Departure,
 } from '@/features/overview/model/departures';
 import { dayPeriod, rangePeriod } from '@/features/overview/model/period';
@@ -43,6 +44,7 @@ describe('salidasDeAgencia', () => {
     expect(departures.find((s) => s.id === 'rc5')).toMatchObject({
       planId: 'rc',
       title: 'Río Claro',
+      place: 'Antioquia', // el destino del plan
       booked: 5,
       total: 24,
       free: 19,
@@ -145,11 +147,18 @@ describe('totales y «mostrando»', () => {
     expect(departuresTotals([])).toEqual({ departures: 0, travelers: 0, pending: 0, sold: 0 });
   });
 
-  it('textoMostrando dice cuántas salidas se ven de cuántas hay', () => {
-    expect(showingText(12, 40)).toBe('Mostrando 12 de 40 salidas');
-    expect(showingText(5, 5)).toBe('Mostrando las 5 salidas de esta vista.');
-    expect(showingText(1, 1)).toBe('Mostrando la única salida de esta vista.');
-    expect(showingText(0, 0)).toBe('');
+  it('el pie de la tarjeta dice cuántas salidas se ven de cuántas hay, según el filtro', () => {
+    expect(showingText('upcoming', 5, 14)).toBe('Próximas 5 de 14 salidas programadas');
+    expect(showingText('upcoming', 1, 1)).toBe('Próxima 1 de 1 salida programada');
+    expect(showingText('past', 5, 14)).toBe('Ya salieron 5 de 14 salidas');
+    expect(showingText('past', 1, 1)).toBe('Ya salió 1 de 1 salida');
+    expect(showingText('all', 5, 14)).toBe('Mostrando 5 de 14 salidas');
+    expect(showingText('all', 1, 1)).toBe('Mostrando 1 de 1 salida');
+    expect(showingText('upcoming', 0, 0)).toBe('');
+  });
+
+  it('se ven 5 salidas de golpe, como en el diseño', () => {
+    expect(DEPARTURES_PER_PAGE).toBe(5);
   });
 });
 

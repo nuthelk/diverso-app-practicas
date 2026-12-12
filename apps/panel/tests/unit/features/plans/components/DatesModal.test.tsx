@@ -6,6 +6,7 @@ vi.mock('@/features/plans/api/plans.api', () => ({
   addPlanDate: vi.fn(),
   addPlanDates: vi.fn(),
   deletePlanDate: vi.fn(),
+  updatePlanDateSpots: vi.fn(),
   departureCancellationPreview: vi.fn(),
   cancelDeparture: vi.fn(),
 }));
@@ -16,16 +17,19 @@ import {
   cancelDeparture,
   deletePlanDate,
   departureCancellationPreview,
+  updatePlanDateSpots,
 } from '@/features/plans/api/plans.api';
 import ConfirmDialog from '@/shared/ui/ConfirmDialog';
 import { answer } from '@/shared/lib/confirm';
 import { toast } from '@/shared/lib/toast';
 import DatesModal from '@/features/plans/components/DatesModal';
 import type { Plan } from '@/features/plans/model/plan';
+import { SPOTS_CHANGED_MESSAGE } from '@/features/plans/model/plan-dates';
 
 const addMock = vi.mocked(addPlanDate);
 const addManyMock = vi.mocked(addPlanDates);
 const deleteMock = vi.mocked(deletePlanDate);
+const spotsMock = vi.mocked(updatePlanDateSpots);
 const previewMock = vi.mocked(departureCancellationPreview);
 const cancelMock = vi.mocked(cancelDeparture);
 
@@ -97,9 +101,9 @@ describe('FechasModal · diálogo', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('el botón de cerrar, «Listo» y el clic en el fondo piden cerrar', async () => {
+  it('el botón de cerrar, «Cancelar» y el clic en el fondo piden cerrar', async () => {
     const { onClose, dialog } = openDialog();
-    await fireEvent.click(within(dialog).getByRole('button', { name: 'Listo' }));
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
     await fireEvent.click(document.querySelector('[data-dialog-backdrop]')!);
     expect(onClose).toHaveBeenCalledTimes(3);
@@ -131,13 +135,13 @@ describe('FechasModal · lista por meses', () => {
     const booked = row(dialog, '2099-01-10');
     expect(text(booked)).toContain('5 de 12 cupos libres');
     expect(text(booked)).toContain('7 reservados');
-    expect(within(booked).getByRole('img', { name: '7 de 12 cupos reservados' })).toBeTruthy();
+    expect(within(booked).getByRole('meter', { name: '7 de 12 cupos reservados' })).toBeTruthy();
     expect(text(booked.querySelector('.pill'))).toBe('Con reservas');
 
     const free = row(dialog, '2099-01-17');
     expect(text(free)).toContain('10 de 10 cupos libres');
     expect(text(free)).toContain('Sin reservas');
-    expect(within(free).getByRole('img', { name: '0 de 10 cupos reservados' })).toBeTruthy();
+    expect(within(free).getByRole('meter', { name: '0 de 10 cupos reservados' })).toBeTruthy();
     expect(text(free.querySelector('.pill'))).toBe('Libre');
 
     const full = row(dialog, '2099-02-03');
@@ -224,6 +228,123 @@ describe('FechasModal · agregar', () => {
     expect(less.getAttribute('aria-disabled')).toBe('true');
     await fireEvent.click(less);
     expect(spots.value).toBe('1');
+  });
+});
+
+describe('FechasModal · cupo de una fecha existente', () => {
+  const spotsGroup = (dialog: HTMLElement, iso: string, day: string) =>
+    within(row(dialog, iso)).getByRole('group', { name: `Cupo de la fecha del ${day}` });
+  const spotsInput = (dialog: HTMLElement, iso: string, day: string) =>
+    within(spotsGroup(dialog, iso, day)).getByLabelText<HTMLInputElement>('Cupo total');
+  const save = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: /^(Guardar cambios|Guardando)/ }) as HTMLButtonElement;
+
+  it('cada fecha próxima muestra su cupo total; las que ya salieron o se cancelaron no se editan', async () => {
+    const { dialog } = openDialog();
+    expect(spotsInput(dialog, '2099-01-10', '10 de enero de 2099').value).toBe('12');
+    expect(spotsInput(dialog, '2099-02-03', '3 de febrero de 2099').value).toBe('8');
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Mostrar salidas pasadas' }));
+    expect(within(row(dialog, '2020-01-05')).queryByRole('group')).toBeNull();
+  });
+
+  it('«Guardar cambios» está desactivado hasta que cambia un cupo, y volver al valor guardado lo desactiva otra vez', async () => {
+    const { dialog } = openDialog();
+    expect(save(dialog).disabled).toBe(true);
+    const input = spotsInput(dialog, '2099-01-17', '17 de enero de 2099');
+    await fireEvent.click(within(spotsGroup(dialog, '2099-01-17', '17 de enero de 2099')).getByRole('button', { name: 'Más cupo' }));
+    expect(input.value).toBe('11');
+    expect(save(dialog).disabled).toBe(false);
+    await fireEvent.click(within(spotsGroup(dialog, '2099-01-17', '17 de enero de 2099')).getByRole('button', { name: 'Menos cupo' }));
+    expect(input.value).toBe('10');
+    expect(save(dialog).disabled).toBe(true);
+  });
+
+  it('no baja de las personas ya reservadas: el botón se queda en el tope y un valor escrito más bajo se marca y no deja guardar', async () => {
+    const { dialog } = openDialog();
+    const day = '10 de enero de 2099'; // 12 cupos, 7 reservados
+    const input = spotsInput(dialog, '2099-01-10', day);
+    await fireEvent.input(input, { target: { value: '7' } });
+    const less = within(spotsGroup(dialog, '2099-01-10', day)).getByRole('button', { name: 'Menos cupo' });
+    expect(less.getAttribute('aria-disabled')).toBe('true');
+    await fireEvent.click(less);
+    expect(input.value).toBe('7');
+    expect(save(dialog).disabled).toBe(false);
+
+    await fireEvent.input(input, { target: { value: '6' } });
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(text(document.getElementById(input.getAttribute('aria-describedby')!))).toBe('El cupo va de 7 a 40 (ya hay 7 reservados).');
+    expect(save(dialog).disabled).toBe(true);
+
+    await fireEvent.input(input, { target: { value: '' } });
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(save(dialog).disabled).toBe(true);
+  });
+
+  it('guarda el cupo nuevo de cada fecha cambiada, avisa con un toast y pide cerrar para recargar', async () => {
+    spotsMock.mockResolvedValue();
+    const { dialog, onClose } = openDialog();
+    await fireEvent.input(spotsInput(dialog, '2099-01-17', '17 de enero de 2099'), { target: { value: '20' } });
+    await fireEvent.input(spotsInput(dialog, '2099-02-03', '3 de febrero de 2099'), { target: { value: '10' } });
+    await fireEvent.click(save(dialog));
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(spotsMock.mock.calls.map(([d, total]) => [d.id, total]).sort()).toEqual([
+      ['f-2', 20],
+      ['f-3', 10],
+    ]);
+    // Se manda la fecha tal como se cargó: la API la usa para no pisar una reserva que entró mientras tanto.
+    expect(spotsMock.mock.calls.map(([d]) => d)).toContainEqual(expect.objectContaining({ id: 'f-2', cupo_total: 10, cupo_disponible: 10 }));
+    expect(toast.get().message).toBe('2 cupos actualizados.');
+  });
+
+  it('con un solo cambio el aviso va en singular', async () => {
+    spotsMock.mockResolvedValue();
+    const { dialog, onClose } = openDialog();
+    await fireEvent.input(spotsInput(dialog, '2099-01-17', '17 de enero de 2099'), { target: { value: '20' } });
+    await fireEvent.click(save(dialog));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(toast.get().message).toBe('Cupo actualizado.');
+  });
+
+  it('mientras guarda lo dice y no deja guardar dos veces', async () => {
+    spotsMock.mockReturnValue(new Promise(() => {}));
+    const { dialog } = openDialog();
+    await fireEvent.input(spotsInput(dialog, '2099-01-17', '17 de enero de 2099'), { target: { value: '20' } });
+    await fireEvent.click(save(dialog));
+    await fireEvent.click(save(dialog));
+    expect(spotsMock).toHaveBeenCalledTimes(1);
+    expect(text(save(dialog))).toBe('Guardando…');
+    expect(save(dialog).disabled).toBe(true);
+  });
+
+  it('si la primera falla (alguien reservó mientras tanto) muestra el motivo, no cierra y conserva lo escrito', async () => {
+    spotsMock.mockRejectedValue(new Error(SPOTS_CHANGED_MESSAGE));
+    const { dialog, onClose } = openDialog();
+    const input = spotsInput(dialog, '2099-01-17', '17 de enero de 2099');
+    await fireEvent.input(input, { target: { value: '20' } });
+    await fireEvent.click(save(dialog));
+    const alert = await within(dialog).findByRole('alert');
+    expect(text(alert)).toBe(SPOTS_CHANGED_MESSAGE);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(input.value).toBe('20');
+    expect(save(dialog).disabled).toBe(false);
+  });
+
+  it('si falla una después de guardar otras avisa cuántas se guardaron y recarga la lista', async () => {
+    spotsMock.mockResolvedValueOnce().mockRejectedValueOnce(new Error(SPOTS_CHANGED_MESSAGE));
+    const { dialog, onClose } = openDialog();
+    await fireEvent.input(spotsInput(dialog, '2099-01-17', '17 de enero de 2099'), { target: { value: '20' } });
+    await fireEvent.input(spotsInput(dialog, '2099-02-03', '3 de febrero de 2099'), { target: { value: '10' } });
+    await fireEvent.click(save(dialog));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(toast.get().message).toBe(`Se actualizaron 1 de 2 fechas. ${SPOTS_CHANGED_MESSAGE}`);
+  });
+
+  it('«Cancelar» descarta los cambios sin llamar a la API', async () => {
+    const { dialog, onClose } = openDialog();
+    await fireEvent.input(spotsInput(dialog, '2099-01-17', '17 de enero de 2099'), { target: { value: '20' } });
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(spotsMock).not.toHaveBeenCalled();
   });
 });
 
@@ -341,7 +462,7 @@ describe('FechasModal · eliminar una fecha pide confirmación', () => {
     const { onClose, dialog } = openDialog();
     await fireEvent.click(deleteButton(dialog, /^Eliminar la fecha del .*17/));
     await flushRender();
-    await fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
     await flushRender();
     expect(deleteMock).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -375,18 +496,25 @@ describe('FechasModal · cancelar una salida', () => {
   const REASON = 'El río está crecido y no es seguro.';
   const cancelled = { cancelada_at: '2026-11-30T15:00:00+00:00', motivo_cancelacion: REASON };
 
-  it('una fecha futura con reservas ofrece solo «Cancelar salida», con la fecha en el nombre (no se elimina)', () => {
+  it('una fecha futura con reservas ofrece «Cancelar salida», con la fecha en el nombre; quitarla queda desactivado y dice por qué', async () => {
     const { dialog } = openDialog();
     const future = row(dialog, '2099-01-10');
     expect(within(future).getByRole('button', { name: 'Cancelar salida del 10 de enero de 2099' })).toBeTruthy();
-    expect(within(future).queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+    const remove = within(future).getByRole('button', { name: 'Eliminar la fecha del 10 de enero de 2099' });
+    expect(remove.getAttribute('aria-disabled')).toBe('true');
+    expect(text(document.getElementById(remove.getAttribute('aria-describedby')!))).toBe('Tiene reservas pagadas');
+    await fireEvent.click(remove);
+    await flushRender();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(deleteMock).not.toHaveBeenCalled();
   });
 
-  it('una llena también se cancela; una sin reservas solo se elimina', () => {
+  it('una llena también se cancela y no se elimina; una sin reservas solo se elimina', () => {
     const { dialog } = openDialog();
     expect(within(row(dialog, '2099-02-03')).getByRole('button', { name: /^Cancelar salida del/ })).toBeTruthy();
-    expect(within(row(dialog, '2099-02-03')).queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+    expect(within(row(dialog, '2099-02-03')).getByRole('button', { name: /^Eliminar/ }).getAttribute('aria-disabled')).toBe('true');
     const empty = row(dialog, '2099-01-17');
+    expect(within(empty).getByRole('button', { name: /^Eliminar/ }).getAttribute('aria-disabled')).toBeNull();
     expect(within(empty).queryByRole('button', { name: /^Cancelar salida/ })).toBeNull();
     expect(within(empty).getByRole('button', { name: /^Eliminar la fecha/ })).toBeTruthy();
   });

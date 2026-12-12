@@ -4,22 +4,29 @@ import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
-import StatusPill from '@/shared/ui/StatusPill';
+import Chips from '@/shared/ui/Chips';
 import Empty from '@/shared/ui/Empty';
-import { cop, decimal1, shortDate, plural } from '@/shared/lib/format';
-import { categoryLabel, upcomingDates, plansSummary, type Plan } from '../model/plan';
-import { cardUrl } from '../model/photos';
+import { plansSummary } from '../model/plan';
+import { filterPlans, planCounts, PLAN_FILTERS, type PlanFilter } from '../model/plan-list';
 import { usePlans } from '../hooks/usePlans';
 import DatesModal from '../components/DatesModal';
+import PlanCard from '../components/PlanCard';
 
-/** Cuántas próximas salidas se listan en cada plan; el resto se resume en «N más». */
-const VISIBLE_DEPARTURES = 3;
-
+/**
+ * Los planes de la agencia como tarjetas: busca por título o destino, filtra por «Todos / Publicados / Sin publicar»
+ * (con sus conteos) y cierra la cuadrícula con «Crear un plan». Publicar y «Fechas y cupos» se piden desde cada tarjeta.
+ */
 export default function PlansPage() {
   const { loading, error, data: plans, reload, retry, togglePublished } = usePlans();
   // Por id: al recargar la lista (por ejemplo al volver a la ventana) el diálogo abierto ve las fechas nuevas.
   const [datesForId, setDatesForId] = useState<string | null>(null);
   const datesFor = plans.find((p) => p.id === datesForId) ?? null;
+  const [filter, setFilter] = useState<PlanFilter>('all');
+  const [query, setQuery] = useState('');
+
+  const counts = planCounts(plans);
+  const shown = filterPlans(plans, filter, query);
+  const hasPlans = !error && plans.length > 0;
 
   return (
     <>
@@ -29,15 +36,34 @@ export default function PlansPage() {
         <Page>
           <PageHeader
             title="Planes"
-            context={!error && plans.length > 0 ? plansSummary(plans) : 'Los planes que vendes en Diverso.'}
+            context={hasPlans ? plansSummary(plans) : 'Los planes que vendes en Diverso.'}
             action={
               // Siempre se pasa, aunque quede vacío: el hueco del encabezado no cambia.
               <>
-                {!error && plans.length > 0 && (
-                  <a href="#/planes/nuevo" className="btn btn-primary">
-                    <Icon path={ICONS.plus} className="size-4" />
-                    Nuevo plan
-                  </a>
+                {hasPlans && (
+                  <>
+                    <div className="relative w-60 max-w-full">
+                      <Icon path={ICONS.search} className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" />
+                      <input
+                        type="search"
+                        aria-label="Buscar plan"
+                        placeholder="Buscar plan"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        className="field min-h-9 pl-9"
+                      />
+                    </div>
+                    <Chips
+                      label="Filtrar planes por estado"
+                      value={filter}
+                      onChange={(value) => setFilter(value as PlanFilter)}
+                      options={PLAN_FILTERS.map((f) => ({ ...f, count: counts[f.value] }))}
+                    />
+                    <a href="#/planes/nuevo" className="btn btn-primary">
+                      <Icon path={ICONS.plus} className="size-4" />
+                      Nuevo plan
+                    </a>
+                  </>
                 )}
               </>
             }
@@ -64,111 +90,41 @@ export default function PlansPage() {
                 </a>
               </Empty>
             </div>
+          ) : shown.length === 0 ? (
+            <div className="card mt-6">
+              <Empty icon="search" title="Ningún plan coincide" message="Prueba con otra búsqueda o cambia el filtro de estado.">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setQuery('');
+                    setFilter('all');
+                  }}
+                >
+                  Ver todos los planes
+                </button>
+              </Empty>
+            </div>
           ) : (
-            <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,460px),1fr))] gap-5">
-              {plans.map((p) => {
-                const published = p.estado === 'publicado';
-                const upcoming = upcomingDates(p);
-                const more = upcoming.length - VISIBLE_DEPARTURES;
-                return (
-                  <li key={p.id} className="card flex flex-col overflow-hidden">
-                    <div className="flex items-start gap-4 px-5 pt-4">
-                      {p.fotos[0] && (
-                        // La misma dirección que el título: el enlace del título es el que oyen el teclado y el lector.
-                        <a href={'#/planes/' + p.id} tabIndex={-1} aria-hidden="true" className="shrink-0">
-                          <img src={cardUrl(p.fotos[0])} alt="" className="size-16 rounded-leaf-sm object-cover" loading="lazy" />
-                        </a>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <h2 className="line-clamp-2 text-section">
-                          <a href={'#/planes/' + p.id} className="hover:underline hover:underline-offset-4">
-                            {p.titulo}
-                          </a>
-                        </h2>
-                        <p className="mt-1 text-detail text-ink-2">
-                          {p.destino} · {categoryLabel(p.categoria)} · {p.duracion_texto}
-                        </p>
-                        <p className="mt-0.5 text-detail text-ink-2">
-                          <span className="figure text-body text-ink">{cop(p.precio_cop)}</span> ·{' '}
-                          {p.reviews_count > 0 ? (
-                            <>
-                              <span className="figure">{decimal1(p.rating_promedio)}</span> de 5 · {p.reviews_count}{' '}
-                              {plural(p.reviews_count, 'reseña', 'reseñas')}
-                            </>
-                          ) : (
-                            'Sin reseñas todavía'
-                          )}
-                        </p>
-                      </div>
-                      <StatusPill status={p.estado} />
-                    </div>
-
-                    <div className="mx-5 mt-4 mb-4 border-t border-line pt-3">
-                      <h3 className="section-label">Próximas salidas</h3>
-                      {upcoming.length === 0 ? (
-                        <p className="mt-2 flex items-start gap-2 rounded-field bg-sandbox-bg px-3 py-2 font-semibold text-sandbox-ink">
-                          <Icon path={ICONS.warning} className="mt-[3px] size-4" />
-                          Sin fechas con cupos — agrega fechas para vender
-                        </p>
-                      ) : (
-                        <>
-                          <ul className="mt-2 grid gap-1.5">
-                            {upcoming.slice(0, VISIBLE_DEPARTURES).map((d) => {
-                              const occupancy =
-                                d.cupo_total > 0 ? Math.round(((d.cupo_total - d.cupo_disponible) / d.cupo_total) * 100) : 0;
-                              return (
-                                <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                  <span className="figure w-28 shrink-0">{shortDate(d.fecha)}</span>
-                                  <span
-                                    className="h-2 w-24 shrink-0 overflow-hidden rounded-pill border border-edge bg-fog-2"
-                                    aria-hidden="true"
-                                  >
-                                    <span className="block h-full bg-fern" style={{ width: `${occupancy}%` }}></span>
-                                  </span>
-                                  <span className="text-detail text-ink-2">
-                                    <span className="figure">{d.cupo_disponible}</span> {plural(d.cupo_disponible, 'libre', 'libres')} de{' '}
-                                    {d.cupo_total}
-                                  </span>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                          {upcoming.length > VISIBLE_DEPARTURES && (
-                            <p className="mt-1.5 text-detail text-ink-2">
-                              y {more} {plural(more, 'salida más', 'salidas más')} en «Fechas y cupos»
-                            </p>
-                          )}
-                        </>
-                      )}
-                    </div>
-
-                    <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-line px-4 py-3">
-                      <a href={'#/planes/editar/' + p.id} className="btn btn-text whitespace-nowrap">
-                        Editar
-                      </a>
-                      {published ? (
-                        <>
-                          <button type="button" className="btn btn-text whitespace-nowrap" onClick={() => togglePublished(p)}>
-                            Despublicar
-                          </button>
-                          <button type="button" className="btn btn-primary ml-auto whitespace-nowrap" onClick={() => setDatesForId(p.id)}>
-                            Fechas y cupos
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button type="button" className="btn btn-text whitespace-nowrap" onClick={() => setDatesForId(p.id)}>
-                            Fechas y cupos
-                          </button>
-                          <button type="button" className="btn btn-primary ml-auto whitespace-nowrap" onClick={() => togglePublished(p)}>
-                            Publicar
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
+            <ul aria-label="Lista de planes" className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {shown.map((p) => (
+                <li key={p.id}>
+                  <PlanCard plan={p} onTogglePublished={() => togglePublished(p)} onOpenDates={() => setDatesForId(p.id)} />
+                </li>
+              ))}
+              <li>
+                <a
+                  href="#/planes/nuevo"
+                  className="flex h-full min-h-48 flex-col items-center justify-center gap-1.5 rounded-card border-[1.5px] border-dashed border-line-strong p-6
+                    text-center text-ink-2 hover:border-edge hover:bg-surface hover:text-ink"
+                >
+                  <span className="mb-1 grid size-10 place-items-center rounded-pill bg-sunken text-ink">
+                    <Icon path={ICONS.plus} className="size-5" />
+                  </span>
+                  <b className="text-body font-semibold text-ink">Crear un plan</b>
+                  <span className="text-detail text-ink-3">Después agregas fechas y cupos.</span>
+                </a>
+              </li>
             </ul>
           )}
         </Page>

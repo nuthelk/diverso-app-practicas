@@ -23,7 +23,7 @@ export default function AgencyAdvances({
       title="Anticipos por agencia"
       description="Una agencia bloqueada deja de recibir anticipos nuevos; sus liquidaciones semanales siguen igual."
       flush
-      className="mt-10"
+      className="mt-6"
     >
       <DataTable
         caption="Anticipos por agencia"

@@ -4,142 +4,232 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Identidad «Bosque de niebla», marco y base del artboard «Tablero operativo» (design/panel-profesional/02). Este archivo
- * es la ÚNICA fuente de los tokens visuales: la paleta de abajo (claro y oscuro), la escala tipográfica de 7 pasos, los
- * radios y las clases compartidas. Los componentes usan los tokens por su nombre (`bg-surface`, `text-ink-2`,
- * `border-line`, `text-detail`, `rounded-field`…); no llevan colores ni tamaños sueltos.
+ * Rediseño del panel (design/panel-redesign/_source/base.css): base blanca y casi negra con un solo acento verde. Este
+ * archivo es la ÚNICA fuente de los tokens visuales: la paleta de abajo (claro y oscuro), la escala tipográfica de 7
+ * pasos, los radios y las clases compartidas. Los componentes usan los tokens por su nombre (`bg-surface`, `text-ink-2`,
+ * `border-line`, `text-detail`, `rounded-field`…); no llevan colores ni tamaños sueltos. Los nombres son de ROL, no de
+ * color: lo que cambia es el valor, nunca el nombre.
  *
- *   fog / fog-2 / surface            niebla: fondo de página, zonas hundidas, tarjetas
- *   line / edge                      bordes decorativos / borde de controles (≥ 3:1)
- *   ink / ink-2 / ink-3              tinta: texto principal, secundario, terciario (≥ 4,5:1)
- *   forest / forest-2 / on-*         el monte oscuro (barra superior, tarjeta de dinero) y su texto
- *   fern / on-fern                   helecho: el ÚNICO acento (acción principal, enlaces, selección, barras)
- *   ok / on-ok                       éxito: hecho, pagado, confirmado, llegó (verde; en claro es el mismo helecho)
- *   moss / filled                    musgo: curvas de nivel; relleno de cupos reservados
- *   heliconia / on-heliconia / heliconia-bg   único acento cálido: hoy, urgente, hito activo, errores
- *   peak                             estrellas de reseñas
- *   sandbox-bg / sandbox-ink         «Modo de prueba», avisos y notas
- *   halo / halo-forest               anillo de foco sobre claro / sobre el monte (`.canopy`)
+ *   canvas / surface / surface-2     fondo de página, tarjetas, tarjetas hundidas (cabeceras de tabla, avisos)
+ *   sunken / hover                   zonas hundidas (pistas, píldoras neutras) y fondo al pasar el puntero
+ *   line / line-strong / edge        bordes decorativos / separadores fuertes / borde de controles (≥ 3:1)
+ *   ink / ink-2 / ink-3 / ink-4      tinta: principal, secundaria, terciaria (≥ 4,5:1) y deshabilitada (decorativa)
+ *   primary / on-primary / primary-hover   la acción principal (negro en claro, casi blanco en oscuro) y su texto
+ *   hero / hero-line / on-hero / on-hero-2 el bloque oscuro (barra superior, tarjeta de dinero) y su texto
+ *   accent / accent-soft / on-accent / accent-bright   el ÚNICO acento de color: verde (interruptor, selección, marcas)
+ *   ok / ok-soft / on-ok             éxito: hecho, pagado, confirmado, llegó
+ *   warn / warn-soft                 «Modo de prueba», avisos y notas
+ *   bad / bad-soft / on-bad          hoy, urgente, errores
+ *   info / info-soft                 informativo
+ *   star                             estrellas de reseñas
+ *   focus / focus-on-hero            anillo de foco sobre claro / sobre el bloque oscuro (`.hero`)
+ *   knob                             perilla del interruptor
+ *   bar / bar-hi / c1…c5             relleno de barras y serie de las gráficas
+ *   tint-*                           pares fondo/tinta de las etiquetas y avatares de color
  */
 @theme {
-  /* Interfaz, títulos y cifras: una sola familia. */
-  --font-sans: "Atkinson Hyperlegible Next", Calibri, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  /* Texto: la fuente del sistema, igual en cada equipo y sin descarga. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Títulos y cifras: Barlow autoalojada (`fonts.css`), con DIN del sistema mientras baja. */
+  --font-display: "Barlow", "Bahnschrift", "DIN Alternate", var(--font-sans);
 
   /* Escala tipográfica de 7 pasos (`text-detail`…) con su interlineado. */
   --text-note: 12px;
   --text-note--line-height: 1.5;
-  --text-detail: 14px;
+  --text-detail: 13px;
   --text-detail--line-height: 1.45;
-  --text-body: 16px;
+  --text-body: 14px;
   --text-body--line-height: 1.5;
-  --text-lead: 18px;
+  --text-lead: 16px;
   --text-lead--line-height: 1.45;
-  --text-section: 22px;
-  --text-section--line-height: 1.25;
+  --text-section: 18px;
+  --text-section--line-height: 1.3;
   --text-page: 28px;
   --text-page--line-height: 1.15;
-  --text-figure-lg: 36px;
-  --text-figure-lg--line-height: 1.1;
+  --text-figure-lg: 27px;
+  --text-figure-lg--line-height: 1.15;
 
-  /* Radios: «hoja» (dos esquinas casi rectas y dos amplias) para tarjetas y menús; píldora para botones y chips; campo para campos y ítems. */
-  --radius-leaf: 6px 20px 6px 20px;
-  --radius-leaf-sm: 4px 14px 4px 14px;
-  --radius-leaf-lg: 8px 30px 8px 30px;
-  --radius-bud: 50% 50% 50% 8px;
+  /* Radios: tarjetas `card`, diálogos `sheet`, avatares y avisos `block`, cosas pequeñas `soft`, campos `field`, botones y chips `pill`. */
+  --radius-soft: 8px;
+  --radius-block: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-field: 10px;
   --radius-pill: 999px;
-  --radius-field: 12px;
 
   /* Ancho desde el que el Resumen pone la semana y «Quiénes van» lado a lado. */
   --breakpoint-wide: 86rem;
 }
 
 :root {
-  --fog: #edf0ea;
-  --fog-2: #e1e7df;
-  --surface: #f9fbf7;
-  --line: #ccd6ca;
-  --edge: #66786b;
-  --ink: #17261e;
-  --ink-2: #405146;
-  --ink-3: #566659;
-  --forest: #1d382a;
-  --forest-2: #2b4b3a;
-  --on-forest: #e8f0e4;
-  --on-forest-2: #b9cdbe;
-  --fern: #3a6b43;
-  --on-fern: #ffffff;
-  --ok: #3a6b43;
+  --canvas: #f4f4f1;
+  --surface: #ffffff;
+  --surface-2: #fafaf8;
+  --sunken: #efefeb;
+  --hover: #f2f2ef;
+  --line: #e7e7e3;
+  --line-strong: #d6d6d1;
+  --edge: #8b8b85;
+  --ink: #121212;
+  --ink-2: #53534e;
+  --ink-3: #696963;
+  --ink-4: #a3a39d;
+  --primary: #121212;
+  --on-primary: #ffffff;
+  --primary-hover: #2b2b2b;
+  --hero: #121212;
+  --on-hero: #f4f4f1;
+  --on-hero-2: #a9a9a3;
+  --hero-line: rgb(255 255 255 / 0.09);
+  --accent: #1c7a4a;
+  --accent-soft: #e5f2ea;
+  --on-accent: #ffffff;
+  --accent-bright: #37b874;
+  --ok: #1c7a4a;
+  --ok-soft: #e5f2ea;
   --on-ok: #ffffff;
-  --moss: #6a8c4b;
-  --filled: #cbddb8;
-  --heliconia: #b5361e;
-  --on-heliconia: #ffffff;
-  --heliconia-bg: #fbe9e2;
-  --peak: #9c6208;
-  --sandbox-bg: #f4e8c6;
-  --sandbox-ink: #55400a;
-  --halo: #0e5f7a;
-  --halo-forest: #a9dceb;
+  --warn: #8a5300;
+  --warn-soft: #fbefd6;
+  --bad: #b42318;
+  --bad-soft: #fcebe8;
+  --on-bad: #ffffff;
+  --info: #1f5aa6;
+  --info-soft: #e7effa;
+  --star: #a66300;
+  --focus: #2563eb;
+  --focus-on-hero: #7ea6ff;
+  --knob: #ffffff;
+  --bar: #e3e3de;
+  --bar-hi: #121212;
+  --c1: #121212;
+  --c2: #1c7a4a;
+  --c3: #6f6f69;
+  --c4: #b9b9b3;
+  --c5: #e3e3de;
+  --tint-green: #e5f2ea;
+  --tint-green-ink: #1c6b42;
+  --tint-blue: #e6eefb;
+  --tint-blue-ink: #1f4f94;
+  --tint-amber: #fbefd6;
+  --tint-amber-ink: #7a4a00;
+  --tint-rose: #fbe8ea;
+  --tint-rose-ink: #9b2335;
   --haze: rgb(255 255 255 / 0.65);
+  --shadow-card: 0 1px 2px rgb(18 18 18 / 0.04);
+  --shadow-pop: 0 22px 48px -18px rgb(18 18 18 / 0.32), 0 2px 8px rgb(18 18 18 / 0.06);
   color-scheme: light;
 }
 .dark {
-  --fog: #121212;
-  --fog-2: #191919;
-  --surface: #1f1f1f;
-  --line: #343434;
-  --edge: #858585;
-  --ink: #ededed;
-  --ink-2: #bfbfbf;
-  --ink-3: #9d9d9d;
-  --forest: #0b0b0b;
-  --forest-2: #242424;
-  --on-forest: #ededed;
-  --on-forest-2: #b3b3b3;
-  --fern: #a9b6fb;
-  --on-fern: #14173d;
-  --ok: #6fcf8e;
-  --on-ok: #0b1f11;
-  --moss: #6fcf8e;
-  --filled: #2c3052;
-  --heliconia: #ff9a8c;
-  --on-heliconia: #2b0c08;
-  --heliconia-bg: #3b1b19;
-  --peak: #f0c04e;
-  --sandbox-bg: #352f17;
-  --sandbox-ink: #f0dfa0;
-  --halo: #7dd3fc;
-  --halo-forest: #7dd3fc;
+  --canvas: #0b0b0b;
+  --surface: #141414;
+  --surface-2: #181818;
+  --sunken: #1f1f1f;
+  --hover: #1c1c1c;
+  --line: #242424;
+  --line-strong: #333333;
+  --edge: #6e6e69;
+  --ink: #f2f2ef;
+  --ink-2: #b3b3ad;
+  --ink-3: #8f8f89;
+  --ink-4: #5e5e59;
+  --primary: #f2f2ef;
+  --on-primary: #0e0e0e;
+  --primary-hover: #d9d9d4;
+  --hero: #10251a;
+  --on-hero: #eaf4ee;
+  --on-hero-2: #9db8a8;
+  --hero-line: rgb(255 255 255 / 0.07);
+  --accent: #4cc38a;
+  --accent-soft: #122a1d;
+  --on-accent: #06120b;
+  --accent-bright: #4cc38a;
+  --ok: #4cc38a;
+  --ok-soft: #122a1d;
+  --on-ok: #06120b;
+  --warn: #e9b25a;
+  --warn-soft: #2a2010;
+  --bad: #f28b7d;
+  --bad-soft: #2e1512;
+  --on-bad: #2b0c08;
+  --info: #82aef0;
+  --info-soft: #14223a;
+  --star: #e9b25a;
+  --focus: #7ea6ff;
+  --focus-on-hero: #7ea6ff;
+  --knob: #f2f2ef;
+  --bar: #2a2a2a;
+  --bar-hi: #f2f2ef;
+  --c1: #f2f2ef;
+  --c2: #4cc38a;
+  --c3: #8f8f89;
+  --c4: #4a4a46;
+  --c5: #2c2c2a;
+  --tint-green: #122a1d;
+  --tint-green-ink: #7ed3a6;
+  --tint-blue: #14223a;
+  --tint-blue-ink: #9cc0f5;
+  --tint-amber: #2a2010;
+  --tint-amber-ink: #efc27a;
+  --tint-rose: #2e1519;
+  --tint-rose-ink: #f2a3ae;
   --haze: rgb(255 255 255 / 0.06);
+  --shadow-card: none;
+  --shadow-pop: 0 22px 48px -16px rgb(0 0 0 / 0.75), 0 0 0 1px #2a2a2a;
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-fog: var(--fog);
-  --color-fog-2: var(--fog-2);
+  --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
-  --color-forest: var(--forest);
-  --color-forest-2: var(--forest-2);
-  --color-on-forest: var(--on-forest);
-  --color-on-forest-2: var(--on-forest-2);
-  --color-fern: var(--fern);
-  --color-on-fern: var(--on-fern);
+  --color-ink-4: var(--ink-4);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-hero: var(--hero);
+  --color-hero-line: var(--hero-line);
+  --color-on-hero: var(--on-hero);
+  --color-on-hero-2: var(--on-hero-2);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-accent-bright: var(--accent-bright);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
   --color-on-ok: var(--on-ok);
-  --color-moss: var(--moss);
-  --color-filled: var(--filled);
-  --color-heliconia: var(--heliconia);
-  --color-on-heliconia: var(--on-heliconia);
-  --color-heliconia-bg: var(--heliconia-bg);
-  --color-peak: var(--peak);
-  --color-sandbox-bg: var(--sandbox-bg);
-  --color-sandbox-ink: var(--sandbox-ink);
-  --color-halo: var(--halo);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-on-bad: var(--on-bad);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-star: var(--star);
+  --color-focus: var(--focus);
+  --color-knob: var(--knob);
+  --color-bar: var(--bar);
+  --color-bar-hi: var(--bar-hi);
+  --color-c1: var(--c1);
+  --color-c2: var(--c2);
+  --color-c3: var(--c3);
+  --color-c4: var(--c4);
+  --color-c5: var(--c5);
+  --color-tint-green: var(--tint-green);
+  --color-tint-green-ink: var(--tint-green-ink);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-blue-ink: var(--tint-blue-ink);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-amber-ink: var(--tint-amber-ink);
+  --color-tint-rose: var(--tint-rose);
+  --color-tint-rose-ink: var(--tint-rose-ink);
 }
 
 html {
@@ -148,11 +238,12 @@ html {
 }
 
 body {
-  background: var(--fog);
+  background: var(--canvas);
   color: var(--ink);
   font-size: var(--text-body);
   line-height: 1.5;
   font-variant-numeric: lining-nums;
+  text-rendering: optimizeLegibility;
 }
 
 @layer base {
@@ -160,20 +251,18 @@ body {
   h2,
   h3,
   h4 {
-    font-family: var(--font-sans);
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-weight: 600;
     line-height: 1.2;
+    letter-spacing: -0.01em;
     font-variant-numeric: lining-nums;
   }
 }
 
-/* Foco visible y consistente; sobre el monte oscuro (`.canopy`) el anillo es claro. */
+/* Foco visible y consistente; sobre el bloque oscuro (`.hero`) el anillo es claro (`--focus-ring`). */
 :focus-visible {
-  outline: 3px solid var(--focus-halo, var(--halo));
-  outline-offset: 3px;
-}
-.canopy {
-  --focus-halo: var(--halo-forest);
+  outline: 2px solid var(--focus-ring, var(--focus));
+  outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
@@ -218,15 +307,24 @@ body {
 /* Componentes base compartidos (evitan estilos duplicados por página) */
 /* ------------------------------------------------------------------ */
 @layer components {
+/* El bloque oscuro (barra superior, tarjeta de dinero): el foco y las píldoras se ven sobre el fondo oscuro. */
+.hero {
+  --focus-ring: var(--focus-on-hero);
+}
+.hero .pill {
+  background: color-mix(in srgb, var(--on-hero) 14%, transparent);
+  color: var(--on-hero);
+}
+
 .field {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: 40px;
   border-radius: var(--radius-field);
   border: 1px solid var(--edge);
   background: var(--surface);
   color: var(--ink);
-  padding: 9px 14px;
+  padding: 8px 12px;
   font-size: var(--text-body);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -234,12 +332,16 @@ body {
 .field::placeholder {
   color: var(--ink-3);
 }
+.field:hover {
+  border-color: var(--ink-2);
+}
 .field:focus {
-  border-color: var(--halo);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--halo) 25%, transparent);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
 }
 .field[aria-invalid='true'] {
-  border-color: var(--heliconia);
+  border-color: var(--bad);
+  box-shadow: 0 0 0 3px var(--bad-soft);
 }
 
 .field-label {
@@ -248,40 +350,40 @@ body {
   font-size: var(--text-detail);
   /* El alto de la etiqueta es el que bajan los botones y selects que van al lado de un campo (`BESIDE_FIELD`). */
   line-height: var(--text-detail--line-height);
-  font-weight: 700;
-  color: var(--ink-2);
+  font-weight: 600;
+  color: var(--ink);
 }
 
-/* Interruptor de los «Qué incluye» del plan. */
+/* Interruptor de los «Qué incluye» del plan: verde acento al activarse. */
 .switch {
   appearance: none;
   flex-shrink: 0;
-  width: 42px;
-  height: 24px;
+  width: 38px;
+  height: 22px;
   border-radius: var(--radius-pill);
   background: var(--edge);
   position: relative;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.15s;
 }
 .switch::after {
   content: '';
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: var(--radius-pill);
-  background: var(--surface);
-  transition: left 0.2s;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  background: var(--knob);
+  transition: left 0.15s;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
 }
 .switch:checked {
-  background: var(--fern);
+  background: var(--accent);
 }
 .switch:checked::after {
-  left: 21px;
-  background: var(--on-fern);
+  left: 19px;
+  background: var(--on-accent);
 }
 
 .btn {
@@ -289,89 +391,98 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 36px;
   border-radius: var(--radius-pill);
-  padding: 9px 20px;
-  font-size: var(--text-body);
-  font-weight: 700;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s, filter 0.15s;
+  border: 1px solid transparent;
+  padding: 6px 14px;
+  font-size: var(--text-detail);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
   cursor: pointer;
 }
 .btn:disabled,
 .btn[aria-disabled='true'] {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--fern);
-  color: var(--on-fern);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 .btn-primary:not(:disabled):hover {
-  filter: brightness(1.12);
+  background: var(--primary-hover);
 }
 .btn-secondary {
-  border: 1px solid var(--edge);
+  border-color: var(--line-strong);
   background: var(--surface);
   color: var(--ink);
 }
 .btn-secondary:not(:disabled):hover {
-  background: var(--fog-2);
+  border-color: var(--edge);
+  background: var(--hover);
 }
 .btn-danger {
-  border: 1px solid var(--heliconia);
-  color: var(--heliconia);
+  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  color: var(--bad);
 }
 .btn-danger:not(:disabled):hover {
-  background: var(--heliconia-bg);
+  background: var(--bad-soft);
 }
-/* Acción urgente o destructiva ya decidida (renovar el RNT, eliminar): relleno del acento cálido. */
+/* Acción urgente o destructiva ya decidida (renovar el RNT, eliminar): relleno del color de alerta. */
 .btn-urgent {
-  background: var(--heliconia);
-  color: var(--on-heliconia);
+  background: var(--bad);
+  color: var(--on-bad);
 }
 .btn-urgent:not(:disabled):hover {
-  filter: brightness(1.08);
+  opacity: 0.9;
 }
 /* Acción discreta de una fila (Editar, Fechas y cupos…): sin borde, tinta secundaria. */
 .btn-text {
-  padding: 7px 12px;
-  font-weight: 700;
+  padding: 6px 12px;
   color: var(--ink-2);
 }
 .btn-text:not(:disabled):hover {
-  background: var(--fog-2);
+  background: var(--hover);
   color: var(--ink);
 }
-/* Botón de una fila o de un aviso: 40 px en vez de 44. */
+/* Botón de una fila o de un aviso: 30 px en vez de 36. */
 .btn-sm {
-  min-height: 40px;
-  padding: 6px 16px;
-  font-size: var(--text-detail);
+  min-height: 30px;
+  gap: 6px;
+  padding: 4px 11px;
+  font-size: var(--text-note);
 }
-/* Botón redondo con solo un ícono (44 px: cabe un pulgar). */
+/* Botón cuadrado con solo un ícono. */
 .icon-button {
   display: inline-flex;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--edge);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--line-strong);
   background: var(--surface);
-  color: var(--ink);
-  transition: background-color 0.15s;
+  color: var(--ink-2);
+  transition: background-color 0.15s, color 0.15s;
 }
 .icon-button:hover {
-  background: var(--fog-2);
+  background: var(--hover);
+  color: var(--ink);
 }
 
 /* Enlace de texto dentro de la interfaz. */
 .link {
-  font-weight: 700;
-  color: var(--fern);
+  font-weight: 600;
+  color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.link:hover {
+  text-decoration-color: currentColor;
 }
 
 /*
@@ -382,30 +493,104 @@ body {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
+  gap: 6px;
+  min-height: 30px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--edge);
-  padding: 6px 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  padding: 4px 12px;
   font-size: var(--text-detail);
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--ink-2);
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
   cursor: pointer;
 }
 .chip:hover {
-  background: var(--fog-2);
+  background: var(--hover);
+  color: var(--ink);
 }
 .chip[aria-pressed='true'],
 .chip:has(> input:checked) {
-  border-color: var(--fern);
-  background: var(--fern);
-  color: var(--on-fern);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
 }
 .chip:has(> input:focus-visible) {
-  outline: 3px solid var(--focus-halo, var(--halo));
-  outline-offset: 3px;
+  outline: 2px solid var(--focus-ring, var(--focus));
+  outline-offset: 2px;
+}
+
+/*
+ * Control segmentado (`SegmentedControl`, `Chips`): una pista hundida con botones en píldora; el elegido (`aria-pressed` o
+ * `aria-checked`) sube a la superficie. `.seg-sm` es la versión baja (filtros dentro de una tarjeta).
+ */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--sunken);
+}
+.seg > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  padding: 0 12px;
+  font-size: var(--text-detail);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-2);
+  transition: background-color 0.15s, color 0.15s;
+  cursor: pointer;
+}
+.seg > button:hover {
+  color: var(--ink);
+}
+.seg > button[aria-pressed='true'],
+.seg > button[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 0 0 1px var(--line);
+}
+.dark .seg > button[aria-pressed='true'],
+.dark .seg > button[aria-checked='true'] {
+  background: var(--line-strong);
+  box-shadow: none;
+}
+/* La pista recorta lo que sobresale: el anillo de foco va por dentro. */
+.seg > button:focus-visible {
+  outline-offset: -2px;
+}
+.seg-sm > button {
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: var(--text-note);
+}
+
+/* Capas flotantes (diálogos, listas de `Select` y `TimeField`): superficie con borde y la sombra de las capas. */
+.pop {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+/* Fondo que oscurece la pantalla tras un diálogo. */
+.scrim {
+  background: rgb(10 10 10 / 0.32);
+}
+.dark .scrim {
+  background: rgb(0 0 0 / 0.6);
 }
 
 /* Título de sección (el h2 ya trae la familia y el peso de los títulos). */
@@ -413,53 +598,54 @@ body {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  font-family: var(--font-display);
   font-size: var(--text-section);
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: var(--text-section--line-height);
 }
 
-/* Etiqueta pequeña en mayúsculas. */
+/* Etiqueta pequeña sobre un grupo de datos. */
 .section-label {
   font-size: var(--text-note);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-2);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
 }
 
-/* Precios, fechas, horas y cifras: la misma familia de la interfaz, con cifras de caja alta y de ancho fijo. */
+/* Precios, fechas, horas y cifras: Barlow con cifras de caja alta y de ancho fijo. */
 .figure {
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Tabla: cabecera hundida en la niebla con líneas finas, filas con línea fina; cifras alineadas a la derecha. */
+/* Tabla compacta: cabecera hundida con líneas finas, filas con línea fina; cifras alineadas a la derecha. */
 .ledger {
   width: 100%;
   font-size: var(--text-body);
   border-collapse: collapse;
 }
 .ledger th {
-  padding: 10px 12px;
+  padding: 9px 12px;
   text-align: left;
   font-size: var(--text-note);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
   white-space: nowrap;
-  color: var(--ink-2);
-  background: var(--fog-2);
+  color: var(--ink-3);
+  background: var(--surface-2);
   border-block: 1px solid var(--line);
 }
 .ledger th:first-child,
 .ledger td:first-child {
-  padding-left: 20px;
+  padding-left: 18px;
 }
 .ledger th:last-child,
 .ledger td:last-child {
-  padding-right: 20px;
+  padding-right: 18px;
 }
 .ledger td {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-top: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -467,7 +653,7 @@ body {
   border-top: 0;
 }
 .ledger tbody tr:hover {
-  background: color-mix(in srgb, var(--fog-2) 60%, transparent);
+  background: var(--surface-2);
 }
 .ledger td.num,
 .ledger td.date {
@@ -479,13 +665,11 @@ body {
 }
 .ledger tfoot th,
 .ledger tfoot td {
-  background: var(--fog-2);
+  background: var(--surface-2);
   border-top: 1px solid var(--line);
   font-size: var(--text-detail);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 /*
@@ -530,7 +714,7 @@ body {
     display: block;
     padding-bottom: 4px;
     text-align: left;
-    font-weight: 700;
+    font-weight: 600;
   }
   .ledger-stack .ledger td[data-primary]::before {
     content: none;
@@ -540,7 +724,7 @@ body {
     justify-content: space-between;
     gap: 12px;
     padding: 10px 16px;
-    background: var(--fog-2);
+    background: var(--surface-2);
     border-top: 1px solid var(--line);
   }
   .ledger-stack .ledger tfoot th,
@@ -565,12 +749,14 @@ body {
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: var(--radius-leaf-sm);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 .strip > .card {
   margin: -1px 0 0 -1px;
   border-width: 1px 0 0 1px;
   border-radius: 0;
+  box-shadow: none;
 }
 /* Se pasa a 3 columnas solo si hay más de 3 cifras: una franja de 2 no deja una celda vacía. */
 @media (max-width: 1180px) {
@@ -587,42 +773,47 @@ body {
   }
 }
 
-/* Píldoras de estado: fondo tintado y tinta que llega a AA en claro, oscuro y sobre el monte. */
+/* Etiquetas de estado: fondo suave, tinta que llega a AA en claro, oscuro y sobre el bloque oscuro, y un punto de color. */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  min-height: 22px;
   border-radius: var(--radius-pill);
-  padding: 1px 10px;
+  padding: 0 9px;
   font-size: var(--text-note);
   line-height: 18px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
+.pill::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
 .pill-ok {
-  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  background: var(--ok-soft);
   color: var(--ok);
 }
 .pill-warning {
-  background: var(--sandbox-bg);
-  color: var(--sandbox-ink);
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 .pill-error {
-  background: var(--heliconia-bg);
-  color: var(--heliconia);
+  background: var(--bad-soft);
+  color: var(--bad);
 }
 .pill-neutral {
-  background: var(--fog-2);
+  background: var(--sunken);
   color: var(--ink-2);
 }
-/* «Hoy»: el único acento cálido sobre una fecha. */
+/* «Hoy»: el color de alerta sobre una fecha. */
 .pill-today {
-  background: var(--heliconia);
-  color: var(--on-heliconia);
-}
-.canopy .pill {
-  background: color-mix(in srgb, var(--on-forest) 14%, transparent);
-  color: var(--on-forest);
+  background: var(--bad);
+  color: var(--on-bad);
 }
 
 /* «Saltar al contenido»: solo aparece con el foco del teclado. */
@@ -632,34 +823,36 @@ body {
   top: -64px;
   z-index: 90;
   border-radius: var(--radius-pill);
-  background: var(--fern);
-  padding: 10px 18px;
+  background: var(--primary);
+  padding: 8px 14px;
   font-size: var(--text-body);
-  font-weight: 700;
-  color: var(--on-fern);
+  font-weight: 600;
+  color: var(--on-primary);
 }
 .skip-link:focus {
   top: 12px;
 }
 
 .card {
-  border-radius: var(--radius-leaf-sm);
+  border-radius: var(--radius-card);
   border: 1px solid var(--line);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
-/* Indicador «Modo de prueba»: ficha de papel con borde de trazos. */
+/* Indicador «Modo de prueba»: franja con el tono de aviso. */
 .sandbox {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-height: 30px;
   border-radius: var(--radius-pill);
-  border: 1px dashed currentColor;
-  background: var(--sandbox-bg);
-  color: var(--sandbox-ink);
-  padding: 6px 14px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  padding: 4px 14px;
   font-size: var(--text-detail);
-  font-weight: 700;
+  font-weight: 500;
 }
 }
 
@@ -688,21 +881,22 @@ body {
   :root,
   .dark {
     color-scheme: light;
-    --fog: #fff;
-    --fog-2: #f1f1ef;
+    --canvas: #fff;
     --surface: #fff;
-    --line: #bfc7bf;
-    --edge: #4b5a4f;
+    --surface-2: #f1f1ef;
+    --sunken: #f1f1ef;
+    --line: #bfbfba;
+    --edge: #4b4b47;
     --ink: #000;
     --ink-2: #222;
     --ink-3: #333;
-    --fern: #1f4d2a;
+    --primary: #121212;
     --ok: #1f4d2a;
-    --heliconia: #b5361e;
-    --sandbox-bg: #fff;
-    --sandbox-ink: #000;
+    --bad: #b42318;
+    --warn-soft: #fff;
+    --warn: #000;
   }
-  header.canopy,
+  header.hero,
   .skip-link,
   div[role='status']:has(+ #main-content) {
     display: none !important;

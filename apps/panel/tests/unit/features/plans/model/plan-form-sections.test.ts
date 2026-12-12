@@ -46,12 +46,12 @@ function status(
 describe('PLAN_SECTIONS · las seis secciones del formulario', () => {
   it('van en el orden del formulario, cada una con su ancla y su título', () => {
     expect(PLAN_SECTIONS.map((s) => [s.id, s.title])).toEqual([
-      ['plan-essentials', 'Lo esencial'],
-      ['plan-photos', 'Fotos'],
-      ['plan-experience', 'La experiencia'],
+      ['plan-essentials', 'Esenciales'],
+      ['plan-experience', 'Experiencia'],
       ['plan-itinerary', 'Itinerario'],
       ['plan-meeting-point', 'Punto de encuentro'],
-      ['plan-cancellation', 'Cancelación y reembolsos'],
+      ['plan-photos', 'Fotos'],
+      ['plan-cancellation', 'Cancelación'],
     ]);
   });
 
@@ -67,7 +67,7 @@ describe('PLAN_SECTIONS · las seis secciones del formulario', () => {
   });
 });
 
-describe('Lo esencial', () => {
+describe('Esenciales', () => {
   it('lista con título, destino, precio, duración y hora de salida: muestra el precio y la duración', () => {
     expect(status('essentials', complete())).toEqual(['ready', `${cop(150000)} · 1 día`]);
   });
@@ -107,7 +107,7 @@ describe('Fotos', () => {
   });
 });
 
-describe('La experiencia', () => {
+describe('Experiencia', () => {
   it('sin resumen ni descripción es opcional', () => {
     expect(status('experience', complete({ summary: ' ', description: '' }))).toEqual(['neutral', 'Opcional']);
   });
@@ -173,13 +173,13 @@ describe('Punto de encuentro', () => {
   });
 });
 
-describe('Cancelación y reembolsos', () => {
+describe('Cancelación', () => {
   it('con una política válida está lista y resume la cancelación gratuita', () => {
     expect(status('cancellation', complete())).toEqual(['ready', 'Gratis hasta 48 h antes']);
     expect(status('cancellation', complete({ freeCancellationHours: 1 }))).toEqual(['ready', 'Gratis hasta 1 h antes']);
   });
 
-  it('la hora de salida no cuenta aquí (vive en «Lo esencial»)', () => {
+  it('la hora de salida no cuenta aquí (vive en «Esenciales»)', () => {
     expect(status('cancellation', complete({ departureTime: '' }))[0]).toBe('ready');
   });
 

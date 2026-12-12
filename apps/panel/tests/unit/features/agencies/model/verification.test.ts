@@ -99,7 +99,7 @@ describe('textoVigencia', () => {
   it('vencida: días en singular y plural', () => {
     expect(validityText(agency({ rnt_vigente_hasta: '2026-10-24' }), TODAY)).toEqual({
       text: 'RNT vencido hace 1 día',
-      className: 'text-heliconia',
+      className: 'text-bad',
     });
     expect(validityText(agency({ rnt_vigente_hasta: '2026-10-20' }), TODAY).text).toBe(
       'RNT vencido hace 5 días',
@@ -109,7 +109,7 @@ describe('textoVigencia', () => {
   it('por vencer: hoy, 1 día y varios', () => {
     expect(validityText(agency({ rnt_vigente_hasta: '2026-10-25' }), TODAY)).toEqual({
       text: 'RNT vence hoy',
-      className: 'text-sandbox-ink',
+      className: 'text-warn',
     });
     expect(validityText(agency({ rnt_vigente_hasta: '2026-10-26' }), TODAY).text).toBe(
       'RNT vence en 1 día',

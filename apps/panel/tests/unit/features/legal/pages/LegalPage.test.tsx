@@ -52,6 +52,16 @@ describe('Legal: Volver', () => {
   });
 });
 
+describe('Legal: encabezado', () => {
+  it('lleva la marca y un botón para cambiar el tema aunque no haya sesión', async () => {
+    renderPage('privacidad');
+    expect(text(screen.getByRole('banner'))).toContain('Documentos legales');
+    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
+    expect(screen.getByRole('button', { name: 'Cambiar a modo claro' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+  });
+});
+
 describe('Legal: contenido', () => {
   it('muestra la versión, el título, el resumen y cada sección del documento', () => {
     const { container } = renderPage('privacidad');

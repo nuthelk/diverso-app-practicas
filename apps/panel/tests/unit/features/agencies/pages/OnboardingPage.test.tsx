@@ -1,18 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
+vi.mock('@/features/auth/model/auth', async () => (await import('@tests/fake-auth')).fakeAuth({ userId: 'u-1', email: 'ana@agencia.co' }));
 vi.mock('@/features/agencies/api/agencies.api', () => ({ registerAgency: vi.fn() }));
 vi.mock('@/features/legal/api/legal.api', () => ({ recordConsent: vi.fn() }));
 
+import { signOut } from '@/features/auth/model/auth';
 import { registerAgency } from '@/features/agencies/api/agencies.api';
 import { recordConsent } from '@/features/legal/api/legal.api';
+import { chooseTheme } from '@/shared/lib/theme';
 import OnboardingPage from '@/features/agencies/pages/OnboardingPage';
 
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  localStorage.clear();
+  chooseTheme('light');
 });
 
 // La página vive en /onboarding; `route()` dice a dónde navegó.
@@ -40,6 +45,58 @@ const accept = async () => {
   await fireEvent.click(screen.getByRole('checkbox', { name: /tratamiento de mis datos/ }));
   await fireEvent.click(screen.getByRole('checkbox', { name: /Acepto los/ }));
 };
+
+describe('Onboarding: pantalla enfocada', () => {
+  it('la barra propia muestra la marca, la cuenta y deja cerrar la sesión', async () => {
+    const { container, route } = renderPage();
+    expect(text(container)).toContain('DiversoPanel de agencias');
+    expect(text(container)).toContain('ana@agencia.co');
+    await fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(signOut).toHaveBeenCalled();
+    await vi.waitFor(() => expect(route()).toBe('/login'));
+  });
+
+  it('la barra deja cambiar el tema', async () => {
+    renderPage();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
+    expect(screen.getByRole('button', { name: 'Cambiar a modo claro' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+  });
+
+  it('lista los tres pasos y marca el primero como el actual', () => {
+    renderPage();
+    const steps = within(screen.getByRole('list', { name: 'Pasos para vender en Diverso' })).getAllByRole('listitem');
+    expect(steps.map((step) => text(step).replace(/^\d/, ''))).toEqual([
+      'Registra tus datosNombre, RNT y matrícula mercantil de tu agencia.',
+      'VerificamosRevisamos tu RNT y te avisamos por correo.',
+      'Publica y vendeCrea planes con fechas y cupos, y recibe pagos.',
+    ]);
+    expect(steps.map((step) => step.getAttribute('aria-current'))).toEqual(['step', null, null]);
+  });
+
+  it('el formulario se divide en Datos legales, Contacto y Presentación, y cierra con la nota y el envío', () => {
+    renderPage();
+    const form = screen.getByRole('form', { name: 'Datos de la agencia' });
+    expect(within(form).getAllByRole('heading', { level: 2 }).map((heading) => text(heading))).toEqual([
+      'Datos legales',
+      'Contacto',
+      'Presentación',
+    ]);
+    expect(text(form)).toContain('Te avisaremos por correo cuando verifiquemos tu agencia.');
+    expect(within(form).getByRole('button', { name: 'Enviar a verificación' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Registra tu agencia' })).toBeTruthy();
+  });
+
+  it('mientras envía el botón dice «Enviando…» y queda deshabilitado', async () => {
+    vi.mocked(recordConsent).mockReturnValue(new Promise(() => {}));
+    renderPage();
+    await fill();
+    await accept();
+    await submit();
+    const busy = (await screen.findByRole('button', { name: 'Enviando…' })) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+  });
+});
 
 describe('Onboarding', () => {
   it('cada campo tiene etiqueta; el RNT se explica en palabras y los opcionales lo dicen', () => {

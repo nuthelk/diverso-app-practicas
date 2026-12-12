@@ -39,7 +39,7 @@ const PARTIAL_PERCENT = /^Porcentaje de reembolso parcial/;
 
 /** El texto de la política que verá el viajero (va en su recuadro, junto a los campos). */
 const travelerText = () => text(screen.getByTestId('policy-text'));
-const essentials = () => screen.getByRole('region', { name: 'Lo esencial' });
+const essentials = () => screen.getByRole('region', { name: 'Esenciales' });
 const departure = () => screen.getByLabelText('Hora de salida *') as HTMLInputElement;
 
 async function fillBasics(container: HTMLElement) {
@@ -60,7 +60,7 @@ describe('PlanForm · política de cancelación', () => {
     expect(travelerText()).toBe('Cancelación gratuita hasta 48 horas antes. Menos de 48 horas: sin reembolso.');
     const preview = screen.getByRole('group', { name: 'Lo que verá el viajero' });
     expect(preview.contains(screen.getByTestId('policy-text'))).toBe(true);
-    expect(screen.getByRole('region', { name: 'Cancelación y reembolsos' }).contains(preview)).toBe(true);
+    expect(screen.getByRole('region', { name: 'Cancelación' }).contains(preview)).toBe(true);
     expect(screen.queryByLabelText('Política de cancelación', { selector: 'textarea' })).toBeNull(); // ya no se escribe a mano
   });
 
@@ -238,8 +238,8 @@ describe('PlanForm · política de cancelación', () => {
   });
 });
 
-describe('Lo esencial · hora de salida', () => {
-  it('está en «Lo esencial» junto al precio y la duración, con «Hora de Colombia.» como ayuda bajo el campo', () => {
+describe('Esenciales · hora de salida', () => {
+  it('está en «Esenciales» junto al precio y la duración, con «Hora de Colombia.» como ayuda bajo el campo', () => {
     renderForm();
     const input = departure();
     expect(essentials().contains(input)).toBe(true);

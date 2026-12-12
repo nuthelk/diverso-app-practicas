@@ -40,9 +40,14 @@ describe('Chips', () => {
     expect(screen.getByRole('button', { name: 'Próximas 12' }).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('usa la clase compartida .chip', () => {
+  it('es una pista segmentada (.seg); con size="sm" lleva la versión baja', () => {
     renderControl();
-    for (const b of screen.getAllByRole('button')) expect(b.classList.contains('chip')).toBe(true);
+    const group = screen.getByRole('group', { name: 'Qué salidas ver' });
+    expect(group.classList.contains('seg')).toBe(true);
+    expect(group.classList.contains('seg-sm')).toBe(false);
+    cleanup();
+    render(<Chips options={OPTIONS} value="prox" onChange={() => {}} label="Qué salidas ver" size="sm" />);
+    expect(screen.getByRole('group', { name: 'Qué salidas ver' }).classList.contains('seg-sm')).toBe(true);
   });
 });
 
@@ -71,6 +76,16 @@ describe('Segmentado (radio group)', () => {
     const onChange = renderControl();
     await fireEvent.click(screen.getByRole('radio', { name: 'Oscuro' }));
     expect(onChange).toHaveBeenCalledExactlyOnceWith('dark');
+  });
+
+  it('es una pista segmentada (.seg); con size="sm" lleva la versión baja', () => {
+    renderControl();
+    const group = screen.getByRole('radiogroup', { name: 'Tema' });
+    expect(group.classList.contains('seg')).toBe(true);
+    expect(group.classList.contains('seg-sm')).toBe(false);
+    cleanup();
+    render(<SegmentedControl options={THEMES} value="system" onChange={() => {}} label="Tema" size="sm" />);
+    expect(screen.getByRole('radiogroup', { name: 'Tema' }).classList.contains('seg-sm')).toBe(true);
   });
 
   it('las flechas eligen la vecina, con vuelta al principio y al final, y le pasan el foco', async () => {

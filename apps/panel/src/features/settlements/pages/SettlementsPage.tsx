@@ -1,75 +1,28 @@
+import { useState } from 'react';
 import PageSkeleton from '@/shared/ui/PageSkeleton';
 import Page from '@/shared/ui/Page';
 import PageHeader from '@/shared/ui/PageHeader';
 import Card from '@/shared/ui/Card';
 import MetricsStrip from '@/shared/ui/MetricsStrip';
 import Metric from '@/shared/ui/Metric';
-import DataTable, { type Column } from '@/shared/ui/DataTable';
-import StatusPill from '@/shared/ui/StatusPill';
 import Empty from '@/shared/ui/Empty';
+import Icon from '@/shared/ui/Icon';
+import { ICONS } from '@/shared/ui/icons';
 import { cop, plural } from '@/shared/lib/format';
-import {
-  settlementTypeLabel,
-  periodText,
-  canExecute,
-  settlementTotals,
-  accountText,
-  type Settlement,
-} from '../model/settlements';
+import { accountText, initialSelection, settlementTotals } from '../model/settlements';
 import { useSettlements } from '../hooks/useSettlements';
+import SettlementList from '../components/SettlementList';
+import SettlementDetailPanel from '../components/SettlementDetailPanel';
 
 /** Servicios prestados desde los que la agencia recibe anticipo (Anexo 8 §3.2). */
 const MIN_SERVICES_FOR_ADVANCE = 10;
 
-const COLUMNS: Column[] = [
-  { key: 'period', title: 'Periodo', primary: true },
-  { key: 'type', title: 'Tipo' },
-  { key: 'gross', title: 'Bruto', num: true },
-  { key: 'commission', title: 'Comisión', num: true },
-  { key: 'net', title: 'Neto', num: true },
-  { key: 'advances', title: 'Anticipos ya entregados', num: true },
-  { key: 'toPay', title: 'A pagar', num: true },
-  { key: 'status', title: 'Estado' },
-];
-
-function cell(l: Settlement, c: Column) {
-  switch (c.key) {
-    case 'period':
-      return (
-        <a className="link font-semibold whitespace-nowrap" href={'#/liquidaciones/' + l.id}>
-          {periodText(l.periodo_inicio, l.periodo_fin)}
-        </a>
-      );
-    case 'type':
-      return settlementTypeLabel(l.tipo);
-    case 'gross':
-      return cop(l.monto_bruto);
-    case 'commission':
-      return <span className="text-sandbox-ink">- {cop(l.comision)}</span>;
-    case 'net':
-      return cop(l.monto_neto);
-    case 'advances':
-      return cop(l.anticipos_descontados);
-    case 'toPay':
-      return <span className="font-bold">{cop(l.monto_a_pagar)}</span>;
-    default:
-      // Los `{' '}` separan la píldora de cada nota en el texto (no se ven: las notas son bloques).
-      return (
-        <div>
-          <StatusPill status={l.estado} />{' '}
-          {l.estado === 'pendiente' && !canExecute(l) && (
-            <div className="mt-0.5 text-detail text-ink-2">Se descontará de la próxima semanal</div>
-          )}{' '}
-          {l.referencia_prueba && <div className="mt-0.5 text-detail text-ink-2 break-all">{l.referencia_prueba}</div>}
-        </div>
-      );
-  }
-}
-
-/** Liquidaciones de la agencia. Contenedor: los datos llegan de `useSettlements`. */
+/** Liquidaciones de la agencia: las cifras, la cuenta de destino y, lado a lado, la lista y el detalle de la elegida. Contenedor: los datos llegan de `useSettlements`. */
 export default function SettlementsPage() {
   const { loading, error, data } = useSettlements();
   const { agency, settlements, account, services } = data;
+  // La que la persona eligió en la lista; mientras no elija (o si ya no existe), la que abre `initialSelection`.
+  const [chosen, setChosen] = useState<string | null>(null);
 
   if (loading) return <PageSkeleton rows={5} className="h-14" />;
   if (error) return <Empty icon="offline" title="Sin conexión" message={error} />;
@@ -80,6 +33,7 @@ export default function SettlementsPage() {
   const totals = settlementTotals(settlements);
   const pendingCount = settlements.filter((l) => l.estado === 'pendiente').length;
   const paidCount = settlements.filter((l) => l.estado === 'pagada_prueba').length;
+  const selectedId = settlements.some((l) => l.id === chosen) ? chosen : initialSelection(settlements);
   const advanceText = agency.anticipo_bloqueado
     ? 'Tus anticipos están bloqueados por el equipo Diverso. Escríbenos si necesitas revisarlo.'
     : services === null
@@ -94,8 +48,7 @@ export default function SettlementsPage() {
         title="Liquidaciones"
         context={
           <>
-            Cada lunes se liquida lo que prestaste la semana anterior: lo vendido, menos la comisión de Diverso (
-            {agency.comision_pct}%) y los anticipos que ya recibiste. Compáralo con tus{' '}
+            Cada semana liquidamos tus ventas pagadas y dispersamos el saldo a tu cuenta. Compáralo con tus{' '}
             <a className="link" href="#/ventas">
               Ventas
             </a>
@@ -104,62 +57,74 @@ export default function SettlementsPage() {
         }
       />
 
-      <div className="mt-6">
-        <MetricsStrip columns={2}>
-          <Metric
-            label="Pendiente de dispersar"
-            value={cop(totals.pending)}
-            sub={`${pendingCount} ${plural(pendingCount, 'liquidación', 'liquidaciones')}`}
-            tone="warning"
-          />
-          <Metric
-            label="Dispersado (prueba)"
-            value={cop(totals.paidTest)}
-            sub={`${paidCount} ${plural(paidCount, 'liquidación', 'liquidaciones')}`}
-            tone="ok"
-          />
-        </MetricsStrip>
-      </div>
-
-      <div className="mt-5 space-y-1.5 text-body text-ink-2">
-        <p>
-          {account ? (
-            <>
-              Cuenta para dispersiones: <strong className="text-ink">{accountText(account)}</strong> ·{' '}
-              <a className="link" href="#/cuenta-dispersiones">
-                Cambiar
+      <div className="mt-5 grid items-stretch gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-8">
+          <MetricsStrip columns={2}>
+            <Metric
+              label="Pendiente de dispersar"
+              value={cop(totals.pending)}
+              sub={`${pendingCount} ${plural(pendingCount, 'liquidación', 'liquidaciones')}`}
+              tone="warning"
+            />
+            <Metric
+              label="Dispersado (prueba)"
+              value={cop(totals.paidTest)}
+              sub={`${paidCount} ${plural(paidCount, 'liquidación', 'liquidaciones')} · modo de prueba, sin dinero real`}
+              tone="ok"
+            />
+          </MetricsStrip>
+        </div>
+        <Card
+          title="Cuenta de destino"
+          className="h-full xl:col-span-4"
+          action={
+            account && (
+              <a className="link text-detail" href="#/cuenta-dispersiones">
+                Cambiar cuenta
               </a>
-            </>
+            )
+          }
+        >
+          {account ? (
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-block bg-sunken text-ink-2">
+                <Icon path={ICONS.bank} />
+              </span>
+              <div className="min-w-0">
+                <b className="block font-semibold tabular-nums">{accountText(account)}</b>{' '}
+                <small className="block truncate text-detail text-ink-3">{account.titular}</small>
+              </div>
+            </div>
           ) : (
-            <>
-              <span className="font-bold text-sandbox-ink">Aún no registras tu cuenta para dispersiones</span> — sin ella no se
-              puede ejecutar ninguna liquidación.{' '}
+            <p className="text-detail text-ink-2">
+              <span className="font-bold text-warn">Aún no registras tu cuenta para dispersiones</span> — sin ella no se puede
+              ejecutar ninguna liquidación.{' '}
               <a className="link" href="#/cuenta-dispersiones">
                 Registrarla
               </a>
-            </>
+            </p>
           )}
-        </p>
-        {advanceText && <p>{advanceText}</p>}
+        </Card>
       </div>
 
-      <Card label="Liquidaciones de la agencia" flush className="mt-6 overflow-hidden">
-        {settlements.length === 0 ? (
+      {advanceText && <p className="mt-4 text-detail text-ink-2">{advanceText}</p>}
+
+      {settlements.length === 0 ? (
+        <Card label="Liquidaciones de la agencia" flush className="mt-4">
           <Empty
             icon="receipt"
             title="Aún no hay liquidaciones"
             message="La primera aparece el lunes siguiente a la semana en que prestes un servicio pagado."
           />
-        ) : (
-          <DataTable
-            caption="Liquidaciones de la agencia, de la más reciente a la más antigua"
-            columns={COLUMNS}
-            rows={settlements}
-            rowKey={(l) => l.id}
-            cell={cell}
-          />
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <div className="mt-4 grid items-start gap-4 xl:grid-cols-12">
+          <div className="xl:col-span-7">
+            <SettlementList settlements={settlements} selectedId={selectedId} onSelect={setChosen} />
+          </div>
+          <div className="xl:col-span-5">{selectedId && <SettlementDetailPanel key={selectedId} id={selectedId} onSelect={setChosen} />}</div>
+        </div>
+      )}
     </Page>
   );
 }

@@ -5,10 +5,10 @@
  */
 
 import type { Agency } from '@/features/agencies/model/agency';
-import type { Plan } from '@/features/plans/model/plan';
+import { bogotaDate, type Plan } from '@/features/plans/model/plan';
 import type { AgencyReview } from '@/features/reviews/model/reviews';
 import type { SaleRow } from '@/features/sales/model/sales';
-import { cop, decimal1, plural } from '@/shared/lib/format';
+import { decimal1, plural } from '@/shared/lib/format';
 import { cancellationSummary, type BookingCancellation, type CancellationSummary, type Refund } from './cancellations';
 import { decimalChange, percentChange, pointsChange, type Change } from './comparison';
 import { compactCop, percentText } from './format';
@@ -16,8 +16,9 @@ import { cancelledDepartures, occupancyByPlan, totalOccupancy, type Occupancy, t
 import { paymentMethodShares, walletShare, type MethodShare } from './payment-methods';
 import { periodSummary, type DateRange, type StatsPeriod } from './period';
 import { ratingSummary, reviewsIn, type RatingSummary } from './ratings';
-import { averagePerUnit, bucketUnit, revenueBuckets, type BucketUnit, type RevenueBucket } from './revenue';
+import { averagePerUnit, bucketUnit, currentBucketIndex, revenueBuckets, type BucketUnit, type RevenueBucket } from './revenue';
 import { salesFigures, type SalesFigures } from './sales-figures';
+import { figureTrends, type FigureTrends } from './trends';
 
 /** Lo que se lee para un período: sus ventas y las del anterior, los planes, las cancelaciones y las reseñas. */
 export interface StatisticsData {
@@ -35,16 +36,19 @@ export interface StatisticsData {
   reviews: AgencyReview[];
 }
 
-export type FigureKey = 'net' | 'bookings' | 'travelers' | 'occupancy' | 'ticket';
+export type FigureKey = 'net' | 'bookings' | 'travelers' | 'occupancy' | 'rating';
 
-/** Una cifra clave: valor, cambio frente al período anterior (en todas, subir es bueno), lo de antes y una aclaración. */
+/**
+ * Una cifra clave: valor, cambio frente al período anterior (en todas, subir es bueno), la aclaración que va bajo el
+ * cambio (lo de antes y, si ayuda, de dónde sale) y su línea de tendencia (un punto por tramo del gráfico).
+ */
 export interface KeyFigure {
   key: FigureKey;
   label: string;
   value: string;
   change: Change;
-  before: string;
-  note: string;
+  sub: string;
+  series: number[];
 }
 
 export interface StatisticsView {
@@ -52,7 +56,15 @@ export interface StatisticsView {
   /** No hay ventas, salidas ni reseñas en ninguno de los dos períodos. */
   empty: boolean;
   figures: KeyFigure[];
-  revenue: { unit: BucketUnit; buckets: RevenueBucket[]; total: number; reference: number; previousTotal: number };
+  revenue: {
+    unit: BucketUnit;
+    buckets: RevenueBucket[];
+    /** Índice del tramo que contiene hoy (el que sigue en curso); null si hoy cae fuera del período. */
+    current: number | null;
+    total: number;
+    reference: number;
+    previousTotal: number;
+  };
   occupancy: { plans: PlanOccupancy[]; average: number | null };
   methods: { shares: MethodShare[]; paid: number; wallets: number };
   cancellations: CancellationSummary & {
@@ -64,64 +76,72 @@ export interface StatisticsView {
 }
 
 const whole = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
-const pct = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 
 function keyFigures(
   current: SalesFigures,
   previous: SalesFigures,
   occupancy: Occupancy,
   previousOccupancy: Occupancy,
-  commissionPct: number,
+  ratings: RatingSummary,
+  previousRatings: RatingSummary,
+  trends: FigureTrends,
 ): KeyFigure[] {
-  const lead = current.leadDays === null ? null : Math.round(current.leadDays);
   return [
     {
       key: 'net',
       label: 'Ingresos netos',
       value: compactCop(current.net),
       change: percentChange(current.net, previous.net),
-      before: `antes ${compactCop(previous.net)}`,
-      note: `Ventas ${compactCop(current.gross)} menos ${pct.format(commissionPct)} % de comisión`,
+      sub: `antes ${compactCop(previous.net)}`,
+      series: trends.net,
     },
     {
       key: 'bookings',
-      label: 'Reservas',
+      label: 'Reservas pagadas',
       value: whole.format(current.bookings),
       change: percentChange(current.bookings, previous.bookings),
-      before: `antes ${whole.format(previous.bookings)}`,
-      note: lead === null ? 'Pagadas y no canceladas' : `Pagadas y no canceladas · anticipación media: ${lead} ${plural(lead, 'día', 'días')}`,
+      sub: `antes ${whole.format(previous.bookings)}`,
+      series: trends.bookings,
     },
     {
       key: 'travelers',
       label: 'Viajeros',
       value: whole.format(current.travelers),
       change: percentChange(current.travelers, previous.travelers),
-      before: `antes ${whole.format(previous.travelers)}`,
-      note: current.travelersPerBooking === null ? 'Sin reservas pagadas' : `${decimal1(current.travelersPerBooking)} viajeros por reserva`,
+      sub: `antes ${whole.format(previous.travelers)}`,
+      series: trends.travelers,
     },
     {
       key: 'occupancy',
-      label: 'Ocupación media',
+      label: 'Ocupación promedio',
       value: occupancy.rate === null ? '—' : percentText(occupancy.rate),
       change: pointsChange(occupancy.rate, previousOccupancy.rate),
-      before: previousOccupancy.rate === null ? 'sin salidas antes' : `antes ${percentText(previousOccupancy.rate)}`,
-      note:
-        occupancy.offered > 0
-          ? `${whole.format(occupancy.taken)} de ${whole.format(occupancy.offered)} cupos en ${occupancy.departures} ${plural(occupancy.departures, 'salida', 'salidas')}`
-          : 'Sin salidas en este período',
+      sub: [
+        previousOccupancy.rate === null ? 'sin salidas antes' : `antes ${percentText(previousOccupancy.rate)}`,
+        occupancy.offered > 0 && `${whole.format(occupancy.taken)} de ${whole.format(occupancy.offered)} cupos`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      series: trends.occupancy,
     },
     {
-      key: 'ticket',
-      label: 'Ticket promedio',
-      value: current.averageTicket === null ? '—' : cop(current.averageTicket),
-      change: percentChange(current.averageTicket, previous.averageTicket),
-      before: previous.averageTicket === null ? 'sin ventas antes' : `antes ${cop(previous.averageTicket)}`,
-      note: 'Lo que paga una reserva en total',
+      key: 'rating',
+      label: 'Calificación promedio',
+      value: ratings.average === null ? '—' : decimal1(ratings.average),
+      change: decimalChange(ratings.average, previousRatings.average),
+      sub: [
+        previousRatings.average === null ? 'sin reseñas antes' : `antes ${decimal1(previousRatings.average)}`,
+        ratings.count > 0 && `${ratings.count} ${plural(ratings.count, 'reseña', 'reseñas')}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      series: trends.rating,
     },
   ];
 }
 
-export function statisticsView(data: StatisticsData): StatisticsView {
+/** Todo lo que muestra la página; [today] decide qué tramo del gráfico sigue en curso. */
+export function statisticsView(data: StatisticsData, today = new Date()): StatisticsView {
   const { period, previous } = data;
   const current = salesFigures(data.sales);
   const before = salesFigures(data.previousSales);
@@ -133,6 +153,7 @@ export function statisticsView(data: StatisticsData): StatisticsView {
   const ratings = ratingSummary(reviewsIn(data.reviews, period));
   const previousRatings = ratingSummary(reviewsIn(data.reviews, previous));
   const shares = paymentMethodShares(data.sales);
+  const buckets = revenueBuckets(data.sales, period);
 
   return {
     summary: periodSummary(data.agency?.nombre ?? 'Tu agencia', period, previous),
@@ -142,10 +163,11 @@ export function statisticsView(data: StatisticsData): StatisticsView {
       occupancy.departures === 0 &&
       previousOccupancy.departures === 0 &&
       data.reviews.length === 0,
-    figures: keyFigures(current, before, occupancy, previousOccupancy, data.agency?.comision_pct ?? 0),
+    figures: keyFigures(current, before, occupancy, previousOccupancy, ratings, previousRatings, figureTrends(buckets, data.plans, data.reviews)),
     revenue: {
       unit,
-      buckets: revenueBuckets(data.sales, period),
+      buckets,
+      current: currentBucketIndex(buckets, bogotaDate(today)),
       total: current.net,
       previousTotal: before.net,
       reference: averagePerUnit(before.net, previous, unit),

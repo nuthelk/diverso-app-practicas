@@ -102,16 +102,17 @@ describe('Página del plan · cabecera', () => {
     expect(insightsMock).toHaveBeenCalledWith('p-1');
   });
 
-  it('muestra volver a Planes, el título, el estado y la línea con destino, categoría, duración, precio y reseñas', async () => {
+  it('muestra volver a Planes, el título, el estado y la línea con lugar, duración, precio y calificación', async () => {
     await mount();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Comuna 13 + cable tour' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Planes' }).getAttribute('href')).toBe('#/planes');
     const header = screen.getByRole('banner');
     expect(text(header)).toContain('Publicado');
-    expect(text(header)).toContain('Antioquia · Urbano · 5 horas');
-    expect(text(header)).toMatch(/\$\s?129\.000/);
-    expect(text(header)).toContain('4,8 de 5 · 4 reseñas');
+    expect(text(header)).toContain('Antioquia · 5 horas');
+    expect(text(header)).toMatch(/\$\s?129\.000 por persona/);
+    expect(within(header).getByRole('img', { name: '4,8 de 5 estrellas' })).toBeTruthy();
+    expect(text(header)).toContain('4,8 (4 reseñas)');
   });
 
   it('un borrador lo dice y un plan sin reseñas escribe «Sin reseñas»', async () => {
@@ -122,9 +123,9 @@ describe('Página del plan · cabecera', () => {
     expect(header).not.toContain('0,0');
   });
 
-  it('«Editar» lleva al formulario y «Fechas y cupos» abre el diálogo del plan; al cerrarlo se recarga', async () => {
+  it('«Editar plan» lleva al formulario y «Fechas y cupos» abre el diálogo del plan; al cerrarlo se recarga', async () => {
     await mount();
-    expect(screen.getByRole('link', { name: 'Editar' }).getAttribute('href')).toBe('#/planes/editar/p-1');
+    expect(screen.getByRole('link', { name: 'Editar plan' }).getAttribute('href')).toBe('#/planes/editar/p-1');
     fireEvent.click(screen.getByRole('button', { name: 'Fechas y cupos' }));
     expect(screen.getByRole('dialog', { name: 'Fechas y cupos de Comuna 13 + cable tour' })).toBeTruthy();
     expect(insightsMock).toHaveBeenCalledTimes(1);
@@ -219,22 +220,36 @@ describe('Página del plan · próximas salidas', () => {
     const departures = section('Próximas salidas');
     expect(departures.getAllByRole('heading', { level: 3 })).toHaveLength(3);
     const first = text(departures.getAllByRole('listitem')[0]);
+    expect(first).toContain('Viernes 6 de noviembre');
     expect(first).toContain('9:00 a. m.');
     expect(first).toContain('4 de 13 ocupados');
+    expect(first).toContain('9 libres');
     expect(first).toContain('2 reservas');
-    expect(first).toContain('2 confirmados · 2 por pagar · 9 libres');
+    expect(first).toContain('2 confirmados · 2 por pagar');
+    const seats = departures.getByRole('meter', { name: '4 de 13 cupos ocupados' });
+    expect(seats.getAttribute('aria-valuenow')).toBe('4');
+    expect(seats.getAttribute('aria-valuemax')).toBe('13');
     expect(text(departures.getAllByRole('listitem')[1])).toContain('1 reserva');
     expect(text(departures.getAllByRole('listitem')[2])).toContain('0 reservas');
     fireEvent.click(departures.getByRole('button', { name: 'Ver todas las salidas' }));
     expect(screen.getByRole('dialog', { name: 'Fechas y cupos de Comuna 13 + cable tour' })).toBeTruthy();
   });
 
-  it('cada salida tiene «Abrir salida», que lleva a la página de esa fecha', async () => {
+  it('el título de cada salida es un enlace «Abrir salida» a la página de esa fecha', async () => {
     await mount();
     const links = section('Próximas salidas').getAllByRole('link', { name: /^Abrir salida/ });
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['#/salidas/fecha-2026-11-06', '#/salidas/fecha-2026-11-13', '#/salidas/fecha-2026-11-20']);
-    expect(text(links[0])).toBe('Abrir salida');
-    expect(links[0].getAttribute('aria-label')).toMatch(/^Abrir salida del vie,? 6 (de )?nov$/);
+    expect(text(links[0])).toBe('Viernes 6 de noviembre');
+    expect(links[0].getAttribute('aria-label')).toBe('Abrir salida del Viernes 6 de noviembre');
+  });
+
+  it('una salida llena lo dice en lugar de los cupos libres', async () => {
+    const full = { ...comuna, plan_dates: comuna.plan_dates.map((d) => (d.fecha === '2026-11-06' ? { ...d, cupo_disponible: 0 } : d)) };
+    await mount(insights({ plan: full }));
+    const first = text(section('Próximas salidas').getAllByRole('listitem')[0]);
+    expect(first).toContain('13 de 13 ocupados');
+    expect(first).toContain('Lleno');
+    expect(first).not.toContain('libres');
   });
 
   it('con tres o menos salidas no hace falta «Ver todas»', async () => {
@@ -288,11 +303,39 @@ describe('Página del plan · próximas salidas', () => {
 });
 
 describe('Página del plan · gráficos y reseña', () => {
-  it('«Ventas por mes» suma las pagadas por mes del viaje', async () => {
+  it('«Ventas por mes» dibuja una barra por mes del viaje con lo pagado y sus reservas, y el total del período', async () => {
     await mount();
-    const t = text(screen.getByRole('region', { name: 'Ventas por mes' }));
-    expect(t).toContain('Noviembre 2026');
-    expect(t).toMatch(/\$\s?387\.000 · 2/);
+    const chart = section('Ventas por mes');
+    expect(chart.getAllByRole('img').map((bar) => bar.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^Noviembre 2026: \$\s?387\.000, 2 reservas$/)]);
+    expect(text(screen.getByRole('region', { name: 'Ventas por mes' }))).toMatch(/Total del período · \$\s?387\.000 2 reservas/);
+  });
+
+  it('«Ventas por mes» resalta el mes de hoy con su cifra, rellena los meses sin ventas y gradúa el eje', async () => {
+    // «Desde el inicio»: octubre (el mes de hoy) y noviembre, con $ 387.000 cada uno.
+    await mount();
+    fireEvent.click(radio('Desde el inicio'));
+    const chart = section('Ventas por mes');
+    const bars = chart.getAllByRole('img');
+    expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual([
+      expect.stringMatching(/^Octubre 2026 \(este mes\): \$\s?387\.000, 2 reservas$/),
+      expect.stringMatching(/^Noviembre 2026: \$\s?387\.000, 2 reservas$/),
+    ]);
+    expect(bars[0].className).toContain('bg-bar-hi');
+    expect(bars[1].className).not.toContain('bg-bar-hi');
+    expect(text(bars[0])).toMatch(/\$\s?387\.000oct · 2 reservas/); // el globo solo en la barra actual
+    expect(text(bars[1])).toBe('');
+    expect(text(chart.getByText('Total del período', { exact: false }).parentElement)).toMatch(/\$\s?774\.000 4 reservas/);
+    // El eje: 387.000 sube a un tope de $ 400 mil en cuatro tramos.
+    expect(text(screen.getByRole('region', { name: 'Ventas por mes' }))).toContain('$ 400 mil$ 300 mil$ 200 mil$ 100 mil0');
+  });
+
+  it('un mes sin ventas entre dos con ventas sale como una barra vacía para que el eje no engañe', async () => {
+    const june = planBuyer({ bookingId: 'b-junio', shortName: 'Rosa M.', planDateId: 'fecha-2026-06-10', date: '2026-06-10', amount: 129000, createdAt: '2026-06-01T15:00:00Z' });
+    await mount(insights({ buyers: [june, buyers[0]] }));
+    fireEvent.click(radio('Desde el inicio'));
+    const labels = section('Ventas por mes').getAllByRole('img').map((bar) => bar.getAttribute('aria-label'));
+    expect(labels).toHaveLength(6); // jun, jul, ago, sep, oct y nov
+    expect(labels[2]).toMatch(/^Agosto 2026: \$\s?0, 0 reservas$/);
   });
 
   it('«Medios de pago» cuenta las reservas pagadas por medio', async () => {
@@ -334,14 +377,6 @@ describe('Página del plan · gráficos y reseña', () => {
 });
 
 describe('Página del plan · compradores', () => {
-  it('va en la columna principal, justo bajo las próximas salidas, y no a todo el ancho al final de la página', async () => {
-    await mount();
-    const departures = screen.getByRole('region', { name: 'Próximas salidas' });
-    const buyers = screen.getByRole('region', { name: 'Compradores' });
-    expect(departures.nextElementSibling).toBe(buyers);
-    expect(screen.getByRole('region', { name: 'Estado de las reservas' }).parentElement).not.toBe(buyers.parentElement);
-  });
-
   it('es una tabla con una fila por reserva del período, la más reciente primero tal como llega', async () => {
     await mount();
     const t = table();
@@ -384,6 +419,57 @@ describe('Página del plan · compradores', () => {
     expect(table().queryByText('No hay reservas hechas en este período.')).toBeNull();
   });
 
+  describe('paginación', () => {
+    // 16 reservas hechas en el período (de la 01 a la 16, la más reciente primero).
+    const many = Array.from({ length: 16 }, (_, i) =>
+      planBuyer({ bookingId: `b-${i + 1}`, shortName: `Comprador ${String(i + 1).padStart(2, '0')}`, createdAt: '2026-10-05T15:00:00Z' }),
+    );
+    const names = () => table().getAllByRole('row').slice(1).map((r) => text(r.querySelector('td')));
+
+    it('muestra siete reservas por página, dice cuáles son y el total de la tabla sigue siendo el de todas', async () => {
+      await mount(insights({ buyers: many }));
+      expect(names()).toHaveLength(7);
+      expect(names()[0]).toContain('Comprador 01');
+      expect(names()[6]).toContain('Comprador 07');
+      const buyersCard = section('Compradores');
+      expect(buyersCard.getByText('1–7 de 16 reservas')).toBeTruthy();
+      expect(buyersCard.getByText('Página 1 de 3')).toBeTruthy();
+      expect(screen.getByRole('table', { name: 'Compradores del plan Comuna 13 + cable tour: 16 reservas' })).toBeTruthy();
+      expect(text(buyersCard.getByText(/^Suman las pagadas/))).toContain('16 reservas · 32 viajeros');
+    });
+
+    it('«Página siguiente» y «Página anterior» pasan de página y se apagan en los extremos', async () => {
+      await mount(insights({ buyers: many }));
+      const buyersCard = section('Compradores');
+      const previous = () => buyersCard.getByRole('button', { name: 'Página anterior' }) as HTMLButtonElement;
+      const next = () => buyersCard.getByRole('button', { name: 'Página siguiente' }) as HTMLButtonElement;
+      expect(previous().disabled).toBe(true);
+      fireEvent.click(next());
+      expect(names()[0]).toContain('Comprador 08');
+      expect(buyersCard.getByText('8–14 de 16 reservas')).toBeTruthy();
+      fireEvent.click(next());
+      expect(names()).toHaveLength(2);
+      expect(buyersCard.getByText('15–16 de 16 reservas')).toBeTruthy();
+      expect(next().disabled).toBe(true);
+      fireEvent.click(previous());
+      expect(buyersCard.getByText('Página 2 de 3')).toBeTruthy();
+    });
+
+    it('cambiar el período vuelve a la primera página', async () => {
+      await mount(insights({ buyers: many }));
+      fireEvent.click(section('Compradores').getByRole('button', { name: 'Página siguiente' }));
+      expect(section('Compradores').getByText('Página 2 de 3')).toBeTruthy();
+      fireEvent.click(radio('6 meses'));
+      expect(section('Compradores').getByText('Página 1 de 3')).toBeTruthy();
+    });
+
+    it('con siete reservas o menos no hay páginas que pasar, pero el rango se dice', async () => {
+      await mount();
+      expect(section('Compradores').getByText('1–4 de 4 reservas')).toBeTruthy();
+      expect(section('Compradores').queryByRole('button', { name: 'Página siguiente' })).toBeNull();
+    });
+  });
+
   it('un plan sin ninguna reserva lo dice', async () => {
     await mount(insights({ buyers: [] }));
     expect(table().getByText('Este plan todavía no tiene compradores.')).toBeTruthy();
@@ -394,11 +480,11 @@ describe('Página del plan · compradores', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => text(h))).toEqual([
       'Resumen de ventas',
-      'Próximas salidas',
-      'Compradores',
       'Ventas por mes',
-      'Medios de pago',
       'Estado de las reservas',
+      'Medios de pago',
+      'Compradores',
+      'Próximas salidas',
       'Última reseña',
     ]);
   });

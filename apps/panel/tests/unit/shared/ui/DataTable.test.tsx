@@ -119,8 +119,8 @@ describe('Metrica y FranjaMetricas', () => {
   it('la principal va sobre el monte oscuro', () => {
     const { container } = renderMetric({ primary: true });
     const root = container.firstElementChild!;
-    expect(root.classList.contains('canopy')).toBe(true);
-    expect(root.className).toContain('bg-forest');
+    expect(root.classList.contains('hero')).toBe(true);
+    expect(root.className).toContain('bg-hero');
   });
 
   it('FranjaMetricas es una lista de definiciones que envuelve sus cifras', () => {

@@ -126,13 +126,18 @@ export interface MonthSales {
   bookings: number;
 }
 
+/** «2026-10» → «Octubre 2026». */
+export function monthLabel(month: string): string {
+  const name = MONTHS[Number(month.slice(5, 7)) - 1];
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${month.slice(0, 4)}`;
+}
+
 /** Las ventas pagadas por mes del viaje, del más viejo al más nuevo (solo los meses con ventas). */
 export function salesByMonth(buyers: PlanBuyer[]): MonthSales[] {
   const months = new Map<string, MonthSales>();
   for (const b of buyers.filter(isPaid)) {
     const key = b.date.slice(0, 7);
-    const name = MONTHS[Number(key.slice(5, 7)) - 1];
-    const month = months.get(key) ?? { key, label: `${name.charAt(0).toUpperCase()}${name.slice(1)} ${key.slice(0, 4)}`, amount: 0, bookings: 0 };
+    const month = months.get(key) ?? { key, label: monthLabel(key), amount: 0, bookings: 0 };
     month.amount += b.amount;
     month.bookings += 1;
     months.set(key, month);

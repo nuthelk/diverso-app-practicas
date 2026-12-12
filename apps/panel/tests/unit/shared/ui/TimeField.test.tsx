@@ -368,20 +368,20 @@ describe('TimeField · elegir en la lista', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('lo elegido se ve como en Select: marca, color de la marca y negrita; las cifras son tabulares', () => {
+  it('lo elegido se ve como en Select: marca, fondo hundido y seminegrita; las cifras son tabulares', () => {
     const { clock, hours, popover } = renderField('07:30');
     fireEvent.click(clock());
     const chosen = option(hours(), '07');
-    expect(chosen.className).toContain('text-fern');
-    expect(chosen.className).toContain('font-bold');
+    expect(chosen.className).toContain('bg-sunken');
+    expect(chosen.className).toContain('font-semibold');
     expect(chosen.querySelector('svg')).toBeTruthy();
     const other = option(hours(), '08');
     expect(other.className).toContain('text-ink');
-    expect(other.className).toContain('hover:bg-fog-2');
+    expect(other.className).toContain('hover:bg-hover');
     expect(other.className).toContain('tabular-nums');
     expect(other.querySelector('svg')).toBeNull();
     const dialog = popover()!;
-    for (const token of ['bg-surface', 'border-line', 'rounded-leaf-sm', 'shadow-xl']) expect(dialog.className).toContain(token);
+    for (const token of ['pop', 'rounded-block']) expect(dialog.className).toContain(token);
   });
 });
 

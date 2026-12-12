@@ -8,6 +8,7 @@ import {
   initialPeriod,
   presetPeriod,
   chipText,
+  previousPeriod,
   periodTitle,
   periodPhrase,
 } from '@/features/overview/model/period';
@@ -101,6 +102,25 @@ describe('textoChip', () => {
     expect(chip(dayPeriod('2027-01-04'))).toBe('lun 4 ene 2027');
     expect(chip(rangePeriod('2027-01-04', '2027-01-10'))).toBe('4–10 ene 2027');
     expect(chip(rangePeriod('2026-12-28', '2027-01-03'))).toBe('28 dic – 3 ene 2027');
+  });
+});
+
+describe('previousPeriod', () => {
+  it('el período anterior de igual largo, pegado al actual', () => {
+    expect(previousPeriod({ from: '2026-11-05', to: '2026-11-05' })).toEqual({ from: '2026-11-04', to: '2026-11-04' });
+    expect(previousPeriod({ from: '2026-11-09', to: '2026-11-15' })).toEqual({ from: '2026-11-02', to: '2026-11-08' });
+    // Un mes de 30 días se compara con los 30 días anteriores, no con el mes calendario anterior.
+    expect(previousPeriod({ from: '2026-11-01', to: '2026-11-30' })).toEqual({ from: '2026-10-02', to: '2026-10-31' });
+  });
+
+  it('cruza de mes y de año', () => {
+    expect(previousPeriod({ from: '2027-01-01', to: '2027-01-07' })).toEqual({ from: '2026-12-25', to: '2026-12-31' });
+  });
+
+  it('acepta un período completo y no depende de la zona horaria', () => {
+    for (const zone of ZONES) {
+      expect(inTimeZone(zone, () => previousPeriod(presetPeriod('next30', WEDNESDAY))), zone).toEqual({ from: '2026-10-12', to: '2026-11-10' });
+    }
   });
 });
 

@@ -44,3 +44,8 @@ export function decimalChange(current: number | null, previous: number | null): 
   if (diff === 0) return FLAT;
   return { trend: diff > 0 ? 'up' : 'down', text: `${sign(diff)}${decimal1(Math.abs(diff))}` };
 }
+
+/** Lo que cambió, sin el signo («20 %», «8 pts», «0,1»): la flecha y el «Subió» o «Bajó» dicen el sentido. Null sin cambio o sin dato. */
+export function deltaAmount(change: Change): string | null {
+  return change.trend === 'up' || change.trend === 'down' ? change.text.slice(1) : null;
+}

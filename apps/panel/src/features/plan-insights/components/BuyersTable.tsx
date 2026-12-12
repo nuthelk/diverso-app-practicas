@@ -1,11 +1,17 @@
+import { useState } from 'react';
 import Avatar from '@/shared/ui/Avatar';
 import Card from '@/shared/ui/Card';
 import DataTable, { type Column } from '@/shared/ui/DataTable';
+import Pager from '@/shared/ui/Pager';
 import StatusPill from '@/shared/ui/StatusPill';
 import { cop, plural, shortDate } from '@/shared/lib/format';
+import { paginate } from '@/shared/lib/pagination';
 import { buyerFigures, buyerMethodText, isPaid, type PlanBuyer } from '../model/buyers';
 import BuyerDetailsView from './BuyerDetailsView';
 import DetailsToggle, { type BuyerDetailsState } from './DetailsToggle';
+
+/** Cuántas reservas lleva cada página de la tabla. */
+const PAGE_SIZE = 7;
 
 // Seis columnas para caber en la columna principal junto a los paneles (a 1440 px mide ~810 px): el código va bajo
 // el comprador y el medio de pago bajo el monto.
@@ -18,7 +24,12 @@ const COLUMNS: Column[] = [
   { key: 'details', title: 'Datos' },
 ];
 
-/** «Compradores»: una fila por reserva del período, con el nombre corto; «Ver datos» solo en las pagadas. */
+const reservations = (n: number) => `${n} ${plural(n, 'reserva', 'reservas')}`;
+
+/**
+ * «Compradores»: una fila por reserva del período, con el nombre corto y siete por página; «Ver datos» solo en las pagadas.
+ * Quien lo usa le pone `key` con el período para que un cambio de período vuelva a la primera página.
+ */
 export default function BuyersTable({
   planTitle,
   buyers,
@@ -32,7 +43,9 @@ export default function BuyersTable({
   hasBuyers: boolean;
   details: BuyerDetailsState;
 }) {
+  const [page, setPage] = useState(1);
   const figures = buyerFigures(buyers);
+  const shown = paginate(buyers, page, PAGE_SIZE);
 
   function cell(b: PlanBuyer, column: Column) {
     switch (column.key) {
@@ -40,16 +53,16 @@ export default function BuyersTable({
         return (
           <span className="inline-flex items-center gap-2.5">
             <span aria-hidden="true">
-              <Avatar initials={b.shortName} size={30} />
+              <Avatar initials={b.shortName} size={30} tone="auto" />
             </span>
             <span className="grid">
-              <span>{b.shortName}</span>{' '}
-              <span className="figure text-detail text-ink-2">{b.code}</span>
+              <span className="font-semibold">{b.shortName}</span>{' '}
+              <span className="figure text-detail font-normal text-ink-3">{b.code}</span>
             </span>
           </span>
         );
       case 'date':
-        return <span className="figure">{shortDate(b.date)}</span>;
+        return <span className="figure whitespace-nowrap">{shortDate(b.date)}</span>;
       case 'pax':
         return b.pax;
       case 'amount':
@@ -83,13 +96,14 @@ export default function BuyersTable({
   return (
     <Card
       title="Compradores"
-      description="Todas las reservas del período, primero el viaje más reciente · el nombre corto es lo único visible hasta que pidas los datos"
+      description="Reservas del período, primero el viaje más reciente"
+      action={<span className="figure rounded-pill bg-sunken px-2 py-0.5 text-note font-semibold text-ink-3">{buyers.length}</span>}
       flush
     >
       <DataTable<PlanBuyer>
-        caption={`Compradores del plan ${planTitle}: ${buyers.length} ${plural(buyers.length, 'reserva', 'reservas')}`}
+        caption={`Compradores del plan ${planTitle}: ${reservations(buyers.length)}`}
         columns={COLUMNS}
-        rows={buyers}
+        rows={shown.items}
         rowKey={(b) => b.bookingId}
         cell={cell}
         detail={(b) => {
@@ -99,15 +113,17 @@ export default function BuyersTable({
         empty={hasBuyers ? 'No hay reservas hechas en este período.' : 'Este plan todavía no tiene compradores.'}
       />
       {buyers.length > 0 && (
-        <p className="border-t border-line px-5 py-3 text-detail text-ink-2">
-          Suman las pagadas (confirmadas y completadas):{' '}
-          <b className="figure text-ink">
-            {figures.bookings} {plural(figures.bookings, 'reserva', 'reservas')} · {figures.travelers}{' '}
-            {plural(figures.travelers, 'viajero', 'viajeros')} · {cop(figures.gross)}
-          </b>
-          . Las pendientes de pago y las canceladas no cuentan. «Ver datos» está en las reservas confirmadas y en las
-          completadas hasta 30 días después del viaje.
-        </p>
+        <>
+          <p className="border-t border-line px-4.5 py-3 text-detail text-ink-3">
+            Suman las pagadas (confirmadas y completadas):{' '}
+            <b className="figure text-ink">
+              {reservations(figures.bookings)} · {figures.travelers} {plural(figures.travelers, 'viajero', 'viajeros')} · {cop(figures.gross)}
+            </b>
+            . Las pendientes de pago y las canceladas no cuentan. «Ver datos» está en las reservas confirmadas y en las
+            completadas hasta 30 días después del viaje.
+          </p>
+          <Pager paged={shown} onPage={setPage} noun={['reserva', 'reservas']} detailed />
+        </>
       )}
     </Card>
   );

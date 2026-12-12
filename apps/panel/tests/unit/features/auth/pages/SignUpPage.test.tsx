@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { text } from '@tests/fixtures';
 import { renderWithRoute } from '@tests/render';
 
@@ -26,6 +26,30 @@ async function fill(password = 'secreta1') {
   await fireEvent.input(emailInput(), { target: { value: '  ana@agencia.co ' } });
   await fireEvent.input(passwordInput(), { target: { value: password } });
 }
+
+describe('Registro: pantalla', () => {
+  it('el panel de marca cuenta cómo empieza a vender una agencia en tres pasos', () => {
+    renderPage();
+    expect(screen.getByRole('heading', { level: 2, name: 'Así empiezas a vender' })).toBeTruthy();
+    const steps = screen.getByRole('list', { name: 'Pasos para empezar a vender' });
+    expect(within(steps).getAllByRole('listitem').map((step) => text(step))).toEqual([
+      '1Registra tus datosNombre, RNT y matrícula mercantil de tu agencia.',
+      '2VerificamosRevisamos tu RNT y te avisamos por correo.',
+      '3Publica y vendeCrea planes con fechas y cupos, y recibe pagos.',
+    ]);
+  });
+
+  it('la contraseña se puede mostrar y volver a ocultar', async () => {
+    renderPage();
+    const reveal = screen.getByRole('button', { name: 'Mostrar contraseña' });
+    expect(reveal.getAttribute('aria-pressed')).toBe('false');
+    await fireEvent.click(reveal);
+    expect(passwordInput().type).toBe('text');
+    expect(reveal.getAttribute('aria-pressed')).toBe('true');
+    await fireEvent.click(reveal);
+    expect(passwordInput().type).toBe('password');
+  });
+});
 
 describe('Registro', () => {
   it('los campos tienen etiqueta, un solo h1 y el botón de crear la cuenta', () => {
@@ -76,7 +100,8 @@ describe('Registro', () => {
     expect(text(status)).toContain('Revisa tu correo');
     expect(text(status)).toContain('ana@agencia.co');
     expect(route()).toBe('/registro');
-    expect(text(container)).toContain('Entra aquí');
+    expect(screen.getByRole('link', { name: 'Volver a iniciar sesión' }).getAttribute('href')).toBe('#/login');
+    expect(screen.queryByRole('button', { name: 'Crear cuenta' })).toBeNull();
   });
 
   it('si el correo ya existe lo dice y ofrece iniciar sesión', async () => {

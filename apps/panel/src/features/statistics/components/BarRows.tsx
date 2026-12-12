@@ -7,7 +7,7 @@ export interface BarRow {
   ratio: number;
   /** Lo que se escribe: a la derecha del nombre (`aside`) o a continuación de la barra (`after`). */
   value: ReactNode;
-  /** Relleno de la barra (token del tema): `bg-fern` por defecto. */
+  /** Relleno de la barra (token del tema): `bg-primary` por defecto. */
   fill?: string;
 }
 
@@ -33,7 +33,7 @@ export default function BarRows({
     <div role="img" aria-label={label} className="grid gap-3.5">
       {rows.map((r) => {
         const ratio = Math.max(0, Math.min(1, r.ratio));
-        const fill = r.fill ?? 'bg-fern';
+        const fill = r.fill ?? 'bg-primary';
         // Sin nada: una raya mínima, para que se vea que la fila está y vale cero.
         const zero = <div className="h-full w-0.5 shrink-0 bg-edge"></div>;
         return layout === 'aside' ? (
