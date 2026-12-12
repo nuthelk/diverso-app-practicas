@@ -2,7 +2,7 @@
 
 Página pública para promocionar la app del viajero y que la persona descargue el APK para Android. Es un sitio
 estático hecho con [Astro](https://astro.build): `npm run build` genera `dist/`, listo para cualquier hosting estático.
-Brief y decisiones: `odd/tasks/landing-page.md`.
+Diseño vigente y decisiones: `odd/tasks/landing-app-first.md` (el brief original, en `odd/tasks/landing-page.md`).
 
 ## Comandos
 
@@ -46,15 +46,15 @@ página muestra ese marcador tal cual.
 ```
 src/
   config/site.ts        las variables de arriba
-  pages/index.astro     compone el layout, el marco y las 12 secciones, en orden
+  pages/index.astro     compone el layout, el marco y las 7 secciones, en orden
   pages/version.json.ts publica `/version.json` (`lib/version-manifest.ts`) con la versión vigente para la app
   layouts/              BaseLayout.astro: <head>, SEO, fuente, script previo al pintado
-  styles/               tokens.css (paleta clara y oscura) y global.css (base, botones, reveal, movimiento reducido)
+  styles/               tokens.css (paleta neutra de la app) y global.css (base, botones, capas, movimiento reducido)
   assets/photos/        fotos fuente (Astro genera AVIF y WebP) y sus créditos; assets/screens/ para las capturas
   sections/<sección>/   TODO lo que usa solo esa sección: componente, piezas, modelo y script
-  components/site/      el marco de la página: Nav, Footer, IconSprite y el colibrí guía
+  components/site/      el marco de la página: Nav y Footer
   components/ui/        piezas que usan dos o más secciones (o el marco)
-  lib/                  TypeScript puro, sin DOM, con pruebas
+  lib/                  TypeScript puro, sin DOM: fotos y capturas (images.ts), créditos, dispositivo y manifiesto de versión
   scripts/              comportamiento del navegador que comparten varias secciones
 tests/                  espeja src/
 public/                 favicons, colibrí y la imagen de Open Graph (se sirven tal cual)
@@ -71,29 +71,37 @@ Reglas de colocación:
    vecinos.
 5. Los estilos de un componente van en su `<style>`; solo lo compartido va en `styles/`.
 
-## Agregar las capturas de la app
+## Diseño
 
-El carrusel «La app por dentro» usa capturas reales de la app del viajero, tomadas en web con un teléfono simulado de
-390 × 844 px a escala ×3 (1170 × 2532 px, proporción 9:19,5, tema claro y cuenta demo). Si falta alguna imagen, el
-carrusel muestra un marcador `{CAPTURA: …}` en su lugar. `explore` también es el teléfono del hero (`Hero.astro` la importa
-directo), así que esa no puede faltar. Para cambiarlas o repetirlas, guarda cada captura en
-`src/assets/screens/` con estos nombres y esa misma proporción:
+La página presenta **la app**, no solo los lugares, con la paleta neutra de la app del viajero (`tokens.css` copia los
+valores de `apps/viajero/src/ui/theme/colors.ts`): blanco y casi negro, con el verde solo en la acción principal, lo
+verificado y una sección. Es clara siempre; la banda de descarga usa los valores del modo oscuro de la app (`.on-night`).
 
-| Archivo (`.png`, `.jpg` o `.webp`) | Pantalla |
-|---|---|
-| `explore` | Explorar |
-| `plan-detail` | Ficha del plan |
-| `compare` | Comparador |
-| `payment` | Pago con Wompi |
-| `bookings` | Mis reservas |
+- **Hero:** al elegir un destino cambian juntas la foto, su texto y la ficha que muestra el teléfono. Los datos están en
+  `src/sections/hero/showcase.ts`.
+- **Cuatro pasos:** cada paso cambia la pantalla del teléfono (`src/sections/app-tour/steps.ts`).
+- **Destinos:** doce fotos con las categorías de la app (`src/sections/destinations/gallery.ts`).
 
-No hay que tocar código para reemplazar una imagen: `AppTour.astro` y `Hero.astro` las sirven con `<Picture>` y Astro las optimiza (AVIF y WebP).
-El texto alternativo de cada una está en `slides` de `AppTour.astro`.
+Sin JavaScript se ven el primer destino, el primer paso y todas las fotos; los botones que no harían nada se ocultan.
 
-Las capturas muestran la app tal cual está, con los datos del catálogo demo: algunas fotos de portada no corresponden
-al plan y los precios y fechas cambian con el catálogo. La captura de pago (`payment`) muestra en sus
-píxeles el aviso «Modo de prueba»: repítela cuando los pagos sean reales. Conviene repetirlas todas cuando el catálogo tenga
-fotos definitivas.
+## Capturas de la app
+
+Los teléfonos muestran capturas **reales** de la app del viajero, no dibujos. Son de 1170 × 2532 px (390 × 844 a escala
+×3), tomadas en web con un teléfono simulado. Cuando cambie el diseño de la app, repítelas con el mismo nombre en
+`src/assets/screens/`; no hay que tocar código.
+
+| Archivo (`.png`) | Pantalla | Dónde se ve |
+|---|---|---|
+| `plan-rio-claro`, `plan-guatape`, `plan-puente-occidente`, `plan-comuna-13` | Ficha de un plan | Hero, uno por destino |
+| `explore` | Explorar | Paso 1 |
+| `compare` | Comparador | Paso 2 |
+| `checkout` | Confirmar y pagar | Paso 3 |
+| `bookings` | Mis reservas | Paso 4 |
+| `explore-dark` | Explorar en modo oscuro | Descarga |
+
+Son planes de demostración y la página lo dice bajo el hero. La captura `checkout` muestra en sus píxeles el aviso
+«Modo de prueba»: repítela cuando los pagos sean reales. Ninguna debe mostrar textos sobre devolver dinero ni anular
+una reserva (ver las reglas de abajo).
 
 ## Publicar
 
@@ -128,15 +136,20 @@ La página tiene tono de lanzamiento: la app se presenta como lista. Aun así:
   la línea «Por ahora los pagos de la app no cobran dinero real.» de `src/sections/download/Download.astro` y la respuesta
   de «¿Me van a cobrar de verdad?» en `src/sections/faq/Faq.astro`. **Cuando los pagos sean reales, bórralas** (y repite la
   captura de pago).
-- **No** se inventan testimonios, nombres de personas, cifras, calificaciones ni logos de medios o aliados. La cara de atrás
-  de «Reseñas de quien viajó» es solo la interfaz (estrellas, «Reseña verificada» y líneas en gris), sin palabras de nadie.
-- El comparador es una **demostración con precios ilustrativos** (`src/lib/demo-plans.ts`) y lo dice en una línea bajo las
-  tarjetas. Si cambian los números, cambian también las pruebas de `tests/`.
+- **No** se inventan testimonios, nombres de personas, cifras, calificaciones ni logos de medios o aliados. La reseña de
+  «Reseñas de quien viajó» es solo la interfaz (estrellas, «Viaje realizado» y líneas en gris), sin palabras de nadie.
+- Los planes que se ven en las capturas y en «Lo que ves es lo que hay» son de **demostración**, y la página lo dice.
 - **No** se usa la insignia oficial «Disponible en Google Play»: la app todavía no está en la tienda, y el FAQ lo dice sin
   prometer fechas.
 - Donde falta un dato real queda un marcador visible entre llaves.
 
+## Regla de contenido
+
+La página **no habla de reembolsos ni de cancelaciones**, por decisión de producto. `tests/copy.test.ts` falla si alguna de
+esas palabras entra en `src/`.
+
 ## Créditos de las fotos
 
-Fotos de Unsplash. Autores, enlaces y licencia en [`src/assets/photos/README.md`](src/assets/photos/README.md); el
-crédito también aparece en el pie de la página.
+Fotos de Wikimedia Commons con licencia CC BY-SA. El crédito del pie es obligatorio: sale de
+[`src/lib/photo-credits.ts`](src/lib/photo-credits.ts) y las reglas están en
+[`src/assets/photos/README.md`](src/assets/photos/README.md).
