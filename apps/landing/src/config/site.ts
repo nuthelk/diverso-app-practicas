@@ -13,13 +13,13 @@
 export const APK_URL = 'https://github.com/nuthelk/diverso-app-practicas/releases/latest/download/diverso.apk';
 
 /** (VERSION) Versión de la app. */
-export const VERSION = '1.0.3';
+export const VERSION = '1.0.4';
 
 /**
  * (VERSION_CODE) Número de versión que compara la app (`android.versionCode` de `apps/viajero/app.json`): 1.0.0 = 1,
- * 1.0.1 = 2, 1.0.2 = 3, 1.0.3 = 4. Súbelo en cada APK nuevo; la app avisa cuando es mayor que el suyo. Se publica en `/version.json`.
+ * 1.0.1 = 2, 1.0.2 = 3, 1.0.3 = 4, 1.0.4 = 5. Súbelo en cada APK nuevo; la app avisa cuando es mayor que el suyo. Se publica en `/version.json`.
  */
-export const VERSION_CODE = 4;
+export const VERSION_CODE = 5;
 
 /**
  * (MIN_VERSION_CODE) Versión más vieja que aún puede usarse. La app con un `versionCode` menor a este debe actualizar
@@ -29,9 +29,9 @@ export const MIN_VERSION_CODE = 1;
 
 /** (NOTAS) Qué cambió en esta versión, en una o dos frases: es el texto del aviso de actualización en la app. */
 export const RELEASE_NOTES =
-  'Ahora la app te avisa cuando hay una versión nueva y la descarga e instala desde la misma app.';
+  'Nuevo diseño: fondo blanco en modo claro y negro en modo oscuro, con el verde solo en lo importante.';
 
-/** (TAMAÑO) Peso del APK en MB (34 740 063 bytes en la v1.0.3, como lo muestra Android). */
+/** (TAMAÑO) Peso del APK en MB (34 740 063 bytes en la v1.0.4, como lo muestra Android). */
 export const SIZE_MB = '34,7';
 
 /** (FECHA) Fecha de publicación del APK. */

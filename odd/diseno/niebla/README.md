@@ -3,6 +3,8 @@
 Mockups HTML del canvas «Diverso viajero — rediseño y movimiento». Son la fuente de verdad del rediseño de
 `apps/viajero` (plan: `odd/tasks/rediseno-niebla.md`).
 
+**Colores reemplazados (2026-12-12):** los de estos mockups ya no valen; la fuente es ahora `apps/viajero/src/ui/theme/colors.ts` (ver `odd/tasks/viajero-neutral-palette.md`).
+
 - Cada archivo `Final*.dc.html` es **una pantalla** (390 × 844). Los estilos inline son la especificación exacta
   (colores, medidas, radios, tipografía, sombras) y el `<script>` de cada archivo trae los datos de ejemplo y las
   interacciones (estados, animaciones, curvas en el `<style>` del `<helmet>`).

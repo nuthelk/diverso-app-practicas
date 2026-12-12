@@ -28,18 +28,18 @@ describe('versionManifest', () => {
     });
   });
 
-  it('vale lo acordado para la 1.0.3', () => {
-    expect(manifest.version).toBe('1.0.3');
-    expect(manifest.versionCode).toBe(4);
+  it('vale lo acordado para la 1.0.4', () => {
+    expect(manifest.version).toBe('1.0.4');
+    expect(manifest.versionCode).toBe(5);
     expect(manifest.minVersionCode).toBe(1);
     expect(manifest.publishedAt).toBe('2026-12-12');
     expect(manifest.notes).toBe(
-      'Ahora la app te avisa cuando hay una versión nueva y la descarga e instala desde la misma app.',
+      'Nuevo diseño: fondo blanco en modo claro y negro en modo oscuro, con el verde solo en lo importante.',
     );
   });
 
   it('apunta al APK del release con etiqueta de esa versión (no al «latest», que se mueve)', () => {
-    expect(manifest.apkUrl).toBe('https://github.com/nuthelk/diverso-app-practicas/releases/download/v1.0.3/diverso.apk');
+    expect(manifest.apkUrl).toBe('https://github.com/nuthelk/diverso-app-practicas/releases/download/v1.0.4/diverso.apk');
     expect(manifest.apkUrl).not.toBe(APK_URL);
     expect(manifest.apkUrl.startsWith('https://github.com/nuthelk/diverso-app-practicas/releases/')).toBe(true);
   });
