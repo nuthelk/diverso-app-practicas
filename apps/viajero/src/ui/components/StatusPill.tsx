@@ -14,13 +14,13 @@ export type StatusTone = 'confirmed' | 'pending' | 'cancelled' | 'completed' | '
 export type StatusPillSize = 'regular' | 'small';
 
 /**
- * Fondo y texto de cada tono (`FinalReservas`, `FinalPlan`). «Pendiente» no tiene mockup: ámbar de
- * aviso. Exportado para quien funde el cambio de tono (el estado del detalle de la reserva al cancelar).
+ * Fondo y texto de cada tono (`FinalReservas`, `FinalPlan`). Verde solo «Confirmada», que es el estado
+ * positivo; los cupos son un dato y van neutros. «Pendiente» no tiene mockup: ámbar de aviso.
+ * Exportado para quien funde el cambio de tono (el estado del detalle de la reserva al cancelar).
  */
 export function statusPillColors(tone: StatusTone, p: Palette): [background: string, content: string] {
   switch (tone) {
     case 'confirmed':
-    case 'available':
       return [p.mint, p.onMint];
     case 'pending':
     case 'fewSpots':
@@ -28,6 +28,7 @@ export function statusPillColors(tone: StatusTone, p: Palette): [background: str
     case 'cancelled':
       return [p.dangerContainer, p.onDangerContainer];
     case 'completed':
+    case 'available':
       return [p.tonal, p.inkSecondary];
     case 'soldOut':
       return [p.divider, p.muted];

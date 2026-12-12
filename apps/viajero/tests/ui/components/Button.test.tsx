@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { Button, type ButtonVariant } from '@/ui/components';
-import { contrastRatio, darkPalette, lightPalette, type Palette } from '@/ui/theme';
+import { contrastRatio, darkPalette, lightPalette, linkStyle, type Palette } from '@/ui/theme';
 
 import { advanceTime, animatedTransform } from '../../support/reanimated';
 import { enableReduceMotion, settleReduceMotion } from '../../support/reduce-motion';
@@ -74,12 +74,12 @@ describe('Button', () => {
   const variants: [ButtonVariant, (p: Palette) => { background: string; content: string; border?: string }][] = [
     ['primary', (p) => ({ background: p.brand, content: p.onBrand })],
     ['outline', (p) => ({ background: p.surface, content: p.ink, border: p.outline })],
-    ['tonal', (p) => ({ background: p.mint, content: p.onMint })],
+    ['tonal', (p) => ({ background: p.tonal, content: p.ink })],
     ['dangerOutline', (p) => ({ background: p.surface, content: p.danger, border: p.dangerBorder })],
     // «Sí, cancelar» de la hoja de cancelar (`FinalReservaDetalle`): relleno rojo y texto blanco; en
     // oscuro el rojo es claro y el texto va del color de la superficie (como `onError` de la capa vieja).
     ['danger', (p) => ({ background: p.danger, content: p.surface })],
-    ['text', (p) => ({ background: 'transparent', content: p.brand })],
+    ['text', (p) => ({ background: 'transparent', content: p.ink })],
     // «Cerrar sesión» del consentimiento (`FinalConsentimiento`): de texto, pero apagado.
     ['mutedText', (p) => ({ background: 'transparent', content: p.muted })],
     // «Eliminar cuenta» del Perfil (T8): de texto y en rojo, discreto pero destructivo.
@@ -137,12 +137,18 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Cancelar' }).props.hitSlop).toEqual({ top: 2, bottom: 2 });
   });
 
-  it('de texto: alto 46 y 15/700 en `brand`', async () => {
+  it('de texto: alto 46 y 15/700, con el aspecto de un enlace (tinta y subrayado)', async () => {
     await renderWithTheme(<Button variant="text" label="Ya tengo cuenta — entrar" onPress={() => {}} />);
     expect(styleOf(screen.getByRole('button', { name: 'Ya tengo cuenta — entrar' })).minHeight).toBe(46);
     const t = styleOf(screen.getByText('Ya tengo cuenta — entrar'));
     expect(t.fontSize).toBe(15);
     expect(t.fontFamily).toBe('Manrope_700Bold');
+    expect(t).toMatchObject(linkStyle(lightPalette));
+  });
+
+  it.each(['primary', 'outline', 'tonal', 'mutedText', 'dangerText'] as const)('%s no lleva subrayado', async (variant) => {
+    await renderWithTheme(<Button variant={variant} label="Cancelar" onPress={() => {}} />);
+    expect(styleOf(screen.getByText('Cancelar')).textDecorationLine).toBeUndefined();
   });
 
   it('con ícono: el ícono va en el color del contenido', async () => {

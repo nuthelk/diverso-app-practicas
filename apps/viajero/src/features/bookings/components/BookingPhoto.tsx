@@ -7,7 +7,7 @@ import { Icon, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 /**
- * Foto del plan de una reserva (`FotoReserva`) que llena a su contenedor, o un respaldo menta con el
+ * Foto del plan de una reserva (`FotoReserva`) que llena a su contenedor, o un respaldo gris con el
  * emoji de la categoría (o una maleta si la reserva no trae el plan). El historial ya no se
  * desatura: `FinalReservas` lo apaga bajando la tarjeta entera al 85 %.
  */
@@ -18,9 +18,9 @@ export function BookingPhoto({ booking }: { booking: Booking }) {
   const [failed, setFailed] = useState(false);
 
   const fallback = (testID?: string) => (
-    <View testID={testID} style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.mint }]}>
+    <View testID={testID} style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.tonal }]}>
       {plan === null ? (
-        <Icon name="luggage_rounded" size={40} color={p.onMint} />
+        <Icon name="luggage_rounded" size={40} color={p.muted} />
       ) : (
         <Text accessible={false} importantForAccessibility="no" style={{ fontSize: 40 }}>
           {EMOJI_EXPERIENCE_CATEGORY[plan.category]}

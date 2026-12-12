@@ -44,7 +44,7 @@ describe('FiltersButton', () => {
 
     const badge = screen.getByTestId('filters-badge', { includeHiddenElements: true });
     expect(badge).toHaveTextContent('2');
-    expect(styleOf(badge).backgroundColor).toBe(lightPalette.brand);
+    expect(styleOf(badge).backgroundColor).toBe(lightPalette.inverse);
     expect(button().props.accessibilityValue).toEqual({ text: '2 activos' });
   });
 

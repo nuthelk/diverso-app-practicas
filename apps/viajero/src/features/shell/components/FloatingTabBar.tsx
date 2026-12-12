@@ -47,7 +47,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  * lista deja `useTabBarClearance()` de aire. Informa su alto al navegador
  * (`BottomTabBarHeightCallbackContext`), de donde lo lee ese hook.
  *
- * La activa es una píldora `mint` con ícono y etiqueta 14/800 `onMint`; las demás, solo el ícono 21
+ * La activa es una píldora `activeTab` con ícono y etiqueta 14/800 `ink`; las demás, solo el ícono 21
  * `muted` con su nombre accesible. Dibuja en el orden de la marca (`TABS`) y busca cada ruta por
  * nombre: Expo Router guarda las pestañas en su orden canónico y declararlas en otro orden hacía que
  * despachara ROUTE_NAMES_CHANGED. Tocar la activa no hace nada (cada pestaña es una sola pantalla).
@@ -71,7 +71,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
         const route = state.routes.find((r) => r.name === tab.routeName);
         if (!route) return null;
         const active = state.routes[state.index]?.key === route.key;
-        const color = active ? p.onMint : p.muted;
+        const color = active ? p.ink : p.muted;
         const handlePress = () => {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!active && !event.defaultPrevented) navigateToTab(route.key);
@@ -88,7 +88,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
               styles.tab,
               {
                 paddingHorizontal: active ? ACTIVE_PADDING : INACTIVE_PADDING,
-                backgroundColor: active ? p.mint : 'transparent',
+                backgroundColor: active ? p.activeTab : 'transparent',
               },
             ]}
           >

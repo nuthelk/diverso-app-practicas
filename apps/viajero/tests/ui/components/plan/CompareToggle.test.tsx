@@ -35,12 +35,12 @@ describe('CompareToggle', () => {
   it.each([
     ['claro', 'light', lightPalette],
     ['oscuro', 'dark', darkPalette],
-  ] as const)('elegido (%s): fondo de la marca con un check y «Quitar de comparar: {plan}»', async (_n, mode, p) => {
+  ] as const)('elegido (%s): fondo `inverse` con un check y «Quitar de comparar: {plan}»', async (_n, mode, p) => {
     await renderWithTheme(<CompareToggle planTitle={TITLE} selected onPress={() => {}} />, { mode });
     const button = screen.getByRole('button', { name: `Quitar de comparar: ${TITLE}` });
     expect(button).toBeSelected();
-    expect(styleOf(button).backgroundColor).toBe(p.brand);
-    expect(icon('check')).toMatchObject({ size: 18, color: p.onBrand });
+    expect(styleOf(button).backgroundColor).toBe(p.inverse);
+    expect(icon('check')).toMatchObject({ size: 18, color: p.onInverse });
   });
 
   it('nombra el plan: con varios en pantalla, el lector sabe cuál agrega o quita (T21)', () => {

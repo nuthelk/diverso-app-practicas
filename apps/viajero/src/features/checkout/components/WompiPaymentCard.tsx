@@ -30,8 +30,8 @@ const testHintType = font(12, '600');
 const smallType = font(12, '600', 18);
 
 /**
- * «Pago» (`FinalCheckout`): la tarjeta «Pagar con Wompi» (borde 1,5 de la marca, candado sobre menta)
- * con el texto de seguridad y los medios en píldoras; debajo, el desplegable «Modo de prueba…» con
+ * «Pago» (`FinalCheckout`): la tarjeta «Pagar con Wompi» (la sección teñida de la pantalla: `mint` con
+ * borde 1,5 `mintBorder`) con el texto de seguridad y los medios en píldoras; debajo, el desplegable «Modo de prueba…» con
  * los datos de prueba y el aviso de los 30 minutos. El medio se elige en la página de Wompi: aquí
  * solo se informa cuáles acepta.
  */
@@ -39,9 +39,9 @@ export function WompiPaymentCard() {
   const p = useTheme().palette;
   return (
     <CheckoutSection title="Pago">
-      <View testID="wompi-card" style={[styles.card, { backgroundColor: p.surface, borderColor: p.brand }]}>
+      <View testID="wompi-card" style={[styles.card, { backgroundColor: p.mint, borderColor: p.mintBorder }]}>
         <View style={styles.titleRow}>
-          <View testID="wompi-lock" style={[styles.lock, { backgroundColor: p.mint }]}>
+          <View testID="wompi-lock" style={[styles.lock, { backgroundColor: p.surface }]}>
             <Icon name="lock" size={18} color={p.onMint} />
           </View>
           <Text height={null} style={[titleType, styles.flexible, { color: p.ink }]}>
@@ -54,7 +54,7 @@ export function WompiPaymentCard() {
         </Text>
         <View style={styles.methods}>
           {paymentMethods.map((name) => (
-            <View key={name} testID="payment-method" style={[styles.method, { backgroundColor: p.background }]}>
+            <View key={name} testID="payment-method" style={[styles.method, { backgroundColor: p.surface }]}>
               <Text height={null} style={[pillType, { color: p.ink }]}>
                 {name}
               </Text>
@@ -91,7 +91,7 @@ function TestMode() {
         accessibilityState={{ expanded: open }}
         style={[styles.testHeader, pressed ? styles.pressed : null]}
       >
-        <Icon name="flask" size={20} color={p.onMint} />
+        <Icon name="flask" size={20} color={p.ink} />
         <View style={styles.testTexts}>
           <Text height={null} style={[testTitleType, { color: p.ink }]}>
             Modo de prueba — no se cobra dinero real

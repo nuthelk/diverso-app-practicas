@@ -23,7 +23,7 @@ describe('Field', () => {
     const box = styleOf(screen.getByTestId('field'));
     expect(box.height).toBe(60);
     expect(box.borderRadius).toBe(18);
-    expect(box.backgroundColor).toBe(lightPalette.background);
+    expect(box.backgroundColor).toBe(lightPalette.field);
     expect(box.borderWidth).toBe(1.5);
     expect(box.borderColor).toBe('transparent');
 
@@ -95,13 +95,13 @@ describe('Field', () => {
     expect(icon('mail')).toMatchObject({ size: 20, color: lightPalette.muted });
   });
 
-  it('enfocado: borde `brand`, halo de 3 px al 16 % y fondo `surface`; al salir vuelve', async () => {
+  it('enfocado: borde `ink`, halo de 3 px y fondo `surface`; al salir vuelve', async () => {
     await renderWithTheme(<Field testID="field" label="Correo" value="" onChangeText={noop} />);
     const input = screen.getByLabelText('Correo');
 
     await fireEvent(input, 'focus');
     let box = styleOf(screen.getByTestId('field'));
-    expect(box.borderColor).toBe(lightPalette.brand);
+    expect(box.borderColor).toBe(lightPalette.ink);
     expect(box.boxShadow).toBe(lightShadows.focusRing.boxShadow);
     expect(box.backgroundColor).toBe(lightPalette.surface);
 
@@ -109,7 +109,7 @@ describe('Field', () => {
     box = styleOf(screen.getByTestId('field'));
     expect(box.borderColor).toBe('transparent');
     expect(box.boxShadow).toBeUndefined();
-    expect(box.backgroundColor).toBe(lightPalette.background);
+    expect(box.backgroundColor).toBe(lightPalette.field);
   });
 
   it('prefijo «+57» antes del valor, en `muted`', async () => {
@@ -159,30 +159,30 @@ describe('Field', () => {
   });
 
   describe('contorneado (`outlined`, la hoja «Editar perfil» de `FinalPerfil`)', () => {
-    it('sin relleno y con borde `borderStrong` en reposo; mismo alto, radio y tipografía', async () => {
+    it('sin relleno y con borde `checkboxBorder` (≥ 3:1) en reposo; mismo alto, radio y tipografía', async () => {
       await renderWithTheme(<Field testID="field" variant="outlined" label="Nombre" value="Ana" onChangeText={noop} />);
       const box = styleOf(screen.getByTestId('field'));
       expect(box).toMatchObject({
         height: 60,
         borderRadius: 18,
         borderWidth: 1.5,
-        borderColor: lightPalette.borderStrong,
+        borderColor: lightPalette.checkboxBorder,
         backgroundColor: 'transparent',
       });
       expect(styleOf(screen.getByText('Nombre', hidden))).toMatchObject({ fontSize: 12, color: lightPalette.muted });
       expect(styleOf(screen.getByLabelText('Nombre'))).toMatchObject({ fontSize: 16, color: lightPalette.ink });
     });
 
-    it('enfocado: borde `brand` y halo, sin cambiar el fondo; al salir vuelve a `borderStrong`', async () => {
+    it('enfocado: borde `ink` y halo, sin cambiar el fondo; al salir vuelve a `checkboxBorder`', async () => {
       await renderWithTheme(<Field testID="field" variant="outlined" label="Nombre" value="Ana" onChangeText={noop} />);
       await fireEvent(screen.getByLabelText('Nombre'), 'focus');
       let box = styleOf(screen.getByTestId('field'));
-      expect(box).toMatchObject({ borderColor: lightPalette.brand, backgroundColor: 'transparent' });
+      expect(box).toMatchObject({ borderColor: lightPalette.ink, backgroundColor: 'transparent' });
       expect(box.boxShadow).toBe(lightShadows.focusRing.boxShadow);
 
       await fireEvent(screen.getByLabelText('Nombre'), 'blur');
       box = styleOf(screen.getByTestId('field'));
-      expect(box.borderColor).toBe(lightPalette.borderStrong);
+      expect(box.borderColor).toBe(lightPalette.checkboxBorder);
       expect(box.boxShadow).toBeUndefined();
     });
 
@@ -197,7 +197,7 @@ describe('Field', () => {
       await renderWithTheme(<Field testID="field" variant="outlined" label="Nombre" value="Ana" onChangeText={noop} />, {
         mode: 'dark',
       });
-      expect(styleOf(screen.getByTestId('field')).borderColor).toBe(darkPalette.borderStrong);
+      expect(styleOf(screen.getByTestId('field')).borderColor).toBe(darkPalette.checkboxBorder);
     });
   });
 
@@ -205,13 +205,13 @@ describe('Field', () => {
     await renderWithTheme(<Field testID="field" label="Correo" value="ana@correo.com" onChangeText={noop} />, {
       mode: 'dark',
     });
-    expect(styleOf(screen.getByTestId('field')).backgroundColor).toBe(darkPalette.background);
+    expect(styleOf(screen.getByTestId('field')).backgroundColor).toBe(darkPalette.field);
     expect(styleOf(screen.getByText('Correo', hidden)).color).toBe(darkPalette.muted);
     expect(styleOf(screen.getByLabelText('Correo')).color).toBe(darkPalette.ink);
 
     await fireEvent(screen.getByLabelText('Correo'), 'focus');
     const box = styleOf(screen.getByTestId('field'));
-    expect(box.borderColor).toBe(darkPalette.brand);
+    expect(box.borderColor).toBe(darkPalette.ink);
     expect(box.boxShadow).toBe(darkShadows.focusRing.boxShadow);
     expect(box.backgroundColor).toBe(darkPalette.surface);
   });

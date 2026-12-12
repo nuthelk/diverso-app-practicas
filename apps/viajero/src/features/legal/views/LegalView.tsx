@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { LegalDocument, LEGAL_VERSION } from '@/core';
 import { AppRoutes, useSafeBack } from '@/router';
 import { ScreenHeader, Text } from '@/ui/components';
-import { withAlpha, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
 /**
  * Lectura de un documento legal (`/legal/[doc]`: política de datos o términos). Accesible siempre,
@@ -40,9 +40,9 @@ export function LegalView({ docId }: { docId: string }) {
           </Text>
           <View style={{ height: 18 }} />
           <View
-            style={[styles.notice, { backgroundColor: withAlpha(p.mint, 0.55) }]}
+            style={[styles.notice, { backgroundColor: p.tonal }]}
           >
-            <Text selectable height={1.5} style={{ fontSize: 12.5, color: p.onMint }}>
+            <Text selectable height={1.5} style={{ fontSize: 12.5, color: p.inkSecondary }}>
               Borrador para el piloto académico: debe revisarlo un abogado y completarse con los datos del responsable antes del lanzamiento comercial.
             </Text>
           </View>

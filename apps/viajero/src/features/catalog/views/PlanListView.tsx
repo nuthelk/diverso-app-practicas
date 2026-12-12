@@ -127,8 +127,8 @@ export function PlanListView({ scope }: PlanListViewProps) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refresh}
-              colors={[p.brand]}
-              tintColor={p.brand}
+              colors={[p.ink]}
+              tintColor={p.ink}
               progressBackgroundColor={p.surface}
             />
           }

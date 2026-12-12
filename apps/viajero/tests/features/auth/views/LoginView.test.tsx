@@ -165,13 +165,14 @@ describe('aviso al llegar (T8: «Eliminar cuenta» lo deja antes de cerrar la se
   test.each([
     ['claro', 'light', lightPalette],
     ['oscuro', 'dark', darkPalette],
-  ] as const)('en %s: caja `tonal` con el check y el texto en `onMint`', async (_name, mode, p) => {
+  ] as const)('en %s: caja `tonal` con el check y el texto en `ink`', async (_name, mode, p) => {
     leaveLoginNotice(NOTICE);
     await setWindowSize(420, 1000);
     await renderScreen(<LoginView showDemoAccount={false} />, { dependencies: testDependencies(), mode });
     const notice = screen.getByTestId('login-notice');
     expect(flatStyle(notice)).toMatchObject({ backgroundColor: p.tonal, borderRadius: 18 });
-    expect(flatStyle(within(notice).getByText(NOTICE, { includeHiddenElements: true })).color).toBe(p.onMint);
+    expect(flatStyle(within(notice).getByText(NOTICE, { includeHiddenElements: true })).color).toBe(p.ink);
+    expect(flatStyle(within(notice).getByTestId('icon-check', { includeHiddenElements: true })).color).toBe(p.ink);
   });
 });
 

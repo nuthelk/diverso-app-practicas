@@ -1,10 +1,10 @@
 export {
   lightPalette,
+  linkStyle,
   darkPalette,
   contrastRatio,
   defaultTextColor,
   withAlpha,
-  agencyPalette,
   pageBackground,
   type Palette,
 } from './colors';

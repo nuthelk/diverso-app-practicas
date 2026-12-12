@@ -20,7 +20,7 @@ function StepButton({
   label: string;
   enabled: boolean;
   onPress: () => void;
-  /** `+` relleno de marca; `−` contorneado. */
+  /** `+` relleno (`inverse`); `−` contorneado. */
   filled: boolean;
 }) {
   const p = useTheme().palette;
@@ -37,12 +37,12 @@ function StepButton({
       style={[
         styles.step,
         filled
-          ? { backgroundColor: p.brand }
+          ? { backgroundColor: p.inverse }
           : { backgroundColor: p.surface, borderWidth: 1.5, borderColor: p.borderStrong },
         { opacity: enabled ? (pressed ? 0.8 : 1) : 0.5 },
       ]}
     >
-      <Icon name={icon} size={20} color={filled ? p.onBrand : p.ink} />
+      <Icon name={icon} size={20} color={filled ? p.onInverse : p.ink} />
     </Pressable>
   );
 }
@@ -61,7 +61,7 @@ export interface StepperProps {
 }
 
 /**
- * «¿Cuántos viajan?»: − contorneado, el valor 18/800 y + de marca, de a uno y entre [min] y [max]
+ * «¿Cuántos viajan?»: − contorneado, el valor 18/800 y + relleno en tinta, de a uno y entre [min] y [max]
  * (en un límite su botón queda deshabilitado). El valor se anuncia al cambiar.
  */
 export function Stepper({

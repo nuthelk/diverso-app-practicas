@@ -96,6 +96,17 @@ describe('contenido', () => {
     });
   });
 
+  test.each([
+    ['claro', 'light', lightPalette],
+    ['oscuro', 'dark', darkPalette],
+  ] as const)('la cabecera es la sección teñida (%s): menta de borde a borde, también detrás de la barra de estado', async (_name, mode, p) => {
+    await open(confirmedBooking(), mode);
+    const header = styleOf(screen.getByTestId('confirmation-header'));
+    expect(header).toMatchObject({ backgroundColor: p.mint, marginHorizontal: -16, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 });
+    // Sube lo mismo que baja su contenido: el check queda donde estaba.
+    expect(header.marginTop).toBe(-(header.paddingTop as number));
+  });
+
   test('tarjeta `inverse` con «Código de reserva» y el código 24/800 seleccionable', async () => {
     await open();
     const card = screen.getByTestId('booking-code');
@@ -126,7 +137,7 @@ describe('contenido', () => {
     expect(screen.getByText('Código copiado.')).toBeOnTheScreen();
   });
 
-  test('detalle: título 17/800, fecha, personas y punto de encuentro con íconos de la marca, total pagado y el pago', async () => {
+  test('detalle: título 17/800, fecha, personas y punto de encuentro con íconos en `ink`, total pagado y el pago', async () => {
     const booking = confirmedBooking({ pax: 2 });
     await open(booking);
     const detail = screen.getByTestId('trip-detail');
@@ -140,7 +151,7 @@ describe('contenido', () => {
     expect(within(detail).getByText('2 personas')).toBeOnTheScreen();
     expect(within(detail).getByText('Parque Berrío')).toBeOnTheScreen();
     for (const name of ['calendar', 'users', 'map-pin']) {
-      expect(icons(name).map(({ size, color }) => ({ size, color }))).toEqual([{ size: 17, color: lightPalette.brand }]);
+      expect(icons(name).map(({ size, color }) => ({ size, color }))).toEqual([{ size: 17, color: lightPalette.ink }]);
     }
     expect(styleOf(within(detail).getByText('Total pagado'))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_700Bold' });
     expect(styleOf(within(detail).getByText('$ 300.000'))).toMatchObject({ fontSize: 20, fontFamily: 'Manrope_800ExtraBold' });
@@ -155,7 +166,7 @@ describe('contenido', () => {
       fontSize: 12,
       lineHeight: 18,
       fontFamily: 'Manrope_700Bold',
-      color: lightPalette.brand,
+      color: lightPalette.inkSecondary,
     });
   });
 
@@ -166,13 +177,13 @@ describe('contenido', () => {
     expect(screen.getByText('1 persona')).toBeOnTheScreen();
   });
 
-  test('itinerario: los primeros 5 pasos (hora 13/800 de la marca) y «+ 1 paso más en la app»', async () => {
+  test('itinerario: los primeros 5 pasos (hora 13/800 en `ink`) y «+ 1 paso más en la app»', async () => {
     await open(confirmedBooking({ steps: 6 }));
     const itinerary = screen.getByTestId('confirmed-itinerary');
     expect(within(itinerary).getByRole('header', { name: 'Itinerario' })).toBeOnTheScreen();
     expect(within(itinerary).getByText('Paso 5')).toBeOnTheScreen();
     expect(within(itinerary).queryByText('Paso 6')).toBeNull();
-    expect(styleOf(within(itinerary).getByText('00:00'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+    expect(styleOf(within(itinerary).getByText('00:00'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
     expect(styleOf(within(itinerary).getByText('Paso 1'))).toMatchObject({ fontSize: 14, lineHeight: 20, fontFamily: 'Manrope_600SemiBold' });
     expect(styleOf(within(itinerary).getByText('+ 1 paso más en la app'))).toMatchObject({ fontSize: 13, color: lightPalette.muted });
   });

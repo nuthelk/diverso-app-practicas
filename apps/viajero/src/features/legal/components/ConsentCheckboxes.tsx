@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppRoutes } from '@/router';
 import { Checkbox, Text } from '@/ui/components';
-import { manropeFamily, TypeScale, useTheme, withAlpha } from '@/ui/theme';
+import { linkStyle, manropeFamily, TypeScale, useTheme } from '@/ui/theme';
 
 /** Caja de 22 + 12 de aire: el aviso empieza donde empieza el texto de las casillas. */
 const TEXT_INSET = 22 + 12;
@@ -18,7 +18,7 @@ export type ConsentCheckboxesVariant = 'inline' | 'card';
 /**
  * Casillas de autorización expresa (Ley 1581 de 2012), compartidas por el registro y la
  * pantalla de consentimiento. Nunca vienen marcadas: el titular debe aceptarlas de forma activa.
- * Los enlaces (en la marca, 700, subrayados para no depender solo del color) abren el documento sin
+ * Los enlaces (`linkStyle`: tinta, 700 y subrayados) abren el documento sin
  * alternar la casilla.
  */
 export function ConsentCheckboxes({
@@ -48,12 +48,7 @@ export function ConsentCheckboxes({
     <Text
       accessibilityRole="link"
       onPress={() => router.push(route as Href)}
-      style={{
-        color: p.brand,
-        fontFamily: manropeFamily('700'),
-        textDecorationLine: 'underline',
-        textDecorationColor: withAlpha(p.brand, 0.5),
-      }}
+      style={{ ...linkStyle(p), fontFamily: manropeFamily('700') }}
     >
       {text}
     </Text>

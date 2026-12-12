@@ -68,7 +68,7 @@ describe('foto', () => {
   test('avatar 72 con la inicial, «Cambiar foto» (menta, chico, con la cámara) y «Desde la cámara o tu galería»', async () => {
     await renderSheet();
     expect(flat(screen.getByTestId('edit-profile-avatar', hidden))).toMatchObject({ width: 72, height: 72 });
-    expect(flat(changePhoto())).toMatchObject({ minHeight: 40, backgroundColor: lightPalette.mint });
+    expect(flat(changePhoto())).toMatchObject({ minHeight: 40, backgroundColor: lightPalette.tonal });
     expect(icons('camera').map((i) => i.size)).toEqual([16]);
     expect(flat(screen.getByText('Desde la cámara o tu galería'))).toMatchObject({ fontSize: 12, color: lightPalette.muted });
     expect(screen.queryByRole('button', { name: 'Quitar foto' })).toBeNull();
@@ -90,7 +90,7 @@ describe('foto', () => {
     await fireEvent.press(changePhoto());
     expect(within(menu()!).getByRole('button', { name: 'Tomar foto' })).toBeOnTheScreen();
     expect(within(menu()!).getByRole('button', { name: 'Elegir de la galería' })).toBeOnTheScreen();
-    expect(icons('image').map((i) => [i.size, i.color])).toEqual([[18, lightPalette.brand]]);
+    expect(icons('image').map((i) => [i.size, i.color])).toEqual([[18, lightPalette.ink]]);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Tomar foto' }));
     expect(onPickPhoto).toHaveBeenCalledWith('camera');
@@ -130,7 +130,7 @@ describe('datos', () => {
     const { onChangeName, onChangePhone } = await renderSheet();
     const name = screen.getByLabelText('Nombre');
     expect(name.props.value).toBe('Ana');
-    expect(flat(screen.getByTestId('edit-profile-name'))).toMatchObject({ borderColor: lightPalette.borderStrong, backgroundColor: 'transparent' });
+    expect(flat(screen.getByTestId('edit-profile-name'))).toMatchObject({ borderColor: lightPalette.checkboxBorder, backgroundColor: 'transparent' });
     const phone = screen.getByLabelText('Teléfono');
     expect(phone.props).toMatchObject({ value: '310 456 7890', keyboardType: 'phone-pad' });
     expect(screen.getByText('+57', hidden)).toBeTruthy();
@@ -150,7 +150,7 @@ describe('datos', () => {
   test('el correo es de solo lectura: caja `background` con el correo y por qué no se cambia', async () => {
     await renderSheet();
     const email = screen.getByTestId('edit-profile-email');
-    expect(flat(email)).toMatchObject({ backgroundColor: lightPalette.background, borderRadius: 18 });
+    expect(flat(email)).toMatchObject({ backgroundColor: lightPalette.field, borderRadius: 18 });
     expect(email.props.accessibilityLabel).toBe(
       'Correo: ana@correo.test. El correo es tu usuario para entrar y no se cambia desde aquí.',
     );
@@ -189,9 +189,9 @@ describe('acciones', () => {
 
 test('en oscuro: el menú, el correo y los campos con la paleta oscura', async () => {
   await renderSheet({}, { mode: 'dark' });
-  expect(flat(screen.getByTestId('edit-profile-email')).backgroundColor).toBe(darkPalette.background);
-  expect(flat(screen.getByTestId('edit-profile-name')).borderColor).toBe(darkPalette.borderStrong);
-  expect(flat(changePhoto()).backgroundColor).toBe(darkPalette.mint);
+  expect(flat(screen.getByTestId('edit-profile-email')).backgroundColor).toBe(darkPalette.field);
+  expect(flat(screen.getByTestId('edit-profile-name')).borderColor).toBe(darkPalette.checkboxBorder);
+  expect(flat(changePhoto()).backgroundColor).toBe(darkPalette.tonal);
   await fireEvent.press(changePhoto());
   expect(flat(menu()!).backgroundColor).toBe(darkPalette.surface);
 });

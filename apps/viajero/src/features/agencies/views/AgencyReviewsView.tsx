@@ -31,7 +31,7 @@ export interface AgencyReviewsViewProps {
  * Todas las reseñas de una agencia (`/agencia/:id/resenas`, «Ver todas» de su página). Arriba, fijos:
  * «Volver» con «Reseñas» y el nombre de la agencia, el puntaje con el total de reseñas verificadas y
  * los filtros (chips con scroll de lado: «Todas N» y uno por plan con reseñas; el elegido con fondo
- * `selectedTint` y borde de la marca). Debajo scrollea la lista de `ReviewItem`: con todas, cada una
+ * invertido, como los chips de Explorar). Debajo scrollea la lista de `ReviewItem`: con todas, cada una
  * dice de qué plan es y abre su ficha; con un plan elegido, no hace falta. Si la última página vino
  * completa, «Cargar más reseñas». Vacío por filtro, error con «Reintentar» y tirar para actualizar.
  * «Volver» sin historial lleva a la página de la agencia. El estado vive en
@@ -133,7 +133,7 @@ export function AgencyReviewsView({ agencyId }: AgencyReviewsViewProps) {
               accessibilityLabel={`Puntaje ${agency.ratingText} de 5, ${verifiedReviewsText(agency.reviewsTotal)}`}
               style={styles.summary}
             >
-              <Icon name="star" size={22} color={p.brand} />
+              <Icon name="star" size={22} color={p.ink} />
               <Text height={null} style={[scoreType, { color: p.ink }]}>
                 {agency.ratingText}
               </Text>
@@ -152,8 +152,8 @@ export function AgencyReviewsView({ agencyId }: AgencyReviewsViewProps) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refresh}
-              colors={[p.brand]}
-              tintColor={p.brand}
+              colors={[p.ink]}
+              tintColor={p.ink}
               progressBackgroundColor={p.surface}
             />
           }
@@ -176,7 +176,7 @@ export function AgencyReviewsView({ agencyId }: AgencyReviewsViewProps) {
 
 /**
  * Los filtros: «Todas N» y un chip por plan con reseñas («{título} N»), con scroll de lado. El elegido
- * va con fondo `selectedTint`, borde y texto de la marca, y se anuncia `selected`; el lector lee «Malecón
+ * se invierte como los demás chips (fondo y borde `ink`, texto `surface`) y se anuncia `selected`; el lector lee «Malecón
  * y lancha, 3 reseñas».
  */
 function ReviewFilters({
@@ -211,10 +211,10 @@ function ReviewFilters({
             onPress={() => onSelect(filter.planId)}
             style={[
               styles.chip,
-              { backgroundColor: selected ? p.selectedTint : p.surface, borderColor: selected ? p.brand : p.borderStrong },
+              { backgroundColor: selected ? p.ink : p.surface, borderColor: selected ? p.ink : p.borderStrong },
             ]}
           >
-            <Text height={null} numberOfLines={1} style={[TypeScale.chip, styles.chipLabel, { color: selected ? p.brand : p.ink }]}>
+            <Text height={null} numberOfLines={1} style={[TypeScale.chip, styles.chipLabel, { color: selected ? p.surface : p.ink }]}>
               {`${filter.title} ${filter.count}`}
             </Text>
           </PressableScale>

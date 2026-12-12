@@ -12,8 +12,8 @@ const badgeType: TypeStyle = { fontSize: 11, fontFamily: manropeFamily('800'), l
 
 /**
  * Botón «Filtros» junto al buscador (`FinalExplorar`): círculo `tonal` de 52 con los deslizadores en
- * `ink`, que abre la hoja. Con filtros activos (destino, precio, fecha) lleva una insignia de la
- * marca con la cantidad, que el lector de pantalla oye como valor («2 activos»).
+ * `ink`, que abre la hoja. Con filtros activos (destino, precio, fecha) lleva una insignia
+ * `inverse` con la cantidad, que el lector de pantalla oye como valor («2 activos»).
  */
 export function FiltersButton({ vm, size = SIZE }: { vm: FiltersSheetModel & { activeFilterCount: number }; size?: number }) {
   const p = useTheme().palette;
@@ -40,9 +40,9 @@ export function FiltersButton({ vm, size = SIZE }: { vm: FiltersSheetModel & { a
           pointerEvents="none"
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
-          style={[styles.badge, { backgroundColor: p.brand, borderColor: p.background }]}
+          style={[styles.badge, { backgroundColor: p.inverse, borderColor: p.background }]}
         >
-          <Text height={null} style={[badgeType, { color: p.onBrand }]}>
+          <Text height={null} style={[badgeType, { color: p.onInverse }]}>
             {String(count)}
           </Text>
         </View>

@@ -30,7 +30,7 @@ export interface DatePickerProps {
 /**
  * Calendario de «Fecha del plan» en su propia hoja (sobre la de Filtros, con la curva de «Elige la
  * fecha»): un mes con sus flechas, los días entre [firstDate] y [lastDate] (inclusive) y el elegido
- * en la marca, hoy (el día de Bogotá, no el del teléfono) con borde. «Aceptar» devuelve el día (medianoche local); «Cancelar», el velo o
+ * en `inverse`, hoy (el día de Bogotá, no el del teléfono) con borde. «Aceptar» devuelve el día (medianoche local); «Cancelar», el velo o
  * atrás, nada. Al abrir vuelve a [initialDate].
  */
 export function DatePicker({ visible, initialDate, firstDate, lastDate, onPick, onClose }: DatePickerProps) {
@@ -109,13 +109,13 @@ export function DatePicker({ visible, initialDate, firstDate, lastDate, onPick, 
                 <View
                   style={[
                     styles.circle,
-                    isSelected ? { backgroundColor: p.brand } : isToday ? { borderWidth: 1.5, borderColor: p.brand } : null,
+                    isSelected ? { backgroundColor: p.inverse } : isToday ? { borderWidth: 1.5, borderColor: p.ink } : null,
                     enabled ? null : styles.disabled,
                   ]}
                 >
                   <Text
                     height={null}
-                    style={[dayType(isSelected ? '800' : '600'), { color: isSelected ? p.onBrand : isToday ? p.brand : p.ink }]}
+                    style={[dayType(isSelected ? '800' : '600'), { color: isSelected ? p.onInverse : p.ink }]}
                   >
                     {String(day.getDate())}
                   </Text>

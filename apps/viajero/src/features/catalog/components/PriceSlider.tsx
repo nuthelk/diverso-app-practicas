@@ -11,7 +11,7 @@ const THUMB_RING = 3;
 
 /**
  * Deslizador de precio con divisiones (React Native no trae uno y no se suma una dependencia): pista
- * `tonal` con la parte elegida en la marca y pulgar de la marca con anillo `surface`. Se toca, se
+ * `tonal` con la parte elegida y el pulgar en `ink`, con anillo `surface`. Se toca, se
  * arrastra o se ajusta con lectores de pantalla (rol `adjustable`: subir/bajar una división). El
  * valor y los extremos los escribe quien lo usa (`FinalFiltros`: arriba a la derecha y debajo).
  */
@@ -77,12 +77,12 @@ export function PriceSlider({
         <View testID="price-slider-track" style={[styles.track, { left: THUMB / 2, right: THUMB / 2, backgroundColor: p.tonal }]} />
         <View
           testID="price-slider-fill"
-          style={[styles.track, { left: THUMB / 2, width: Math.max(x - THUMB / 2, 0), backgroundColor: p.brand }]}
+          style={[styles.track, { left: THUMB / 2, width: Math.max(x - THUMB / 2, 0), backgroundColor: p.ink }]}
         />
         <View
           testID="price-slider-thumb"
-          // Solo la sombra: en oscuro el token trae además un borde, que pisaría el anillo.
-          style={[styles.thumb, { left: x - THUMB / 2, backgroundColor: p.brand, borderColor: p.surface, boxShadow: theme.shadows.thumb.boxShadow }]}
+          // Solo la sombra: el borde es el anillo.
+          style={[styles.thumb, { left: x - THUMB / 2, backgroundColor: p.ink, borderColor: p.surface, boxShadow: theme.shadows.thumb.boxShadow }]}
         />
       </View>
     </View>

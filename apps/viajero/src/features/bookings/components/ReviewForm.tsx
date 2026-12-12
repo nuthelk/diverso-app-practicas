@@ -75,12 +75,12 @@ export function ReviewForm({ vm, onSubmit }: { vm: ReviewViewModel; onSubmit: (c
               maxLength={MAX_COMMENT}
               editable={!locked}
               textAlignVertical="top"
-              cursorColor={p.brand}
-              selectionColor={p.brand}
+              cursorColor={p.ink}
+              selectionColor={p.ink}
               style={[
                 fieldType,
                 styles.input,
-                { color: p.ink, backgroundColor: p.surface, borderColor: focused ? p.brand : p.borderStrong },
+                { color: p.ink, backgroundColor: p.surface, borderColor: focused ? p.ink : p.checkboxBorder },
                 focused ? theme.shadows.focusRing : null,
               ]}
             />
@@ -94,7 +94,7 @@ export function ReviewForm({ vm, onSubmit }: { vm: ReviewViewModel; onSubmit: (c
         <View style={[styles.column, styles.footerColumn]}>
           <Button icon="send" label="Publicar reseña" loading={locked} onPress={() => onSubmit(comment)} />
           <View style={styles.verified}>
-            <Icon name="shield-check" size={15} color={p.brand} />
+            <Icon name="shield-check" size={15} color={p.inkSecondary} />
             <Text height={null} style={[verifiedType, styles.shrink, { color: p.muted }]}>
               Reseña verificada: solo quien viajó puede opinar
             </Text>

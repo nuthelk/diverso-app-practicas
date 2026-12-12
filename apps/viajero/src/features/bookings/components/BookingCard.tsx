@@ -35,8 +35,11 @@ import { BookingPhoto } from './BookingPhoto';
 
 /** Alto de la foto (`FinalReservas`). */
 const PHOTO_HEIGHT = 118;
-/** El historial se ve al 85 % (`opacity: .85` del mockup). */
-const HISTORY_OPACITY = 0.85;
+/**
+ * En el historial se apaga la foto y no la tarjeta (el mockup la ponía entera al 85 %): encima del
+ * texto, la opacidad bajaba `muted` de 4,5:1.
+ */
+const HISTORY_PHOTO_OPACITY = 0.7;
 
 const type = (fontSize: number, weight: '600' | '700' | '800', lineHeight?: number, letterSpacing = 0): TypeStyle => ({
   fontSize,
@@ -53,16 +56,18 @@ const paxType = type(12, '600');
 const totalType = type(16, '800');
 const reviewedType = type(13, '700');
 
-/** Color de la línea de reembolso: la marca si se devuelve, rojo si no. */
+/** Color de la línea de reembolso: la tinta secundaria si se devuelve, rojo si no. */
 export function refundColor(tone: RefundTone, p: Palette): string {
-  return tone === 'positive' ? p.brand : p.danger;
+  return tone === 'positive' ? p.inkSecondary : p.danger;
 }
 
 export interface BookingCardProps {
   booking: Booking;
   onOpen: () => void;
-  /** Historial: la tarjeta entera al 85 %. */
+  /** Historial: la foto va apagada. */
   isHistory?: boolean;
+  /** El próximo viaje confirmado: la sección teñida (`mint`) de la pantalla. */
+  isNextTrip?: boolean;
   onReview?: (() => void) | null;
   onCancel?: (() => void) | null;
   onPay?: (() => void) | null;
@@ -74,8 +79,9 @@ export interface BookingCardProps {
 /**
  * Tarjeta de una reserva (`FinalReservas`): foto de 118 con la caja día/MES, el estado y el código;
  * el título, la agencia, «mié 2 dic, 09:00 en 6 días» y el reembolso; un pie con personas y total y
- * las acciones («Reseñar» menta, «Ya dejaste tu reseña», «Cancelar» con contorno rojo; si falta
- * pagar, «Ya pagué, verificar» y «Completar pago» debajo). El historial va al 85 %.
+ * las acciones («Reseñar» en gris, «Ya dejaste tu reseña», «Cancelar» con contorno rojo; si falta
+ * pagar, «Ya pagué, verificar» y «Completar pago» debajo). En el historial la foto va apagada; el próximo
+ * viaje confirmado va en `mint`.
  *
  * La parte de arriba es UN botón que, al presionarlo, achica la tarjeta ENTERA a .985 (como el
  * `:active` del mockup); su nombre resume la tarjeta (`bookingAccessibilityLabel`: el lector no lee
@@ -87,7 +93,17 @@ export interface BookingCardProps {
  * y la garantía, y en el pie, si hay WhatsApp, «¿Necesitas ayuda con esta reserva?» (con el código en
  * su nombre accesible, como «Cancelar»).
  */
-export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCancel, onPay, onVerify, onHelp }: BookingCardProps) {
+export function BookingCard({
+  booking,
+  onOpen,
+  isHistory = false,
+  isNextTrip = false,
+  onReview,
+  onCancel,
+  onPay,
+  onVerify,
+  onHelp,
+}: BookingCardProps) {
   const theme = useTheme();
   const p = theme.palette;
   const reduceMotion = useReduceMotion();
@@ -112,7 +128,7 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
       testID={`booking-card-${id}`}
       style={[
         styles.card,
-        { backgroundColor: p.surface, borderColor: p.border, opacity: isHistory ? HISTORY_OPACITY : 1 },
+        isNextTrip ? { backgroundColor: p.mint, borderColor: p.mintBorder } : { backgroundColor: p.surface, borderColor: p.border },
         scaleStyle,
       ]}
     >
@@ -124,13 +140,15 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
         accessibilityLabel={bookingAccessibilityLabel(booking)}
       >
         <View testID="booking-header" style={styles.photo}>
-          <BookingPhoto booking={booking} />
+          <View testID="booking-photo-frame" style={[StyleSheet.absoluteFill, { opacity: isHistory ? HISTORY_PHOTO_OPACITY : 1 }]}>
+            <BookingPhoto booking={booking} />
+          </View>
           {box !== null ? (
             <View testID="date-badge" style={[styles.dateBox, { backgroundColor: p.surface }]}>
               <Text height={null} style={[dayType, { color: p.ink }]}>
                 {box.day}
               </Text>
-              <Text height={null} style={[monthType, { color: p.brand }]}>
+              <Text height={null} style={[monthType, { color: p.muted }]}>
                 {box.month}
               </Text>
             </View>
@@ -156,12 +174,12 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
           ) : null}
           {departure !== null ? (
             <View testID={`booking-departure-${id}`} style={[styles.row, styles.departure]}>
-              <Icon name="clock" size={14} color={p.brand} />
+              <Icon name="clock" size={14} color={p.ink} />
               <Text height={null} style={[departureType, { color: p.ink }]}>
                 {departure}
               </Text>
               {remaining !== null ? (
-                <Text height={null} style={[departureType, { color: p.brand }]}>
+                <Text height={null} style={[departureType, { color: p.inkSecondary }]}>
                   {remaining}
                 </Text>
               ) : null}
@@ -176,7 +194,7 @@ export function BookingCard({ booking, onOpen, isHistory = false, onReview, onCa
           ) : null}
         </View>
       </Pressable>
-      <View testID={`booking-footer-${id}`} style={[styles.footer, { borderTopColor: p.divider }]}>
+      <View testID={`booking-footer-${id}`} style={[styles.footer, { borderTopColor: isNextTrip ? p.mintBorder : p.divider }]}>
         <View testID={`booking-footer-row-${id}`} style={styles.footerRow}>
           <View style={styles.amount}>
             <Text height={null} style={[paxType, { color: p.muted }]}>

@@ -55,8 +55,8 @@ export interface RatingPickerProps {
 
 /**
  * Las cinco estrellas para calificar (`FinalResena`): un `radiogroup` «Calificación» con un `radio`
- * por estrella («4 de 5: Buena», `checked` solo la elegida). Hasta la elegida van encendidas en la
- * marca y apagadas en `starOff` las demás; al cambiar, el color se funde en 160 ms y la escala va con
+ * por estrella («4 de 5: Buena», `checked` solo la elegida). Hasta la elegida van encendidas en
+ * `ink` y apagadas en `starOff` las demás; al cambiar, el color se funde en 160 ms y la escala va con
  * el resorte del pop (260 ms `(.3,1.6,.5,1)`): encendida 1,08, presionada .88. Con reduce motion no
  * escala. El grupo no es `accessible` (en iOS agruparía a las estrellas, como el segmentado).
  */
@@ -129,7 +129,7 @@ function RatingStar({
         <Icon name="star" size={STAR_SIZE} color={p.starOff} />
         {/* La encendida va encima y se funde: el color de un glifo no se anima. */}
         <Animated.View testID={`rating-star-${stars}-lit`} style={[StyleSheet.absoluteFill, styles.glyph, litStyle]}>
-          <Icon name="star" size={STAR_SIZE} color={p.brand} />
+          <Icon name="star" size={STAR_SIZE} color={p.ink} />
         </Animated.View>
       </Animated.View>
     </Pressable>
@@ -152,7 +152,7 @@ export function ratingLabelEntering(_values: EntryAnimationsValues): LayoutAnima
 }
 
 /**
- * El nombre de la calificación elegida («¡Excelente!», 17/800 de la marca). Cada etiqueta nueva entra
+ * El nombre de la calificación elegida («¡Excelente!», 17/800 `ink`). Cada etiqueta nueva entra
  * de abajo con un fundido (220 ms `ease-out`); con reduce motion cambia de una.
  */
 export function RatingLabel({ rating, testID = 'rating-label' }: { rating: number; testID?: string }) {
@@ -161,7 +161,7 @@ export function RatingLabel({ rating, testID = 'rating-label' }: { rating: numbe
   return (
     // Con su `key` cada etiqueta se monta de nuevo y vuelve a entrar.
     <Animated.View key={rating} testID={testID} entering={reduceMotion ? undefined : ratingLabelEntering}>
-      <Text height={null} style={[labelType, { color: p.brand }]}>
+      <Text height={null} style={[labelType, { color: p.ink }]}>
         {ratingName(rating)}
       </Text>
     </Animated.View>

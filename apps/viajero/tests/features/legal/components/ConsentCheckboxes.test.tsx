@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { ConsentCheckboxes } from '@/features/legal/components/ConsentCheckboxes';
-import { lightPalette } from '@/ui/theme';
+import { lightPalette, linkStyle } from '@/ui/theme';
 
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
 import { renderWithTheme } from '../../../ui/support/render-with-theme';
@@ -68,7 +68,7 @@ test('el aviso puede decir otra cosa (el consentimiento no crea una cuenta)', as
 test('son casillas Niebla: la pendiente se marca en `danger` tras el intento', async () => {
   await renderCheckboxes({ showError: true, acceptsDataPolicy: true });
   const boxes = screen.getAllByTestId('checkbox-box', { includeHiddenElements: true });
-  expect(boxes.map((b) => flat(b).borderColor)).toEqual([lightPalette.brand, lightPalette.danger]);
+  expect(boxes.map((b) => flat(b).borderColor)).toEqual([lightPalette.inverse, lightPalette.danger]);
   expect(screen.getAllByRole('checkbox').map((c) => c.props.accessibilityState.checked)).toEqual([true, false]);
 });
 
@@ -89,7 +89,7 @@ test('los enlaces van en la marca a 700 y abren el documento sin marcar la casil
   const onDataPolicyChange = jest.fn();
   await renderCheckboxes({ onDataPolicyChange });
   const link = screen.getByText('política de tratamiento de datos');
-  expect(flat(link)).toMatchObject({ color: lightPalette.brand, fontFamily: 'Manrope_700Bold' });
+  expect(flat(link)).toMatchObject({ ...linkStyle(lightPalette), fontFamily: 'Manrope_700Bold' });
 
   await fireEvent.press(link);
   await fireEvent.press(screen.getByText('términos y condiciones'));

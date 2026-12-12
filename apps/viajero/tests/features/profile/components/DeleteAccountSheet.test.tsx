@@ -299,7 +299,7 @@ describe.each([
     const warning = screen.getByTestId('delete-account-rejected-refunds');
     expect(flat(warning).backgroundColor).toBe(p.dangerContainer);
     expect(flat(within(warning).getByText(/^Tienes un reembolso/))).toMatchObject({ color: p.onDangerContainer });
-    expect(icons('message-circle').map((i) => i.color)).toEqual([p.brand]);
+    expect(icons('message-circle').map((i) => i.color)).toEqual([p.ink]);
   });
 
   test('bloqueada en `warning`', async () => {
@@ -313,6 +313,6 @@ describe.each([
     await renderSheet({ phase: 'notAllowed' }, { mode });
     const notice = screen.getByTestId('delete-account-not-allowed');
     expect(flat(notice).backgroundColor).toBe(p.tonal);
-    expect(flat(within(notice).getByText('Esta cuenta no se puede eliminar desde la app.'))).toMatchObject({ color: p.onMint });
+    expect(flat(within(notice).getByText('Esta cuenta no se puede eliminar desde la app.'))).toMatchObject({ color: p.ink });
   });
 });

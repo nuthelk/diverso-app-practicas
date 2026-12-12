@@ -36,10 +36,10 @@ export function AgencyReply({ reply, agencyName }: { reply: ReviewReply; agencyN
       testID="review-reply"
       accessible
       accessibilityLabel={`${heading}, ${date}${edited ? ', editada' : ''}: ${reply.text}`}
-      style={[styles.box, { backgroundColor: p.background }]}
+      style={[styles.box, { backgroundColor: p.field }]}
     >
       <View style={styles.headingRow}>
-        <Icon name="storefront" size={15} color={p.brand} />
+        <Icon name="storefront" size={15} color={p.ink} />
         <Text height={null} style={[headingType, styles.flex, { color: p.ink }]}>
           {heading}
         </Text>

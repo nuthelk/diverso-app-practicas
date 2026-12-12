@@ -178,13 +178,13 @@ describe('SegmentedControl', () => {
   it.each([
     ['claro', 'light', lightPalette, lightShadows],
     ['oscuro', 'dark', darkPalette, darkShadows],
-  ] as const)('colores (%s): pista `tonal`, thumb `surface` con la sombra `thumb`', async (_n, mode, palette, shadows) => {
+  ] as const)('colores (%s): pista `tonal`, `thumb` con su sombra', async (_n, mode, palette, shadows) => {
     await renderWithTheme(<SegmentedControl testID="segmented" options={TABS} value="upcoming" onChange={() => {}} />, {
       mode,
     });
     expect(styleOf(screen.getByTestId('segmented')).backgroundColor).toBe(palette.tonal);
     const thumb = styleOf(screen.getByTestId('segmented-thumb', { includeHiddenElements: true }));
-    expect(thumb).toMatchObject({ backgroundColor: palette.surface, ...shadows.thumb });
+    expect(thumb).toMatchObject({ backgroundColor: palette.thumb, ...shadows.thumb });
   });
 
   it('el thumb es decorativo: no lo encuentra un lector de pantalla', async () => {

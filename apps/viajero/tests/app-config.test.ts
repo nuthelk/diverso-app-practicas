@@ -25,7 +25,7 @@ test('expo-image-picker con los permisos de cámara y galería en español y sin
   });
 });
 
-test('la splash oscura va sobre el fondo Niebla oscuro (la imagen es transparente), como la primera pantalla', () => {
+test('la splash oscura va sobre el fondo oscuro de la app (la imagen es transparente), como la primera pantalla', () => {
   const splash = pluginOptions('expo-splash-screen') as { dark: { backgroundColor: string } };
   expect(splash.dark.backgroundColor).toBe(darkPalette.background);
 });

@@ -121,9 +121,9 @@ function EditProfileContent({
               accessibilityRole="button"
               accessibilityLabel={option.label}
               onPress={() => pick(option.source)}
-              style={({ pressed }) => [styles.option, { backgroundColor: pressed ? p.background : 'transparent' }]}
+              style={({ pressed }) => [styles.option, { backgroundColor: pressed ? p.field : 'transparent' }]}
             >
-              <Icon name={option.icon} size={18} color={p.brand} />
+              <Icon name={option.icon} size={18} color={p.ink} />
               <Text height={null} style={[optionType, styles.flex, { color: p.ink }]}>
                 {option.label}
               </Text>
@@ -159,7 +159,7 @@ function EditProfileContent({
         testID="edit-profile-email"
         accessible
         accessibilityLabel={`Correo: ${email}. ${EMAIL_HINT}`}
-        style={[styles.readOnly, { backgroundColor: p.background }]}
+        style={[styles.readOnly, { backgroundColor: p.field }]}
       >
         <Text height={null} style={[TypeScale.caption, { color: p.muted }]}>
           Correo

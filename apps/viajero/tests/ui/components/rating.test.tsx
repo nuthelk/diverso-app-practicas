@@ -75,7 +75,7 @@ describe('RatingPicker (`FinalResena`)', () => {
     expect(all).toHaveLength(10);
     expect(all.every((s) => s.size === 42)).toBe(true);
     expect(all.filter((s) => s.color === lightPalette.starOff)).toHaveLength(5);
-    expect(all.filter((s) => s.color === lightPalette.brand)).toHaveLength(5);
+    expect(all.filter((s) => s.color === lightPalette.ink)).toHaveLength(5);
     expect([1, 2, 3, 4, 5].map(litOpacity)).toEqual([1, 1, 1, 0, 0]);
   });
 
@@ -120,19 +120,19 @@ describe('RatingPicker (`FinalResena`)', () => {
     await renderPicker({ value: 1, mode: 'dark' });
     const all = icons('star');
     expect(all.filter((s) => s.color === darkPalette.starOff)).toHaveLength(5);
-    expect(all.filter((s) => s.color === darkPalette.brand)).toHaveLength(5);
+    expect(all.filter((s) => s.color === darkPalette.ink)).toHaveLength(5);
   });
 });
 
 describe('RatingLabel', () => {
   const values = { targetOriginX: 0, targetOriginY: 0, targetWidth: 120, targetHeight: 24 } as never;
 
-  it('el nombre de la calificación en 17/800 de la marca', async () => {
+  it('el nombre de la calificación en 17/800 `ink`', async () => {
     await renderWithTheme(<RatingLabel rating={4} />);
     expect(StyleSheet.flatten(screen.getByText('Buena').props.style)).toMatchObject({
       fontSize: 17,
       fontFamily: 'Manrope_800ExtraBold',
-      color: lightPalette.brand,
+      color: lightPalette.ink,
     });
   });
 

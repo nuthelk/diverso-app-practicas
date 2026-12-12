@@ -126,7 +126,7 @@ describe('FloatingTabBar', () => {
     expect(styleOf(bar()).bottom).toBe(16);
   });
 
-  test('la activa es una píldora menta de 48 con ícono y etiqueta 14/800 `onMint`', async () => {
+  test('la activa es una píldora `activeTab` de 48 con ícono y etiqueta 14/800 `ink`', async () => {
     await renderWithTheme(<FloatingTabBar {...setup('index').props} />);
 
     expect(styleOf(tab('Explorar'))).toMatchObject({
@@ -134,13 +134,13 @@ describe('FloatingTabBar', () => {
       borderRadius: 24,
       paddingHorizontal: 18,
       minWidth: 52,
-      backgroundColor: lightPalette.mint,
+      backgroundColor: lightPalette.activeTab,
     });
-    expect(icon('compass')).toMatchObject({ size: 21, color: lightPalette.onMint });
+    expect(icon('compass')).toMatchObject({ size: 21, color: lightPalette.ink });
     expect(styleOf(screen.getByText('Explorar'))).toMatchObject({
       fontSize: 14,
       fontFamily: TypeScale.tabLabel.fontFamily,
-      color: lightPalette.onMint,
+      color: lightPalette.ink,
     });
   });
 
@@ -153,19 +153,19 @@ describe('FloatingTabBar', () => {
     expect(icon('user')).toMatchObject({ size: 21, color: lightPalette.muted });
   });
 
-  test('en oscuro: superficie, menta y la sombra con borde del tema oscuro', async () => {
+  test('en oscuro: superficie, píldora neutra y la sombra con borde del tema oscuro', async () => {
     await renderWithTheme(<FloatingTabBar {...setup('reservas').props} />, { mode: 'dark' });
 
     expect(styleOf(bar())).toMatchObject({
       backgroundColor: darkPalette.surface,
       boxShadow: darkShadows.tabBar.boxShadow,
       borderWidth: 1,
-      borderColor: darkPalette.border,
+      borderColor: darkPalette.borderStrong,
       height: 64,
     });
-    expect(styleOf(tab('Reservas')).backgroundColor).toBe(darkPalette.mint);
-    expect(icon('file-text').color).toBe(darkPalette.onMint);
-    expect(styleOf(screen.getByText('Reservas')).color).toBe(darkPalette.onMint);
+    expect(styleOf(tab('Reservas')).backgroundColor).toBe(darkPalette.activeTab);
+    expect(icon('file-text').color).toBe(darkPalette.ink);
+    expect(styleOf(screen.getByText('Reservas')).color).toBe(darkPalette.ink);
     expect(icon('compass').color).toBe(darkPalette.muted);
   });
 });

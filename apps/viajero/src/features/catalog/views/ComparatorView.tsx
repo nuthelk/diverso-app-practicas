@@ -20,7 +20,7 @@ export interface ComparatorViewProps {
  * `/comparar?ids=a,b,c` (`FinalComparar`, T11): «Volver» + «Comparar planes» y, debajo, la
  * comparación. Carga los planes por id, así la pantalla se reconstruye igual tras recargar en web;
  * los que dejó la bandeja en memoria (Explorar o una lista de planes) solo evitan la espera si son
- * exactamente los de la URL, en orden. Mientras carga, el progreso de la marca; si falla, «No pudimos
+ * exactamente los de la URL, en orden. Mientras carga, el progreso; si falla, «No pudimos
  * cargar la comparación» con «Reintentar» e «Ir al catálogo».
  */
 export function ComparatorView({ ids }: ComparatorViewProps) {
@@ -43,7 +43,7 @@ export function ComparatorView({ ids }: ComparatorViewProps) {
   } else if (vm.error === null) {
     body = (
       <View style={styles.center}>
-        <ActivityIndicator testID="comparator-loading" size="large" color={p.brand} />
+        <ActivityIndicator testID="comparator-loading" size="large" color={p.ink} />
       </View>
     );
   } else {

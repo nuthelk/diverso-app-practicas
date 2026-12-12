@@ -20,7 +20,7 @@ const CENTER = SIZE - 2 * CENTER_INSET;
 const ARC_START = 45;
 
 /**
- * Arco de «Confirmando tu pago» (`FinalPago`): pista `border` de 6 con un cuarto de arco de la marca
+ * Arco de «Confirmando tu pago» (`FinalPago`): pista `border` de 6 con un cuarto de arco en `ink`
  * que gira (una vuelta cada 1100 ms, lineal, en bucle: `fpgSpin`) alrededor del candado sobre un
  * círculo `surface`. Sin `react-native-svg` (D-d): la pista y el arco son bordes redondos; el arco
  * es solo el borde de arriba. Con reduce motion queda quieto en el cuarto del mockup. Decorativo.
@@ -53,7 +53,7 @@ export function PaymentSpinner() {
         style={[
           styles.ring,
           {
-            borderTopColor: p.brand,
+            borderTopColor: p.ink,
             borderRightColor: 'transparent',
             borderBottomColor: 'transparent',
             borderLeftColor: 'transparent',
@@ -62,7 +62,7 @@ export function PaymentSpinner() {
         ]}
       />
       <View testID="payment-spinner-center" style={[styles.center, { backgroundColor: p.surface }]}>
-        <Icon name="lock" size={34} color={p.brand} />
+        <Icon name="lock" size={34} color={p.ink} />
       </View>
     </View>
   );

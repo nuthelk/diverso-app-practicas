@@ -47,7 +47,7 @@ export interface ReviewItemProps {
 
 /**
  * Una reseña verificada (OK-7; el mockup no la dibuja: tarjeta blanca como la de la agencia): avatar
- * menta con la inicial, nombre corto y el día debajo, estrellas de la marca, escudo de reseña
+ * gris con la inicial, nombre corto y el día debajo, estrellas, escudo de reseña
  * verificada y comentario. Nombre vacío o en blanco → «V» y «Viajero». Con [onOpenPlan], el enlace al
  * plan de la reseña ([ReviewPlanLink]). Si la agencia respondió, su respuesta va al final
  * ([AgencyReply]).
@@ -59,8 +59,8 @@ export function ReviewItem({ review, agencyName, onOpenPlan }: ReviewItemProps) 
   return (
     <View testID="review-item" style={[styles.card, { backgroundColor: p.surface, borderColor: p.border }]}>
       <View style={styles.row}>
-        <View testID="review-avatar" style={[styles.avatar, { backgroundColor: p.mint }]}>
-          <Text height={null} style={[initialType, { color: p.onMint }]}>
+        <View testID="review-avatar" style={[styles.avatar, { backgroundColor: p.tonal }]}>
+          <Text height={null} style={[initialType, { color: p.ink }]}>
             {name === '' ? 'V' : firstCharacter(name).toUpperCase()}
           </Text>
         </View>
@@ -74,11 +74,11 @@ export function ReviewItem({ review, agencyName, onOpenPlan }: ReviewItemProps) 
         </View>
         <View accessible accessibilityLabel={`${review.rating} de 5 estrellas`} style={styles.stars}>
           {[1, 2, 3, 4, 5].map((i) => (
-            <Icon key={i} name="star" size={14} color={i <= review.rating ? p.brand : p.starOff} />
+            <Icon key={i} name="star" size={14} color={i <= review.rating ? p.ink : p.starOff} />
           ))}
         </View>
         <View accessible accessibilityLabel="Reseña verificada: solo quien compró puede opinar">
-          <Icon name="shield-check" size={15} color={p.brand} />
+          <Icon name="shield-check" size={15} color={p.inkSecondary} />
         </View>
       </View>
       {comment !== '' ? <Text style={[commentType, styles.comment, { color: p.body }]}>{comment}</Text> : null}
@@ -90,7 +90,7 @@ export function ReviewItem({ review, agencyName, onOpenPlan }: ReviewItemProps) 
 
 /**
  * «Reseña del plan» + el título (una línea) con su miniatura y un chevron: un solo enlace («Ver el
- * plan {título}») que abre la ficha. Borde de 1 `border` y no el fondo `background` de la respuesta:
+ * plan {título}») que abre la ficha. Borde de 1 `border` y no el fondo `field` de la respuesta:
  * que no se confundan.
  */
 function ReviewPlanLink({ review, onPress }: { review: PublicReview; onPress: () => void }) {
@@ -119,7 +119,7 @@ function ReviewPlanLink({ review, onPress }: { review: PublicReview; onPress: ()
 
 /**
  * La primera foto del plan en 40 × 40, en su copia liviana (y la principal si la copia no carga, como
- * `PlanPhoto` con `size="card"`). Sin foto, o si tampoco carga, la menta con el ícono de imagen
+ * `PlanPhoto` con `size="card"`). Sin foto, o si tampoco carga, `tonal` con el ícono de imagen
  * (`resenas_publicas` no trae la categoría, así que no hay emoji como en `PlanPhoto`). El fallo se
  * recuerda por URL, como `PlanPhoto`.
  */
@@ -127,10 +127,10 @@ function PlanThumbnail({ uri, recyclingKey }: { uri: string | null; recyclingKey
   const p = useTheme().palette;
   const { source, onError } = usePlanPhotoSource(uri, 'card');
   return (
-    <View testID="review-plan-thumbnail" style={[styles.thumbnail, { backgroundColor: p.mint }]}>
+    <View testID="review-plan-thumbnail" style={[styles.thumbnail, { backgroundColor: p.tonal }]}>
       {source === null ? (
-        <View testID="review-plan-photo-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.mint }]}>
-          <Icon name="image" size={18} color={p.onMint} />
+        <View testID="review-plan-photo-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.tonal }]}>
+          <Icon name="image" size={18} color={p.muted} />
         </View>
       ) : (
         <Image

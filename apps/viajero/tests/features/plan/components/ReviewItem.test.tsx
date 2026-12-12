@@ -130,12 +130,12 @@ describe('respuesta de la agencia en la reseña', () => {
   test.each([
     ['claro', 'light', lightPalette],
     ['oscuro', 'dark', darkPalette],
-  ] as const)('colores (%s): recuadro `background` dentro de la tarjeta `surface`, sangrado y con contraste AA', async (_n, mode, p) => {
+  ] as const)('colores (%s): recuadro `field` dentro de la tarjeta `surface`, sangrado y con contraste AA', async (_n, mode, p) => {
     await renderWithTheme(<ReviewItem review={reviewWith(reply({ editedAt: REPLIED_AT }))} agencyName="Rutas de Antioquia" />, { mode });
 
     const box = styleOf(replyBox());
     expect(styleOf(screen.getByTestId('review-item')).backgroundColor).toBe(p.surface);
-    expect(box.backgroundColor).toBe(p.background);
+    expect(box.backgroundColor).toBe(p.field);
     // Subordinada a la reseña: corrida bajo el nombre del autor (avatar 30 + 9 de separación).
     expect(box).toMatchObject({ marginLeft: 39 });
 
@@ -146,7 +146,7 @@ describe('respuesta de la agencia en la reseña', () => {
     expect(date.color).toBe(p.muted);
     expect(text.color).toBe(p.body);
     for (const color of [heading.color, date.color, text.color] as string[]) {
-      expect(contrastRatio(color, p.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(color, p.field)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -257,7 +257,7 @@ describe('enlace al plan de la reseña', () => {
     const thumb = screen.getByTestId('review-plan-thumbnail', { includeHiddenElements: true });
     expect(within(thumb).queryByTestId('review-plan-photo', { includeHiddenElements: true })).toBeNull();
     const fallback = within(thumb).getByTestId('review-plan-photo-fallback', { includeHiddenElements: true });
-    expect(styleOf(fallback).backgroundColor).toBe(lightPalette.mint);
+    expect(styleOf(fallback).backgroundColor).toBe(lightPalette.tonal);
   });
 
   test('si la foto no carga, también el reemplazo', async () => {

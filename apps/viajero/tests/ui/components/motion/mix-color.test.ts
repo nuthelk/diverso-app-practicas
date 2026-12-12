@@ -8,13 +8,13 @@ import { mixColor } from '@/ui/components/motion';
  */
 describe('mixColor', () => {
   it('en 0 y en 1 devuelve los colores tal cual', () => {
-    expect(mixColor(0, '#FFFFFF', '#10261D')).toBe('#FFFFFF');
-    expect(mixColor(1, '#FFFFFF', '#10261D')).toBe('#10261D');
+    expect(mixColor(0, '#FFFFFF', '#121212')).toBe('#FFFFFF');
+    expect(mixColor(1, '#FFFFFF', '#121212')).toBe('#121212');
   });
 
   it('fuera de [0, 1] se queda en el extremo (una curva con rebase no inventa colores)', () => {
-    expect(mixColor(-0.2, '#FFFFFF', '#10261D')).toBe('#FFFFFF');
-    expect(mixColor(1.1, '#FFFFFF', '#10261D')).toBe('#10261D');
+    expect(mixColor(-0.2, '#FFFFFF', '#121212')).toBe('#FFFFFF');
+    expect(mixColor(1.1, '#FFFFFF', '#121212')).toBe('#121212');
   });
 
   it('en el medio, un color intermedio', () => {

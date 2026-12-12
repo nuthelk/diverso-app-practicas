@@ -271,7 +271,7 @@ export function LoginPhotoFan({
     return { opacity: 1, transform: [{ translateY: -LIFT_DISTANCE * t }, { scale: 1 + (LIFT_SCALE - 1) * t }] };
   });
 
-  // Solo la sombra: en oscuro el token trae además un borde, que achicaría la foto.
+  // Solo la sombra: el token trae además un borde, que achicaría la foto.
   const shadow = { boxShadow: theme.shadows.floating.boxShadow };
   const photoFrame = (side: PhotoSlot, source: ImageSourcePropType, style: object) => (
     <Animated.View testID={`login-fan-${side}`} style={[styles.photo, styles[side], shadow, style]}>

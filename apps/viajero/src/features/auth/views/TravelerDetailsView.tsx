@@ -173,7 +173,7 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
                 returnKeyType="done"
               />
               <View style={styles.notice}>
-                <Icon name="lock" size={15} color={p.brand} />
+                <Icon name="lock" size={15} color={p.inkSecondary} />
                 <Text style={[noticeType, styles.noticeText, { color: p.muted }]}>
                   Tratamos estos datos conforme a la Ley 1581 de 2012 y solo los compartimos con la agencia de cada reserva.
                 </Text>
@@ -198,7 +198,7 @@ export function TravelerDetailsView({ from }: { from: string | null }) {
   );
 }
 
-/** «Paso 2 de 2»: dos tramos de 6 de la marca (los dos llenos) y el texto. Una sola parada para el lector. */
+/** «Paso 2 de 2»: dos tramos de 6 en `ink` (los dos llenos) y el texto. Una sola parada para el lector. */
 function SignUpProgress() {
   const p = useTheme().palette;
   return (
@@ -214,7 +214,7 @@ function SignUpProgress() {
           <View
             key={i}
             testID="signup-progress-segment"
-            style={[styles.segment, { backgroundColor: p.brand }]}
+            style={[styles.segment, { backgroundColor: p.ink }]}
           />
         ))}
       </View>

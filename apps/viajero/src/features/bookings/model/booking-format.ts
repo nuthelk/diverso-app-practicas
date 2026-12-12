@@ -153,7 +153,7 @@ export function refundText(b: Booking): string | null {
   return null;
 }
 
-/** Color de la línea de reembolso: la marca si se devuelve (aprobado o en curso), rojo si no. */
+/** Color de la línea de reembolso: la tinta secundaria si se devuelve (aprobado o en curso), rojo si no. */
 export type RefundTone = 'positive' | 'negative';
 
 /**
@@ -260,7 +260,7 @@ export function cancellationMessage(r: CancellationResult): string {
   return `Reserva cancelada y cupos liberados. ${refund}.`;
 }
 
-/** Si cancelar AHORA devuelve algo: la hoja lo dice en menta; si no, en rojo. */
+/** Si cancelar AHORA devuelve algo: la hoja lo dice en gris; si no, en rojo. */
 export function previewRefunds(v: CancellationPreview): boolean {
   return v.applies && v.percentage > 0;
 }

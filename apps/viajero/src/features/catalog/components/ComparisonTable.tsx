@@ -22,7 +22,6 @@ const HEADER_PADDING = 8;
 /** El borde del mejor precio es de 2 (el de las demás, 1): la foto se achica 1 para no crecer la tarjeta. */
 const BEST_BORDER = 2;
 
-const INCLUDED = '✓ Incluido';
 const EMPTY = '—';
 
 const headerTitleType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('800'), lineHeight: 18, letterSpacing: 0 };
@@ -50,11 +49,9 @@ function weightOf(row: string): FontWeight {
   return '700';
 }
 
-/** Color de un valor: el total del mejor precio y «✓ Incluido» en la marca, «—» apagado, el resto `ink`. */
-function colorOf(row: string, value: string, best: boolean, p: Palette): string {
-  if ((row === 'total' && best) || value === INCLUDED) return p.brand;
-  if (value === EMPTY) return p.muted;
-  return p.ink;
+/** Color de un valor: «—» apagado, el resto `ink` (el mejor precio ya lo dice su columna teñida). */
+function colorOf(value: string, p: Palette): string {
+  return value === EMPTY ? p.muted : p.ink;
 }
 
 export interface ComparisonTableProps {
@@ -69,8 +66,8 @@ export interface ComparisonTableProps {
 
 /**
  * La comparación de `FinalComparar` (T11): una tarjeta por plan con su foto y su título (la del mejor
- * precio con borde de la marca y la insignia «Mejor precio»), una tarjeta con las filas (la etiqueta
- * arriba y un valor por plan; la columna del mejor precio en `selectedTint` de punta a punta) y un
+ * precio con borde `ink` y la insignia «Mejor precio»), una tarjeta con las filas (la etiqueta
+ * arriba y un valor por plan; la columna del mejor precio en `mint` de punta a punta: la sección teñida) y un
  * «Ver plan» por plan (el del mejor precio, de la marca; los demás, contorneados). Si las columnas no
  * caben, todo se desliza de lado junto, con aviso, en vez de aplastarlas (`comparisonMetrics`).
  */
@@ -101,9 +98,9 @@ export function ComparisonTable({ plans, rows, isBestPrice, availableWidth, onOp
                 <View
                   key={plans[i]?.id ?? i}
                   testID={`comparison-${row.icon}-${i}`}
-                  style={[styles.cell, best[i] ? { backgroundColor: p.selectedTint } : null]}
+                  style={[styles.cell, best[i] ? { backgroundColor: p.mint } : null]}
                 >
-                  <ComparedValue row={row.icon} value={value} color={colorOf(row.icon, value, best[i]!, p)} />
+                  <ComparedValue row={row.icon} value={value} color={colorOf(value, p)} />
                 </View>
               ))}
             </View>
@@ -149,7 +146,7 @@ export function ComparisonTable({ plans, rows, isBestPrice, availableWidth, onOp
   );
 }
 
-/** Foto (o el emoji de la categoría) y título; el del mejor precio con borde de la marca y su insignia. */
+/** Foto (o el emoji de la categoría) y título; el del mejor precio con borde `ink` y su insignia. */
 function PlanHeader({ plan, best, width, testID }: { plan: Plan; best: boolean; width: number; testID: string }) {
   const p = useTheme().palette;
   const shrink = best ? BEST_BORDER - 1 : 0;
@@ -157,7 +154,7 @@ function PlanHeader({ plan, best, width, testID }: { plan: Plan; best: boolean; 
     <Card
       testID={testID}
       variant="inner"
-      style={[styles.header, { width }, best ? { borderWidth: BEST_BORDER, borderColor: p.brand } : null]}
+      style={[styles.header, { width }, best ? { borderWidth: BEST_BORDER, borderColor: p.ink } : null]}
     >
       <View style={[styles.photo, { height: PHOTO_HEIGHT - shrink, borderRadius: PHOTO_RADIUS - shrink }]}>
         {/* En un celular la columna es angosta (copia liviana); en una tableta puede pasar de 240. */}
@@ -173,8 +170,8 @@ function PlanHeader({ plan, best, width, testID }: { plan: Plan; best: boolean; 
       </Text>
       {best ? (
         <View pointerEvents="none" style={styles.badgeAnchor}>
-          <View style={[styles.badge, { backgroundColor: p.brand }]}>
-            <Text height={null} numberOfLines={1} style={[badgeType, { color: p.onBrand }]}>
+          <View style={[styles.badge, { backgroundColor: p.inverse }]}>
+            <Text height={null} numberOfLines={1} style={[badgeType, { color: p.onInverse }]}>
               Mejor precio
             </Text>
           </View>

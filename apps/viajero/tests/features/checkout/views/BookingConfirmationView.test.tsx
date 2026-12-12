@@ -35,7 +35,7 @@ test('cargando: el progreso de la marca y «Volver»', async () => {
   const bookings = new FakeBookings([testBooking({ plan: testPlan() })]);
   bookings.gate = createGate();
   await open(bookings);
-  expect(screen.getByTestId('confirmation-loading').props.color).toBe(lightPalette.brand);
+  expect(screen.getByTestId('confirmation-loading').props.color).toBe(lightPalette.ink);
   await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
   expect(fakeRouter.replace).toHaveBeenCalledWith(AppRoutes.bookings);
 });
@@ -44,7 +44,7 @@ test('error: «No pudimos cargar la reserva» con «Ver mis reservas» tonal', a
   await open(new FakeBookings());
   expect(await screen.findByRole('header', { name: 'No pudimos cargar la reserva' })).toBeOnTheScreen();
   const button = screen.getByRole('button', { name: 'Ver mis reservas' });
-  expect(styleOf(button)).toMatchObject({ backgroundColor: lightPalette.mint });
+  expect(styleOf(button)).toMatchObject({ backgroundColor: lightPalette.tonal });
   await fireEvent.press(button);
   expect(fakeRouter.replace).toHaveBeenCalledWith(AppRoutes.bookings);
 });

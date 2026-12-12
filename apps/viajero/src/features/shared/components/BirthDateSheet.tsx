@@ -187,7 +187,7 @@ function MonthGrid({ year, selected, now, onPick }: { year: number; selected: nu
   );
 }
 
-/** Una opción de la cuadrícula de años o de meses: caja con borde, y con el borde y el tinte de la marca si es la elegida. */
+/** Una opción de la cuadrícula de años o de meses: caja con borde, y con el borde `ink` y el relleno `field` si es la elegida. */
 function Option({
   text,
   label,
@@ -215,12 +215,12 @@ function Option({
         style={[
           styles.option,
           selected
-            ? { borderWidth: 2, borderColor: p.brand, backgroundColor: p.selectedTint }
+            ? { borderWidth: 2, borderColor: p.ink, backgroundColor: p.field }
             : { borderWidth: 1.5, borderColor: p.border, backgroundColor: p.surface },
           disabled ? { opacity: DISABLED_OPACITY } : null,
         ]}
       >
-        <Text height={null} style={[optionType(selected ? '800' : '600'), { color: selected ? p.brand : p.ink }]}>
+        <Text height={null} style={[optionType(selected ? '800' : '600'), { color: p.ink }]}>
           {text}
         </Text>
       </Pressable>
@@ -261,8 +261,8 @@ function DayGrid({ year, month, selected, now, onPick }: { year: number; month: 
               onPress={() => onPick(date)}
               style={styles.day}
             >
-              <View style={[styles.circle, isSelected ? { backgroundColor: p.brand } : null, enabled ? null : { opacity: DISABLED_OPACITY }]}>
-                <Text height={null} style={[optionType(isSelected ? '800' : '600'), { color: isSelected ? p.onBrand : p.ink }]}>
+              <View style={[styles.circle, isSelected ? { backgroundColor: p.inverse } : null, enabled ? null : { opacity: DISABLED_OPACITY }]}>
+                <Text height={null} style={[optionType(isSelected ? '800' : '600'), { color: isSelected ? p.onInverse : p.ink }]}>
                   {String(day)}
                 </Text>
               </View>

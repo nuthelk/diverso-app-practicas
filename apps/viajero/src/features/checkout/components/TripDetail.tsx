@@ -21,7 +21,7 @@ const PROTECTED_PURCHASE =
 
 /**
  * Detalle de la reserva confirmada (`FinalConfirmacion`): el plan 17/800, la fecha, las personas y el
- * punto de encuentro con íconos de la marca (con «Cómo llegar» debajo si el plan tiene coordenadas),
+ * punto de encuentro con íconos en `ink` (con «Cómo llegar» debajo si el plan tiene coordenadas),
  * «Total pagado», «Pagado con Nequi, ref. … (prueba)» y «Compra protegida…» con el escudo.
  */
 export function TripDetail({ booking }: { booking: Booking }) {
@@ -55,8 +55,8 @@ export function TripDetail({ booking }: { booking: Booking }) {
         </Text>
       ) : null}
       <View style={styles.protected}>
-        <Icon name="shield-check" size={15} color={p.brand} style={styles.protectedIcon} />
-        <Text height={null} style={[protectedType, styles.flexible, { color: p.brand }]}>
+        <Icon name="shield-check" size={15} color={p.inkSecondary} style={styles.protectedIcon} />
+        <Text height={null} style={[protectedType, styles.flexible, { color: p.inkSecondary }]}>
           {PROTECTED_PURCHASE}
         </Text>
       </View>
@@ -68,7 +68,7 @@ function Row({ icon, text }: { icon: IconName; text: string }) {
   const p = useTheme().palette;
   return (
     <View style={styles.row}>
-      <Icon name={icon} size={17} color={p.brand} />
+      <Icon name={icon} size={17} color={p.ink} />
       <Text height={null} style={[rowType, styles.flexible, { color: p.body }]}>
         {text}
       </Text>

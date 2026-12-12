@@ -222,16 +222,17 @@ describe('tarjeta con la foto del plan', () => {
     expect(screen.getByTestId('booking-no-photo')).toBeOnTheScreen();
   });
 
-  test('el historial se ve al 85 % (la tarjeta entera, como el mockup)', async () => {
+  test('en el historial se apaga la foto y no la tarjeta: los textos conservan su contraste', async () => {
     await renderBookings([
       bookingIn('PASADA', -5, { plan: plan({ photos: ['https://fotos.test/a.jpg'] }) }),
       bookingIn('FUTURA', 5, { plan: plan({ photos: ['https://fotos.test/a.jpg'] }) }),
     ]);
-    expect(styleOf(screen.getByTestId('booking-card-FUTURA')).opacity).toBe(1);
+    expect(styleOf(screen.getByTestId('booking-photo-frame')).opacity).toBe(1);
 
     await tap('Historial (1)');
 
-    expect(styleOf(screen.getByTestId('booking-card-PASADA')).opacity).toBe(0.85);
+    expect(styleOf(screen.getByTestId('booking-card-PASADA')).opacity ?? 1).toBe(1);
+    expect(styleOf(screen.getByTestId('booking-photo-frame')).opacity).toBe(0.7);
   });
 });
 
@@ -242,7 +243,7 @@ describe('tarjeta como `FinalReservas`', () => {
   const inDays = (days: number, hour = 9) => bogotaInstant(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate() + days, hour, 0);
 
   test('tarjeta de lista: `surface`, borde 1 `border`, radio 26; foto de 118', async () => {
-    await renderBookings([bookingIn('FUT', 5, { plan: plan() })]);
+    await renderBookings([bookingIn('ANTES', 2, { plan: plan() }), bookingIn('FUT', 5, { plan: plan() })]);
 
     expect(styleOf(screen.getByTestId('booking-card-FUT'))).toMatchObject({
       backgroundColor: lightPalette.surface,
@@ -251,7 +252,21 @@ describe('tarjeta como `FinalReservas`', () => {
       borderRadius: 26,
       overflow: 'hidden',
     });
-    expect(styleOf(screen.getByTestId('booking-header')).height).toBe(118);
+    expect(styleOf(screen.getByTestId('booking-footer-FUT')).borderTopColor).toBe(lightPalette.divider);
+    for (const header of screen.getAllByTestId('booking-header')) expect(styleOf(header).height).toBe(118);
+  });
+
+  test('el próximo viaje confirmado es la sección teñida: menta con su borde; los demás no', async () => {
+    await renderBookings([
+      bookingIn('PEND', 1, { plan: plan(), status: BookingStatus.pendingPayment }),
+      bookingIn('PROX', 3, { plan: plan() }),
+      bookingIn('LUEGO', 9, { plan: plan() }),
+    ]);
+
+    expect(styleOf(screen.getByTestId('booking-card-PROX'))).toMatchObject({ backgroundColor: lightPalette.mint, borderColor: lightPalette.mintBorder });
+    expect(styleOf(screen.getByTestId('booking-footer-PROX')).borderTopColor).toBe(lightPalette.mintBorder);
+    // Sin pagar todavía no hay viaje que celebrar, aunque salga antes.
+    for (const id of ['PEND', 'LUEGO']) expect(styleOf(screen.getByTestId(`booking-card-${id}`)).backgroundColor).toBe(lightPalette.surface);
   });
 
   test('sobre la foto: caja día/MES, estado y código; los tres del mockup', async () => {
@@ -264,14 +279,14 @@ describe('tarjeta como `FinalReservas`', () => {
     expect(header.getByText(String(departure.getDate()))).toBeOnTheScreen();
     expect(styleOf(header.getByText(String(departure.getDate())))).toMatchObject({ fontSize: 19, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
     const month = header.getByText(SHORT_MONTH_NAMES[departure.getMonth()].toUpperCase());
-    expect(styleOf(month)).toMatchObject({ fontSize: 11, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+    expect(styleOf(month)).toMatchObject({ fontSize: 11, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.muted });
     expect(styleOf(screen.getByTestId('booking-status'))).toMatchObject({ height: 28, backgroundColor: lightPalette.mint });
     expect(header.getByText('Confirmada')).toBeOnTheScreen();
     expect(styleOf(screen.getByTestId('booking-code'))).toMatchObject({ height: 26, borderRadius: 13, backgroundColor: lightPalette.photoBadge });
     expect(styleOf(header.getByText('DIV-FUT02'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_700Bold', color: '#FFFFFF' });
   });
 
-  test('cuerpo: título 16/800, agencia, «salida en N días» con la cuenta en la marca', async () => {
+  test('cuerpo: título 16/800, agencia, «salida en N días» con la cuenta en la tinta secundaria', async () => {
     const departure = dayIn(6);
     await renderBookings([bookingAt('FUT', inDays(6, 9), { plan: plan() })]);
 
@@ -280,12 +295,12 @@ describe('tarjeta como `FinalReservas`', () => {
     expect(icons('storefront')).toHaveLength(1);
     const departureLine = screen.getByText(new RegExp(`^${SHORT_DAY_NAMES[departure.getDay()]} ${departure.getDate()} .+, 09:00$`));
     expect(styleOf(departureLine)).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_700Bold', color: lightPalette.ink });
-    expect(styleOf(screen.getByText('en 6 días')).color).toBe(lightPalette.brand);
-    expect(icons('clock')[0]!.color).toBe(lightPalette.brand);
+    expect(styleOf(screen.getByText('en 6 días')).color).toBe(lightPalette.inkSecondary);
+    expect(icons('clock')[0]!.color).toBe(lightPalette.ink);
   });
 
   test('pie: personas y total a la izquierda, sobre un divisor', async () => {
-    await renderBookings([bookingIn('FUT', 5, { plan: plan() })]);
+    await renderBookings([bookingIn('ANTES', 2, { plan: plan() }), bookingIn('FUT', 5, { plan: plan() })]);
 
     const footer = screen.getByTestId('booking-footer-FUT');
     expect(styleOf(footer)).toMatchObject({ borderTopWidth: 1, borderTopColor: lightPalette.divider });
@@ -354,8 +369,8 @@ describe('acciones por estado', () => {
     await tap('Historial (1)');
 
     const review = actionsOf('PAS').getByRole('button', { name: 'Reseñar' });
-    expect(styleOf(review)).toMatchObject({ minHeight: 40, backgroundColor: lightPalette.mint });
-    expect(icons('star')[0]!.color).toBe(lightPalette.onMint);
+    expect(styleOf(review)).toMatchObject({ minHeight: 40, backgroundColor: lightPalette.tonal });
+    expect(icons('star')[0]!.color).toBe(lightPalette.ink);
     expect(actionsOf('PAS').queryByRole('button', { name: /^Cancelar/ })).toBeNull();
   });
 

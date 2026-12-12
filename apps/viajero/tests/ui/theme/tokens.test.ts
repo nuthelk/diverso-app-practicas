@@ -1,6 +1,5 @@
 import {
   AppTheme,
-  agencyPalette,
   Radii,
   contrastRatio,
   darkPalette,
@@ -9,6 +8,7 @@ import {
   lightPalette,
   lightShadows,
   lightTheme,
+  linkStyle,
   MIN_TOUCH_TARGET,
   pillRadius,
   touchSlop,
@@ -17,10 +17,10 @@ import {
 } from '@/ui/theme';
 
 /**
- * Tokens del sistema «Niebla» (S2 de `odd/tasks/rediseno-niebla.md`): el claro son los literales de
- * los mockups (`odd/diseno/niebla/`), el oscuro el derivado de la tabla del plan. Es la única capa de
- * colores del tema (la Material derivada, D-k, se borró en T20). Si alguno cambia, la app deja de
- * verse igual.
+ * Tokens del tema: la paleta neutra (blanco de día, negro de noche, el verde solo como acento) sobre las
+ * medidas y la tipografía de «Niebla» (S2 de `odd/tasks/rediseno-niebla.md`). Los valores son los del
+ * panel (`apps/panel/src/app.css`). Es la única capa de colores del tema. Si alguno cambia, la app deja
+ * de verse igual.
  */
 describe('breakpoint', () => {
   it('único: ancho > 640 → rejilla/columnas', () => {
@@ -28,80 +28,84 @@ describe('breakpoint', () => {
   });
 });
 
-describe('paleta Niebla', () => {
-  it('claro: los valores del mockup', () => {
+describe('paleta neutra', () => {
+  it('claro: fondo blanco, grises sin tinte y el verde del panel', () => {
     expect(lightPalette).toEqual({
-      background: '#F2F5F2',
+      background: '#FFFFFF',
       surface: '#FFFFFF',
-      tonal: '#E3EAE5',
-      border: '#DDE5DF',
-      borderStrong: '#D5E0D9',
-      outline: '#B9C9BF',
-      divider: '#E8EEEA',
-      ink: '#10261D',
-      inkSecondary: '#2C4037',
-      body: '#3E5048',
-      muted: '#4F5F57',
-      brand: '#0E6E4F',
+      field: '#F4F4F1',
+      tonal: '#EFEFEB',
+      border: '#E7E7E3',
+      borderStrong: '#D6D6D1',
+      outline: '#B9B9B3',
+      divider: '#EFEFEB',
+      ink: '#121212',
+      inkSecondary: '#53534E',
+      body: '#53534E',
+      muted: '#696963',
+      brand: '#1C7A4A',
       onBrand: '#FFFFFF',
-      brandPressed: '#0A5039',
-      mint: '#CFEBDD',
-      onMint: '#0A4A37',
-      selectedTint: '#EEF7F2',
-      warning: '#FDEBC8',
+      brandPressed: '#15613A',
+      mint: '#E5F2EA',
+      onMint: '#1C6B42',
+      mintBorder: '#CBE4D6',
+      warning: '#FBEFD6',
       onWarning: '#7A4A00',
-      danger: '#B3261E',
-      dangerBorder: '#F1C9C4',
-      dangerContainer: '#FBE3E0',
-      onDangerContainer: '#8C1D18',
-      inverse: '#10261D',
+      danger: '#B42318',
+      dangerBorder: '#F0C9C3',
+      dangerContainer: '#FCEBE8',
+      onDangerContainer: '#B42318',
+      inverse: '#121212',
       onInverse: '#FFFFFF',
-      onInverseMuted: '#B7CFC3',
-      handle: '#CBD5CF',
-      starOff: '#CBD5CF',
-      // El mockup usa #8A9A92 (2,95:1 sobre blanco y 2,69:1 sobre el fondo): se oscurece lo mínimo
-      // para que la casilla sin marcar cumpla 3:1 (WCAG 1.4.11) sobre los dos.
-      checkboxBorder: '#819189',
-      scrim: 'rgba(16, 38, 29, 0.45)',
-      photoBadge: 'rgba(16, 38, 29, 0.72)',
+      onInverseMuted: '#A9A9A3',
+      activeTab: '#EFEFEB',
+      thumb: '#FFFFFF',
+      handle: '#D6D6D1',
+      starOff: '#D6D6D1',
+      checkboxBorder: '#8B8B85',
+      scrim: 'rgba(0, 0, 0, 0.45)',
+      photoBadge: 'rgba(18, 18, 18, 0.72)',
       glassButton: 'rgba(255, 255, 255, 0.94)',
     });
   });
 
-  it('oscuro: los valores derivados de la tabla', () => {
+  it('oscuro: fondo negro, tarjetas en gris neutro y el verde claro del panel', () => {
     expect(darkPalette).toEqual({
-      background: '#0E1613',
-      surface: '#16211C',
-      tonal: '#22312A',
-      border: '#273630',
-      borderStrong: '#2F4038',
-      outline: '#4A5E55',
-      divider: '#22302A',
-      ink: '#E7EFEA',
-      inkSecondary: '#CBD8D1',
-      body: '#B9C8C0',
-      muted: '#9DAFA6',
-      brand: '#5CC79E',
-      onBrand: '#05261B',
-      brandPressed: '#47B088',
-      mint: '#1E4536',
-      onMint: '#BDE9D3',
-      selectedTint: '#18332A',
-      warning: '#3D2F10',
-      onWarning: '#F3D08A',
-      danger: '#FFB4AB',
-      dangerBorder: '#6B2A24',
-      dangerContainer: '#4A1D19',
-      onDangerContainer: '#FFDAD6',
-      inverse: '#E7EFEA',
-      onInverse: '#10261D',
-      onInverseMuted: '#3E5048',
-      handle: '#3A4B43',
-      starOff: '#3A4B43',
-      checkboxBorder: '#6F827A',
+      background: '#0B0B0B',
+      surface: '#141414',
+      field: '#1F1F1F',
+      tonal: '#1F1F1F',
+      border: '#242424',
+      borderStrong: '#333333',
+      outline: '#4A4A46',
+      divider: '#242424',
+      ink: '#F2F2EF',
+      inkSecondary: '#B3B3AD',
+      body: '#B3B3AD',
+      muted: '#8F8F89',
+      brand: '#4CC38A',
+      onBrand: '#06120B',
+      brandPressed: '#3DAA76',
+      mint: '#122A1D',
+      onMint: '#7ED3A6',
+      mintBorder: '#1F4631',
+      warning: '#2A2010',
+      onWarning: '#EFC27A',
+      danger: '#F28B7D',
+      dangerBorder: '#5A2A23',
+      dangerContainer: '#2E1512',
+      onDangerContainer: '#F28B7D',
+      inverse: '#F2F2EF',
+      onInverse: '#0E0E0E',
+      onInverseMuted: '#53534E',
+      activeTab: '#2A2A2A',
+      thumb: '#333333',
+      handle: '#333333',
+      starOff: '#333333',
+      checkboxBorder: '#6E6E69',
       scrim: 'rgba(0, 0, 0, 0.6)',
-      photoBadge: 'rgba(16, 38, 29, 0.72)',
-      glassButton: 'rgba(22, 33, 28, 0.92)',
+      photoBadge: 'rgba(18, 18, 18, 0.72)',
+      glassButton: 'rgba(20, 20, 20, 0.92)',
     });
   });
 
@@ -114,8 +118,8 @@ describe('paleta Niebla', () => {
 describe('contrastRatio (WCAG 2.x)', () => {
   it('negro sobre blanco = 21:1; un color consigo mismo = 1:1; no importa el orden', () => {
     expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
-    expect(contrastRatio('#0E6E4F', '#0E6E4F')).toBeCloseTo(1, 5);
-    expect(contrastRatio('#FFFFFF', '#10261D')).toBeCloseTo(contrastRatio('#10261D', '#FFFFFF'), 10);
+    expect(contrastRatio('#1C7A4A', '#1C7A4A')).toBeCloseTo(1, 5);
+    expect(contrastRatio('#FFFFFF', '#121212')).toBeCloseTo(contrastRatio('#121212', '#FFFFFF'), 10);
   });
 
   it('valores de referencia', () => {
@@ -126,7 +130,7 @@ describe('contrastRatio (WCAG 2.x)', () => {
 
   it('acepta minúsculas y rechaza colores con transparencia (dependen del fondo)', () => {
     expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 5);
-    expect(() => contrastRatio('rgba(16, 38, 29, 0.45)', '#FFFFFF')).toThrow(/#RRGGBB/);
+    expect(() => contrastRatio('rgba(0, 0, 0, 0.45)', '#FFFFFF')).toThrow(/#RRGGBB/);
   });
 });
 
@@ -135,29 +139,72 @@ const palettes: [string, Palette][] = [
   ['oscuro', darkPalette],
 ];
 
-/** Texto (≥ 4,5:1) sobre el fondo en que lo usa el mockup. */
+/** Los tokens que sí llevan tono: el verde del acento y los avisos. Todo lo demás es neutro. */
+const TINTED: ReadonlySet<keyof Palette> = new Set<keyof Palette>([
+  'brand',
+  'onBrand',
+  'brandPressed',
+  'mint',
+  'onMint',
+  'mintBorder',
+  'warning',
+  'onWarning',
+  'danger',
+  'dangerBorder',
+  'dangerContainer',
+  'onDangerContainer',
+]);
+
+/** Rojo, verde y azul de un `#RRGGBB` o un `rgba(…)`. */
+function channels(color: string): [number, number, number] {
+  const rgba = /^rgba\((\d+), (\d+), (\d+), [\d.]+\)$/.exec(color);
+  if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])];
+  const n = parseInt(color.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+describe.each(palettes)('neutros sin tinte (%s)', (_name, palette) => {
+  const neutrals = (Object.keys(palette) as (keyof Palette)[]).filter((token) => !TINTED.has(token));
+
+  it.each(neutrals)('%s: los tres canales a 6 o menos y el verde nunca por encima del rojo', (token) => {
+    const [red, green, blue] = channels(palette[token]);
+    expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThanOrEqual(6);
+    expect(green).toBeLessThanOrEqual(red);
+  });
+});
+
+/** Texto (≥ 4,5:1) sobre el fondo en que lo usa la app. */
 const textPairs: [keyof Palette, keyof Palette][] = [
   ['ink', 'background'],
   ['ink', 'surface'],
   ['ink', 'tonal'],
-  ['ink', 'selectedTint'],
+  ['ink', 'field'],
+  ['ink', 'activeTab'],
+  ['ink', 'thumb'],
   ['ink', 'mint'],
+  ['ink', 'dangerContainer'],
   ['inkSecondary', 'tonal'],
   ['inkSecondary', 'surface'],
+  ['inkSecondary', 'mint'],
   ['body', 'surface'],
   ['body', 'background'],
+  ['body', 'field'],
+  ['body', 'mint'],
   ['muted', 'surface'],
   ['muted', 'background'],
   ['muted', 'tonal'],
-  ['muted', 'selectedTint'],
+  ['muted', 'field'],
+  ['muted', 'divider'],
+  ['muted', 'mint'],
   ['brand', 'surface'],
   ['brand', 'background'],
-  ['brand', 'selectedTint'],
-  ['brand', 'mint'],
   ['onBrand', 'brand'],
   ['onBrand', 'brandPressed'],
   ['onMint', 'mint'],
+  ['onMint', 'surface'],
   ['onWarning', 'warning'],
+  // «Últimos N cupos» en la barra de la ficha va suelto, sin su píldora.
+  ['onWarning', 'surface'],
   ['danger', 'surface'],
   ['danger', 'background'],
   ['onDangerContainer', 'dangerContainer'],
@@ -175,9 +222,12 @@ const textPairs: [keyof Palette, keyof Palette][] = [
 const controlPairs: [keyof Palette, keyof Palette][] = [
   ['checkboxBorder', 'surface'],
   ['checkboxBorder', 'background'],
+  ['checkboxBorder', 'field'],
   ['muted', 'surface'],
+  ['muted', 'tonal'],
   ['onMint', 'mint'],
   ['ink', 'tonal'],
+  ['ink', 'surface'],
   ['brand', 'surface'],
   ['brand', 'background'],
 ];
@@ -212,21 +262,22 @@ describe('tema de cada modo', () => {
 
 describe('fondo de página y texto por defecto', () => {
   it('el fondo de página es `background` y el texto por defecto es `ink`', () => {
-    expect(lightTheme.pageBackground).toBe('#F2F5F2');
-    expect(darkTheme.pageBackground).toBe('#0E1613');
-    expect(lightTheme.textColor).toBe('#10261D');
-    expect(darkTheme.textColor).toBe('#E7EFEA');
+    expect(lightTheme.pageBackground).toBe('#FFFFFF');
+    expect(darkTheme.pageBackground).toBe('#0B0B0B');
+    expect(lightTheme.textColor).toBe('#121212');
+    expect(darkTheme.textColor).toBe('#F2F2EF');
   });
 
-  it('el fondo de página NO es surface: las tarjetas blancas se recortan sobre él', () => {
-    expect(lightTheme.pageBackground).not.toBe(lightPalette.surface);
-    expect(darkTheme.pageBackground).not.toBe(darkPalette.surface);
+  it('en claro la tarjeta es blanca sobre blanco: la recortan su borde y el relleno de los campos', () => {
+    expect(lightPalette.surface).toBe(lightTheme.pageBackground);
+    expect(lightPalette.border).not.toBe(lightPalette.surface);
+    expect(lightPalette.field).not.toBe(lightPalette.surface);
   });
-});
 
-describe('paleta de agencias', () => {
-  it('en su orden (el hash de la agencia elige el índice)', () => {
-    expect(agencyPalette).toEqual(['#0E6E4F', '#2D4A73', '#7A4A21', '#6B3A5B', '#1F6F7A', '#8A4B14', '#4A6A2A', '#4F4A8A']);
+  it('en oscuro la tarjeta además se separa del fondo negro', () => {
+    expect(darkPalette.surface).not.toBe(darkTheme.pageBackground);
+    expect(darkPalette.border).not.toBe(darkPalette.surface);
+    expect(darkPalette.field).not.toBe(darkPalette.surface);
   });
 });
 
@@ -273,43 +324,50 @@ describe('radios Niebla (S2)', () => {
   });
 });
 
-describe('sombras Niebla (solo flotantes)', () => {
-  it('claro: las sombras del mockup, sin borde', () => {
+describe('sombras (solo flotantes)', () => {
+  it('claro: sombra negra más el borde de 1 px (una tarjeta blanca sobre blanco no se recorta sola)', () => {
+    const border = { borderWidth: 1, borderColor: '#E7E7E3' };
     expect(lightShadows).toEqual({
       floating: {
-        boxShadow:
-          '0 1px 2px rgba(16, 38, 29, 0.06), 0 8px 24px rgba(16, 38, 29, 0.09), 0 24px 48px rgba(16, 38, 29, 0.09)',
+        boxShadow: '0 1px 2px rgba(18, 18, 18, 0.05), 0 8px 24px rgba(18, 18, 18, 0.07), 0 24px 48px rgba(18, 18, 18, 0.08)',
+        ...border,
       },
       tabBar: {
-        boxShadow:
-          '0 1px 2px rgba(16, 38, 29, 0.06), 0 8px 24px rgba(16, 38, 29, 0.12), 0 20px 40px rgba(16, 38, 29, 0.1)',
+        boxShadow: '0 1px 2px rgba(18, 18, 18, 0.06), 0 8px 24px rgba(18, 18, 18, 0.12), 0 20px 40px rgba(18, 18, 18, 0.1)',
+        ...border,
       },
-      thumb: { boxShadow: '0 1px 2px rgba(16, 38, 29, 0.08), 0 4px 10px rgba(16, 38, 29, 0.08)' },
-      menu: { boxShadow: '0 1px 2px rgba(16, 38, 29, 0.08), 0 12px 32px rgba(16, 38, 29, 0.16)' },
-      barUp: { boxShadow: '0 -8px 24px rgba(16, 38, 29, 0.06)' },
-      focusRing: { boxShadow: '0 0 0 3px rgba(14, 110, 79, 0.16)' },
+      // Va sobre la pista gris: no necesita borde.
+      thumb: { boxShadow: '0 1px 2px rgba(18, 18, 18, 0.08), 0 4px 10px rgba(18, 18, 18, 0.08)' },
+      menu: { boxShadow: '0 1px 2px rgba(18, 18, 18, 0.08), 0 12px 32px rgba(18, 18, 18, 0.16)', ...border },
+      // Las barras inferiores ya tienen su borde superior.
+      barUp: { boxShadow: '0 -8px 24px rgba(18, 18, 18, 0.06)' },
+      focusRing: { boxShadow: '0 0 0 3px rgba(18, 18, 18, 0.12)' },
     });
   });
 
   it('oscuro: sombra negra más el borde de 1 px (la sombra sola no se ve sobre fondo oscuro)', () => {
-    const lifted = {
-      boxShadow: '0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35)',
-      borderWidth: 1,
-      borderColor: '#273630',
-    };
     expect(darkShadows).toEqual({
-      floating: lifted,
-      tabBar: lifted,
-      thumb: lifted,
-      menu: lifted,
-      // Las barras inferiores ya tienen su borde superior: solo cambia la sombra.
+      floating: { boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)', borderWidth: 1, borderColor: '#242424' },
+      tabBar: { boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6)', borderWidth: 1, borderColor: '#333333' },
+      // El thumb ya es más claro que la pista.
+      thumb: { boxShadow: '0 1px 2px rgba(0, 0, 0, 0.4)' },
+      menu: { boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6)', borderWidth: 1, borderColor: '#333333' },
       barUp: { boxShadow: '0 -8px 24px rgba(0, 0, 0, 0.35)' },
-      focusRing: { boxShadow: '0 0 0 3px rgba(92, 199, 158, 0.16)' },
+      focusRing: { boxShadow: '0 0 0 3px rgba(242, 242, 239, 0.16)' },
     });
   });
 
   it('cada tema expone las sombras de su modo', () => {
     expect(lightTheme.shadows).toBe(lightShadows);
     expect(darkTheme.shadows).toBe(darkShadows);
+  });
+});
+
+describe('linkStyle', () => {
+  it.each(palettes)('enlace (%s): tinta, con el subrayado del color del texto y sin verde', (_name, palette) => {
+    expect(linkStyle(palette)).toStrictEqual({
+      color: palette.ink,
+      textDecorationLine: 'underline',
+    });
   });
 });

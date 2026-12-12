@@ -32,12 +32,12 @@ function Harness({ initialPop = 0 }: { initialPop?: number }) {
 const scale = () => animatedTransform(screen.getByTestId('avatar', hidden), 'scale') ?? 1;
 
 describe('sin foto', () => {
-  test('92: círculo de la marca con la inicial 36/800 en `onBrand`, oculto al lector (el nombre va al lado)', async () => {
+  test('92: círculo `tonal` con la inicial 36/800 en `ink`, oculto al lector (el nombre va al lado)', async () => {
     await renderWithTheme(<ProfileAvatar testID="avatar" size={92} initial="A" photoUri={null} photoKey={null} pop={0} />);
     const avatar = screen.getByTestId('avatar', hidden);
-    expect(flat(avatar)).toMatchObject({ width: 92, height: 92, borderRadius: 46, overflow: 'hidden', backgroundColor: lightPalette.brand });
+    expect(flat(avatar)).toMatchObject({ width: 92, height: 92, borderRadius: 46, overflow: 'hidden', backgroundColor: lightPalette.tonal });
     expect(avatar.props.importantForAccessibility).toBe('no-hide-descendants');
-    expect(flat(screen.getByText('A', hidden))).toMatchObject({ fontSize: 36, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.onBrand });
+    expect(flat(screen.getByText('A', hidden))).toMatchObject({ fontSize: 36, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
   });
 
   test('72 (la hoja): inicial 28', async () => {
@@ -46,12 +46,12 @@ describe('sin foto', () => {
     expect(flat(screen.getByText('B', hidden)).fontSize).toBe(28);
   });
 
-  test('en oscuro: la marca y `onBrand` oscuros', async () => {
+  test('en oscuro: `tonal` e `ink` oscuros', async () => {
     await renderWithTheme(<ProfileAvatar testID="avatar" size={92} initial="A" photoUri={null} photoKey={null} pop={0} />, {
       mode: 'dark',
     });
-    expect(flat(screen.getByTestId('avatar', hidden)).backgroundColor).toBe(darkPalette.brand);
-    expect(flat(screen.getByText('A', hidden)).color).toBe(darkPalette.onBrand);
+    expect(flat(screen.getByTestId('avatar', hidden)).backgroundColor).toBe(darkPalette.tonal);
+    expect(flat(screen.getByText('A', hidden)).color).toBe(darkPalette.ink);
   });
 });
 
@@ -65,7 +65,7 @@ describe('con foto', () => {
     expect(photo.props.contentFit).toBe('cover');
     expect(screen.getByRole('image', { name: 'Foto de perfil' })).toBeOnTheScreen();
     expect(screen.queryByText('A', hidden)).toBeNull();
-    expect(flat(screen.getByTestId('avatar')).backgroundColor).toBe(lightPalette.mint);
+    expect(flat(screen.getByTestId('avatar')).backgroundColor).toBe(lightPalette.tonal);
   });
 
   test('si la foto no carga, la inicial', async () => {

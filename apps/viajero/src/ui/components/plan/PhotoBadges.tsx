@@ -18,6 +18,12 @@ export const PHOTO_BADGE_HEIGHT = 28;
  */
 export const ON_PHOTO = '#FFFFFF';
 
+/**
+ * Escudo de «Verificada RNT» sobre `photoBadge`: el verde claro en los dos modos (el `brand` de día no
+ * se lee sobre la insignia oscura).
+ */
+export const VERIFIED_ON_PHOTO = '#4CC38A';
+
 const strongCaption: TypeStyle = { ...TypeScale.caption, fontFamily: manropeFamily('800') };
 const boldCaption: TypeStyle = { ...TypeScale.caption, fontFamily: manropeFamily('700') };
 
@@ -55,7 +61,7 @@ export function SpotsBadge({ label, style }: { label: string; style?: StyleProp<
   const p = useTheme().palette;
   return (
     <PhotoPill testID="spots-badge" tone="light" style={style}>
-      <Text height={null} numberOfLines={1} style={[strongCaption, { color: p.onMint }]}>
+      <Text height={null} numberOfLines={1} style={[strongCaption, { color: p.ink }]}>
         {label}
       </Text>
     </PhotoPill>
@@ -66,7 +72,7 @@ export function SpotsBadge({ label, style }: { label: string; style?: StyleProp<
 export function RntBadge({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <PhotoPill testID="rnt-badge" tone="dark" gap={5} style={style}>
-      <Icon name="shield-check" size={14} color={ON_PHOTO} />
+      <Icon name="shield-check" size={14} color={VERIFIED_ON_PHOTO} />
       <Text height={null} numberOfLines={1} style={[boldCaption, { color: ON_PHOTO }]}>
         Verificada RNT
       </Text>
@@ -86,7 +92,7 @@ export function RatingBadge({
   const label = ratingLabel(plan);
   return (
     <PhotoPill testID="rating-badge" tone="light" gap={4} style={style}>
-      {label === null ? null : <Icon name="star" size={13} color={p.brand} />}
+      {label === null ? null : <Icon name="star" size={13} color={p.ink} />}
       <Text height={null} numberOfLines={1} style={[strongCaption, { color: p.ink }]}>
         {label ?? NEW_PLAN_LABEL}
       </Text>

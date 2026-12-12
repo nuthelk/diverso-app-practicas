@@ -94,7 +94,7 @@ export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: F
       title="Filtros"
       dismissLabel="Cerrar filtros"
       testID="filters-sheet"
-      headerAction={<IconButton icon="x" accessibilityLabel="Cerrar" onPress={onClose} style={{ backgroundColor: p.background }} />}
+      headerAction={<IconButton icon="x" accessibilityLabel="Cerrar" onPress={onClose} style={{ backgroundColor: p.field }} />}
       footer={
         <BottomActionBar elevated testID="filters-footer" style={styles.footer}>
           <Button variant="outline" size="medium" label="Limpiar" onPress={clear} style={styles.clear} />
@@ -114,10 +114,10 @@ export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: F
               onPress={() => setPickingDate(true)}
               style={({ pressed }) => [
                 styles.dateBox,
-                { backgroundColor: p.background, borderColor: draft.date === null ? 'transparent' : p.brand, opacity: pressed ? 0.8 : 1 },
+                { backgroundColor: p.field, borderColor: draft.date === null ? 'transparent' : p.ink, opacity: pressed ? 0.8 : 1 },
               ]}
             >
-              <Icon name="calendar" size={20} color={p.brand} />
+              <Icon name="calendar" size={20} color={p.ink} />
               <Text height={null} numberOfLines={1} style={[TypeScale.label, { color: p.ink }]}>
                 {dateLabel}
               </Text>
@@ -130,7 +130,7 @@ export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: F
                 size={DATE_BOX}
                 iconColor={p.muted}
                 onPress={() => change({ date: null })}
-                style={[styles.clearDate, { backgroundColor: p.background }]}
+                style={[styles.clearDate, { backgroundColor: p.field }]}
               />
             ) : null}
           </View>
@@ -141,7 +141,7 @@ export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: F
             <Text height={null} accessibilityRole="header" style={[sectionTitleType, styles.shrink, { color: p.ink }]}>
               Precio máximo por persona
             </Text>
-            <Text testID="price-value" height={null} style={[priceType, { color: p.brand }]}>
+            <Text testID="price-value" height={null} style={[priceType, { color: p.ink }]}>
               {draft.price === null || draft.price === 0 ? NO_LIMIT : formatCOP(draft.price)}
             </Text>
           </View>
@@ -195,7 +195,7 @@ export function FiltersSheet({ visible, vm, onClose }: { visible: boolean; vm: F
                   <Text height={null} numberOfLines={1} style={[optionType(isSelected), styles.shrink, { color: p.ink }]}>
                     {d}
                   </Text>
-                  {isSelected ? <Icon name="check" size={20} color={p.brand} /> : null}
+                  {isSelected ? <Icon name="check" size={20} color={p.ink} /> : null}
                 </Pressable>
               );
             })}

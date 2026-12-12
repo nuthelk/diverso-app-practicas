@@ -9,7 +9,7 @@ import { showSnackbar, SnackbarHost } from '@/features/shared/components/snackba
 import { AppRoutes } from '@/router';
 import { BottomActionBar, Button, Text } from '@/ui/components';
 import { Appear } from '@/ui/components/motion';
-import { tracking, useTheme } from '@/ui/theme';
+import { Radii, tracking, useTheme } from '@/ui/theme';
 
 import { BookingCode } from '../components/BookingCode';
 import { font } from '../components/checkout-type';
@@ -31,12 +31,16 @@ const SNACKBAR_ABOVE_BAR = 20;
  */
 const ENTRANCE_DELAYS = { title: 380, subtitle: 440, code: 520, detail: 600, itinerary: 680 } as const;
 
+/** Margen lateral de la pantalla. */
+const SIDE = 16;
+
 const titleType = font(28, '800', 34, tracking(-0.02, 28));
 const subtitleType = font(15, '500', 22);
 
 /**
  * Confirmación (`FinalConfirmacion`; Anexo 4: KPI < 5 min), cargada del backend por id para
- * sobrevivir a una recarga en web: el check que hace pop, «¡Listo, nos vemos ahí!», el código con
+ * sobrevivir a una recarga en web: el check que hace pop y «¡Listo, nos vemos ahí!» en la cabecera teñida
+ * (`mint`, de borde a borde y detrás de la barra de estado), el código con
  * «Copiar código», el detalle con el pago y el itinerario, que entran escalonados (620 ms, 16 px), y
  * la barra con «Ver mis reservas» / «Seguir explorando». Con reduce motion todo aparece de una.
  */
@@ -56,7 +60,10 @@ export function BookingSuccessView({ booking }: { booking: Booking }) {
     <View testID="booking-success" style={[styles.screen, { backgroundColor: p.background }]}>
       <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: top + TOP_AIR }]}>
         <View style={styles.column}>
-          <View style={styles.header}>
+          <View
+            testID="confirmation-header"
+            style={[styles.header, { backgroundColor: p.mint, marginTop: -(top + TOP_AIR), paddingTop: top + TOP_AIR }]}
+          >
             <ConfirmationCheck />
             <Appear entrance="confirmation" delay={ENTRANCE_DELAYS.title}>
               <Text accessibilityRole="header" height={null} style={[titleType, styles.centered, { color: p.ink }]}>
@@ -93,9 +100,19 @@ export function BookingSuccessView({ booking }: { booking: Booking }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 24 },
+  content: { paddingHorizontal: SIDE, paddingBottom: 24 },
   column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', gap: 16 },
-  header: { alignItems: 'center', gap: 14, paddingBottom: 4 },
+  // Sale del relleno de la pantalla: el fondo llega a los bordes y el contenido no se mueve.
+  header: {
+    alignItems: 'center',
+    gap: 14,
+    marginHorizontal: -SIDE,
+    marginBottom: 4,
+    paddingHorizontal: SIDE,
+    paddingBottom: 26,
+    borderBottomLeftRadius: Radii.card,
+    borderBottomRightRadius: Radii.card,
+  },
   centered: { textAlign: 'center' },
   bar: { gap: 8 },
 });

@@ -38,7 +38,7 @@ const optionType = (selected: boolean): TypeStyle => ({
 
 /**
  * «Tipo de documento» de `FinalDatos`: un campo de 60 con el tipo elegido y la flecha, que abre un
- * menú con los [types] (el elegido en `selectedTint`, 800 y con el check de la marca). Por defecto es
+ * menú con los [types] (el elegido en `field`, 800 y con su check). Por defecto es
  * flotante y se superpone a lo que sigue (por eso el contenedor sube su `zIndex` al abrirse); con
  * [inline] empuja el contenido en vez de flotar (los formularios de acompañantes del checkout, donde
  * un menú que sale de su tarjeta quedaría fuera del área táctil en Android). Con [error] el campo se
@@ -90,7 +90,7 @@ export function DocumentTypeSelect({
         }}
         style={[
           styles.trigger,
-          { backgroundColor: p.background, borderColor: error !== null ? p.danger : open ? p.brand : 'transparent' },
+          { backgroundColor: p.field, borderColor: error !== null ? p.danger : open ? p.ink : 'transparent' },
         ]}
       >
         <View style={styles.column}>
@@ -136,13 +136,13 @@ export function DocumentTypeSelect({
                 onPress={() => onPick(type)}
                 style={({ pressed }) => [
                   styles.option,
-                  { backgroundColor: selected ? p.selectedTint : pressed ? p.background : 'transparent' },
+                  { backgroundColor: selected || pressed ? p.field : 'transparent' },
                 ]}
               >
                 <Text height={null} style={[optionType(selected), styles.optionText, { color: p.ink }]}>
                   {LABEL_DOCUMENT_TYPE[type]}
                 </Text>
-                {selected ? <Icon name="check" size={18} color={p.brand} /> : null}
+                {selected ? <Icon name="check" size={18} color={p.ink} /> : null}
               </Pressable>
             );
           })}

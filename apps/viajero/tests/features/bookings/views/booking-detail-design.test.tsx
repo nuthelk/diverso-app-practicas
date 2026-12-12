@@ -22,7 +22,7 @@ import {
 import { forgetPreloadedBooking } from '@/features/bookings/navigation/between-screens';
 import { BookingDetailView } from '@/features/bookings/views/BookingDetailView';
 import { hideSnackbar } from '@/features/shared/components/snackbar';
-import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
+import { darkPalette, lightPalette, linkStyle, type ThemeMode } from '@/ui/theme';
 
 import { FakeBookingRepository } from '../../../support/fake-booking-repository';
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
@@ -151,7 +151,7 @@ test('foto de 240 con el degradado de arriba; «Volver» de vidrio de 48 fijo, f
   expect(styleOf(hero).height).toBe(240);
   expect(within(hero).getByTestId('booking-photo')).toBeOnTheScreen();
   expect(styleOf(within(hero).getByTestId('booking-detail-hero-gradient', { includeHiddenElements: true })).backgroundImage).toBe(
-    'linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)',
+    'linear-gradient(180deg, rgba(18,18,18,0.3) 0%, rgba(18,18,18,0) 40%)',
   );
   const back = screen.getByRole('button', { name: 'Volver' });
   expect(styleOf(back)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, left: 16 });
@@ -189,7 +189,7 @@ test('tarjeta de datos: salida + «en 12 días», punto de encuentro, «2 person
 
   expect(styleOf(screen.getByTestId('booking-detail-data'))).toMatchObject({ borderRadius: 22, padding: 16, backgroundColor: lightPalette.surface });
   expect(styleOf(card().getByText('mar 8 dic, 07:00'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
-  expect(styleOf(card().getByText('en 12 días'))).toMatchObject({ fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+  expect(styleOf(card().getByText('en 12 días'))).toMatchObject({ fontFamily: 'Manrope_800ExtraBold', color: lightPalette.inkSecondary });
   expect(styleOf(card().getByText('Parque El Poblado, entrada principal'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_600SemiBold', color: lightPalette.body });
   expect(card().getByText('2 personas, $ 330.000')).toBeOnTheScreen();
   expect(styleOf(card().getByText('Nequi, ref. SIM-DIV-FUT01 (prueba)'))).toMatchObject({
@@ -198,7 +198,7 @@ test('tarjeta de datos: salida + «en 12 días», punto de encuentro, «2 person
     color: lightPalette.muted,
     paddingLeft: 25,
   });
-  for (const name of ['clock', 'map-pin', 'user']) expect(icons(name)[0]).toMatchObject({ size: 17, color: lightPalette.brand });
+  for (const name of ['clock', 'map-pin', 'user']) expect(icons(name)[0]).toMatchObject({ size: 17, color: lightPalette.ink });
 });
 
 test('el itinerario y la política van en sus tarjetas', async () => {
@@ -249,7 +249,7 @@ describe('«Cómo llegar» al punto de encuentro', () => {
 
     const button = card().getByRole('button', { name: DIRECTIONS });
     expect(button.props.accessibilityHint).toBe('Abre Google Maps con la ruta');
-    expect(styleOf(within(button).getByText('Cómo llegar', { includeHiddenElements: true })).color).toBe(lightPalette.brand);
+    expect(styleOf(within(button).getByText('Cómo llegar', { includeHiddenElements: true }))).toMatchObject(linkStyle(lightPalette));
   });
 
   test('tocarlo abre las rutas de Google Maps hasta el punto', async () => {
@@ -293,7 +293,7 @@ test('«Ver plan» abre la ficha sin origen (no hay tarjeta desde la que crecer)
   expect(fakeRouter.push).toHaveBeenCalledWith('/plan/plan-1');
 });
 
-test('cancelada: sin barra y con la línea de reembolso en la marca', async () => {
+test('cancelada: sin barra y con la línea de reembolso en la tinta secundaria', async () => {
   await renderDetail(bookingWith({ status: BookingStatus.cancelled, refunds: [approvedRefund] }));
 
   expect(bar()).toBeNull();
@@ -302,7 +302,7 @@ test('cancelada: sin barra y con la línea de reembolso en la marca', async () =
   expect(styleOf(card().getByText('Reembolso de prueba aprobado, 100 %, $ 330.000'))).toMatchObject({
     fontSize: 13,
     fontFamily: 'Manrope_700Bold',
-    color: lightPalette.brand,
+    color: lightPalette.inkSecondary,
     paddingLeft: 25,
   });
 });
@@ -337,7 +337,7 @@ test('cancelar desde el detalle: la hoja, y luego el estado pasa a «Cancelada»
 test('ya viajó y sin reseña: «Ver plan» y «Reseñar» menta; ya reseñada: «Ya dejaste tu reseña»', async () => {
   await renderDetail(bookingWith({ departureAt: bogotaInstant(2026, 11, 20, 7) }));
   expect(screen.getByText('Realizada')).toBeOnTheScreen();
-  expect(styleOf(within(bar()!).getByRole('button', { name: 'Reseñar' }))).toMatchObject({ minHeight: 52, backgroundColor: lightPalette.mint });
+  expect(styleOf(within(bar()!).getByRole('button', { name: 'Reseñar' }))).toMatchObject({ minHeight: 52, backgroundColor: lightPalette.tonal });
   expect(within(bar()!).queryByRole('button', { name: 'Cancelar' })).toBeNull();
 });
 
@@ -412,9 +412,9 @@ describe('ayuda por WhatsApp (T4)', () => {
     expect(styleOf(within(help).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true }))).toMatchObject({
       fontSize: 15,
       fontFamily: 'Manrope_700Bold',
-      color: lightPalette.brand,
+      ...linkStyle(lightPalette),
     });
-    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, lightPalette.brand]]);
+    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, lightPalette.ink]]);
   });
 
   test('sin número (OK-2 pendiente) no hay botón', async () => {
@@ -455,8 +455,8 @@ describe('ayuda por WhatsApp (T4)', () => {
   test('en oscuro, el texto y el ícono en la marca oscura', async () => {
     await renderDetail(bookingWith(), { mode: 'dark', supportWhatsApp: NUMBER });
     const help = card().getByRole('button', { name: HELP });
-    expect(styleOf(within(help).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true })).color).toBe(darkPalette.brand);
-    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, darkPalette.brand]]);
+    expect(styleOf(within(help).getByText('¿Necesitas ayuda con esta reserva?', { includeHiddenElements: true })).color).toBe(darkPalette.ink);
+    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, darkPalette.ink]]);
   });
 });
 

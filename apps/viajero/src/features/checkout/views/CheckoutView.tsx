@@ -39,7 +39,7 @@ export function CheckoutView({ planId, dateId }: CheckoutViewProps) {
     return (
       <CheckoutFrame onBack={goBack}>
         <View style={styles.center}>
-          <ActivityIndicator testID="checkout-loading" size="large" color={p.brand} />
+          <ActivityIndicator testID="checkout-loading" size="large" color={p.ink} />
         </View>
       </CheckoutFrame>
     );

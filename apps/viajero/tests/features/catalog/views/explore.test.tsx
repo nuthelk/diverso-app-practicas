@@ -16,7 +16,7 @@ import {
 } from '@/core';
 import { clearCompared } from '@/features/catalog/model/compare-selection';
 import { CatalogView } from '@/features/catalog/views/CatalogView';
-import { darkPalette, lightPalette } from '@/ui/theme';
+import { darkPalette, lightPalette, linkStyle } from '@/ui/theme';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
@@ -196,6 +196,27 @@ describe('secciones', () => {
     expect(section('topRated').getByTestId('plan-wide-card-cascadas')).toBeOnTheScreen();
     const tiles = section('categories').getAllByTestId(/^category-tile-(?!scrim)[a-z]+$/).map((t) => t.props.testID);
     expect(tiles).toEqual(['category-tile-naturaleza', 'category-tile-cultura', 'category-tile-relax']);
+  });
+
+  test.each([
+    ['claro', 'light', lightPalette],
+    ['oscuro', 'dark', darkPalette],
+  ] as const)('«Lo más reservado» es la única sección teñida (%s): franja menta, subtítulo legible y tarjetas con su borde', async (_name, mode, p) => {
+    await renderExplore({ mode });
+
+    expect(styleOf(screen.getByTestId('section-mostBooked'))).toMatchObject({ backgroundColor: p.mint, paddingVertical: 20 });
+    expect(styleOf(section('mostBooked').getByText('Los que más viajeros eligen y reseñan')).color).toBe(p.inkSecondary);
+    expect(styleOf(section('mostBooked').getByTestId('plan-wide-card-finde')).borderColor).toBe(p.mintBorder);
+    for (const key of ['weekend', 'shortTrips', 'categories', 'topRated']) {
+      expect(styleOf(screen.getByTestId(`section-${key}`)).backgroundColor).toBeUndefined();
+    }
+    expect(styleOf(section('topRated').getByTestId('plan-wide-card-cascadas')).borderColor).toBe(p.border);
+  });
+
+  test('«Ver todos» va en tinta y subrayado, sin verde', async () => {
+    await renderExplore();
+
+    expect(styleOf(section('weekend').getByText('Ver todos', { includeHiddenElements: true }))).toMatchObject(linkStyle(lightPalette));
   });
 
   test('los carriles encajan cada tarjeta (snap al ancho + 12)', async () => {

@@ -99,14 +99,14 @@ test('cada salida: caja con el día de la semana y el número, fecha larga y cup
   expect(option('nov-29').props.accessibilityLabel).toBe('Domingo 29 de noviembre, 22 cupos');
 });
 
-test('la pendiente va marcada (checked) con el borde y el tinte de la marca', async () => {
+test('la pendiente va marcada (checked) con el borde `ink` y el relleno `field`', async () => {
   await renderSheet({ pendingId: 'dec-02' });
 
   expect(option('dec-02').props.accessibilityState).toMatchObject({ checked: true });
   expect(option('nov-29').props.accessibilityState).toMatchObject({ checked: false });
-  expect(styleOf(option('dec-02'))).toMatchObject({ borderWidth: 2, borderColor: lightPalette.brand, backgroundColor: lightPalette.selectedTint });
+  expect(styleOf(option('dec-02'))).toMatchObject({ borderWidth: 2, borderColor: lightPalette.ink, backgroundColor: lightPalette.field });
   expect(styleOf(option('nov-29'))).toMatchObject({ borderWidth: 1.5, borderColor: lightPalette.border, backgroundColor: lightPalette.surface });
-  expect(styleOf(within(option('dec-02')).getByTestId('date-box'))).toMatchObject({ backgroundColor: lightPalette.brand });
+  expect(styleOf(within(option('dec-02')).getByTestId('date-box'))).toMatchObject({ backgroundColor: lightPalette.inverse });
   expect(within(option('dec-02')).getByTestId('date-radio-check', { includeHiddenElements: true })).toBeTruthy();
   expect(within(option('nov-29')).queryByTestId('date-radio-check', { includeHiddenElements: true })).toBeNull();
 });
@@ -138,6 +138,6 @@ test('el botón fijo lleva la etiqueta que le dan y confirma', async () => {
 test('en oscuro usa la paleta oscura', async () => {
   await renderSheet({ pendingId: 'dec-02', mode: 'dark' });
 
-  expect(styleOf(option('dec-02'))).toMatchObject({ borderColor: darkPalette.brand, backgroundColor: darkPalette.selectedTint });
+  expect(styleOf(option('dec-02'))).toMatchObject({ borderColor: darkPalette.ink, backgroundColor: darkPalette.field });
   expect(styleOf(option('nov-29'))).toMatchObject({ backgroundColor: darkPalette.surface });
 });
