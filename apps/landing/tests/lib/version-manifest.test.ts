@@ -22,7 +22,7 @@ describe('versionManifest', () => {
       version: VERSION,
       versionCode: VERSION_CODE,
       minVersionCode: MIN_VERSION_CODE,
-      apkUrl: APK_URL,
+      apkUrl: `https://github.com/nuthelk/diverso-app-practicas/releases/download/v${VERSION}/diverso.apk`,
       notes: RELEASE_NOTES,
       publishedAt: RELEASE_DATE_ISO,
     });
@@ -38,8 +38,9 @@ describe('versionManifest', () => {
     );
   });
 
-  it('apunta al APK de GitHub Releases, que es lo único que la app acepta descargar', () => {
-    expect(manifest.apkUrl).toBe(APK_URL);
+  it('apunta al APK del release con etiqueta de esa versión (no al «latest», que se mueve)', () => {
+    expect(manifest.apkUrl).toBe('https://github.com/nuthelk/diverso-app-practicas/releases/download/v1.0.2/diverso.apk');
+    expect(manifest.apkUrl).not.toBe(APK_URL);
     expect(manifest.apkUrl.startsWith('https://github.com/nuthelk/diverso-app-practicas/releases/')).toBe(true);
   });
 

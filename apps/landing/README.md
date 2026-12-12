@@ -115,7 +115,9 @@ Antes de fusionar un cambio: `npm run check && npm test && npm run build`.
    `gh release create v1.0.1 diverso.apk --title "Diverso 1.0.1" --latest`.
 3. Actualiza aquí `VERSION`, `VERSION_CODE`, `RELEASE_NOTES`, `SIZE_MB`, `RELEASE_DATE` y `RELEASE_DATE_ISO` en
    `src/config/site.ts` (y `MIN_VERSION_CODE` solo si la versión nueva debe ser obligatoria), y fusiona. El build
-   publica `/version.json` con esos valores; la app del viajero lo consulta para avisar de la versión nueva.
+   publica `/version.json` con esos valores; la app del viajero lo consulta para avisar de la versión nueva. Su
+   `apkUrl` apunta al release con etiqueta `v${VERSION}` (`.../releases/download/v1.0.2/diverso.apk`), no al «latest»
+   (`APK_URL`, solo para la página y el QR): por eso el release debe llamarse `v<VERSION>` y existir antes de fusionar.
    `VERSION_CODE` debe ser el `android.versionCode` del APK publicado.
 
 ## Reglas de honestidad (no se rompen)
