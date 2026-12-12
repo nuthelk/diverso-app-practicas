@@ -24,9 +24,12 @@ export function updateKind({
   return postponedVersionCode === manifest.versionCode ? null : 'optional';
 }
 
-/** ¿Toca consultar la versión? Siempre al abrir la app; después, como máximo una vez cada 6 horas. */
+/**
+ * ¿Toca consultar la versión? Siempre al abrir la app; después, como máximo una vez cada 6 horas.
+ * Si el reloj retrocedió (la última consulta quedó en el futuro) se consulta ahora.
+ */
 export function shouldCheck({ now, lastCheckAt, atStart }: { now: number; lastCheckAt: number | null; atStart: boolean }): boolean {
-  return atStart || lastCheckAt === null || now - lastCheckAt >= CHECK_INTERVAL_MS;
+  return atStart || lastCheckAt === null || now - lastCheckAt < 0 || now - lastCheckAt >= CHECK_INTERVAL_MS;
 }
 
 /** Nombre del APK en la caché: el `versionCode` permite reutilizar la descarga y borrar las viejas. */

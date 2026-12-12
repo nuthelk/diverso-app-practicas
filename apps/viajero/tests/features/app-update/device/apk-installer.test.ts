@@ -14,6 +14,10 @@ const mockFs = {
   /** Si no es null, la descarga lo lanza después de escribir `partialBytes`. */
   downloadFailure: null as unknown,
   progress: [] as { bytesWritten: number; totalBytes: number }[],
+  /** Bytes que deja una descarga exitosa (0: respuesta 2xx con el cuerpo vacío). */
+  downloadedBytes: 1000,
+  /** Si no es null, la descarga espera a que se resuelva antes de terminar. */
+  downloadGate: null as Promise<void> | null,
 };
 
 jest.mock('expo-file-system', () => {
@@ -37,6 +41,8 @@ jest.mock('expo-file-system', () => {
       mockFs.files.delete(this.name);
     }
     rename(newName: string) {
+      // Como el módulo nativo: no sobrescribe un destino que ya existe.
+      if (mockFs.files.has(newName)) throw new Error(`Destination already exists: ${newName}`);
       const bytes = mockFs.files.get(this.name) ?? 0;
       mockFs.files.delete(this.name);
       mockFs.files.set(newName, bytes);
@@ -51,7 +57,8 @@ jest.mock('expo-file-system', () => {
       for (const p of mockFs.progress) options.onProgress?.(p);
       mockFs.files.set(destination.name, 50);
       if (mockFs.downloadFailure !== null) throw mockFs.downloadFailure;
-      mockFs.files.set(destination.name, 1000);
+      await mockFs.downloadGate;
+      mockFs.files.set(destination.name, mockFs.downloadedBytes);
       return destination;
     }
   }
@@ -82,6 +89,8 @@ beforeEach(() => {
   mockFs.downloads = [];
   mockFs.downloadFailure = null;
   mockFs.progress = [];
+  mockFs.downloadedBytes = 1000;
+  mockFs.downloadGate = null;
   jest.clearAllMocks();
 });
 
@@ -121,10 +130,45 @@ describe('downloadApk', () => {
     expect([...mockFs.files.keys()].sort()).toEqual(['diverso-3.apk', 'foto.jpg']);
   });
 
-  test('un archivo vacío de esa versión no se reutiliza', async () => {
+  test('un archivo vacío de esa versión no se reutiliza: se borra y se vuelve a descargar', async () => {
     mockFs.files.set('diverso-3.apk', 0);
-    await downloadApk(manifest, () => {});
+    const uri = await downloadApk(manifest, () => {});
+    expect(uri).toBe('file:///cache/diverso-3.apk');
+    expect(mockFs.downloads).toEqual([{ url: manifest.apkUrl, to: 'diverso-3.apk.part' }]);
+    expect([...mockFs.files.entries()]).toEqual([['diverso-3.apk', 1000]]);
+  });
+
+  test('una respuesta con el cuerpo vacío es una descarga fallida: no queda ni el .part ni el nombre final', async () => {
+    mockFs.downloadedBytes = 0;
+    await expect(downloadApk(manifest, () => {})).rejects.toThrow();
+    expect([...mockFs.files.keys()]).toEqual([]);
+  });
+
+  test('tras una respuesta vacía, reintentar descarga bien', async () => {
+    mockFs.downloadedBytes = 0;
+    await expect(downloadApk(manifest, () => {})).rejects.toThrow();
+    mockFs.downloadedBytes = 1000;
+    await expect(downloadApk(manifest, () => {})).resolves.toBe('file:///cache/diverso-3.apk');
+    expect([...mockFs.files.entries()]).toEqual([['diverso-3.apk', 1000]]);
+  });
+
+  test('dos descargas de la misma versión a la vez comparten una sola: un solo .part', async () => {
+    let release!: () => void;
+    mockFs.downloadGate = new Promise<void>((resolve) => (release = resolve));
+    const first = downloadApk(manifest, () => {});
+    const second = downloadApk(manifest, () => {});
+    release();
+    await expect(Promise.all([first, second])).resolves.toEqual(['file:///cache/diverso-3.apk', 'file:///cache/diverso-3.apk']);
     expect(mockFs.downloads).toHaveLength(1);
+    expect([...mockFs.files.entries()]).toEqual([['diverso-3.apk', 1000]]);
+  });
+
+  test('terminada (o fallida) una descarga, la siguiente de esa versión ya no comparte la anterior', async () => {
+    mockFs.downloadFailure = new Error('UnableToDownload');
+    await expect(downloadApk(manifest, () => {})).rejects.toThrow('UnableToDownload');
+    mockFs.downloadFailure = null;
+    await downloadApk(manifest, () => {});
+    expect(mockFs.downloads).toHaveLength(2);
   });
 
   test('si la descarga falla no queda un archivo a medias con el nombre final y el error se propaga', async () => {

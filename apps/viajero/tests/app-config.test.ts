@@ -41,9 +41,9 @@ test('sin @expo-google-fonts/roboto: Niebla usa solo Manrope (OK-2, T20)', () =>
   expect(Object.keys(dependencies).filter((name) => name.includes('roboto'))).toEqual([]);
 });
 
-test('el APK se instala desde la app: permiso REQUEST_INSTALL_PACKAGES, sin perder los que ya había', () => {
-  const permissions = (appConfig.expo.android as { permissions?: string[] }).permissions ?? [];
-  expect(permissions).toContain('android.permission.REQUEST_INSTALL_PACKAGES');
+test('el APK se instala desde la app: Android declara exactamente el permiso REQUEST_INSTALL_PACKAGES', () => {
+  const permissions = (appConfig.expo.android as { permissions?: string[] }).permissions;
+  expect(permissions).toEqual(['android.permission.REQUEST_INSTALL_PACKAGES']);
 });
 
 test('expo-application y expo-intent-launcher (aviso de versión nueva) son dependencias directas del SDK 58', () => {

@@ -65,6 +65,11 @@ describe('shouldCheck: como máximo una vez cada 6 horas, salvo al abrir', () =>
     expect(shouldCheck({ now, lastCheckAt: now - (CHECK_INTERVAL_MS - 1), atStart: false })).toBe(false);
   });
 
+  test('si el reloj retrocedió (la última consulta quedó en el futuro) se consulta ahora', () => {
+    expect(shouldCheck({ now, lastCheckAt: now + 1, atStart: false })).toBe(true);
+    expect(shouldCheck({ now, lastCheckAt: now + CHECK_INTERVAL_MS * 10, atStart: false })).toBe(true);
+  });
+
   test('a las 6 horas, o después, sí', () => {
     expect(shouldCheck({ now, lastCheckAt: now - CHECK_INTERVAL_MS, atStart: false })).toBe(true);
     expect(shouldCheck({ now, lastCheckAt: now - CHECK_INTERVAL_MS - 1, atStart: false })).toBe(true);
