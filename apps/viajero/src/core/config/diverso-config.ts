@@ -22,6 +22,8 @@ export interface DiversoConfig {
   readonly mobilePaymentReturnUrl: string;
   /** WhatsApp de ayuda listo para `wa.me` ([SUPPORT_WHATSAPP] normalizado), o null si no hay. */
   readonly supportWhatsApp: string | null;
+  /** `version.json` de la landing: la versión vigente de la app, para avisar de una nueva. */
+  readonly versionManifestUrl: string;
 }
 
 /**
@@ -52,6 +54,7 @@ const LOCAL_URL = `http://127.0.0.1:${LOCAL_PORT}`;
 /** Clave publicable de la instancia local (la misma que trae `supabase start` por defecto). */
 const LOCAL_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 const PAYMENT_RESULT_PATH = '/pago/resultado';
+const VERSION_MANIFEST_URL = 'https://diverso-landing.vercel.app/version.json';
 
 /**
  * Arma la configuración a partir de las variables (vacío = ausente). [devHost]: host de
@@ -65,6 +68,7 @@ export function configFrom(env: { url?: string; key?: string; devHost?: string }
     paymentResultPath: PAYMENT_RESULT_PATH,
     mobilePaymentReturnUrl: `https://diverso.app${PAYMENT_RESULT_PATH}`,
     supportWhatsApp: whatsAppNumber(SUPPORT_WHATSAPP),
+    versionManifestUrl: VERSION_MANIFEST_URL,
   };
 }
 

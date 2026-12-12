@@ -37,6 +37,10 @@ describe('configFrom', () => {
     expect(c.mobilePaymentReturnUrl).toBe('https://diverso.app/pago/resultado');
   });
 
+  test('el manifiesto de versiones es el version.json de la landing', () => {
+    expect(configFrom({}).versionManifestUrl).toBe('https://diverso-landing.vercel.app/version.json');
+  });
+
   test('el WhatsApp de ayuda es la constante del repo, ya normalizada (null mientras no haya número)', () => {
     expect(configFrom({}).supportWhatsApp).toBe(whatsAppNumber(SUPPORT_WHATSAPP));
   });
