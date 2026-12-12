@@ -2,15 +2,17 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import Avatar from '@/shared/ui/Avatar';
 import StatusPill from '@/shared/ui/StatusPill';
+import PanelFrame from '@/shared/ui/rail/PanelFrame';
+import { currentSection, isActive, type NavGroup } from '@/shared/ui/rail/navigation';
 import { NOTICE_TONES } from '@/shared/ui/tones';
+import { useSignOut } from '@/features/auth/hooks/useSignOut';
 import { useUnansweredReviews } from '@/features/reviews/hooks/useUnansweredReviews';
 import { unansweredLabel } from '@/features/reviews/model/summary';
 import { verificationNotice } from '../model/verification';
 import { rntValidity } from '../model/agency';
-import { currentSection, isActive, NAV_GROUPS, TABS, type NavGroup } from '../model/navigation';
+import { NAV_GROUPS, SECTIONS, TABS } from '../model/navigation';
 import { useShellAgency } from '../hooks/useShellAgency';
 import AgencyAvatar from './AgencyAvatar';
-import PanelFrame from './rail/PanelFrame';
 
 const BRAND = { href: '#/dashboard', label: 'Diverso, panel de agencias, ir al resumen', subtitle: 'Panel de agencias' };
 
@@ -33,7 +35,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const path = useLocation().pathname;
   const agency = useShellAgency(path);
   const unanswered = useUnansweredReviews(agency?.id, path);
-  const section = currentSection(path);
+  const signOut = useSignOut();
+  const section = currentSection(SECTIONS, path);
 
   /** Aviso principal sobre el estado de la agencia (uno a la vez, el más urgente). */
   const notice = agency ? verificationNotice(agency) : null;
@@ -53,6 +56,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           ) : (
             <Avatar initials={agency?.nombre ?? ''} size={size} />
           ),
+        onSignOut: () => void signOut(),
         // Siempre un nodo, aunque no dibuje nada: el renglón del estado se dibuja también mientras carga la agencia.
         status: (
           <>

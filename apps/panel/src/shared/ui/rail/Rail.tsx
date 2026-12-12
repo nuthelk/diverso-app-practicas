@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import Icon from '@/shared/ui/Icon';
 import Logo from '@/shared/ui/Logo';
 import { setRailOpen } from '@/shared/lib/rail';
-import type { NavGroup } from '../../model/navigation';
+import type { NavGroup } from './navigation';
 import RailFooter, { type RailAccount } from './RailFooter';
 import RailItem from './RailItem';
 

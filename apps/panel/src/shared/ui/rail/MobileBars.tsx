@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import Icon from '@/shared/ui/Icon';
 import Logo from '@/shared/ui/Logo';
-import type { NavItem } from '../../model/navigation';
+import type { NavItem } from './navigation';
 
 const MENU = 'M4 6h16M4 12h16M4 18h16';
 

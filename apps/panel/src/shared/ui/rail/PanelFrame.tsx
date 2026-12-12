@@ -5,7 +5,7 @@ import RefreshDataButton from '@/shared/ui/RefreshDataButton';
 import { ICONS } from '@/shared/ui/icons';
 import { useRail } from '@/shared/lib/rail';
 import { useMediaQuery } from '@/shared/lib/useMediaQuery';
-import type { NavGroup, NavItem } from '../../model/navigation';
+import type { NavGroup, NavItem } from './navigation';
 import { MobileBar, TabBar } from './MobileBars';
 import Rail, { type RailBrand } from './Rail';
 import type { RailAccount } from './RailFooter';

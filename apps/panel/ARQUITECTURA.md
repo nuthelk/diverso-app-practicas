@@ -44,7 +44,7 @@ Al abrir `src/features/` lo primero que se ve es **de qué trata el negocio**, n
 ```
 src/features/
   auth/           crear cuenta, entrar, salir, decidir a dónde va cada quien (y cerrar el panel a cuentas de viajero)
-  agencies/       registro (onboarding), perfil, marco del panel (Shell)
+  agencies/       registro (onboarding), perfil, y el `Shell` de la agencia (su menú y su cuenta sobre el marco compartido)
   plans/          crear, editar y publicar planes con sus fechas y cupos
   plan-insights/  vista de un plan: compradores, medios de pago y reseña más reciente
   departures/     detalle de una salida: reservas y viajeros
@@ -98,7 +98,8 @@ apps/panel/
     shared/               CAPA COMPARTIDA: lo que usan varias features
       api/                Cliente de Supabase y traducción de errores
       lib/                Formato (moneda, fechas), tema, toast, confirmación, store, useAfterRender
-      ui/                 Sistema de diseño: Dialog, Select, DataTable, Card, Field, Metric, Meter, Stars, Sparkline, Topography…
+      ui/                 Sistema de diseño: Dialog, Select, DataTable, Pager, Card, Field, Metric, Meter, Stars, Sparkline, Topography…
+        rail/             El marco del panel (`PanelFrame`, riel, barras del celular, tema) y los tipos de navegación (`NavItem`, `NavGroup`)
   tests/
     unit/                 Pruebas, con la MISMA estructura de carpetas que src/
     fixtures.ts           Datos de ejemplo (agency, plan, sale, settlement…)
@@ -122,7 +123,11 @@ app/  ──usa──▶  features/  ──usa──▶  shared/
                         pero shared/ NUNCA importa de features/ ni de app/
 ```
 
-`shared/` es la base del edificio: no sabe qué apartamentos hay encima.
+`shared/` es la base del edificio: no sabe qué apartamentos hay encima. Lo que una feature tiene de propio entra al
+componente compartido por props, callbacks o ranuras (`ReactNode`): el marco del panel (`shared/ui/rail/PanelFrame`)
+recibe el menú, la cuenta (con su `onSignOut`) y el aviso desde `agencies/components/Shell` y desde
+`admin/components/AdminShell`, y ninguna de las dos features depende de la otra por el marco. `tests/unit/shared/layering.test`
+lee el código y falla si `shared/` importa de `features/` o `app/`, o si `admin/` importa la interfaz o el menú de `agencies/`.
 
 ---
 
@@ -410,7 +415,7 @@ Dos reglas para las pruebas:
 8. **Referencias, portales e identificadores**: un elemento del DOM se alcanza con `useRef` + `ref={el}`; lo que debe
    salir a `<body>` (`Dialog`, `Select`) usa `createPortal(…, document.body)`; el foco y el Tab atrapado del `Dialog`,
    un `useLayoutEffect`; los ids para `aria-*` y `label`, `useId()`; un oyente global (`window`), un `useEffect` que lo
-   agrega y lo quita (`PanelFrame`, el marco del riel, con la tecla Escape del menú del celular).
+   agrega y lo quita (`PanelFrame`, el marco del riel en `shared/ui/rail/`, con la tecla Escape del menú del celular).
 9. **Eventos y callbacks**: `onClick`, `onChange`, `onBlur`; los campos son controlados (`value` + `onChange`). Las
    props de callback van en inglés y en camelCase (`onClose`, `onChange`…), como todo el código (ver `CLAUDE.md`).
 10. **Valores que el hijo edita**: el hijo recibe el valor y su función de cambio con el nombre del setter de React

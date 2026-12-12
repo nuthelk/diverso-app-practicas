@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
-import { useSignOut } from '@/features/auth/hooks/useSignOut';
 import RailItem, { railItemClass } from './RailItem';
 import ThemeControl from './ThemeControl';
 
@@ -12,6 +11,8 @@ export interface RailAccount {
   status: ReactNode;
   /** La imagen de la cuenta en el tamaño (px) que se pida. */
   avatar: (size: number) => ReactNode;
+  /** Cierra la sesión (y lleva donde corresponda): lo decide quien arma el marco, el riel no conoce la autenticación. */
+  onSignOut: () => void;
 }
 
 /**
@@ -20,15 +21,12 @@ export interface RailAccount {
  * botón junto al nombre.
  */
 export default function RailFooter({ expanded, account }: { expanded: boolean; account: RailAccount }) {
-  const signOut = useSignOut();
-  const logout = () => void signOut();
-
   return (
     <div className="mt-auto flex flex-col gap-0.5">
       <RailItem href="#/legal/terminos-agencias" icon={ICONS.document} label="Términos y privacidad" expanded={expanded} />
       <ThemeControl expanded={expanded} />
       {!expanded && (
-        <button type="button" aria-label="Cerrar sesión" data-tip="Cerrar sesión" className={railItemClass(false)} onClick={logout}>
+        <button type="button" aria-label="Cerrar sesión" data-tip="Cerrar sesión" className={railItemClass(false)} onClick={account.onSignOut}>
           <Icon path={ICONS.logout} />
         </button>
       )}
@@ -44,7 +42,7 @@ export default function RailFooter({ expanded, account }: { expanded: boolean; a
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
             className="grid size-9 shrink-0 place-items-center rounded-field text-ink-2 transition-colors hover:bg-hover hover:text-ink"
-            onClick={logout}
+            onClick={account.onSignOut}
           >
             <Icon path={ICONS.logout} className="size-4" />
           </button>

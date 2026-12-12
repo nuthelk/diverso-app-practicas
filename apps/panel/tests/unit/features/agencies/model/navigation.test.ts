@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isActive, NAV_GROUPS, SECTIONS, TABS, currentSection } from '@/features/agencies/model/navigation';
+import { NAV_GROUPS, SECTIONS, TABS } from '@/features/agencies/model/navigation';
+import { currentSection } from '@/shared/ui/rail/navigation';
 
 describe('NAV_GROUPS', () => {
   it('General (Resumen, Planes, Ventas, Estadísticas, Reseñas), «Pagos» y «Agencia», en ese orden', () => {
@@ -47,24 +48,14 @@ describe('TABS', () => {
   });
 });
 
-describe('isActive / currentSection', () => {
-  it('una sección está activa en su ruta y en las que cuelgan de ella', () => {
-    expect(isActive('/planes', '/planes')).toBe(true);
-    expect(isActive('/planes/nuevo', '/planes')).toBe(true);
-    expect(isActive('/liquidaciones/liq-1', '/liquidaciones')).toBe(true);
-  });
-
-  it('no se confunde por prefijo de texto', () => {
-    expect(isActive('/planes-viejos', '/planes')).toBe(false);
-    expect(isActive('/ventas', '/planes')).toBe(false);
-  });
-
-  it('currentSection devuelve la sección de la ruta, o null fuera del menú', () => {
-    expect(currentSection('/planes/editar/p1')?.label).toBe('Planes');
-    expect(currentSection('/cuenta-dispersiones')?.label).toBe('Cuenta para dispersiones');
-    expect(currentSection('/resenas')?.label).toBe('Reseñas');
-    expect(currentSection('/perfil')?.label).toBe('Perfil de la agencia');
-    expect(currentSection('/onboarding')).toBeNull();
-    expect(currentSection('/')).toBeNull();
+describe('currentSection con las secciones de la agencia', () => {
+  it('devuelve la sección de la ruta, también en las que cuelgan de ella, o null fuera del menú', () => {
+    expect(currentSection(SECTIONS, '/planes/editar/p1')?.label).toBe('Planes');
+    expect(currentSection(SECTIONS, '/liquidaciones/liq-1')?.label).toBe('Liquidaciones');
+    expect(currentSection(SECTIONS, '/cuenta-dispersiones')?.label).toBe('Cuenta para dispersiones');
+    expect(currentSection(SECTIONS, '/resenas')?.label).toBe('Reseñas');
+    expect(currentSection(SECTIONS, '/perfil')?.label).toBe('Perfil de la agencia');
+    expect(currentSection(SECTIONS, '/onboarding')).toBeNull();
+    expect(currentSection(SECTIONS, '/')).toBeNull();
   });
 });

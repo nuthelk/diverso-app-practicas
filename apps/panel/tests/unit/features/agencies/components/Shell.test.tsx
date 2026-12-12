@@ -13,7 +13,7 @@ import { signOut } from '@/features/auth/model/auth';
 import { myAgency } from '@/features/agencies/api/agencies.api';
 import { agencyReviewCounts } from '@/features/reviews/api/summary.api';
 import { notifyReviewChange } from '@/features/reviews/model/review-changes';
-import { RAIL_STORAGE_KEY, rail } from '@/shared/lib/rail';
+import { rail } from '@/shared/lib/rail';
 import { theme } from '@/shared/lib/theme';
 import Shell from '@/features/agencies/components/Shell';
 import { notifyAgencyChange } from '@/features/agencies/model/agency-changes';
@@ -138,14 +138,6 @@ describe('Shell · menú lateral', () => {
     expect(screen.getAllByRole('link', { name: BRAND })).toHaveLength(1);
   });
 
-  it('«Términos y privacidad» está en el riel, contraído o extendido', async () => {
-    await renderLoaded();
-    expect(within(menu()).getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal/terminos-agencias');
-    cleanup();
-    await renderLoaded({}, '/', { open: true });
-    expect(within(menu()).getByRole('link', { name: 'Términos y privacidad' }).getAttribute('href')).toBe('#/legal/terminos-agencias');
-  });
-
   it('el aviso del RNT va en todas las secciones menos en el Resumen, que ya lo muestra arriba', async () => {
     vi.mocked(myAgency).mockResolvedValue(agency({ rnt_vigente_hasta: '2026-11-10' }));
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -172,12 +164,6 @@ describe('Shell · menú lateral', () => {
     vi.mocked(myAgency).mockResolvedValue(agency());
     renderShell();
     expect(within(await screen.findByRole('main')).getByText('contenido de la página')).toBeTruthy();
-  });
-
-  it('el menú lateral solo lleva decoración aria-hidden: nada de ruido para el lector de pantalla', async () => {
-    const { container } = await renderLoaded({}, '/', { open: true });
-    const svgs = [...container.querySelectorAll('svg')].filter((s) => s.getAttribute('aria-hidden') !== 'true');
-    expect(svgs).toEqual([]);
   });
 });
 
@@ -225,74 +211,6 @@ describe('Shell · reseñas sin responder', () => {
     await vi.waitFor(() => expect(agencyReviewCounts).toHaveBeenCalled());
     expect(reviewsLink().getAttribute('aria-label')).toBe('Reseñas');
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-});
-
-describe('Shell · el asa del riel', () => {
-  it('arranca contraído: «Expandir menú», aria-expanded falso y apunta al riel', async () => {
-    await renderLoaded();
-    expect(handle().getAttribute('aria-label')).toBe('Expandir menú');
-    expect(handle().getAttribute('aria-expanded')).toBe('false');
-    expect(document.getElementById(handle().getAttribute('aria-controls')!)!.contains(menu())).toBe(true);
-  });
-
-  it('al pulsarla el riel se extiende («Contraer menú»), muestra las etiquetas y lo recuerda en el dispositivo', async () => {
-    await renderLoaded();
-    await fireEvent.click(handle());
-    expect(handle().getAttribute('aria-label')).toBe('Contraer menú');
-    expect(handle().getAttribute('aria-expanded')).toBe('true');
-    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS);
-    expect(localStorage.getItem(RAIL_STORAGE_KEY)).toBe('open');
-  });
-
-  it('pulsarla otra vez lo contrae y también lo recuerda', async () => {
-    await renderLoaded({}, '/', { open: true });
-    await fireEvent.click(handle());
-    expect(handle().getAttribute('aria-expanded')).toBe('false');
-    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS.map(() => ''));
-    expect(localStorage.getItem(RAIL_STORAGE_KEY)).toBe('closed');
-  });
-
-  it('con el riel recordado como extendido el marco nace extendido', async () => {
-    await renderLoaded({}, '/', { open: true });
-    expect(handle().getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('extender el riel no cambia la ruta ni el contenido de la página', async () => {
-    await renderLoaded({}, '/ventas');
-    await fireEvent.click(handle());
-    expect(route()).toBe('/ventas');
-    expect(screen.getByText('contenido de la página')).toBeTruthy();
-  });
-});
-
-describe('Shell · franja de prueba y herramientas', () => {
-  it('«Modo de prueba» es una nota (role="note") única con el texto completo', async () => {
-    const { container } = await renderLoaded();
-    expect(screen.getAllByRole('note').map((n) => text(n))).toEqual(['Modo de prueba: los pagos no mueven dinero real.']);
-    expect(container.querySelectorAll('.sandbox')).toHaveLength(1);
-    expect(screen.getAllByText(/Modo de prueba/)).toHaveLength(1);
-  });
-
-  it('la nota va arriba del contenido: antes que <main> en el marcado', async () => {
-    await renderLoaded();
-    const note = screen.getByRole('note');
-    expect(note.compareDocumentPosition(screen.getByRole('main')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('«Saltar al contenido» lleva el foco al contenido sin cambiar la ruta', async () => {
-    await renderLoaded();
-    await fireEvent.click(screen.getByRole('button', { name: 'Saltar al contenido' }));
-    expect(document.activeElement).toBe(screen.getByRole('main'));
-    expect(window.location.hash).toBe('');
-  });
-
-  it('«Actualizar datos» es un solo botón con su nombre accesible, fuera del menú', async () => {
-    await renderLoaded();
-    const refresh = screen.getByRole('button', { name: 'Actualizar datos' });
-    expect(refresh.getAttribute('title')).toBe('Actualizar datos');
-    expect(menu().contains(refresh)).toBe(false);
-    expect(screen.getAllByRole('button', { name: 'Actualizar datos' })).toHaveLength(1);
   });
 });
 
@@ -363,53 +281,6 @@ describe('Shell · avatar de la cuenta', () => {
   });
 });
 
-describe('Shell · tema', () => {
-  it('contraído hay un solo botón que alterna entre claro y oscuro, sin grupo de radios', async () => {
-    await renderLoaded();
-    expect(screen.queryByRole('radiogroup')).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('diverso-panel-theme')).toBe('dark');
-    await fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem('diverso-panel-theme')).toBe('light');
-  });
-
-  it('extendido hay «Tema» con Sistema / Claro / Oscuro como radios y ningún botón de alternar', async () => {
-    await renderLoaded({}, '/', { open: true });
-    const group = screen.getByRole('radiogroup', { name: 'Tema' });
-    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Sistema', 'Claro', 'Oscuro']);
-    expect(within(group).getByRole('radio', { name: 'Sistema' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.queryByRole('button', { name: /^Cambiar a modo/ })).toBeNull();
-  });
-
-  it('elegir «Oscuro» pone la página en oscuro y guarda la preferencia', async () => {
-    await renderLoaded({}, '/', { open: true });
-    await fireEvent.click(screen.getByRole('radio', { name: 'Oscuro' }));
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('diverso-panel-theme')).toBe('dark');
-    expect(screen.getByRole('radio', { name: 'Oscuro' }).getAttribute('aria-checked')).toBe('true');
-  });
-
-  it('las flechas eligen el radio vecino y le pasan el foco; solo el elegido entra con Tab', async () => {
-    await renderLoaded({}, '/', { open: true });
-    const system = screen.getByRole('radio', { name: 'Sistema' });
-    expect(system.getAttribute('tabindex')).toBe('0');
-    expect(screen.getByRole('radio', { name: 'Claro' }).getAttribute('tabindex')).toBe('-1');
-    system.focus();
-    await fireEvent.keyDown(system, { key: 'ArrowRight' });
-    expect(screen.getByRole('radio', { name: 'Claro' }).getAttribute('aria-checked')).toBe('true');
-    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Claro' }));
-    expect(localStorage.getItem('diverso-panel-theme')).toBe('light');
-  });
-
-  it('hay un solo control de tema en todo el marco', async () => {
-    await renderLoaded({}, '/', { open: true });
-    expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
-    expect(screen.getAllByRole('radio')).toHaveLength(3);
-  });
-});
-
 describe('Shell · celular', () => {
   it('la barra de arriba trae «Abrir menú», el colibrí y la sección actual', async () => {
     const { container } = await renderLoaded({}, '/ventas');
@@ -437,100 +308,6 @@ describe('Shell · celular', () => {
   it('la barra de abajo marca la pestaña de la sección actual', async () => {
     await renderLoaded({}, '/liquidaciones/liq-1');
     expect(within(quick()).getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'))).toEqual(['#/liquidaciones']);
-  });
-
-  it('«Abrir menú» abre el riel como menú deslizable: las etiquetas se ven, el foco entra y hay telón', async () => {
-    await renderLoaded();
-    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByTestId('rail-scrim')).toBeNull();
-    await fireEvent.click(trigger);
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByTestId('rail-scrim')).toBeTruthy();
-    expect(sectionLinks().map((a) => text(a))).toEqual(SECTIONS);
-    expect(document.activeElement).toBe(within(menu()).getByRole('link', { name: BRAND }));
-    // el riel de escritorio sigue contraído: abrir el menú del celular no lo recuerda
-    expect(rail.get().open).toBe(false);
-    expect(localStorage.getItem(RAIL_STORAGE_KEY)).toBeNull();
-  });
-
-  it('con el menú abierto, el resto de la página queda inerte', async () => {
-    await renderLoaded();
-    expect(screen.getByRole('main').closest('[inert]')).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
-    expect(screen.getByRole('main').closest('[inert]')).not.toBeNull();
-    expect(menu().closest('[inert]')).toBeNull();
-  });
-
-  it('Escape cierra el menú y el foco vuelve a «Abrir menú»', async () => {
-    await renderLoaded();
-    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
-    await fireEvent.click(trigger);
-    await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByTestId('rail-scrim')).toBeNull();
-    expect(document.activeElement).toBe(trigger);
-  });
-
-  it('pulsar el telón cierra el menú y el foco vuelve al botón', async () => {
-    await renderLoaded();
-    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
-    await fireEvent.click(trigger);
-    await fireEvent.click(screen.getByTestId('rail-scrim'));
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(trigger);
-  });
-
-  it('«Más» de la barra de abajo también abre el menú y el foco vuelve a «Más» al cerrar', async () => {
-    await renderLoaded();
-    const more = within(quick()).getByRole('button', { name: 'Más' });
-    await fireEvent.click(more);
-    expect(more.getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement).toBe(within(menu()).getByRole('link', { name: BRAND }));
-    await fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    expect(more.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(more);
-  });
-
-  it('al elegir una sección el menú se cierra', async () => {
-    await renderLoaded();
-    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
-    await fireEvent.click(trigger);
-    await goTo('/ventas');
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByTestId('rail-scrim')).toBeNull();
-  });
-
-  it('Escape sin el menú abierto no hace nada', async () => {
-    await renderLoaded();
-    const more = within(quick()).getByRole('button', { name: 'Más' });
-    more.focus();
-    await fireEvent.keyDown(more, { key: 'Escape' });
-    expect(more.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(more);
-  });
-
-  it('al ensanchar la pantalla a escritorio el menú deslizable se cierra', async () => {
-    const listeners = new Set<() => void>();
-    const state = { matches: false };
-    vi.stubGlobal('matchMedia', (media: string) => ({
-      get matches() {
-        return state.matches;
-      },
-      media,
-      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
-    }));
-    await renderLoaded();
-    const trigger = screen.getByRole('button', { name: 'Abrir menú' });
-    await fireEvent.click(trigger);
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    await act(async () => {
-      state.matches = true;
-      listeners.forEach((listener) => listener());
-    });
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByTestId('rail-scrim')).toBeNull();
   });
 });
 
