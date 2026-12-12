@@ -92,9 +92,15 @@ Diverso**, no con la de depuración:
 
 Pasos para una versión nueva:
 
-1. Sube `version` en `app.json`.
-2. Genera el APK release apuntando a la nube: `gradlew app:assembleRelease`, con `EXPO_PUBLIC_SUPABASE_URL` y
-   `EXPO_PUBLIC_SUPABASE_KEY` (la llave publicable). Sale firmado con la llave de depuración.
+1. Sube `version` y `android.versionCode` (un entero, uno más en cada versión publicada) en `app.json`. Si `android/`
+   ya existe, pon los mismos valores en `android/app/build.gradle` (`versionName` y `versionCode`): `npx expo prebuild`
+   los regenera, pero borra `android/` entero, incluido `local.properties`.
+2. Genera el APK release apuntando a la nube, desde `android/`, con `EXPO_PUBLIC_SUPABASE_URL`,
+   `EXPO_PUBLIC_SUPABASE_KEY` (la llave publicable) y `NODE_ENV=production` en el entorno:
+   `./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a` (solo arm64, como las versiones publicadas).
+   Sale firmado con la llave de depuración. En Windows, si ninja falla con «Filename longer than 260 characters»,
+   usa CMake 3.31.6 (trae ninja 1.12): `cmake.dir=C:/Users/omega/AppData/Local/Android/Sdk/cmake/3.31.6` en
+   `android/local.properties`, con barras normales.
 3. Fírmalo con la llave de Diverso:
    `tools/release/sign-apk.sh app-release.apk diverso.apk`. El script imprime la verificación (el DN y la huella
    del certificado, que debe ser la de arriba) y falla si no queda exactamente un firmante. `DIVERSO_SIGNING_DIR`
