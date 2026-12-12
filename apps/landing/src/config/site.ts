@@ -15,11 +15,30 @@ export const APK_URL = 'https://github.com/nuthelk/diverso-app-practicas/release
 /** (VERSION) Versión de la app. */
 export const VERSION = '1.0.2';
 
+/**
+ * (VERSION_CODE) Número de versión que compara la app (`android.versionCode` de `apps/viajero/app.json`): 1.0.0 = 1,
+ * 1.0.1 = 2. Súbelo en cada APK nuevo; la app avisa cuando es mayor que el suyo. Se publica en `/version.json`.
+ */
+export const VERSION_CODE = 3;
+
+/**
+ * (MIN_VERSION_CODE) Versión más vieja que aún puede usarse. La app con un `versionCode` menor a este debe actualizar
+ * y no puede posponerlo. Déjalo en 1 mientras ninguna versión publicada deba retirarse.
+ */
+export const MIN_VERSION_CODE = 1;
+
+/** (NOTAS) Qué cambió en esta versión, en una o dos frases: es el texto del aviso de actualización en la app. */
+export const RELEASE_NOTES =
+  'La app vuelve a conectarse al servidor y, al abrirla, ya no aparece «Antes de continuar» mientras se comprueba que aceptaste los documentos legales.';
+
 /** (TAMAÑO) Peso del APK en MB (34 674 527 bytes en la v1.0.2, como lo muestra Android). */
 export const SIZE_MB = '34,7';
 
 /** (FECHA) Fecha de publicación del APK. */
 export const RELEASE_DATE = '11 de diciembre de 2026';
+
+/** Misma fecha que `RELEASE_DATE` en ISO (AAAA-MM-DD), para `/version.json`. Cámbialas juntas. */
+export const RELEASE_DATE_ISO = '2026-12-11';
 
 /** (ANDROID_MIN) Requisito mínimo: el APK actual es solo arm64. */
 export const ANDROID_MIN = 'Android 7.0 o superior (64 bits)';
