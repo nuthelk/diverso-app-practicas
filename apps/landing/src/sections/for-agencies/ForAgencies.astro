@@ -1,32 +1,30 @@
 ---
-import { SIGNUP_URL } from '@/config/site';
-import Eyebrow from '@/components/ui/Eyebrow.astro';
+import { PANEL_URL, SIGNUP_URL } from '@/config/site';
 ---
 
-<!-- Banda en monte oscuro. `on-dark` hace que el colibrí guía se pinte en claro cuando pasa por aquí. -->
-<section class="agencies topo on-dark" id="agencias" aria-labelledby="agencies-title">
-  <div class="container agencies-grid">
-    <div data-perch data-reveal>
-      <Eyebrow>Para agencias</Eyebrow>
+<section class="agencies container" id="agencias" aria-labelledby="agencies-title">
+  <div class="card">
+    <div class="text">
       <h2 id="agencies-title">¿Tienes una agencia con RNT? Publica tus planes en Diverso</h2>
-      <p class="lead">Muestra tu precio final, tus cupos y tu política de cancelación en una ficha clara, ante viajeros que buscan agencias en las que puedan confiar. Antes de publicar verificamos tu RNT y tu registro en la Cámara de Comercio.</p>
+      <p>Antes de publicar verificamos tu RNT y tu registro en la Cámara de Comercio.</p>
     </div>
-    <div class="agencies-cta" data-reveal>
-      <a class="btn btn-light btn-lg" href={SIGNUP_URL}>Quiero publicar</a>
-      <small>Crea la cuenta de tu agencia en el panel.</small>
+    <div class="actions">
+      <a class="btn btn-ink" href={SIGNUP_URL}>Quiero publicar</a>
+      <!-- El nombre accesible dice para quién es: quien viaja inicia sesión en la app, no en la web -->
+      <a class="login" href={PANEL_URL} aria-label="Ya tengo cuenta: iniciar sesión en el panel de agencias">Ya tengo cuenta</a>
     </div>
   </div>
 </section>
 
 <style>
-  .agencies { position: relative; padding-block: clamp(4rem, 8vw, 6rem); background: var(--mount); color: var(--on-mount); overflow: hidden; }
-  .agencies h2 { max-width: 20ch; color: #FFFFFF; font-size: clamp(2rem, 6vw, 3.4rem); }
-  .agencies-grid { display: grid; gap: 1.75rem; align-items: center; }
-  .lead { margin-top: 1rem; max-width: 36rem; font-size: 1.0625rem; color: var(--on-mount); }
-  .agencies-cta { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
-  .agencies-cta small { font-size: .875rem; color: var(--on-mount); opacity: .9; }
-  @media (min-width: 900px) {
-    .agencies-grid { grid-template-columns: 1.6fr 1fr; gap: 3rem; }
-    .agencies-cta { align-items: flex-end; text-align: right; }
+  .agencies { padding-block: clamp(3.5rem, 7vw, 6rem); }
+  .card {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3.5rem; padding: clamp(1.75rem, 4vw, 3rem);
+    border: 1px solid var(--border); border-radius: var(--r-xl);
   }
+  .text { flex: 1 1 min(30rem, 100%); }
+  h2 { font-size: clamp(1.625rem, 3vw, 2.5rem); line-height: 1.08; letter-spacing: -.035em; }
+  p { margin-top: .625rem; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+  .login { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; font-weight: 700; }
 </style>

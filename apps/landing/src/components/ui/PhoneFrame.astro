@@ -1,19 +1,32 @@
 ---
-// Marco de teléfono para una captura real de la app (hero y carrusel). La captura entra por el slot; el ancho lo pone
-// quien lo usa (la clase `class`) y la altura sale de la proporción de las capturas, 9:19,5.
+// Marco de teléfono para una o varias capturas de la app (una `.layer` por captura). El ancho lo pone `size`; la altura
+// sale de la proporción de las capturas, 390 × 844.
 interface Props {
+  size?: 'regular' | 'large';
+  /**
+   * Franja del color de la pantalla donde iría la barra de estado: las capturas empiezan pegadas arriba y, sin ella, las
+   * esquinas redondas recortan los títulos. No hace falta cuando la pantalla abre con una foto a sangre.
+   */
+  statusBar?: 'light' | 'dark';
   class?: string;
 }
 
-const { class: className } = Astro.props;
+const { size = 'regular', statusBar, class: className } = Astro.props;
 ---
 
-<div class:list={['phone-frame', className]}><div class="shot"><slot /></div></div>
+<div class:list={['phone-frame', size, className]}>
+  <div class:list={['glass', statusBar && `bar-${statusBar}`]}><div class="screen"><slot /></div></div>
+</div>
 
 <style>
   .phone-frame {
-    padding: 7px; border-radius: 34px; background: #0B1410; box-shadow: 0 26px 44px -22px rgba(8, 20, 14, .55), inset 0 0 0 1.5px #2B3B32;
+    --w: 332px; width: min(var(--w), 100%); flex: none; padding: 10px; border-radius: calc(var(--w) * .14); background: #121212;
   }
-  .shot { display: grid; place-items: center; aspect-ratio: 9 / 19.5; border-radius: 27px; overflow: hidden; background: var(--tonal); }
-  .shot :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .large { --w: 410px; }
+  .glass { border-radius: calc(var(--w) * .14 - 10px); overflow: hidden; background: var(--field); }
+  .bar-light, .bar-dark { padding-top: calc(var(--w) * .07); }
+  .bar-light { background: #FFFFFF; }
+  .bar-dark { background: #0B0B0B; }
+  .screen { position: relative; aspect-ratio: 390 / 844; }
+  @media (max-width: 520px) { .large { --w: 332px; } }
 </style>

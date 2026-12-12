@@ -1,111 +1,79 @@
 ---
 import { Picture } from 'astro:assets';
-import Icon from '@/components/ui/Icon.astro';
 import PhoneFrame from '@/components/ui/PhoneFrame.astro';
-import SectionHead from '@/components/ui/SectionHead.astro';
+import { screenOf } from '@/lib/images';
+import { STEPS } from './steps';
 
-// Capturas reales de la app, en `src/assets/screens/` con el nombre de cada pantalla (`explore`, `plan-detail`,
-// `compare`, `payment`, `bookings`; png, jpg o webp, de 9:19,5). Astro las optimiza; si falta una, sale el marcador
-// `{CAPTURA: …}`. El hero usa también `explore`.
-const screenshots = import.meta.glob<{ default: ImageMetadata }>('/src/assets/screens/*.{png,jpg,jpeg,webp}', { eager: true });
-const screenshotOf = (key: string) =>
-  Object.entries(screenshots).find(([path]) => path.replace(/^.*\//, '').replace(/\.\w+$/, '') === key)?.[1].default;
-
-const slides = [
-  {
-    key: 'explore', title: 'Explorar', text: 'Planes por categoría y destino, todos de agencias verificadas.',
-    alt: 'Pantalla Explorar de la app Diverso con planes de agencias verificadas',
-  },
-  {
-    key: 'plan-detail', title: 'Ficha del plan', text: 'Precio final, itinerario, qué incluye y punto de encuentro.',
-    alt: 'Ficha de un plan en la app Diverso, con agencia verificada, fecha elegida y precio final por persona',
-  },
-  {
-    key: 'compare', title: 'Comparador', text: 'Hasta tres planes lado a lado, con el total para tu grupo.',
-    alt: 'Comparador de la app Diverso con tres planes lado a lado: precio por persona, total para el grupo y duración',
-  },
-  {
-    key: 'payment', title: 'Pago con Wompi', text: 'Tarjeta, PSE, Nequi, Daviplata o Bancolombia, en la página segura de Wompi.',
-    alt: 'Pantalla Confirmar y pagar de la app Diverso con los medios de pago de Wompi',
-  },
-  {
-    key: 'bookings', title: 'Mis reservas', text: 'Tus viajes, su estado y la política de cancelación a la mano.',
-    alt: 'Pantalla Mis reservas de la app Diverso, en la pestaña Historial, con el estado de cada viaje',
-  },
-];
+const first = STEPS[0]!;
 ---
 
-<section class="section app" id="la-app" aria-labelledby="app-title">
-  <div class="container">
-    <SectionHead eyebrow="La app por dentro" title="Cinco pantallas que vas a usar en cada viaje" titleId="app-title" perch>
-      <p>Desliza para recorrerlas, o usa las flechas.</p>
-    </SectionHead>
-  </div>
-  <div class="carousel" role="region" aria-roledescription="carrusel" aria-label="Pantallas de la app">
-    <div class="carousel-track" id="carousel-track" tabindex="0" aria-label="Pantallas de la app: usa las flechas del teclado para recorrerlas">
+<section class="section container" id="como-funciona" aria-labelledby="tour-title">
+  <div class="tour" id="app-tour">
+    <h2 id="tour-title">De la curiosidad al viaje, en cuatro pasos</h2>
+    <!-- role="list": Safari deja de anunciarla como lista cuando el CSS le quita los números -->
+    <ol class="steps" role="list">
       {
-        slides.map((slide, i) => {
-          const screenshot = screenshotOf(slide.key);
-          return (
-            <div class="slide" role="group" aria-roledescription="diapositiva" aria-label={`${i + 1} de ${slides.length}: ${slide.title}`}>
-              <PhoneFrame>
-                {
-                  screenshot ? (
-                    <Picture
-                      src={screenshot} formats={['avif', 'webp']} fallbackFormat="webp" width={252} widths={[252, 504, 756]}
-                      sizes="(min-width: 720px) 238px, 210px" alt={slide.alt} loading="lazy"
-                    />
-                  ) : (
-                    <span class="shot-ph">{`{CAPTURA: ${slide.title}}`}</span>
-                  )
-                }
-              </PhoneFrame>
-              <p class="slide-cap"><b>{slide.title}</b>{slide.text}</p>
-            </div>
-          );
-        })
+        STEPS.map(({ title, text, screen }, i) => (
+          <li>
+            <button class="step" type="button" data-select={screen} aria-pressed={screen === first.screen}>
+              <span class="number" aria-hidden="true">{i + 1}</span>
+              <span><strong>{title}</strong> {text}</span>
+            </button>
+          </li>
+        ))
       }
-    </div>
-    <div class="container carousel-bar">
-      <button class="carousel-btn" type="button" data-dir="-1" aria-controls="carousel-track" aria-label="Pantalla anterior"><Icon name="prev" /></button>
-      <button class="carousel-btn" type="button" data-dir="1" aria-controls="carousel-track" aria-label="Pantalla siguiente"><Icon name="next" /></button>
-      <span class="carousel-count" aria-hidden="true"><span id="carousel-now">1</span> / {slides.length}</span>
+    </ol>
+    <div class="display">
+      <PhoneFrame class="tour-phone" statusBar="light">
+        {
+          STEPS.map(({ screen, alt }) => {
+            const active = screen === first.screen;
+            return (
+              <div class="layer" data-layer={screen} data-active={active || undefined} hidden={!active}>
+                <Picture
+                  src={screenOf(screen)} formats={['avif', 'webp']} fallbackFormat="webp" width={312} widths={[312, 624, 936]}
+                  sizes="312px" loading="lazy" alt={alt}
+                />
+              </div>
+            );
+          })
+        }
+      </PhoneFrame>
     </div>
   </div>
 </section>
 
 <style>
-  .carousel-track {
-    --edge: max(1rem, calc((100vw - 1160px) / 2));
-    display: flex; gap: 1.25rem; padding: .75rem var(--edge) 1.5rem; scroll-padding-inline: var(--edge);
-    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+  .tour { display: grid; gap: 1.75rem; }
+  h2 { max-width: 11em; font-size: clamp(2.125rem, 4vw, 3.75rem); }
+  .steps { display: grid; gap: .375rem; margin: 0 calc(-1 * clamp(.75rem, 2vw, 1.375rem)); padding: 0; list-style: none; }
+  .step {
+    display: flex; gap: 1.125rem; width: 100%; padding: 1.25rem clamp(.75rem, 2vw, 1.375rem); border: 0; border-radius: var(--r-l); background: transparent;
+    text-align: left; transition: background-color .25s;
   }
-  .carousel-track::-webkit-scrollbar { display: none; }
-  .carousel-track:focus-visible { outline-offset: -4px; border-radius: 0; }
-  .slide { flex: none; width: 224px; scroll-snap-align: start; }
-  .shot-ph {
-    display: grid; place-items: center; width: calc(100% - 20px); height: calc(100% - 20px); padding: 1rem; text-align: center;
-    border: 2px dashed var(--muted); border-radius: 20px; color: var(--ink); font-family: var(--font-mono);
-    font-size: .875rem; font-weight: 700; line-height: 1.4;
+  .step:focus-visible { border-radius: var(--r-l); }
+  .step strong { display: block; color: var(--ink); font-size: 1.375rem; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; }
+  .number {
+    flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--border-strong); border-radius: 50%;
+    color: var(--ink); font-weight: 800; transition: background-color .25s, color .25s, border-color .25s;
   }
-  .slide-cap { margin-top: 1rem; font-size: .9375rem; line-height: 1.5; }
-  .slide-cap b { display: block; font-size: 1.0625rem; margin-bottom: .1rem; }
-  .carousel-bar { display: flex; align-items: center; gap: .75rem; margin-top: .25rem; }
-  .carousel-btn {
-    display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface);
-    border: 2px solid var(--border); color: var(--ink); transition: background-color .2s, border-color .2s;
+  .step:hover .number { border-color: var(--ink); }
+  .step[aria-pressed="true"] { background: var(--field); }
+  .step[aria-pressed="true"] .number { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .display { display: grid; place-items: center; padding: clamp(2rem, 5vw, 3.5rem) 1rem; border-radius: var(--r-xl); background: var(--field); }
+  .display :global(.tour-phone) { box-shadow: 0 24px 48px rgba(18, 18, 18, .18); }
+  :global(html:not(.js)) .step { cursor: default; }
+  /* En una columna el teléfono va antes de los pasos: al tocar uno, el cambio de pantalla queda a la vista */
+  @media (max-width: 899px) { .display { order: 1; } .steps { order: 2; } }
+  @media (min-width: 900px) {
+    .tour { grid-template: auto 1fr / 1fr 1fr; column-gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+    .display { grid-area: 1 / 2 / 3 / 3; }
+    h2 { align-self: end; padding-top: clamp(0rem, 4vw, 3.5rem); }
   }
-  .carousel-btn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
-  .carousel-btn:disabled { opacity: .4; cursor: default; }
-  .carousel-btn :global(.ico) { width: 1.25rem; height: 1.25rem; }
-  .carousel-count { margin-left: .5rem; font-size: .9375rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-  /* Sin JavaScript los botones y el contador no hacen nada: la pista se desliza con el dedo o el teclado */
-  :global(html:not(.js)) .carousel-bar { display: none; }
-  @media (min-width: 720px) { .slide { width: 252px; } }
 </style>
 
 <script>
-  import { initCarousel } from './carousel.client';
+  import { initTour } from './tour.client';
 
-  initCarousel();
+  initTour();
 </script>

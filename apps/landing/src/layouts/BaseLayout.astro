@@ -3,7 +3,6 @@ import '@fontsource-variable/manrope';
 import latinFontUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import '@/styles/tokens.css';
 import '@/styles/global.css';
-import IconSprite from '@/components/site/IconSprite.astro';
 import { SITE_URL } from '@/config/site';
 import { detectDevice } from '@/lib/device';
 
@@ -14,9 +13,9 @@ interface Props {
 
 const { title, description } = Astro.props;
 
-const SHARE_TITLE = 'Diverso · Antioquia, sin letra pequeña.';
+const SHARE_TITLE = 'Diverso · Toda Antioquia cabe en una app';
 const SHARE_DESCRIPTION = 'Planes de agencias verificadas, con precio final, cupos reales y reseñas de quien sí viajó. Descarga la app para Android.';
-const SHARE_IMAGE_ALT = 'Colibrí de Diverso, el titular «Antioquia, sin letra pequeña.» y la Piedra del Peñol.';
+const SHARE_IMAGE_ALT = 'La app Diverso en un teléfono, el titular «Toda Antioquia cabe en una app» y el cañón del Río Claro.';
 
 // Open Graph y Twitter exigen URL absoluta. Con `site` definido sale del dominio real; si no, queda el marcador
 // `{URL_SITIO}` de src/config/site.ts, a la vista, para que no se publique sin cambiarlo.
@@ -24,13 +23,11 @@ const origin = Astro.site ? Astro.site.origin : SITE_URL;
 const canonical = Astro.site ? new URL('/', Astro.site).href : undefined;
 const shareImage = `${origin}/og-diverso.jpg`;
 
-// Corre antes de pintar: marca que hay JavaScript (activa la niebla y las entradas), pone `data-device` en <html> y,
-// si el módulo de la niebla no llega a cargar, a los 4 s abre la niebla igual. `detectDevice` se serializa desde
+// Corre antes de pintar: marca que hay JavaScript y pone `data-device` en <html>. `detectDevice` se serializa desde
 // src/lib/device.ts para tener una sola versión de la regla; por eso esa función no puede usar nada de fuera.
 const earlyScript =
   `(function(){var root=document.documentElement;root.classList.add('js');` +
-  `root.dataset.device=(${detectDevice.toString()})(navigator.userAgent,navigator.maxTouchPoints);` +
-  `setTimeout(function(){root.classList.add('is-loaded')},4000)})()`;
+  `root.dataset.device=(${detectDevice.toString()})(navigator.userAgent,navigator.maxTouchPoints)})()`;
 ---
 
 <!doctype html>
@@ -41,9 +38,8 @@ const earlyScript =
     <script is:inline set:html={earlyScript}></script>
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F2F5F2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0E1613" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#FFFFFF" />
     <!-- Al publicar: pon el dominio real en SITE_URL (src/config/site.ts), con https y sin barra final. Open Graph y Twitter exigen URL absoluta, y el canonical solo sale con un dominio real. -->
     {canonical && <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
@@ -66,7 +62,6 @@ const earlyScript =
   </head>
   <body>
     <a class="skip" href="#main">Saltar al contenido</a>
-    <IconSprite />
     <slot />
   </body>
 </html>
@@ -78,9 +73,3 @@ const earlyScript =
   }
   .skip:focus { top: .75rem; }
 </style>
-
-<script>
-  import { initReveal } from '@/scripts/motion.client';
-
-  initReveal();
-</script>
