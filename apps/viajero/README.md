@@ -96,7 +96,11 @@ Pasos para una versión nueva:
    ya existe, pon los mismos valores en `android/app/build.gradle` (`versionName` y `versionCode`): `npx expo prebuild`
    los regenera, pero borra `android/` entero, incluido `local.properties`.
 2. Genera el APK release apuntando a la nube, desde `android/`, con `EXPO_PUBLIC_SUPABASE_URL`,
-   `EXPO_PUBLIC_SUPABASE_KEY` (la llave publicable) y `NODE_ENV=production` en el entorno:
+   `EXPO_PUBLIC_SUPABASE_KEY` (la llave publicable) y `NODE_ENV=production` en el entorno. La llave se copia del
+   proyecto de Supabase (Project Settings → API Keys) o de la configuración del panel; **nunca de un APK anterior**:
+   en el bytecode de Hermes las cadenas van pegadas y lo que parece la llave arrastra texto de la siguiente (así se
+   publicó la 1.0.1, sin conexión). Antes de compilar, compruébala: `curl -H "apikey: $EXPO_PUBLIC_SUPABASE_KEY"
+   "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/plans?select=id&limit=1"` tiene que responder 200, no «Invalid API key».
    `./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a` (solo arm64, como las versiones publicadas).
    Sale firmado con la llave de depuración. En Windows, si ninja falla con «Filename longer than 260 characters»,
    usa CMake 3.31.6 (trae ninja 1.12): `cmake.dir=<ruta del Android SDK>/cmake/3.31.6` en
