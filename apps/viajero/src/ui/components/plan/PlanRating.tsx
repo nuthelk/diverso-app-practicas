@@ -21,14 +21,14 @@ const variants: Record<PlanRatingVariant, { star: number; gap: number; type: Typ
   list: { star: 13, gap: 3, type: { ...TypeScale.meta, fontFamily: manropeFamily('800') } },
 };
 
-/** «Nueva»: lo que aún no tiene reseñas (un 0.0 sería engañoso). El mockup no lo dibuja: píldora menta. */
+/** «Nueva»: lo que aún no tiene reseñas (un 0.0 sería engañoso). El mockup no lo dibuja: píldora neutra. */
 export const NEW_PLAN_LABEL = 'Nueva';
 
 export function NewPlanBadge() {
   return <StatusPill testID="new-plan-badge" tone="available" size="small" label={NEW_PLAN_LABEL} />;
 }
 
-/** Puntaje de una tarjeta: ★ de la marca + «4.5 (6)» en `ink`, o «Nueva» sin reseñas. */
+/** Puntaje de una tarjeta: ★ + «4.5 (6)» en `ink`, o «Nueva» sin reseñas. */
 export function PlanRating({
   plan,
   variant = 'card',
@@ -42,7 +42,7 @@ export function PlanRating({
   const { star, gap, type } = variants[variant];
   return (
     <View style={[styles.row, { gap }]}>
-      <Icon name="star" size={star} color={p.brand} />
+      <Icon name="star" size={star} color={p.ink} />
       <Text height={null} numberOfLines={1} style={[type, { color: p.ink }]}>
         {label}
       </Text>

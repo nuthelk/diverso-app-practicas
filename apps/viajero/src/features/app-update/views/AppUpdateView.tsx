@@ -57,7 +57,7 @@ function BlockingUpdate({ vm, visible }: { vm: ReturnType<typeof useAppUpdateVie
       >
         <View style={styles.content}>
           <View style={[styles.logo, { backgroundColor: p.brand }]}>
-            <DiversoLogo size={40} />
+            <DiversoLogo size={40} color={p.onBrand} />
           </View>
           <Text accessibilityRole="header" style={[TypeScale.headline, { color: p.ink }]}>
             {UPDATE_TITLE}

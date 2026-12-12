@@ -9,14 +9,15 @@ const bodyType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('500'), li
 
 /**
  * Tarjeta de «Confianza» de `FinalPerfil` (compra protegida, tus datos): tarjeta interna (radio 22)
- * con el ícono de 20 en un círculo menta de 40, el título y el texto en `body`.
+ * con el ícono de 20 en un círculo de 40, el título y el texto en `body`. [tinted]: la sección teñida de
+ * la pantalla (`mint`), con el ícono en verde sobre `surface`.
  */
-export function InfoCard({ icon, title, body }: { icon: IconName; title: string; body: string }) {
+export function InfoCard({ icon, title, body, tinted = false }: { icon: IconName; title: string; body: string; tinted?: boolean }) {
   const p = useTheme().palette;
   return (
-    <Card testID="trust-card" variant="inner" style={styles.card}>
-      <View testID="trust-card-icon" style={[styles.circle, { backgroundColor: p.mint }]}>
-        <Icon name={icon} size={20} color={p.onMint} />
+    <Card testID="trust-card" variant="inner" style={[styles.card, tinted ? { backgroundColor: p.mint, borderColor: p.mintBorder } : null]}>
+      <View testID="trust-card-icon" style={[styles.circle, { backgroundColor: tinted ? p.surface : p.field }]}>
+        <Icon name={icon} size={20} color={tinted ? p.onMint : p.ink} />
       </View>
       <View style={styles.text}>
         <Text height={null} style={[titleType, { color: p.ink }]}>

@@ -14,7 +14,7 @@ import { useConsent } from '../view-models/ConsentProvider';
 const titleType: TypeStyle = { ...TypeScale.screenTitle, lineHeight: 34 };
 /** 14/600/20 de los avisos de error. */
 const noticeType: TypeStyle = { fontSize: 14, fontFamily: manropeFamily('600'), lineHeight: 20, letterSpacing: 0 };
-/** El escudo en un círculo menta de 72 con el ícono de 34. */
+/** El escudo en un círculo `tonal` de 72 con el ícono de 34. */
 const ICON_SIZE = 72;
 /**
  * Aire de arriba y entre el párrafo y la tarjeta: los del mockup (top 120 sobre la barra de 47, la
@@ -122,7 +122,7 @@ export function ConsentView() {
             accessibilityRole="progressbar"
             accessibilityLabel="Verificando tu autorización"
             size="large"
-            color={p.brand}
+            color={p.ink}
           />
         </View>
       ) : (
@@ -132,8 +132,8 @@ export function ConsentView() {
         >
           <View style={styles.column}>
             <View style={styles.header}>
-              <View testID="consent-icon" style={[styles.icon, { backgroundColor: p.mint }]}>
-                <Icon name="shield-alert" size={34} color={p.onMint} />
+              <View testID="consent-icon" style={[styles.icon, { backgroundColor: p.tonal }]}>
+                <Icon name="shield-alert" size={34} color={p.ink} />
               </View>
               <Text accessibilityRole="header" style={[titleType, styles.centered, { color: p.ink }]}>
                 Antes de continuar

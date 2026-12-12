@@ -71,11 +71,11 @@ describe('ConsentCheckboxes', () => {
     for (const checkbox of screen.getAllByRole('checkbox')) expect(checkbox).not.toBeChecked();
   });
 
-  test('los enlaces en primary, w700 y subrayados', async () => {
+  test('los enlaces en `ink`, w700 y subrayados', async () => {
     await renderScreen(<Checkboxes />);
     const s = screen.getByText('términos y condiciones').props.style;
     expect(s).toMatchObject({
-      color: lightPalette.brand,
+      color: lightPalette.ink,
       fontFamily: 'Manrope_700Bold',
       textDecorationLine: 'underline',
     });

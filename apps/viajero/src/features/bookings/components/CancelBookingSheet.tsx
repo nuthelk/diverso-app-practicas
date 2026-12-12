@@ -31,7 +31,7 @@ export interface CancelBookingSheetProps {
 export function CancelBookingSheet({ visible, code, preview, onKeep, onConfirm, onClosed }: CancelBookingSheetProps) {
   const p = useTheme().palette;
   const refunds = previewRefunds(preview);
-  const box = refunds ? { background: p.tonal, content: p.onMint } : { background: p.dangerContainer, content: p.onDangerContainer };
+  const box = refunds ? { background: p.tonal, content: p.ink } : { background: p.dangerContainer, content: p.onDangerContainer };
   return (
     <BottomSheet
       testID="cancel-booking-sheet"

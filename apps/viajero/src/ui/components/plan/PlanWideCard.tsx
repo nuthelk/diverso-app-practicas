@@ -36,6 +36,8 @@ export interface PlanWideCardProps {
   isCompared?: boolean;
   /** Sin él no hay botón de comparar. Debe ser estable (`useCallback`) por el `memo`. */
   onToggleCompare?: ((plan: Plan) => void) | null;
+  /** La tarjeta va sobre la sección teñida (`mint`): su borde es `mintBorder`. */
+  onTint?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ export interface PlanWideCardProps {
  * superpuesto arriba a la derecha como HERMANO, no adentro (ver `CompareToggle`), y no se achica con
  * la tarjeta (como en el mockup).
  */
-export const PlanWideCard = memo(function PlanWideCard({ plan, badge, isCompared = false, onToggleCompare }: PlanWideCardProps) {
+export const PlanWideCard = memo(function PlanWideCard({ plan, badge, isCompared = false, onToggleCompare, onTint = false }: PlanWideCardProps) {
   const p = useTheme().palette;
   const open = useOpenPlan();
   const photoRef = useRef<ComponentRef<typeof View>>(null);
@@ -60,7 +62,7 @@ export const PlanWideCard = memo(function PlanWideCard({ plan, badge, isCompared
         accessibilityLabel={planAccessibilityLabel(plan, { rntBadge: showsRnt })}
         onPress={() => open(plan, photoRef)}
       >
-        <Card testID={testID} style={styles.card}>
+        <Card testID={testID} style={[styles.card, onTint ? { borderColor: p.mintBorder } : null]}>
           <View ref={photoRef} collapsable={false} testID={`${testID}-photo`} style={styles.photo}>
             <PlanPhoto uri={plan.mainPhoto} category={plan.category} recyclingKey={plan.id} />
             {badge === 'rating' ? (

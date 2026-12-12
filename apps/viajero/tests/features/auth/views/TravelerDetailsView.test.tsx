@@ -75,7 +75,7 @@ describe('diseño', () => {
     expect(progress.props.accessibilityValue).toEqual({ min: 1, max: 2, now: 2 });
     const segments = within(progress).getAllByTestId('signup-progress-segment', { includeHiddenElements: true });
     expect(segments).toHaveLength(2);
-    for (const s of segments) expect(flat(s)).toMatchObject({ height: 6, borderRadius: 3, backgroundColor: lightPalette.brand });
+    for (const s of segments) expect(flat(s)).toMatchObject({ height: 6, borderRadius: 3, backgroundColor: lightPalette.ink });
     expect(screen.getByText('Paso 2 de 2', { includeHiddenElements: true })).toBeTruthy();
 
     const title = screen.getByRole('header', { name: 'Completa tus datos' });
@@ -96,7 +96,7 @@ describe('diseño', () => {
       gap: 12,
     });
     expect(flat(screen.getByTestId('traveler-details-card')).boxShadow).toContain('0 24px 48px');
-    expect(flat(documentButton())).toMatchObject({ height: 60, borderRadius: 18, backgroundColor: lightPalette.background });
+    expect(flat(documentButton())).toMatchObject({ height: 60, borderRadius: 18, backgroundColor: lightPalette.field });
   });
 
   test('en reposo el placeholder de cada campo es su etiqueta (fecha con teclado numérico, celular con el de teléfono) y el +57 solo aparece al enfocar el celular', async () => {
@@ -136,7 +136,7 @@ describe('diseño', () => {
     expect(
       screen.getByText('Tratamos estos datos conforme a la Ley 1581 de 2012 y solo los compartimos con la agencia de cada reserva.'),
     ).toBeOnTheScreen();
-    expect(icons('lock').map((i) => [i.size, i.color])).toEqual([[15, lightPalette.brand]]);
+    expect(icons('lock').map((i) => [i.size, i.color])).toEqual([[15, lightPalette.inkSecondary]]);
   });
 
   test('abajo, en la barra: «Guardar y continuar» (el CTA) y «Completar después» (de texto, apagado)', async () => {
@@ -152,7 +152,7 @@ describe('diseño', () => {
     expect(flat(screen.getByTestId('traveler-details-card')).backgroundColor).toBe(darkPalette.surface);
     const progress = screen.getByRole('progressbar', { name: 'Paso 2 de 2' });
     for (const s of within(progress).getAllByTestId('signup-progress-segment', { includeHiddenElements: true })) {
-      expect(flat(s).backgroundColor).toBe(darkPalette.brand);
+      expect(flat(s).backgroundColor).toBe(darkPalette.ink);
     }
   });
 });
@@ -270,9 +270,9 @@ describe('tipo de documento', () => {
       'Permiso por Protección Temporal (PPT)',
     ]);
     expect(options.map((o) => o.props.accessibilityState.checked)).toEqual([true, false, false, false, false]);
-    // El elegido en `selectedTint` y con el check de la marca.
-    expect(flat(options[0]!).backgroundColor).toBe(lightPalette.selectedTint);
-    expect(icons('check').map((i) => i.color)).toEqual([lightPalette.brand]);
+    // El elegido en `field` y con su check.
+    expect(flat(options[0]!).backgroundColor).toBe(lightPalette.field);
+    expect(icons('check').map((i) => i.color)).toEqual([lightPalette.ink]);
   });
 
   test('abrir el menú baja el teclado (si no, en el teléfono tapa las opciones de abajo)', async () => {

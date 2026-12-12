@@ -26,6 +26,8 @@ describe('StatusMessage', () => {
     expect(screen.getByRole('header', { name: 'Sin conexión' })).toBeOnTheScreen();
     expect(screen.getByText('No pudimos cargar los planes.')).toBeOnTheScreen();
     expect(screen.getByTestId('status-message-details')).toHaveTextContent('Error: sin red');
+    // Sin opacidad: `muted` ya es el gris más claro que pasa 4,5:1.
+    expect(StyleSheet.flatten(screen.getByTestId('status-message-details').props.style).opacity ?? 1).toBe(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
     expect(retry).toHaveBeenCalledTimes(1);
   });

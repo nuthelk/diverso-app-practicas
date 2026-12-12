@@ -193,13 +193,13 @@ describe('diseño (`FinalResena`)', () => {
     await openReview();
 
     expect(styleOf(screen.getByText('¿Cómo estuvo tu experiencia?'))).toMatchObject({ fontSize: 21, fontFamily: 'Manrope_800ExtraBold' });
-    expect(styleOf(screen.getByText('¡Excelente!'))).toMatchObject({ fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.brand });
+    expect(styleOf(screen.getByText('¡Excelente!'))).toMatchObject({ fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
     expect(styleOf(screen.getByText('Cuenta cómo te fue (opcional)'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_700Bold' });
     expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)'))).toMatchObject({
       height: 150,
       borderRadius: 20,
       borderWidth: 1.5,
-      borderColor: lightPalette.borderStrong,
+      borderColor: lightPalette.checkboxBorder,
       backgroundColor: lightPalette.surface,
       fontSize: 15,
       lineHeight: 22,
@@ -207,7 +207,7 @@ describe('diseño (`FinalResena`)', () => {
     expect(screen.getByLabelText('Cuenta cómo te fue (opcional)')).toHaveProp('placeholder', 'Lo que más te gustó, lo que mejorarías…');
     expect(styleOf(publishButton())).toMatchObject({ minHeight: 56, backgroundColor: lightPalette.brand });
     expect(icons('send')).toHaveLength(1);
-    expect(icons('shield-check')[0]!.color).toBe(lightPalette.brand);
+    expect(icons('shield-check')[0]!.color).toBe(lightPalette.inkSecondary);
   });
 
   test('el campo enfocado lleva el borde de la marca y el halo', async () => {
@@ -215,9 +215,9 @@ describe('diseño (`FinalResena`)', () => {
     const field = screen.getByLabelText('Cuenta cómo te fue (opcional)');
 
     await fireEvent(field, 'focus');
-    expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)'))).toMatchObject({ borderColor: lightPalette.brand, boxShadow: lightTheme.shadows.focusRing.boxShadow });
+    expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)'))).toMatchObject({ borderColor: lightPalette.ink, boxShadow: lightTheme.shadows.focusRing.boxShadow });
     await fireEvent(field, 'blur');
-    expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)')).borderColor).toBe(lightPalette.borderStrong);
+    expect(styleOf(screen.getByLabelText('Cuenta cómo te fue (opcional)')).borderColor).toBe(lightPalette.checkboxBorder);
   });
 });
 

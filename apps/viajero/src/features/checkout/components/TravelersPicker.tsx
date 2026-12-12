@@ -15,7 +15,7 @@ export function availableSpotsLabel(spots: number): string {
 }
 
 /**
- * «Personas» (`FinalCheckout`): «¿Cuántos viajan?» con el `Stepper` (− contorneado, + de la marca) y
+ * «Personas» (`FinalCheckout`): «¿Cuántos viajan?» con el `Stepper` (− contorneado, + relleno en tinta) y
  * los cupos de la fecha. Qué pasos se habilitan lo decide el view model (`canRemoveTraveler` /
  * `canAddTraveler`): aquí solo se traduce a los límites del `Stepper` (un paso que no se puede dar
  * deja su límite en el valor actual, así con la reserva ya creada los dos quedan deshabilitados).

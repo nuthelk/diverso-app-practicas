@@ -128,7 +128,7 @@ describe('CategoryTile', () => {
       overflow: 'hidden',
     });
     expect(String(styleOf(screen.getByTestId('category-tile-scrim')).backgroundImage)).toBe(
-      `linear-gradient(180deg, rgba(16, 38, 29, 0) 30%, ${p.photoBadge} 100%)`,
+      `linear-gradient(180deg, rgba(18, 18, 18, 0) 30%, ${p.photoBadge} 100%)`,
     );
     expect(styleOf(screen.getByText('Gastronomía'))).toMatchObject({
       fontSize: 15,

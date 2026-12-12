@@ -46,7 +46,7 @@ test('100 %: muestra el reembolso en la caja menta, con el aviso de que es de pr
   expect(within(refundBox()).getByText(/te devolvemos el 100 % \(\$ 330\.000\)/)).toBeOnTheScreen();
   expect(within(refundBox()).getByText(/Es un reembolso de prueba: no se mueve dinero real\./)).toBeOnTheScreen();
   expect(styleOf(refundBox())).toMatchObject({ backgroundColor: lightPalette.tonal, borderRadius: 16, padding: 14 });
-  expect(styleOf(within(refundBox()).getByText(/te devolvemos/)).color).toBe(lightPalette.onMint);
+  expect(styleOf(within(refundBox()).getByText(/te devolvemos/)).color).toBe(lightPalette.ink);
   expect(icons('rotate-ccw')).toHaveLength(1);
 });
 

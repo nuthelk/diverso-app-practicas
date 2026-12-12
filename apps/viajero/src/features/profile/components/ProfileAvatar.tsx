@@ -27,8 +27,8 @@ export interface ProfileAvatarProps {
 }
 
 /**
- * Avatar redondo de `FinalPerfil`: la foto, o la inicial blanca 800 (36 en 92, 28 en 72) sobre la
- * marca; si la foto no carga, la inicial. Al guardar hace pop: de .85 a 1 en 420 ms con el resorte
+ * Avatar redondo de `FinalPerfil`: la foto, o la inicial 800 (36 en 92, 28 en 72) en `ink` sobre
+ * `tonal`; si la foto no carga, la inicial. Al guardar hace pop: de .85 a 1 en 420 ms con el resorte
  * de las hojas (`Timings.avatarPop`); con reduce motion no se mueve. La inicial va oculta al lector
  * (el nombre está al lado); la foto se anuncia «Foto de perfil».
  */
@@ -59,7 +59,7 @@ export function ProfileAvatar({ size, initial, photoUri, photoKey, pop, testID }
       accessibilityElementsHidden={!showPhoto}
       style={[
         styles.circle,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: showPhoto ? p.mint : p.brand },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: p.tonal },
         popStyle,
       ]}
     >
@@ -73,7 +73,7 @@ export function ProfileAvatar({ size, initial, photoUri, photoKey, pop, testID }
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <Text height={null} style={[initialType, { color: p.onBrand }]}>
+        <Text height={null} style={[initialType, { color: p.ink }]}>
           {initial}
         </Text>
       )}

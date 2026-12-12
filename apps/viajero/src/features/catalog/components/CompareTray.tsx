@@ -143,7 +143,7 @@ export function CompareTray({ selection, max, onRemove, onClear, onCompare }: Co
         {
           backgroundColor: p.surface,
           borderColor: p.border,
-          // Solo la sombra (en oscuro el token trae el borde, que ya va).
+          // Solo la sombra (el token trae además el borde, que ya va).
           boxShadow: theme.shadows.floating.boxShadow,
         },
       ]}
@@ -209,7 +209,7 @@ function EmptySlot() {
     <View testID="empty-slot" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.thumbnailColumn}>
       <View
         testID="empty-slot-box"
-        style={[styles.thumbnail, styles.center, { height: THUMBNAIL_HEIGHT, backgroundColor: p.background, borderWidth: 1, borderColor: p.borderStrong }]}
+        style={[styles.thumbnail, styles.center, { height: THUMBNAIL_HEIGHT, backgroundColor: p.field, borderWidth: 1, borderColor: p.borderStrong }]}
       >
         <Icon name="plus" size={18} color={p.muted} />
       </View>

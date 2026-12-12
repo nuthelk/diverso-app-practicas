@@ -34,7 +34,7 @@ describe('ThemeProvider', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#0E6E4F|#F2F5F2');
+    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#1C7A4A|#FFFFFF');
   });
 
   it('en «system» con el sistema oscuro usa los tokens oscuros', async () => {
@@ -44,7 +44,7 @@ describe('ThemeProvider', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(screen.getByTestId('probe')).toHaveTextContent('system|dark|#5CC79E|#0E1613');
+    expect(screen.getByTestId('probe')).toHaveTextContent('system|dark|#4CC38A|#0B0B0B');
   });
 
   it('setMode cambia el modo efectivo sin importar el sistema', async () => {
@@ -54,9 +54,9 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     );
     await act(async () => changeMode('dark'));
-    expect(screen.getByTestId('probe')).toHaveTextContent('dark|dark|#5CC79E|#0E1613');
+    expect(screen.getByTestId('probe')).toHaveTextContent('dark|dark|#4CC38A|#0B0B0B');
     await act(async () => changeMode('light'));
-    expect(screen.getByTestId('probe')).toHaveTextContent('light|light|#0E6E4F|#F2F5F2');
+    expect(screen.getByTestId('probe')).toHaveTextContent('light|light|#1C7A4A|#FFFFFF');
   });
 
   it('no se persiste: un provider nuevo vuelve a «system»', async () => {
@@ -73,7 +73,7 @@ describe('ThemeProvider', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#0E6E4F|#F2F5F2');
+    expect(screen.getByTestId('probe')).toHaveTextContent('system|light|#1C7A4A|#FFFFFF');
   });
 
   it('cambiar el modo no remonta a los hijos (el router no se recrea)', async () => {

@@ -64,20 +64,20 @@ describe('SearchBar', () => {
     ['light', lightPalette],
     ['dark', darkPalette],
   ] as const) {
-    test(`${mode}: superficie con borde borderStrong; al enfocar, borde de la marca con halo`, async () => {
+    test(`${mode}: superficie con borde checkboxBorder (≥ 3:1); al enfocar, borde ink con halo`, async () => {
       await renderWithTheme(<Harness />, { mode });
-      expect(styleOf(pill())).toMatchObject({ height: 52, borderRadius: 26, backgroundColor: p.surface, borderColor: p.borderStrong });
+      expect(styleOf(pill())).toMatchObject({ height: 52, borderRadius: 26, backgroundColor: p.surface, borderColor: p.checkboxBorder });
 
       await fireEvent(screen.getByLabelText('Buscar planes'), 'focus');
 
-      expect(styleOf(pill()).borderColor).toBe(p.brand);
+      expect(styleOf(pill()).borderColor).toBe(p.ink);
       expect(styleOf(pill()).boxShadow).toBeDefined();
     });
 
     test(`${mode}: el relleno (Filtros) va en background y sin borde`, async () => {
       await renderWithTheme(<Harness tone="filled" />, { mode });
 
-      expect(styleOf(pill())).toMatchObject({ backgroundColor: p.background, borderColor: 'transparent' });
+      expect(styleOf(pill())).toMatchObject({ backgroundColor: p.field, borderColor: 'transparent' });
     });
   }
 });

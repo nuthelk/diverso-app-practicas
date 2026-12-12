@@ -56,7 +56,7 @@ export function ReviewView({ bookingId }: ReviewViewProps) {
   if (vm.loading) {
     body = (
       <View style={styles.center}>
-        <ActivityIndicator testID="review-loading" size="large" color={p.brand} />
+        <ActivityIndicator testID="review-loading" size="large" color={p.ink} />
       </View>
     );
   } else if (vm.error !== null) {

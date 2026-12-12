@@ -111,7 +111,7 @@ function Loading() {
   const p = useTheme().palette;
   return (
     <View style={styles.center}>
-      <ActivityIndicator testID="confirmation-loading" size="large" color={p.brand} />
+      <ActivityIndicator testID="confirmation-loading" size="large" color={p.ink} />
     </View>
   );
 }

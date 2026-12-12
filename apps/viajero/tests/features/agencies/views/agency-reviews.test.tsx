@@ -95,11 +95,12 @@ describe('filtros por plan', () => {
     expect(screen.queryByText(/El Peñol de noche/)).toBeNull();
   });
 
-  test('el elegido va con fondo `selectedTint` y borde de la marca; los demás `surface` con su borde', async () => {
+  test('el elegido se invierte (fondo y borde `ink`, texto `surface`), como los chips; los demás `surface` con su borde', async () => {
     await renderReviews();
 
     const [all, classic] = within(screen.getByTestId('agency-reviews-filters')).getAllByRole('button');
-    expect(styleOf(all!)).toMatchObject({ backgroundColor: lightPalette.selectedTint, borderColor: lightPalette.brand, borderWidth: 1 });
+    expect(styleOf(all!)).toMatchObject({ backgroundColor: lightPalette.ink, borderColor: lightPalette.ink, borderWidth: 1 });
+    expect(styleOf(within(all!).getByText(/^Todas/, { includeHiddenElements: true })).color).toBe(lightPalette.surface);
     expect(styleOf(classic!)).toMatchObject({ backgroundColor: lightPalette.surface, borderColor: lightPalette.borderStrong });
   });
 

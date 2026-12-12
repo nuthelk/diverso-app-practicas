@@ -31,7 +31,7 @@ export interface PlanPhotoProps {
 
 /**
  * Foto de un plan que llena su marco (el marco pone medidas, radio y `overflow: hidden`). Sin foto,
- * o si no carga, el emoji de la categoría sobre menta (lo de la tarjeta vieja, con la paleta nueva).
+ * o si no carga, el emoji de la categoría sobre `tonal`.
  * Con `size="card"` baja la copia liviana y, si no carga, la principal antes del emoji
  * (`usePlanPhotoSource`). El fallo se recuerda por URL: si el marco recibe otra foto, se vuelve a intentar.
  */
@@ -40,7 +40,7 @@ export function PlanPhoto({ uri, category, size = 'full', cardPlaceholder = fals
   const { source, onError } = usePlanPhotoSource(uri, size);
   if (source === null) {
     return (
-      <View testID="plan-photo-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.mint }]}>
+      <View testID="plan-photo-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.tonal }]}>
         <Text accessible={false} importantForAccessibility="no" accessibilityElementsHidden height={null} style={styles.emoji}>
           {EMOJI_EXPERIENCE_CATEGORY[category]}
         </Text>

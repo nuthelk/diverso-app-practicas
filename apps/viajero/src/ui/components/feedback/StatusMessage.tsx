@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
   circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   message: { maxWidth: 320 },
-  details: { maxWidth: 340, fontSize: 11, opacity: 0.8 },
+  details: { maxWidth: 340, fontSize: 11 },
   action: { marginTop: 10 },
 });

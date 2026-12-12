@@ -17,8 +17,7 @@ import {
 import { clearCompared, compareSelection, toggleCompared } from '@/features/catalog/model/compare-selection';
 import { PlanDetailView } from '@/features/plan/views/PlanDetailView';
 import { hideSnackbar } from '@/features/shared/components/snackbar';
-import { agencyColor } from '@/ui/components';
-import { darkPalette, lightPalette } from '@/ui/theme';
+import { darkPalette, lightPalette, linkStyle } from '@/ui/theme';
 
 import { FakeCatalogRepository, testPlan, FakeReviews } from '../../../support/fake-catalog-repository';
 import { createGate } from '../../../support/gate';
@@ -109,8 +108,8 @@ describe('barra de reserva (FinalPlan)', () => {
     expect(bar().getByText('NOV')).toBeOnTheScreen();
     expect(bar().getByText('29')).toBeOnTheScreen();
     expect(bar().getByText('Domingo 29 de noviembre')).toBeOnTheScreen();
-    expect(styleOf(bar().getByText('22 cupos')).color).toBe(lightPalette.brand);
-    expect(bar().getByText('Cambiar')).toBeOnTheScreen();
+    expect(styleOf(bar().getByText('22 cupos')).color).toBe(lightPalette.inkSecondary);
+    expect(styleOf(bar().getByText('Cambiar'))).toMatchObject(linkStyle(lightPalette));
     expect(chosenDate().props.accessibilityLabel).toBe('Fecha elegida: Domingo 29 de noviembre, 22 cupos');
   });
 
@@ -191,13 +190,13 @@ describe('barra de reserva (FinalPlan)', () => {
     expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/nov-29');
   });
 
-  test('al confirmar otra fecha la barra destella en menta (600 ms) y vuelve a blanco', async () => {
+  test('al confirmar otra fecha la barra destella en `tonal` (600 ms) y vuelve a blanco', async () => {
     await renderPlanDetail(catalogWithDates());
     expect(backgroundOf(chosenDate())).toBe(lightPalette.surface);
 
     await confirmDate('dec-08');
     await advanceTime(600);
-    expect(backgroundOf(chosenDate())).toBe(lightPalette.mint);
+    expect(backgroundOf(chosenDate())).toBe(lightPalette.tonal);
 
     await advanceTime(100 + 600 + 16);
     expect(backgroundOf(chosenDate())).toBe(lightPalette.surface);
@@ -635,7 +634,7 @@ describe('comparar desde la ficha (la selección de Explorar)', () => {
     expect(compareSelection().map((p) => p.id)).toEqual(['plan-1']);
     const remove = screen.getByRole('button', { name: /^Quitar de comparar: / });
     expect(remove.props.accessibilityState).toMatchObject({ selected: true });
-    expect(styleOf(remove).backgroundColor).toBe(lightPalette.brand);
+    expect(styleOf(remove).backgroundColor).toBe(lightPalette.inverse);
   });
 
   test('si ya estaba elegido (desde Explorar) se ve así y se puede quitar', async () => {
@@ -687,8 +686,8 @@ describe('contenido de la hoja (FinalPlan)', () => {
   test('chips de categoría (menta), duración y lugar, y el título como encabezado de 26', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
 
-    expect(styleOf(screen.getByTestId('plan-chip-category'))).toMatchObject({ backgroundColor: lightPalette.mint, height: 30 });
-    expect(styleOf(column().getByText('Relax')).color).toBe(lightPalette.onMint);
+    expect(styleOf(screen.getByTestId('plan-chip-category'))).toMatchObject({ backgroundColor: lightPalette.tonal, height: 30 });
+    expect(styleOf(column().getByText('Relax')).color).toBe(lightPalette.ink);
     expect(styleOf(screen.getByTestId('plan-chip-duration'))).toMatchObject({ backgroundColor: lightPalette.surface, borderColor: lightPalette.borderStrong });
     expect(within(screen.getByTestId('plan-chip-duration')).getByText('2 días / 1 noche')).toBeOnTheScreen();
     expect(within(screen.getByTestId('plan-chip-place')).getByText('Guatapé')).toBeOnTheScreen();
@@ -845,7 +844,7 @@ describe('contenido de la hoja (FinalPlan)', () => {
       expect(within(button).getByText('Cómo llegar', { includeHiddenElements: true })).toBeTruthy();
       expect(styleOf(within(button).getByText('Cómo llegar', { includeHiddenElements: true }))).toMatchObject({
         fontFamily: 'Manrope_700Bold',
-        color: lightPalette.brand,
+        ...linkStyle(lightPalette),
       });
       expect(within(button).getByTestId('icon-navigation', { includeHiddenElements: true })).toBeTruthy();
     });
@@ -879,11 +878,11 @@ describe('contenido de la hoja (FinalPlan)', () => {
     });
   });
 
-  test('política de cancelación en la tarjeta tonal', async () => {
+  test('política de cancelación: la sección teñida de la ficha', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': fullPlan() } }));
 
     const card = screen.getByTestId('cancellation-card');
-    expect(styleOf(card)).toMatchObject({ backgroundColor: lightPalette.tonal, borderRadius: 18 });
+    expect(styleOf(card)).toMatchObject({ backgroundColor: lightPalette.mint, borderRadius: 18 });
     expect(within(card).getByText(policy)).toBeOnTheScreen();
   });
 
@@ -916,7 +915,7 @@ describe('contenido de la hoja (FinalPlan)', () => {
 
     expect(styleOf(screen.getByTestId('plan-detail-sheet')).backgroundColor).toBe(darkPalette.background);
     expect(styleOf(screen.getByTestId('booking-bar')).backgroundColor).toBe(darkPalette.surface);
-    expect(styleOf(screen.getByTestId('cancellation-card')).backgroundColor).toBe(darkPalette.tonal);
+    expect(styleOf(screen.getByTestId('cancellation-card')).backgroundColor).toBe(darkPalette.mint);
   });
 });
 
@@ -942,12 +941,12 @@ describe('tarjeta de la agencia (detalle_agencia_test)', () => {
     });
   const card = () => within(screen.getByTestId('plan-agency-card'));
 
-  test('sin logo: iniciales «RA» sobre el color de la agencia, sin pedir imagen', async () => {
+  test('sin logo: iniciales «RA» sobre la tinta, sin pedir imagen', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': planWithAgency() } }));
 
     expect(card().getByText('RA')).toBeOnTheScreen();
     expect(card().queryByTestId('agency-avatar-logo')).toBeNull();
-    expect(card().getByTestId('agency-avatar-initials')).toHaveStyle({ backgroundColor: agencyColor('ag-rutas') });
+    expect(card().getByTestId('agency-avatar-initials')).toHaveStyle({ backgroundColor: lightPalette.inverse });
   });
 
   test('con logo_url: muestra la imagen', async () => {

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { AgencySummary, ExperienceCategory, Plan, PlanStatus, RatingDistribution, ReviewReply, utcDate } from '@/core';
 import { AgencyView } from '@/features/agencies/views/AgencyView';
-import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
+import { darkPalette, lightPalette, linkStyle, type ThemeMode } from '@/ui/theme';
 
 import { FakeCatalogRepository, FakeReviews, testReview } from '../../../support/fake-catalog-repository';
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
@@ -115,7 +115,7 @@ describe('sección «Reseñas verificadas»', () => {
   test('«Ver todas» (de la marca) abre todas las reseñas de la agencia', async () => {
     await renderPage();
 
-    expect(styleOf(section().getByText('Ver todas'))).toMatchObject({ color: lightPalette.brand, fontFamily: 'Manrope_700Bold' });
+    expect(styleOf(section().getByText('Ver todas'))).toMatchObject({ ...linkStyle(lightPalette), fontFamily: 'Manrope_700Bold' });
     await fireEvent.press(screen.getByRole('button', { name: 'Ver todas las reseñas de Guatapé Destinos SAS' }));
     expect(fakeRouter.push).toHaveBeenCalledWith('/agencia/ag-guatape/resenas');
   });
@@ -152,7 +152,7 @@ describe('tarjeta del puntaje', () => {
     });
     expect(score.getByText('20 reseñas', { includeHiddenElements: true })).toBeTruthy();
     const stars = score.getAllByTestId('icon-star', { includeHiddenElements: true }).map((s) => styleOf(s).color);
-    expect(stars).toEqual([lightPalette.brand, lightPalette.brand, lightPalette.brand, lightPalette.brand, lightPalette.brand]);
+    expect(stars).toEqual([lightPalette.ink, lightPalette.ink, lightPalette.ink, lightPalette.ink, lightPalette.ink]);
     expect(screen.getByTestId('agency-rating-score').props.accessibilityLabel).toBe('Puntaje 4.6 de 5, 20 reseñas');
   });
 
@@ -184,7 +184,7 @@ describe('tarjeta del puntaje', () => {
     const track = screen.getByTestId('agency-rating-bar-5-track', { includeHiddenElements: true });
     expect(styleOf(track).backgroundColor).toBe(lightPalette.tonal);
     const fill = (stars: number) => styleOf(screen.getByTestId(`agency-rating-bar-${stars}-fill`, { includeHiddenElements: true }));
-    expect(fill(5)).toMatchObject({ backgroundColor: lightPalette.brand, width: '65%' });
+    expect(fill(5)).toMatchObject({ backgroundColor: lightPalette.ink, width: '65%' });
     expect(fill(1).width).toBe('10%');
     expect(fill(2).width).toBe('0%');
   });

@@ -86,7 +86,7 @@ export function WompiPaymentPage({
           <View testID="payment-progress" accessibilityRole="progressbar" style={[styles.track, { backgroundColor: p.tonal }]}>
             <View
               testID="payment-progress-fill"
-              style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: p.brand }]}
+              style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: p.ink }]}
             />
           </View>
         ) : null}

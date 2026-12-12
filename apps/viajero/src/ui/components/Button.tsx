@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import {
+  linkStyle,
   manropeFamily,
   pillRadius,
   touchSlop,
@@ -16,12 +17,12 @@ import { PressableScale } from './motion/PressableScale';
 import { Text } from './Text';
 
 /**
- * - `primary`: el CTA (`brand`).
+ * - `primary`: el CTA (`brand`): el único botón verde, uno por pantalla.
  * - `outline`: «Limpiar», «Mantener», «Ver plan», «Editar perfil».
- * - `tonal`: menta, «Reseñar», «Cambiar foto».
+ * - `tonal`: gris neutro, «Reseñar», «Cambiar foto», «Reintentar».
  * - `dangerOutline`: «Cancelar» una reserva, «Cerrar sesión».
  * - `danger`: el relleno rojo que confirma algo que no se deshace («Sí, cancelar»).
- * - `text`: «Ya tengo cuenta — entrar», «Seguir explorando», el orden de una lista.
+ * - `text`: como un enlace (tinta y subrayado), «Ya tengo cuenta — entrar», «Seguir explorando», el orden de una lista.
  * - `mutedText`: de texto pero apagado (`muted`), para la salida secundaria («Cerrar sesión» del
  *   consentimiento).
  * - `dangerText`: de texto en rojo, la entrada discreta a algo destructivo («Eliminar cuenta» del Perfil).
@@ -68,7 +69,7 @@ function colorsOf(variant: ButtonVariant, p: Palette, pressed: boolean): Colors 
     case 'outline':
       return { background: p.surface, content: p.ink, border: p.outline };
     case 'tonal':
-      return { background: p.mint, content: p.onMint };
+      return { background: p.tonal, content: p.ink };
     case 'dangerOutline':
       return { background: p.surface, content: p.danger, border: p.dangerBorder };
     case 'danger':
@@ -76,7 +77,7 @@ function colorsOf(variant: ButtonVariant, p: Palette, pressed: boolean): Colors 
       // sobre el rojo claro del modo oscuro; los dos pasan 4,5:1.
       return { background: p.danger, content: p.surface };
     case 'text':
-      return { background: 'transparent', content: p.brand };
+      return { background: 'transparent', content: p.ink };
     case 'mutedText':
       return { background: 'transparent', content: p.muted };
     case 'dangerText':
@@ -161,7 +162,7 @@ export function Button({
       ]}
     >
       {icon ? <Icon name={icon} size={spec.iconSize} color={colors.content} style={hidden} /> : null}
-      <Text height={null} style={[spec.type, styles.label, { color: colors.content }, hidden]}>
+      <Text height={null} style={[spec.type, styles.label, { color: colors.content }, variant === 'text' ? linkStyle(theme.palette) : null, hidden]}>
         {label}
       </Text>
       {loading ? (

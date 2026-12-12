@@ -222,43 +222,43 @@ describe('diseño FinalComparar (T11)', () => {
     expect(within(card).getByText('2')).toBeOnTheScreen();
   });
 
-  test('cabeceras: foto y título; la del mejor precio con borde de la marca y la insignia «Mejor precio»', async () => {
+  test('cabeceras: foto y título; la del mejor precio con borde `ink` y la insignia «Mejor precio»', async () => {
     await renderTable(390, twoPlans());
 
     const other = screen.getByTestId('column-0');
     const best = screen.getByTestId('column-1');
     expect(styleOf(other)).toMatchObject({ borderWidth: 1, borderColor: lightPalette.border, borderRadius: 22 });
-    expect(styleOf(best)).toMatchObject({ borderWidth: 2, borderColor: lightPalette.brand });
+    expect(styleOf(best)).toMatchObject({ borderWidth: 2, borderColor: lightPalette.ink });
     expect(within(other).queryByText('Mejor precio')).toBeNull();
     const badge = within(best).getByText('Mejor precio');
-    expect(styleOf(badge)).toMatchObject({ color: lightPalette.onBrand, fontSize: 11 });
+    expect(styleOf(badge)).toMatchObject({ color: lightPalette.onInverse, fontSize: 11 });
     expect(within(best).getByText('Guatapé Premium con vuelo panorámico')).toBeOnTheScreen();
     expect(within(other).getByTestId('plan-photo-fallback', { includeHiddenElements: true })).toBeTruthy();
   });
 
-  test('filas con su etiqueta arriba; la columna del mejor precio va en `selectedTint`', async () => {
+  test('filas con su etiqueta arriba; la columna del mejor precio es la sección teñida (`mint`)', async () => {
     await renderTable(390, twoPlans());
 
     for (const label of ['Precio final por persona', 'Total para 2 personas', 'Duración', 'Destino', 'Calificación', 'Transporte', 'Comida', 'Hospedaje', 'Próximos cupos', 'Cancelación']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     for (const row of ['price', 'total', 'duration', 'cancellation']) {
-      expect(styleOf(cell(row, 1)).backgroundColor).toBe(lightPalette.selectedTint);
+      expect(styleOf(cell(row, 1)).backgroundColor).toBe(lightPalette.mint);
       expect(styleOf(cell(row, 0)).backgroundColor).toBeUndefined();
     }
   });
 
-  test('precios en 800: el total del mejor precio en la marca; «✓ Incluido» en la marca y «—» apagado', async () => {
+  test('precios en 800 y «✓ Incluido» en `ink`, sin verde; «—» apagado', async () => {
     await renderTable(390, twoPlans());
 
     expect(valueOf('price', 0)).toHaveTextContent('$ 399.000');
     expect(styleOf(valueOf('price', 1))).toMatchObject({ color: lightPalette.ink, fontFamily: 'Manrope_800ExtraBold' });
     expect(valueOf('total', 1)).toHaveTextContent('$ 778.000');
-    expect(styleOf(valueOf('total', 1))).toMatchObject({ color: lightPalette.brand, fontFamily: 'Manrope_800ExtraBold' });
+    expect(styleOf(valueOf('total', 1))).toMatchObject({ color: lightPalette.ink, fontFamily: 'Manrope_800ExtraBold' });
     expect(styleOf(valueOf('total', 0)).color).toBe(lightPalette.ink);
 
     expect(valueOf('food', 1)).toHaveTextContent('✓ Incluido');
-    expect(styleOf(valueOf('food', 1)).color).toBe(lightPalette.brand);
+    expect(styleOf(valueOf('food', 1)).color).toBe(lightPalette.ink);
     expect(valueOf('food', 0)).toHaveTextContent('—');
     expect(styleOf(valueOf('food', 0)).color).toBe(lightPalette.muted);
     expect(styleOf(valueOf('cancellation', 0))).toMatchObject({ fontFamily: 'Manrope_600SemiBold' });
@@ -309,8 +309,8 @@ describe('diseño FinalComparar (T11)', () => {
 
     expect(styleOf(screen.getByTestId('column-0')).backgroundColor).toBe(darkPalette.surface);
     expect(styleOf(screen.getByTestId('travelers-card')).backgroundColor).toBe(darkPalette.surface);
-    expect(styleOf(cell('price', 1)).backgroundColor).toBe(darkPalette.selectedTint);
-    expect(styleOf(valueOf('total', 1)).color).toBe(darkPalette.brand);
+    expect(styleOf(cell('price', 1)).backgroundColor).toBe(darkPalette.mint);
+    expect(styleOf(valueOf('total', 1)).color).toBe(darkPalette.ink);
   });
 });
 

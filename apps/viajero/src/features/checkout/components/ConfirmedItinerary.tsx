@@ -16,7 +16,7 @@ const moreType = font(13, '700');
 
 /**
  * Itinerario inmediato de la confirmación (`FinalConfirmacion`, Anexo 6): «Itinerario», los primeros
- * pasos con la hora 13/800 de la marca en una columna de 44 y, si hay más, «+ N pasos más en la app».
+ * pasos con la hora 13/800 en una columna de 44 y, si hay más, «+ N pasos más en la app».
  * Si el plan dice días, cada grupo lleva encima «Día 1», «Día 2»… (14/800, encabezado); un plan de un
  * día se ve como siempre.
  */
@@ -36,7 +36,7 @@ export function ConfirmedItinerary({ preview }: { preview: ItineraryPreview }) {
           ) : null}
           {group.steps.map((step, i) => (
             <View key={`${i}-${step.time}`} style={styles.step}>
-              <Text height={null} style={[timeType, styles.time, { color: p.brand }]}>
+              <Text height={null} style={[timeType, styles.time, { color: p.ink }]}>
                 {step.time}
               </Text>
               <Text height={null} style={[activityType, styles.activity, { color: p.ink }]}>

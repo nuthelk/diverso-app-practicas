@@ -48,7 +48,7 @@ const SNACKBAR_ABOVE_BAR = 20;
 const ROW_TEXT_INDENT = 25;
 
 /** Degradado oscuro arriba para que «Volver» y la barra de estado se lean sobre cualquier foto. */
-const HERO_GRADIENT: ViewStyle = { backgroundImage: 'linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)' };
+const HERO_GRADIENT: ViewStyle = { backgroundImage: 'linear-gradient(180deg, rgba(18,18,18,0.3) 0%, rgba(18,18,18,0) 40%)' };
 
 const type = (fontSize: number, weight: '600' | '700' | '800', lineHeight?: number, letterSpacing = 0): TypeStyle => ({
   fontSize,
@@ -291,7 +291,7 @@ function DetailStatusPill({ status }: { status: BookingStatusLabel }) {
 }
 
 /**
- * La tarjeta de datos (`FinalReservaDetalle`): la salida en 800 con «en 12 días» de la marca, el
+ * La tarjeta de datos (`FinalReservaDetalle`): la salida en 800 con «en 12 días» en la tinta secundaria, el
  * punto de encuentro (con «Cómo llegar» debajo si el plan tiene coordenadas), «2 personas,
  * $ 330.000», el pago («Nequi, ref. … (prueba)») y el reembolso
  * (si la agencia canceló la salida, la garantía va en su aviso y aquí no hay línea: `refundTone` es
@@ -313,7 +313,7 @@ function BookingData({ booking, onHelp }: { booking: Booking; onHelp?: () => voi
           {/* Salida y cuenta regresiva a 8, como el mockup; con letra grande se parten en dos líneas. */}
           <View style={styles.departure}>
             <Text style={[departureType, { color: p.ink }]}>{departure}</Text>
-            {remaining !== null ? <Text style={[departureType, { color: p.brand }]}>{remaining}</Text> : null}
+            {remaining !== null ? <Text style={[departureType, { color: p.inkSecondary }]}>{remaining}</Text> : null}
           </View>
         </DataRow>
       ) : null}
@@ -351,7 +351,7 @@ function DataRow({ icon, children }: { icon: IconName; children: ReactNode }) {
   const p = useTheme().palette;
   return (
     <View style={styles.row}>
-      <Icon name={icon} size={17} color={p.brand} style={styles.rowIcon} />
+      <Icon name={icon} size={17} color={p.ink} style={styles.rowIcon} />
       <View style={styles.shrink}>{children}</View>
     </View>
   );

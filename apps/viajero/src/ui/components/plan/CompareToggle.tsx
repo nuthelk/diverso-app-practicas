@@ -36,7 +36,7 @@ export interface CompareToggleProps {
 
 /**
  * Botón de comparar sobre la foto: de vidrio (`glassButton`) con las flechas en `ink`. El mockup
- * no dibuja el estado elegido: va en la marca con un check (como la tarjeta vieja), el nombre pasa a
+ * no dibuja el estado elegido: va en `inverse` con un check, el nombre pasa a
  * «Quitar de comparar: {plan}» y se anuncia `selected` (el `aria-pressed` del mockup). El nombre
  * lleva el plan ([compareToggleLabel]): hay varios en pantalla.
  *
@@ -62,12 +62,12 @@ export function CompareToggle({ planTitle, selected, onPress, size = COMPARE_TOG
       style={[
         styles.button,
         { width: size, height: size, borderRadius: pillRadius(size) },
-        { backgroundColor: selected ? p.brand : p.glassButton, opacity: pressed ? 0.8 : 1 },
+        { backgroundColor: selected ? p.inverse : p.glassButton, opacity: pressed ? 0.8 : 1 },
         style,
       ]}
     >
       {selected ? (
-        <Icon name="check" size={iconSize} color={p.onBrand} />
+        <Icon name="check" size={iconSize} color={p.onInverse} />
       ) : (
         <Icon name="compare" size={iconSize} color={p.ink} />
       )}

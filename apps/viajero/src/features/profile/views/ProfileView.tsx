@@ -159,6 +159,7 @@ export function ProfileView() {
               icon="shield-check"
               title="Compra protegida"
               body={PROTECTED_PURCHASE}
+              tinted
             />
             <InfoCard
               icon="lock"
@@ -356,8 +357,8 @@ function BasicInfo({ rows }: { rows: InfoRow[] }) {
           accessibilityLabel={`${row.label}: ${row.value}`}
           style={[styles.infoRow, { borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderBottomColor: p.divider }]}
         >
-          <View testID="basic-info-icon" style={[styles.infoIcon, { backgroundColor: p.background }]}>
-            <Icon name={row.icon} size={18} color={p.brand} />
+          <View testID="basic-info-icon" style={[styles.infoIcon, { backgroundColor: p.field }]}>
+            <Icon name={row.icon} size={18} color={p.ink} />
           </View>
           <View style={styles.infoText}>
             <Text height={null} style={[infoLabelType, { color: p.muted }]}>
@@ -387,10 +388,10 @@ function HelpRow({ onPress }: { onPress: () => void }) {
         accessibilityLabel="Escríbenos por WhatsApp, te responde una persona del equipo Diverso"
         accessibilityHint="Abre WhatsApp"
         onPress={onPress}
-        style={({ pressed }) => [styles.infoRow, styles.helpRow, { backgroundColor: pressed ? p.background : 'transparent' }]}
+        style={({ pressed }) => [styles.infoRow, styles.helpRow, { backgroundColor: pressed ? p.field : 'transparent' }]}
       >
-        <View testID="support-help-icon" style={[styles.infoIcon, { backgroundColor: p.background }]}>
-          <Icon name="message-circle" size={18} color={p.brand} />
+        <View testID="support-help-icon" style={[styles.infoIcon, { backgroundColor: p.field }]}>
+          <Icon name="message-circle" size={18} color={p.ink} />
         </View>
         <View style={styles.legalText}>
           <Text height={null} style={[TypeScale.label, { color: p.ink }]}>
@@ -416,7 +417,7 @@ function LegalRow({ title, onPress, divider = false }: { title: string; onPress:
       onPress={onPress}
       style={({ pressed }) => [
         styles.legalRow,
-        { borderBottomWidth: divider ? 1 : 0, borderBottomColor: p.divider, backgroundColor: pressed ? p.background : 'transparent' },
+        { borderBottomWidth: divider ? 1 : 0, borderBottomColor: p.divider, backgroundColor: pressed ? p.field : 'transparent' },
       ]}
     >
       <View style={styles.legalText}>

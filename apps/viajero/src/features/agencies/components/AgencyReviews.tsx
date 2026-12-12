@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { AgencySummary, PublicReview, RatingDistribution } from '@/core';
 import { ReviewItem } from '@/features/plan/components/ReviewItem';
 import { Button, Icon, Skeleton, Text } from '@/ui/components';
-import { manropeFamily, pillRadius, Radii, touchSlop, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
+import { linkStyle, manropeFamily, pillRadius, Radii, touchSlop, TypeScale, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { reviewCountText, reviewsPerStarLabel, seeAllReviewsLabel } from '../model/agency-format';
 
@@ -83,7 +83,7 @@ export function AgencyReviewsSection({ agency, latest, distribution, error, onSe
           onPress={onSeeAll}
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <Text height={null} style={[TypeScale.chip, { color: p.brand }]}>
+          <Text height={null} style={[TypeScale.chip, linkStyle(p)]}>
             Ver todas
           </Text>
         </Pressable>
@@ -96,7 +96,7 @@ export function AgencyReviewsSection({ agency, latest, distribution, error, onSe
 /**
  * La tarjeta del puntaje: a la izquierda el puntaje 40/800 con 5 estrellas y «N reseñas» (un solo
  * grupo para el lector: «Puntaje 4.6 de 5, 20 reseñas»); a la derecha una barra por puntaje, de 5 a
- * 1, con pista `tonal`, relleno de la marca del ancho de su parte y la cantidad («13 reseñas de 5
+ * 1, con pista `tonal`, relleno `ink` del ancho de su parte y la cantidad («13 reseñas de 5
  * estrellas» para el lector).
  */
 function RatingSummary({ agency, distribution }: { agency: AgencyReviewsSectionProps['agency']; distribution: RatingDistribution }) {
@@ -116,7 +116,7 @@ function RatingSummary({ agency, distribution }: { agency: AgencyReviewsSectionP
         </Text>
         <View style={styles.stars}>
           {[1, 2, 3, 4, 5].map((i) => (
-            <Icon key={i} name="star" size={14} color={i <= filled ? p.brand : p.starOff} />
+            <Icon key={i} name="star" size={14} color={i <= filled ? p.ink : p.starOff} />
           ))}
         </View>
         <Text height={null} style={[TypeScale.caption, styles.scoreCaption, { color: p.muted }]}>
@@ -138,7 +138,7 @@ function RatingSummary({ agency, distribution }: { agency: AgencyReviewsSectionP
             <View testID={`agency-rating-bar-${stars}-track`} style={[styles.track, { backgroundColor: p.tonal }]}>
               <View
                 testID={`agency-rating-bar-${stars}-fill`}
-                style={[styles.fill, { backgroundColor: p.brand, width: `${Math.round(distribution.share(stars) * 100)}%` }]}
+                style={[styles.fill, { backgroundColor: p.ink, width: `${Math.round(distribution.share(stars) * 100)}%` }]}
               />
             </View>
             <Text height={null} style={[TypeScale.caption, styles.barCount, { color: p.muted }]}>

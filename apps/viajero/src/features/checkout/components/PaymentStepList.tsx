@@ -20,7 +20,7 @@ const STATE_LABEL: Record<PaymentStepState, string> = { done: 'hecho', active: '
 
 /**
  * Los tres pasos de «Confirmando tu pago» (`FinalPago`) en una tarjeta de radio 24: hecho = círculo
- * de la marca con el check, en curso = círculo menta con un punto de la marca que late (opacidad
+ * de la marca con el check, en curso = círculo `tonal` con un punto `ink` que late (opacidad
  * .35 ↔ 1 en 1600 ms; quieto con reduce motion), por hacer = círculo con borde `handle` y el texto
  * `muted`. Cada paso es una parada del lector con su estado.
  */
@@ -69,7 +69,7 @@ function StepMark({ state }: { state: PaymentStepState }) {
   }
 }
 
-/** Círculo menta del paso en curso, que late (`fpgPulse`, `ease-in-out` en cada sentido). */
+/** Círculo `tonal` del paso en curso, que late (`fpgPulse`, `ease-in-out` en cada sentido). */
 function ActiveMark() {
   const p = useTheme().palette;
   const reduceMotion = useReduceMotion();
@@ -89,8 +89,8 @@ function ActiveMark() {
   const pulseStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
   return (
-    <Animated.View testID="payment-step-mark-active" style={[styles.mark, { backgroundColor: p.mint }, pulseStyle]}>
-      <View style={[styles.dot, { backgroundColor: p.brand }]} />
+    <Animated.View testID="payment-step-mark-active" style={[styles.mark, { backgroundColor: p.tonal }, pulseStyle]}>
+      <View style={[styles.dot, { backgroundColor: p.ink }]} />
     </Animated.View>
   );
 }

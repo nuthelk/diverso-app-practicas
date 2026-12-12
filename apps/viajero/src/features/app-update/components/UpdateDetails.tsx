@@ -32,7 +32,7 @@ export function UpdateDetails({ vm }: { vm: AppUpdateViewModel }) {
   const canPostpone = !mandatory;
   return (
     <View style={styles.column}>
-      <Text style={[TypeScale.label, { color: p.brand }]}>{versionText(manifest.version)}</Text>
+      <Text style={[TypeScale.label, { color: p.ink }]}>{versionText(manifest.version)}</Text>
       <Text style={[TypeScale.body, { color: p.body }]}>{manifest.notes}</Text>
       {mandatory ? <Text style={[TypeScale.body, { color: p.ink }]}>{MANDATORY_TEXT}</Text> : null}
 
@@ -47,13 +47,13 @@ export function UpdateDetails({ vm }: { vm: AppUpdateViewModel }) {
               accessibilityValue={{ min: 0, max: 100, now: progress }}
               style={[styles.track, { backgroundColor: p.tonal }]}
             >
-              <View style={[styles.fill, { backgroundColor: p.brand, width: `${progress}%` }]} />
+              <View style={[styles.fill, { backgroundColor: p.ink, width: `${progress}%` }]} />
             </View>
           </>
         ) : null}
         {phase === 'installing' ? (
           <View style={styles.row}>
-            <ActivityIndicator color={p.brand} />
+            <ActivityIndicator color={p.ink} />
             <Text style={[TypeScale.label, { color: p.ink }]}>{INSTALLING_TEXT}</Text>
           </View>
         ) : null}

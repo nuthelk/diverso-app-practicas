@@ -6,7 +6,7 @@ import { Button } from '@/ui/components';
 import { openDirections } from '../device/directions';
 
 /**
- * «Cómo llegar» (botón de texto de la marca con la flecha de navegación): abre las rutas de Google
+ * «Cómo llegar» (botón de texto con la flecha de navegación): abre las rutas de Google
  * Maps hasta el punto de encuentro. Solo se pinta si el plan tiene coordenadas; si el mapa no abre,
  * el aviso sale en el `SnackbarHost` de la pantalla.
  */

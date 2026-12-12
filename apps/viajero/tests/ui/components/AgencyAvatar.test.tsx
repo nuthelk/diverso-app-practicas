@@ -2,42 +2,25 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { AgencySummary } from '@/core/models/agency-summary';
-import { AgencyAvatar, agencyColor, hashFnv1a } from '@/ui/components';
+import { AgencyAvatar } from '@/ui/components';
+import { darkPalette, lightPalette } from '@/ui/theme';
 
 import { renderWithTheme } from '../support/render-with-theme';
 
 const styleOf = (el: { props: { style?: unknown } }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 
-/**
- * Valores de referencia de `agencyColor`: si el hash cambia, cada agencia cambia de color.
- */
-describe('agencyColor (FNV-1a 32 bits sobre UTF-16)', () => {
-  it.each([
-    ['ag-rutas', 3189731663, '#4F4A8A'],
-    ['a', 3826002220, '#1F6F7A'],
-    ['', 2166136261, '#8A4B14'],
-    ['agencia-1', 294086951, '#4F4A8A'],
-    ['ñandú', 1308677765, '#8A4B14'],
-    ['7f3c1a2e-0b6d-4e8a-9c1f-2d3e4f5a6b7c', 2513267176, '#0E6E4F'],
-  ])('«%s» → h=%i → %s', (key, h, color) => {
-    expect(hashFnv1a(key)).toBe(h);
-    expect(agencyColor(key)).toBe(color);
-  });
-
-  it('estable: la misma clave da siempre el mismo color', () => {
-    expect(agencyColor('ag-rutas')).toBe(agencyColor('ag-rutas'));
-  });
-});
-
 describe('AgencyAvatar', () => {
   const agency = { id: 'ag-rutas', initials: 'RA', logoUrl: null };
 
-  it('sin logo: iniciales blancas w800 sobre el color de la agencia', async () => {
-    await renderWithTheme(<AgencyAvatar agency={agency} />);
+  it.each([
+    ['claro', 'light', lightPalette],
+    ['oscuro', 'dark', darkPalette],
+  ] as const)('sin logo (%s): iniciales w800 `onInverse` sobre `inverse`, igual para todas las agencias', async (_name, mode, p) => {
+    await renderWithTheme(<AgencyAvatar agency={agency} />, { mode });
     const initials = screen.getByText('RA');
     const s = styleOf(initials);
-    expect(s.color).toBe('#FFFFFF');
+    expect(s.color).toBe(p.onInverse);
     expect(s.fontFamily).toBe('Manrope_800ExtraBold');
     expect(s.fontSize).toBeCloseTo(46 * 0.38, 5);
     expect(s.letterSpacing).toBe(0.5);
@@ -45,7 +28,7 @@ describe('AgencyAvatar', () => {
     expect(circle.width).toBe(46);
     expect(circle.height).toBe(46);
     expect(circle.borderRadius).toBe(23);
-    expect(styleOf(screen.getByTestId('agency-avatar-initials')).backgroundColor).toBe('#4F4A8A');
+    expect(styleOf(screen.getByTestId('agency-avatar-initials')).backgroundColor).toBe(p.inverse);
   });
 
   it('logo vacío cuenta como sin logo', async () => {

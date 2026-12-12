@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { Agency, AgencySummary, ExperienceCategory, Plan, PlanStatus, VerificationStatus } from '@/core';
 import { AgencyView } from '@/features/agencies/views/AgencyView';
-import { darkPalette, lightPalette, type ThemeMode } from '@/ui/theme';
+import { darkPalette, lightPalette, linkStyle, type ThemeMode } from '@/ui/theme';
 
 import { FakeCatalogRepository } from '../../../support/fake-catalog-repository';
 import { fakeRouter, resetFakeRouter } from '../../../support/fake-expo-router';
@@ -116,7 +116,7 @@ describe('portada y «Volver»', () => {
     expect(styleOf(hero)).toMatchObject({ height: 220, overflow: 'hidden' });
     expect(within(hero).getByTestId('agency-cover-photo').props.source).toEqual([{ uri: 'https://fotos.test/portada.jpg' }]);
     expect(styleOf(within(hero).getByTestId('agency-hero-gradient', { includeHiddenElements: true })).backgroundImage).toBe(
-      'linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)',
+      'linear-gradient(180deg, rgba(18,18,18,0.3) 0%, rgba(18,18,18,0) 40%)',
     );
     const back = screen.getByRole('button', { name: 'Volver' });
     expect(styleOf(back)).toMatchObject({ width: 48, height: 48, backgroundColor: lightPalette.glassButton, position: 'absolute', top: 29, left: 16 });
@@ -198,7 +198,7 @@ describe('hoja', () => {
     expect(styleOf(sheet().getByText('3 planes'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
     expect(styleOf(screen.getByTestId('agency-meta'))).toMatchObject({ flexWrap: 'wrap', columnGap: 12 });
     const star = within(screen.getByTestId('agency-meta')).getByTestId('icon-star', { includeHiddenElements: true });
-    expect(styleOf(star)).toMatchObject({ fontSize: 15, color: lightPalette.brand });
+    expect(styleOf(star)).toMatchObject({ fontSize: 15, color: lightPalette.ink });
   });
 
   test('«Agencia verificada · Registro Nacional de Turismo 71932» con el RNT del primer plan', async () => {
@@ -237,7 +237,7 @@ describe('planes publicados', () => {
     await renderPage();
 
     expect(styleOf(sheet().getByRole('header', { name: 'Planes publicados (3)' }))).toMatchObject({ fontSize: 18, fontFamily: 'Manrope_800ExtraBold', color: lightPalette.ink });
-    expect(styleOf(sheet().getByText('Ver todos'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_700Bold', color: lightPalette.brand });
+    expect(styleOf(sheet().getByText('Ver todos'))).toMatchObject({ fontSize: 14, fontFamily: 'Manrope_700Bold', ...linkStyle(lightPalette) });
     await fireEvent.press(screen.getByRole('button', { name: 'Ver todos los planes de Guatapé Destinos SAS' }));
     expect(fakeRouter.push).toHaveBeenCalledWith('/agencia/ag-guatape/planes');
   });

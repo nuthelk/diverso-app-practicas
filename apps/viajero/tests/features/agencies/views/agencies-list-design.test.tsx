@@ -154,7 +154,7 @@ describe('buscador (L28)', () => {
     expect(within(screen.getByTestId('agencies-scroll')).queryByLabelText('Buscar agencias')).toBeNull();
     // La píldora del buscador (el padre del campo): la misma de Explorar.
     const pill = (field() as unknown as { parent: { props: { style?: unknown } } }).parent;
-    expect(styleOf(pill)).toMatchObject({ height: 52, borderRadius: 26, borderWidth: 1, backgroundColor: lightPalette.surface, borderColor: lightPalette.borderStrong });
+    expect(styleOf(pill)).toMatchObject({ height: 52, borderRadius: 26, borderWidth: 1, backgroundColor: lightPalette.surface, borderColor: lightPalette.checkboxBorder });
   });
 
   test('filtra al escribir, sin tildes ni mayúsculas, por nombre o municipio; sin volver a pedir las agencias', async () => {
@@ -267,7 +267,7 @@ describe('tarjeta', () => {
   test('sin portada: la menta con la tienda en vez de un hueco', async () => {
     await renderList();
     const cover = within(screen.getByTestId('agency-card-ag-oeste-cover'));
-    expect(styleOf(cover.getByTestId('agency-cover-fallback')).backgroundColor).toBe(lightPalette.mint);
+    expect(styleOf(cover.getByTestId('agency-cover-fallback')).backgroundColor).toBe(lightPalette.tonal);
   });
 
   test('avatar de 52 con aro blanco de 3, subido 24 sobre la portada; las iniciales sin logo', async () => {
@@ -298,7 +298,7 @@ describe('tarjeta', () => {
     expect(styleOf(inCard(cafe).getByText('Fredonia'))).toMatchObject({ fontSize: 13, lineHeight: 18, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
     expect(styleOf(inCard(cafe).getByText('3 planes'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
     const star = inCard(cafe).getByTestId('icon-star', { includeHiddenElements: true });
-    expect(styleOf(star)).toMatchObject({ fontSize: 13, color: lightPalette.brand });
+    expect(styleOf(star)).toMatchObject({ fontSize: 13, color: lightPalette.ink });
   });
 
   test('la meta se parte en otra línea si no cabe («Santa Fe de Antioquia»): `wrap`, 10 entre datos y 2 entre líneas', async () => {

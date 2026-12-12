@@ -31,8 +31,8 @@ export function PaymentSummary({ pricePerPerson, pax, total }: { pricePerPerson:
           </Text>
         </View>
         <View style={styles.finalPrice}>
-          <Icon name="lock" size={14} color={p.brand} />
-          <Text height={null} style={[finalPriceType, { color: p.brand }]}>
+          <Icon name="lock" size={14} color={p.inkSecondary} />
+          <Text height={null} style={[finalPriceType, { color: p.inkSecondary }]}>
             Precio final, sin cargos ocultos
           </Text>
         </View>

@@ -11,7 +11,7 @@ import { agencyRatingLabel } from '../model/agency-format';
 
 /**
  * Portada de una agencia (la foto de su plan mejor puntuado, `portada_url`) que llena su marco. Sin
- * foto, o si no carga, la menta con la tienda (como el emoji de `PlanPhoto`). El fallo se recuerda por
+ * foto, o si no carga, la tienda sobre `tonal` (como el emoji de `PlanPhoto`). El fallo se recuerda por
  * URL: si llega otra portada se vuelve a intentar.
  */
 export function AgencyCover({ agency }: { agency: Pick<AgencySummary, 'id' | 'coverUrl'> }) {
@@ -20,8 +20,8 @@ export function AgencyCover({ agency }: { agency: Pick<AgencySummary, 'id' | 'co
   const uri = agency.coverUrl;
   if (uri === null || failedUri === uri) {
     return (
-      <View testID="agency-cover-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.mint }]}>
-        <Icon name="storefront" size={40} color={p.onMint} />
+      <View testID="agency-cover-fallback" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: p.tonal }]}>
+        <Icon name="storefront" size={40} color={p.muted} />
       </View>
     );
   }
@@ -39,7 +39,7 @@ export function AgencyCover({ agency }: { agency: Pick<AgencySummary, 'id' | 'co
 }
 
 /**
- * El avatar de la agencia (logo o iniciales sobre su color, `AgencyAvatar`) dentro de un aro del color
+ * El avatar de la agencia (logo o iniciales, `AgencyAvatar`) dentro de un aro del color
  * de lo que tiene detrás, para que se despegue de la portada que monta: 52 con aro de 3 blanco en la
  * tarjeta, 68 con aro de 4 del fondo en la página (`box-sizing: border-box`: el aro va por dentro).
  */
@@ -88,8 +88,8 @@ const metaSizes: Record<AgencyMetaSize, { star: number; starGap: number; columnG
 };
 
 /**
- * «★ 4.7 (17) · Fredonia · 3 planes» (`FinalAgencias`, `FinalAgencia`): el puntaje en 800 `ink` con la
- * estrella de la marca («Nueva» sin reseñas), la ciudad y los planes en 600 `muted`. Se parte en otra
+ * «★ 4.7 (17) · Fredonia · 3 planes» (`FinalAgencias`, `FinalAgencia`): el puntaje en 800 `ink` con su
+ * estrella («Nueva» sin reseñas), la ciudad y los planes en 600 `muted`. Se parte en otra
  * línea si no cabe (`wrap`; en el canvas se cortaba «Santa Fe de Antioquia»), y una ciudad que sola no
  * cabe se parte también: nada se recorta.
  */
@@ -103,7 +103,7 @@ export function AgencyMeta({ agency, size, testID }: { agency: AgencySummary; si
         <NewPlanBadge />
       ) : (
         <View style={[styles.rating, { gap: starGap }]}>
-          <Icon name="star" size={star} color={p.brand} />
+          <Icon name="star" size={star} color={p.ink} />
           <Text height={null} style={[strong, { color: p.ink }]}>
             {rating}
           </Text>

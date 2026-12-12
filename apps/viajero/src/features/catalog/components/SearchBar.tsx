@@ -5,9 +5,9 @@ import { IconButton, Icon } from '@/ui/components';
 import { manropeFamily, pillRadius, useTheme, type TypeStyle } from '@/ui/theme';
 
 /**
- * - `surface` (Explorar 52, listas de planes 50): píldora blanca con borde `borderStrong`; al
- *   enfocar, borde de la marca y halo (`FinalPlanesAgencia`).
- * - `filled` (buscador de destinos de Filtros, 48): relleno `background`, sin borde.
+ * - `surface` (Explorar 52, listas de planes 50): píldora blanca con borde `checkboxBorder`;
+ *   al enfocar, borde `ink` y halo (`FinalPlanesAgencia`).
+ * - `filled` (buscador de destinos de Filtros, 48): relleno `field`, sin borde.
  */
 export type SearchBarTone = 'surface' | 'filled';
 
@@ -71,8 +71,8 @@ export function SearchBar({
           gap: spec.gap,
           paddingLeft: spec.paddingLeft,
           paddingRight: showClear ? 4 : spec.paddingLeft,
-          backgroundColor: isSurface ? p.surface : p.background,
-          borderColor: isSurface ? (focused ? p.brand : p.borderStrong) : 'transparent',
+          backgroundColor: isSurface ? p.surface : p.field,
+          borderColor: isSurface ? (focused ? p.ink : p.checkboxBorder) : 'transparent',
         },
         isSurface && focused ? theme.shadows.focusRing : null,
         style,
@@ -87,8 +87,8 @@ export function SearchBar({
         onChangeText={onChangeText}
         accessibilityLabel={accessibilityLabel}
         placeholderTextColor={p.muted}
-        cursorColor={p.brand}
-        selectionColor={p.brand}
+        cursorColor={p.ink}
+        selectionColor={p.ink}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);

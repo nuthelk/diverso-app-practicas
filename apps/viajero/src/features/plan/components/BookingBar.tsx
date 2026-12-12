@@ -6,12 +6,12 @@ import type { Plan, PlanDate } from '@/core';
 import { BottomActionBar, Button, Icon, Text } from '@/ui/components';
 import { mixColor, PressableScale } from '@/ui/components/motion';
 import { cardPrice } from '@/ui/components/plan';
-import { manropeFamily, timingConfig, Timings, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
+import { linkStyle, manropeFamily, timingConfig, Timings, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { dateOption } from '../model/date-options';
 import { dateBoxDayType } from './DateSheet';
 
-/** El menta se queda este rato antes de volver (`setTimeout(…, 700)` del mockup menos los 600 de ida). */
+/** El destello se queda este rato antes de volver (`setTimeout(…, 700)` del mockup menos los 600 de ida). */
 export const DATE_FLASH_HOLD = 100;
 
 const extraBold = (fontSize: number, lineHeight?: number): TypeStyle => ({
@@ -36,7 +36,7 @@ export interface BookingBarProps {
 
 /**
  * Barra de la ficha (`FinalPlan`): el botón «Fecha elegida» (caja mes/día, fecha larga, cupos en la
- * marca o en ámbar si quedan pocos, «Cambiar») y abajo el precio «por persona, precio final» con
+ * tinta secundaria o en ámbar si quedan pocos, «Cambiar») y abajo el precio «por persona, precio final» con
  * «Reservar». No guarda estado (la fecha la maneja el view model). Va DEBAJO del scroll, no encima
  * (el final del contenido no queda tapado) y respeta la barra de gestos. Sin salidas reservables
  * avisa y ofrece «Ver otros planes».
@@ -76,7 +76,7 @@ export function BookingBar({ plan, selectedDate, onChangeDate, onBook, onSeeOthe
 }
 
 /**
- * «Fecha elegida»: abre la hoja. Cuando la fecha cambia, el fondo pasa a menta en 600 ms `ease-out`,
+ * «Fecha elegida»: abre la hoja. Cuando la fecha cambia, el fondo pasa a `tonal` en 600 ms `ease-out`,
  * se queda 100 ms y vuelve igual (el `flash` del mockup). Con reduce motion no destella: el texto
  * nuevo ya dice que cambió.
  */
@@ -95,8 +95,8 @@ function ChosenDateButton({ date, onPress }: { date: PlanDate; onPress: () => vo
     flash.set(withSequence(withTiming(1, timing), withDelay(DATE_FLASH_HOLD, withTiming(0, timing))));
   }, [date.id, reduceMotion, flash]);
 
-  const { surface, mint } = p;
-  const flashStyle = useAnimatedStyle(() => ({ backgroundColor: mixColor(flash.get(), surface, mint) }));
+  const { surface, tonal } = p;
+  const flashStyle = useAnimatedStyle(() => ({ backgroundColor: mixColor(flash.get(), surface, tonal) }));
 
   return (
     <PressableScale
@@ -123,11 +123,11 @@ function ChosenDateButton({ date, onPress }: { date: PlanDate; onPress: () => vo
         <Text height={null} numberOfLines={2} style={[extraBold(15), { color: p.ink }]}>
           {option.longLabel}
         </Text>
-        <Text height={null} style={[extraBold(12), { color: option.tone === 'fewSpots' ? p.onWarning : p.brand }]}>
+        <Text height={null} style={[extraBold(12), { color: option.tone === 'fewSpots' ? p.onWarning : p.inkSecondary }]}>
           {option.spotsLabel}
         </Text>
       </View>
-      <Text height={null} style={[extraBold(14), { color: p.brand }]}>
+      <Text height={null} style={[extraBold(14), linkStyle(p)]}>
         Cambiar
       </Text>
     </PressableScale>

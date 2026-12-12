@@ -18,7 +18,7 @@ function Controlled({ initial, max }: { initial: number; max: number }) {
   return <Stepper value={value} onChange={setValue} max={max} />;
 }
 
-/** «¿Cuántos viajan?» de `FinalCheckout` y `FinalComparar`: − contorneado, valor 18/800, + `brand`. */
+/** «¿Cuántos viajan?» de `FinalCheckout` y `FinalComparar`: − contorneado, valor 18/800, + `inverse`. */
 describe('Stepper', () => {
   it('dibuja − contorneado y + de marca, de 40, con el valor en medio', async () => {
     await renderWithTheme(<Stepper value={2} onChange={() => {}} max={16} />);
@@ -33,8 +33,8 @@ describe('Stepper', () => {
     });
     expect(icon('minus')).toMatchObject({ size: 20, color: lightPalette.ink });
     const more = styleOf(screen.getByRole('button', { name: MORE }));
-    expect(more).toMatchObject({ width: 40, height: 40, backgroundColor: lightPalette.brand });
-    expect(icon('plus').color).toBe(lightPalette.onBrand);
+    expect(more).toMatchObject({ width: 40, height: 40, backgroundColor: lightPalette.inverse });
+    expect(icon('plus').color).toBe(lightPalette.onInverse);
     expect(styleOf(screen.getByText('2'))).toMatchObject({
       fontSize: 18,
       fontFamily: 'Manrope_800ExtraBold',
@@ -90,8 +90,8 @@ describe('Stepper', () => {
   it('en oscuro, los colores de la paleta oscura', async () => {
     await renderWithTheme(<Stepper value={2} onChange={() => {}} max={16} />, { mode: 'dark' });
     expect(styleOf(screen.getByRole('button', { name: LESS })).borderColor).toBe(darkPalette.borderStrong);
-    expect(styleOf(screen.getByRole('button', { name: MORE })).backgroundColor).toBe(darkPalette.brand);
-    expect(icon('plus').color).toBe(darkPalette.onBrand);
+    expect(styleOf(screen.getByRole('button', { name: MORE })).backgroundColor).toBe(darkPalette.inverse);
+    expect(icon('plus').color).toBe(darkPalette.onInverse);
     expect(styleOf(screen.getByText('2')).color).toBe(darkPalette.ink);
   });
 });

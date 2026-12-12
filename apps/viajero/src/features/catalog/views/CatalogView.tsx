@@ -129,8 +129,8 @@ export function CatalogView() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={refresh}
-            colors={[p.brand]}
-            tintColor={p.brand}
+            colors={[p.ink]}
+            tintColor={p.ink}
             progressBackgroundColor={p.surface}
             progressViewOffset={insets.top}
           />

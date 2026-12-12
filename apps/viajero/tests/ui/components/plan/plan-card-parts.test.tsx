@@ -41,10 +41,10 @@ describe('PlanPhoto', () => {
     expect(screen.queryByTestId('plan-photo-fallback')).toBeNull();
   });
 
-  it.each(palettes)('sin foto (%s): el emoji de la categoría sobre menta', async (_n, mode, p) => {
+  it.each(palettes)('sin foto (%s): el emoji de la categoría sobre `tonal`', async (_n, mode, p) => {
     await renderWithTheme(<PlanPhoto uri={null} category={ExperienceCategory.culture} />, { mode });
     const fallback = screen.getByTestId('plan-photo-fallback');
-    expect(styleOf(fallback).backgroundColor).toBe(p.mint);
+    expect(styleOf(fallback).backgroundColor).toBe(p.tonal);
     expect(screen.getByText(EMOJI_EXPERIENCE_CATEGORY.cultura, { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('plan-photo-image')).toBeNull();
   });
@@ -130,10 +130,10 @@ describe('PlanPhoto: la copia como reemplazo mientras llega la principal (`cardP
 });
 
 describe('PlanRating', () => {
-  it.each(palettes)('con reseñas (%s): estrella de la marca y «5.0 (5)» en 13/700 `ink`', async (_n, mode, p) => {
+  it.each(palettes)('con reseñas (%s): estrella `ink` y «5.0 (5)» en 13/700 `ink`', async (_n, mode, p) => {
     await renderWithTheme(<PlanRating plan={plan()} />, { mode });
     expect(styleOf(screen.getByText('5.0 (5)'))).toMatchObject({ fontSize: 13, fontFamily: 'Manrope_700Bold', color: p.ink });
-    expect(icon('star')).toMatchObject({ size: 13, color: p.brand });
+    expect(icon('star')).toMatchObject({ size: 13, color: p.ink });
   });
 
   it('en el carril la estrella es de 14 y en la lista el texto va en 800 (como cada mockup)', async () => {
@@ -143,35 +143,35 @@ describe('PlanRating', () => {
     expect(styleOf(screen.getByText('5.0 (5)')).fontFamily).toBe('Manrope_800ExtraBold');
   });
 
-  it.each(palettes)('sin reseñas (%s): «Nueva» en una píldora menta, nunca un 0.0', async (_n, mode, p) => {
+  it.each(palettes)('sin reseñas (%s): «Nueva» en una píldora neutra, nunca un 0.0', async (_n, mode, p) => {
     await renderWithTheme(<PlanRating plan={plan({ reviewsCount: 0, averageRating: 0 })} />, { mode });
     expect(screen.queryByText(/0\.0/)).toBeNull();
-    expect(styleOf(screen.getByText('Nueva')).color).toBe(p.onMint);
-    expect(styleOf(screen.getByTestId('new-plan-badge')).backgroundColor).toBe(p.mint);
+    expect(styleOf(screen.getByText('Nueva')).color).toBe(p.inkSecondary);
+    expect(styleOf(screen.getByTestId('new-plan-badge')).backgroundColor).toBe(p.tonal);
   });
 });
 
 describe('insignias sobre la foto', () => {
-  it.each(palettes)('cupos (%s): píldora 28 `surface` con texto 12/800 `onMint`', async (_n, mode, p) => {
+  it.each(palettes)('cupos (%s): píldora 28 `surface` con texto 12/800 `ink`', async (_n, mode, p) => {
     await renderWithTheme(<SpotsBadge label="22 cupos" />, { mode });
     const badge = screen.getByTestId('spots-badge');
     expect(styleOf(badge)).toMatchObject({ height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: p.surface });
-    expect(styleOf(screen.getByText('22 cupos'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_800ExtraBold', color: p.onMint });
-    expect(contrastRatio(p.onMint, p.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(styleOf(screen.getByText('22 cupos'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_800ExtraBold', color: p.ink });
+    expect(contrastRatio(p.ink, p.surface)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(palettes)('«Verificada RNT» (%s): fondo `photoBadge`, escudo con check y texto blanco 12/700', async (_n, mode, p) => {
+  it.each(palettes)('«Verificada RNT» (%s): fondo `photoBadge`, escudo verde claro y texto blanco 12/700', async (_n, mode, p) => {
     await renderWithTheme(<RntBadge />, { mode });
     expect(styleOf(screen.getByTestId('rnt-badge'))).toMatchObject({ height: 28, borderRadius: 14, backgroundColor: p.photoBadge });
     expect(styleOf(screen.getByText('Verificada RNT'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_700Bold', color: '#FFFFFF' });
-    expect(icon('shield-check')).toMatchObject({ size: 14, color: '#FFFFFF' });
+    expect(icon('shield-check')).toMatchObject({ size: 14, color: '#4CC38A' });
   });
 
-  it.each(palettes)('puntaje (%s): píldora `surface`, estrella de la marca y «5.0 (5)» 12/800 `ink`', async (_n, mode, p) => {
+  it.each(palettes)('puntaje (%s): píldora `surface`, estrella `ink` y «5.0 (5)» 12/800 `ink`', async (_n, mode, p) => {
     await renderWithTheme(<RatingBadge plan={plan()} />, { mode });
     expect(styleOf(screen.getByTestId('rating-badge'))).toMatchObject({ height: 28, borderRadius: 14, backgroundColor: p.surface });
     expect(styleOf(screen.getByText('5.0 (5)'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_800ExtraBold', color: p.ink });
-    expect(icon('star')).toMatchObject({ size: 13, color: p.brand });
+    expect(icon('star')).toMatchObject({ size: 13, color: p.ink });
   });
 
   it('puntaje sin reseñas: «Nueva»', async () => {

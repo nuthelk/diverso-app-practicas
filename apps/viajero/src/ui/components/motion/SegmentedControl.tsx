@@ -38,7 +38,7 @@ const SEGMENT_HEIGHT = TRACK_HEIGHT - INSET * 2;
 
 /**
  * Segmentado Niebla (`FinalReservas`, `FinalAgencias`, `FinalPerfil`): pista `tonal` y un thumb
- * `surface` con la sombra `thumb` que se desliza 420 ms con el resorte del mockup
+ * (`thumb`, con su sombra) que se desliza 420 ms con el resorte del mockup
  * (`cubic-bezier(.3,1.25,.5,1)`) hasta la opción elegida; el texto pasa de 14/700 `muted` a 14/800
  * `ink` y su color se funde en 200 ms. El thumb se ubica sin animar al medir la pista (y si cambia
  * el ancho); con reduce motion salta. Tocar la opción ya elegida no avisa.
@@ -95,7 +95,7 @@ export function SegmentedControl<T extends string>({
         accessibilityElementsHidden
         style={[
           styles.thumb,
-          { width: segmentWidth, opacity: segmentWidth > 0 ? 1 : 0, backgroundColor: p.surface },
+          { width: segmentWidth, opacity: segmentWidth > 0 ? 1 : 0, backgroundColor: p.thumb },
           theme.shadows.thumb,
           thumbStyle,
         ]}

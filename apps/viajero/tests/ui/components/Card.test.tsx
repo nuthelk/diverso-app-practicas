@@ -34,11 +34,12 @@ describe('Card', () => {
     expect(styleOf(screen.getByTestId('card')).borderRadius).toBe(radius);
   });
 
-  it('flotante en claro: la sombra `floating` y sin borde (como las tarjetas del registro)', async () => {
+  it('flotante en claro: la sombra `floating` con su borde de 1 (blanco sobre blanco no se recorta solo)', async () => {
     await renderWithTheme(<Card testID="card" floating />);
     const s = styleOf(screen.getByTestId('card'));
     expect(s.boxShadow).toBe(lightShadows.floating.boxShadow);
-    expect(s.borderWidth ?? 0).toBe(0);
+    expect(s.borderWidth).toBe(1);
+    expect(s.borderColor).toBe(lightPalette.border);
   });
 
   it('en oscuro: superficie y borde de la paleta oscura; flotante = sombra negra + borde', async () => {

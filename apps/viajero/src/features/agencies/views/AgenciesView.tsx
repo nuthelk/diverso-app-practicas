@@ -163,7 +163,7 @@ export function AgenciesView() {
         alwaysBounceVertical
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[p.brand]} tintColor={p.brand} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[p.ink]} tintColor={p.ink} />}
       >
         {body}
       </ScrollView>

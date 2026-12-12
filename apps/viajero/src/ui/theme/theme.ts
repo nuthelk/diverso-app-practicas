@@ -6,7 +6,7 @@ export type Brightness = 'light' | 'dark';
 /** Tokens de un modo efectivo: lo que devuelve `useTheme()`. */
 export interface Theme {
   brightness: Brightness;
-  /** Paleta «Niebla» del modo (S2): la fuente de todo color. */
+  /** Paleta del modo: la fuente de todo color. */
   palette: Palette;
   /** Sombras de los elementos flotantes (en oscuro, sombra + borde). */
   shadows: ShadowTokens;

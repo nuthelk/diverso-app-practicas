@@ -37,7 +37,7 @@
           "image": "./assets/splash-colibri.png",
           "imageWidth": 288,
           "dark": {
-            "backgroundColor": "#0E1613",
+            "backgroundColor": "#0B0B0B",
             "image": "./assets/splash-colibri-oscuro.png"
           }
         }

@@ -38,8 +38,8 @@ export function ActiveFilterChips({ vm }: { vm: ActiveFiltersModel }) {
 function ActiveFilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   const p = useTheme().palette;
   return (
-    <View testID="active-filter-chip" style={[styles.chip, { backgroundColor: p.mint }]}>
-      <Text height={null} numberOfLines={1} style={[TypeScale.chip, styles.label, { color: p.onMint }]}>
+    <View testID="active-filter-chip" style={[styles.chip, { backgroundColor: p.tonal }]}>
+      <Text height={null} numberOfLines={1} style={[TypeScale.chip, styles.label, { color: p.ink }]}>
         {label}
       </Text>
       <IconButton
@@ -47,7 +47,7 @@ function ActiveFilterChip({ label, onRemove }: { label: string; onRemove: () => 
         icon="x"
         size={32}
         iconSize={16}
-        iconColor={p.onMint}
+        iconColor={p.ink}
         accessibilityLabel={`Quitar filtro: ${label}`}
         onPress={onRemove}
       />

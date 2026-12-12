@@ -26,20 +26,19 @@ export function verifiedReviewsLabel(count: number): string {
   return count === 1 ? '1 reseña verificada' : `${count} reseñas verificadas`;
 }
 
-/** Píldora de 30 de la cabecera de la hoja: la categoría en menta, duración y lugar en blanco con borde. */
-function FactChip({ testID, icon, label, tone }: { testID: string; icon?: IconName; label: string; tone: 'mint' | 'surface' }) {
+/** Píldora de 30 de la cabecera de la hoja: la categoría en gris, duración y lugar en blanco con borde. */
+function FactChip({ testID, icon, label, tone }: { testID: string; icon?: IconName; label: string; tone: 'tonal' | 'surface' }) {
   const p = useTheme().palette;
-  const mint = tone === 'mint';
   return (
     <View
       testID={testID}
       style={[
         styles.factChip,
-        mint ? { backgroundColor: p.mint } : { backgroundColor: p.surface, borderWidth: 1, borderColor: p.borderStrong },
+        tone === 'tonal' ? { backgroundColor: p.tonal } : { backgroundColor: p.surface, borderWidth: 1, borderColor: p.borderStrong },
       ]}
     >
       {icon ? <Icon name={icon} size={15} color={p.ink} /> : null}
-      <Text height={null} numberOfLines={1} style={[chipType, { color: mint ? p.onMint : p.ink }]}>
+      <Text height={null} numberOfLines={1} style={[chipType, { color: p.ink }]}>
         {label}
       </Text>
     </View>
@@ -52,7 +51,7 @@ export function PlanFacts({ plan }: { plan: Plan }) {
   return (
     <View style={styles.facts}>
       <View style={styles.chips}>
-        <FactChip testID="plan-chip-category" tone="mint" label={LABEL_EXPERIENCE_CATEGORY[plan.category]} />
+        <FactChip testID="plan-chip-category" tone="tonal" label={LABEL_EXPERIENCE_CATEGORY[plan.category]} />
         <FactChip testID="plan-chip-duration" tone="surface" icon="clock" label={plan.durationText} />
         <FactChip testID="plan-chip-place" tone="surface" icon="map-pin" label={plan.destination} />
       </View>
@@ -63,7 +62,7 @@ export function PlanFacts({ plan }: { plan: Plan }) {
         <NewPlanBadge />
       ) : (
         <View style={styles.rating}>
-          <Icon name="star" size={17} color={p.brand} />
+          <Icon name="star" size={17} color={p.ink} />
           <Text height={null} style={[ratingType, { color: p.ink }]}>
             {plan.averageRating.toFixed(1)}
           </Text>
@@ -109,7 +108,7 @@ export function includedItems(plan: Plan): string[] {
   ].filter((item): item is string => item !== null);
 }
 
-/** Chips de 36 con check de la marca, radio 12, que se acomodan en varias líneas. */
+/** Chips de 36 con check, radio 12, que se acomodan en varias líneas. */
 export function IncludesChips({ items }: { items: readonly string[] }) {
   const p = useTheme().palette;
   return (
@@ -120,7 +119,7 @@ export function IncludesChips({ items }: { items: readonly string[] }) {
           testID="includes-chip"
           style={[styles.includeChip, { backgroundColor: p.surface, borderColor: p.border }]}
         >
-          <Icon name="check" size={16} color={p.brand} />
+          <Icon name="check" size={16} color={p.ink} />
           <Text style={[includeType, styles.shrinkable, { color: p.ink }]}>{item}</Text>
         </View>
       ))}
@@ -129,7 +128,7 @@ export function IncludesChips({ items }: { items: readonly string[] }) {
 }
 
 /**
- * Itinerario en una tarjeta, por día y hora: cada paso con su punto de la marca, la hora (12/700) y la
+ * Itinerario en una tarjeta, por día y hora: cada paso con su punto, la hora (12/700) y la
  * actividad (15/700). Si el plan dice días, cada día lleva encima su encabezado «Día 1», «Día 2»…
  * (14/800) y su propia línea de tiempo; un plan de un día se ve como siempre, sin encabezados. La
  * línea une los pasos y termina en el último de cada día (sin tramo colgando).
@@ -148,7 +147,7 @@ export function ItineraryCard({ steps }: { steps: readonly ItineraryStep[] }) {
           {group.steps.map((step, i) => (
             <View key={`${i}-${step.time}`} style={styles.step}>
               <View style={styles.rail}>
-                <View style={[styles.dot, { backgroundColor: p.brand }]} />
+                <View style={[styles.dot, { backgroundColor: p.ink }]} />
                 {i < group.steps.length - 1 ? <View testID="itinerary-line" style={[styles.line, { backgroundColor: p.border }]} /> : null}
               </View>
               <View style={styles.stepTexts}>
@@ -167,11 +166,11 @@ export function ItineraryCard({ steps }: { steps: readonly ItineraryStep[] }) {
   );
 }
 
-/** «Política de cancelación» en la tarjeta `tonal` con el escudo. */
+/** «Política de cancelación» con el escudo: la sección teñida (`mint`) de la ficha y del detalle de la reserva. */
 export function CancellationPolicyCard({ text }: { text: string }) {
   const p = useTheme().palette;
   return (
-    <View testID="cancellation-card" style={[styles.policy, { backgroundColor: p.tonal }]}>
+    <View testID="cancellation-card" style={[styles.policy, { backgroundColor: p.mint }]}>
       <Icon name="shield" size={20} color={p.onMint} style={styles.policyIcon} />
       <View style={styles.policyTexts}>
         <Text height={null} accessibilityRole="header" style={[policyTitleType, { color: p.onMint }]}>

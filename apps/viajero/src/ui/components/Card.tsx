@@ -17,7 +17,7 @@ export interface CardProps {
   variant?: CardVariant;
   /**
    * Tarjeta que flota sobre la página (el formulario del registro y del login): lleva la sombra
-   * `floating` y, en claro, ningún borde. En oscuro la sombra ya trae su borde de 1 px.
+   * `floating`, que ya trae su borde de 1 px.
    */
   floating?: boolean;
   style?: StyleProp<ViewStyle>;

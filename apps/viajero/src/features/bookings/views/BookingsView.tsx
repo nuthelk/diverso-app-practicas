@@ -93,6 +93,9 @@ export function BookingsView() {
     router.push(AppRoutes.review(b.id) as Href);
   };
 
+  // La sección teñida de la pantalla: el primer viaje confirmado (`upcoming` va por fecha de salida).
+  const nextTripId = vm.upcoming.find((b) => b.status === BookingStatus.confirmed)?.id ?? null;
+
   const renderList = (tabBookings: Booking[], isHistory: boolean) => (
     // La `key` re-monta la lista al cambiar de pestaña: así vuelve a entrar de costado.
     <Appear key={tab} testID="bookings-list-entrance" entrance="sideways" from={listEntranceFrom(tab)} style={styles.flex}>
@@ -102,13 +105,14 @@ export function BookingsView() {
         keyExtractor={(b) => b.id}
         contentContainerStyle={[styles.list, { paddingBottom: tabBarClearance }]}
         ItemSeparatorComponent={CardGap}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} colors={[p.brand]} tintColor={p.brand} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} colors={[p.ink]} tintColor={p.ink} />}
         renderItem={({ item: b }) => {
           const isPending = b.status === BookingStatus.pendingPayment;
           return (
             <BookingCard
               booking={b}
               isHistory={isHistory}
+              isNextTrip={!isHistory && b.id === nextTripId}
               onOpen={() => openDetail(b)}
               onReview={vm.canReview(b) ? () => openReview(b) : null}
               onPay={isPending ? () => void completePayment(b) : null}

@@ -63,7 +63,7 @@ describe('TypeScale', () => {
  * en todas las plataformas.
  */
 describe('resolveTextStyle', () => {
-  const base = { ...BASE_TEXT_STYLE, color: '#10261D' };
+  const base = { ...BASE_TEXT_STYLE, color: '#121212' };
 
   it('la base: 14, 400, interlínea ×1.43 y letter-spacing 0.25', () => {
     expect(BASE_TEXT_STYLE).toEqual({ fontSize: 14, fontWeight: '400', height: 1.43, letterSpacing: 0.25 });
@@ -74,7 +74,7 @@ describe('resolveTextStyle', () => {
     expect(r.fontSize).toBe(14);
     expect(r.lineHeight).toBeCloseTo(20.02, 5);
     expect(r.letterSpacing).toBe(0.25);
-    expect(r.color).toBe('#10261D');
+    expect(r.color).toBe('#121212');
     expect(r.fontFamily).toBe('Manrope_400Regular');
   });
 

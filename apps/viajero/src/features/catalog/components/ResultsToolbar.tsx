@@ -11,7 +11,7 @@ export function planCountLabel(count: number): string {
 const countType: TypeStyle = { fontSize: 13, fontFamily: manropeFamily('700'), letterSpacing: 0 };
 
 /**
- * Cantidad de resultados a la izquierda y el orden a la derecha: un botón de texto de la marca con
+ * Cantidad de resultados a la izquierda y el orden a la derecha: un botón de texto con
  * las flechas que pasa al siguiente orden en cada toque (`onCycleSort`). [sortLabel] es el nombre
  * del orden actual (`SORT_LABELS` en Explorar; el de la lista en `/planes/…`). Para el lector:
  * «Orden: Mejor calificados».

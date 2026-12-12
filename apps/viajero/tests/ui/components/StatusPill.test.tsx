@@ -18,7 +18,7 @@ const tones: [StatusTone, string, (p: Palette) => [string, string]][] = [
   ['pending', 'Pendiente', (p) => [p.warning, p.onWarning]],
   ['cancelled', 'Cancelada', (p) => [p.dangerContainer, p.onDangerContainer]],
   ['completed', 'Completada', (p) => [p.tonal, p.inkSecondary]],
-  ['available', '22 cupos', (p) => [p.mint, p.onMint]],
+  ['available', '22 cupos', (p) => [p.tonal, p.inkSecondary]],
   ['fewSpots', 'Últimos 8 cupos', (p) => [p.warning, p.onWarning]],
   ['soldOut', 'Agotado', (p) => [p.divider, p.muted]],
 ];

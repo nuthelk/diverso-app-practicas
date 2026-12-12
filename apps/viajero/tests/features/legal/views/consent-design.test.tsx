@@ -50,9 +50,9 @@ test('el escudo en un círculo menta de 72 y el título 28/34/800 centrado', asy
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: lightPalette.mint,
+    backgroundColor: lightPalette.tonal,
   });
-  expect(icon('shield-alert')).toMatchObject({ size: 34, color: lightPalette.onMint });
+  expect(icon('shield-alert')).toMatchObject({ size: 34, color: lightPalette.ink });
 
   const title = screen.getByRole('header', { name: 'Antes de continuar' });
   expect(flat(title)).toMatchObject({ fontSize: 28, lineHeight: 34, textAlign: 'center', color: lightPalette.ink });
@@ -193,5 +193,5 @@ test('en oscuro: fondo, tarjeta y círculo de la paleta oscura', async () => {
   await renderConsent({ mode: 'dark' });
   expect(flat(screen.getByTestId('consent-screen')).backgroundColor).toBe(darkPalette.background);
   expect(flat(screen.getByTestId('consent-card')).backgroundColor).toBe(darkPalette.surface);
-  expect(flat(screen.getByTestId('consent-icon')).backgroundColor).toBe(darkPalette.mint);
+  expect(flat(screen.getByTestId('consent-icon')).backgroundColor).toBe(darkPalette.tonal);
 });

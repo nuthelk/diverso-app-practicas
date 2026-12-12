@@ -12,7 +12,7 @@ import { useHeroTopBar } from '@/features/shared/hooks/use-hero-top-bar';
 import { Icon, IconButton, Text } from '@/ui/components';
 import { Rail, RAIL_PADDING } from '@/ui/components/motion';
 import { PLAN_RAIL_CARD_WIDTH, PlanRailCard } from '@/ui/components/plan';
-import { manropeFamily, Radii, touchSlop, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
+import { linkStyle, manropeFamily, Radii, touchSlop, TypeScale, useReduceMotion, useTheme, type TypeStyle } from '@/ui/theme';
 
 import { AgencyAvatarRing, AgencyCover, AgencyMeta } from './AgencyParts';
 import { AgencyReviewsSection } from './AgencyReviews';
@@ -29,7 +29,7 @@ const MAX_CONTENT_WIDTH = 720;
 const RAIL_BOTTOM = 36;
 
 /** Degradado oscuro arriba para que «Volver» y la barra de estado se lean sobre cualquier portada. */
-const HERO_GRADIENT: ViewStyle = { backgroundImage: 'linear-gradient(180deg, rgba(16,38,29,0.3) 0%, rgba(16,38,29,0) 40%)' };
+const HERO_GRADIENT: ViewStyle = { backgroundImage: 'linear-gradient(180deg, rgba(18,18,18,0.3) 0%, rgba(18,18,18,0) 40%)' };
 
 const type = (fontSize: number, weight: '600' | '800'): TypeStyle => ({ fontSize, fontFamily: manropeFamily(weight), letterSpacing: 0 });
 const sectionType = type(18, '800');
@@ -120,7 +120,7 @@ export function AgencyContent({
         onScroll={onScroll}
         scrollEventThrottle={16}
         alwaysBounceVertical
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[p.brand]} tintColor={p.brand} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[p.ink]} tintColor={p.ink} />}
       >
         <View testID="agency-hero" style={styles.hero}>
           <AgencyCover agency={agency} />
@@ -162,7 +162,7 @@ export function AgencyContent({
                   onPress={onSeeAll}
                   style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
                 >
-                  <Text height={null} style={[TypeScale.chip, { color: p.brand }]}>
+                  <Text height={null} style={[TypeScale.chip, linkStyle(p)]}>
                     Ver todos
                   </Text>
                 </Pressable>

@@ -260,7 +260,7 @@ describe('fecha', () => {
     // Hoy (25) se puede elegir y lleva el borde de «hoy»; el 24 ya pasó.
     const today = calendar.getByRole('button', { name: formatShortDate(localDate(2026, 11, 25)) });
     expect(today).toBeEnabled();
-    expect(styleOf(within(today).getByText('25').parent as never)).toMatchObject({ borderColor: lightPalette.brand });
+    expect(styleOf(within(today).getByText('25').parent as never)).toMatchObject({ borderColor: lightPalette.ink });
     expect(calendar.getByRole('button', { name: formatShortDate(localDate(2026, 11, 24)) })).toBeDisabled();
     // Arranca en mañana (26) en Bogotá.
     expect(calendar.getByRole('button', { name: formatShortDate(localDate(2026, 11, 26)) }).props.accessibilityState).toMatchObject({ selected: true });
@@ -292,10 +292,10 @@ describe('colores de la paleta', () => {
       await renderSheet({ vm: model({ maxPrice: 300000, date: localDate(2026, 11, 29) }), mode });
 
       expect(styleOf(screen.getByTestId('filters-sheet')).backgroundColor).toBe(p.surface);
-      expect(styleOf(priceValue()).color).toBe(p.brand);
+      expect(styleOf(priceValue()).color).toBe(p.ink);
       const dateButton = sheet().getByRole('button', { name: formatShortDate(localDate(2026, 11, 29)) });
-      expect(styleOf(dateButton).borderColor).toBe(p.brand);
-      expect(styleOf(dateButton).backgroundColor).toBe(p.background);
+      expect(styleOf(dateButton).borderColor).toBe(p.ink);
+      expect(styleOf(dateButton).backgroundColor).toBe(p.field);
     });
   }
 });

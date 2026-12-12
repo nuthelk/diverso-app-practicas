@@ -16,11 +16,11 @@ export const CATEGORY_TILE_HEIGHT = 100;
 const labelType: TypeStyle = { ...TypeScale.label, fontFamily: manropeFamily('800') };
 
 /**
- * Velo para leer la etiqueta: de transparente al 30 % a `photoBadge` abajo (el `rgba(16,38,29,.72)`
- * del mockup, igual en los dos modos). `backgroundImage` de RN 0.88, sin dependencias (D-d).
+ * Velo para leer la etiqueta: de transparente al 30 % a `photoBadge` abajo (igual en los dos
+ * modos). `backgroundImage` de RN 0.88, sin dependencias (D-d).
  */
 export function categoryScrim(photoBadge: string): string {
-  return `linear-gradient(180deg, rgba(16, 38, 29, 0) 30%, ${photoBadge} 100%)`;
+  return `linear-gradient(180deg, rgba(18, 18, 18, 0) 30%, ${photoBadge} 100%)`;
 }
 
 export interface CategoryTileProps {

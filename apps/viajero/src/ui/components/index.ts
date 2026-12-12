@@ -1,6 +1,6 @@
 export { Text, type TextProps } from './Text';
 export { glyphOf, Icon, iconNames, type IconName, type IconProps } from './Icon';
-export { AgencyAvatar, agencyColor, hashFnv1a, type AgencyAvatarData } from './AgencyAvatar';
+export { AgencyAvatar, type AgencyAvatarData } from './AgencyAvatar';
 export { Skeleton } from './feedback/Skeleton';
 export { DiversoLogo } from './DiversoLogo';
 // Primitivas Niebla (T2 del rediseño).

@@ -38,7 +38,7 @@ export interface DateSheetProps {
  * salidas agrupadas por mes (cada mes es un `radiogroup`) y el botón fijo abajo. Cada salida es un
  * `radio`: caja de 44 × 48 con el día de la semana y el número, la fecha larga, la píldora de cupos
  * («22 cupos», «Últimos 8 cupos» en ámbar, «Agotado») y el círculo de la derecha; la marcada lleva
- * borde de 2 de la marca y el tinte `selectedTint`. Las agotadas se ven a .5 y están deshabilitadas.
+ * borde de 2 `ink` y el relleno `field`. Las agotadas se ven a .5 y están deshabilitadas.
  * No guarda estado: la pendiente y el confirmar los maneja el view model.
  */
 export function DateSheet({ visible, groups, pendingId, confirmLabel, onPick, onConfirm, onClose }: DateSheetProps) {
@@ -96,16 +96,16 @@ function DateRow({ option, checked, onPick }: { option: DateOption; checked: boo
       style={[
         styles.row,
         checked
-          ? { borderWidth: 2, borderColor: p.brand, backgroundColor: p.selectedTint }
+          ? { borderWidth: 2, borderColor: p.ink, backgroundColor: p.field }
           : { borderWidth: 1.5, borderColor: p.border, backgroundColor: p.surface },
         disabled ? { opacity: SOLD_OUT_OPACITY } : null,
       ]}
     >
-      <View testID="date-box" style={[styles.box, { backgroundColor: checked ? p.brand : p.background }]}>
-        <Text height={null} style={[TypeScale.dateBoxSmall, { color: checked ? p.onBrand : p.ink }]}>
+      <View testID="date-box" style={[styles.box, { backgroundColor: checked ? p.inverse : p.field }]}>
+        <Text height={null} style={[TypeScale.dateBoxSmall, { color: checked ? p.onInverse : p.ink }]}>
           {option.weekday}
         </Text>
-        <Text height={null} style={[dateBoxDayType, { color: checked ? p.onBrand : p.ink }]}>
+        <Text height={null} style={[dateBoxDayType, { color: checked ? p.onInverse : p.ink }]}>
           {option.day}
         </Text>
       </View>
@@ -118,9 +118,9 @@ function DateRow({ option, checked, onPick }: { option: DateOption; checked: boo
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.radio, checked ? { backgroundColor: p.brand } : { borderWidth: 2, borderColor: p.outline, backgroundColor: p.surface }]}
+        style={[styles.radio, checked ? { backgroundColor: p.inverse } : { borderWidth: 2, borderColor: p.checkboxBorder, backgroundColor: p.surface }]}
       >
-        {checked ? <Icon testID="date-radio-check" name="check" size={14} color={p.onBrand} /> : null}
+        {checked ? <Icon testID="date-radio-check" name="check" size={14} color={p.onInverse} /> : null}
       </View>
     </PressableScale>
   );

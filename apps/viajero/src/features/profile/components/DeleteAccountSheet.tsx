@@ -128,7 +128,7 @@ function DeleteAccountContent({ state, onClose, onRetry, onChangeConfirmation, o
             accessibilityLiveRegion="polite"
             style={styles.checking}
           >
-            <ActivityIndicator color={p.brand} />
+            <ActivityIndicator color={p.ink} />
             <Text style={[TypeScale.body, { color: p.body }]}>{CHECKING_TEXT}</Text>
           </View>
           <Actions>
@@ -263,7 +263,7 @@ function toneColors(tone: NoticeTone, p: Palette): { background: string; content
     case 'warning':
       return { background: p.warning, content: p.onWarning };
     case 'neutral':
-      return { background: p.tonal, content: p.onMint };
+      return { background: p.tonal, content: p.ink };
   }
 }
 

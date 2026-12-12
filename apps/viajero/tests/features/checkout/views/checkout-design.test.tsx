@@ -147,18 +147,18 @@ describe('Personas', () => {
 });
 
 describe('Pago', () => {
-  test('tarjeta con borde 1,5 de la marca, candado sobre menta y los cinco medios en píldoras', async () => {
+  test('la sección teñida: menta con borde 1,5 `mintBorder`, y el candado y los cinco medios sobre `surface`', async () => {
     await openCheckout();
     const card = screen.getByTestId('wompi-card');
     expect(styleOf(card)).toMatchObject({
-      backgroundColor: lightPalette.surface,
+      backgroundColor: lightPalette.mint,
       borderWidth: 1.5,
-      borderColor: lightPalette.brand,
+      borderColor: lightPalette.mintBorder,
       borderRadius: 22,
       padding: 16,
     });
     expect(styleOf(within(card).getByText('Pagar con Wompi'))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_800ExtraBold' });
-    expect(styleOf(screen.getByTestId('wompi-lock'))).toMatchObject({ width: 36, height: 36, backgroundColor: lightPalette.mint });
+    expect(styleOf(screen.getByTestId('wompi-lock'))).toMatchObject({ width: 36, height: 36, backgroundColor: lightPalette.surface });
     expect(
       styleOf(within(card).getByText(/^Eliges el medio en la página segura de Wompi; nosotros nunca vemos los datos/)),
     ).toMatchObject({ fontSize: 13, lineHeight: 20, fontFamily: 'Manrope_500Medium', color: lightPalette.body });
@@ -166,7 +166,7 @@ describe('Pago', () => {
     expect(pills).toHaveLength(5);
     for (const [i, name] of ['Tarjeta', 'PSE', 'Nequi', 'Daviplata', 'Bancolombia'].entries()) {
       expect(within(pills[i]!).getByText(name)).toBeOnTheScreen();
-      expect(styleOf(pills[i]!)).toMatchObject({ height: 28, borderRadius: 14, paddingHorizontal: 10, backgroundColor: lightPalette.background });
+      expect(styleOf(pills[i]!)).toMatchObject({ height: 28, borderRadius: 14, paddingHorizontal: 10, backgroundColor: lightPalette.surface });
     }
     expect(styleOf(within(card).getByText('Nequi'))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_700Bold' });
   });
@@ -181,7 +181,7 @@ describe('Pago', () => {
       fontFamily: 'Manrope_800ExtraBold',
     });
     expect(styleOf(screen.getByText('Toca para ver los datos de prueba'))).toMatchObject({ fontSize: 12, color: lightPalette.muted });
-    expect(icon('flask')).toMatchObject({ size: 20, color: lightPalette.onMint });
+    expect(icon('flask')).toMatchObject({ size: 20, color: lightPalette.ink });
     expect(styleOf(screen.getByTestId('test-mode-chevron')).transform).toEqual([{ rotate: '0deg' }]);
 
     await fireEvent.press(toggle);
@@ -197,17 +197,17 @@ describe('Pago', () => {
     expect(icon('clock')).toMatchObject({ size: 16, color: lightPalette.muted });
   });
 
-  test('oscuro: la tarjeta es `surface` oscura con el borde de la marca oscura', async () => {
+  test('oscuro: la tarjeta es la menta oscura con su borde', async () => {
     await openCheckout({ mode: 'dark' });
     expect(styleOf(screen.getByTestId('wompi-card'))).toMatchObject({
-      backgroundColor: darkPalette.surface,
-      borderColor: darkPalette.brand,
+      backgroundColor: darkPalette.mint,
+      borderColor: darkPalette.mintBorder,
     });
   });
 });
 
 describe('Resumen y barra', () => {
-  test('Resumen: líneas 15, total 20/800 `ink` y «Precio final, sin cargos ocultos» en la marca', async () => {
+  test('Resumen: líneas 15, total 20/800 `ink` y «Precio final, sin cargos ocultos» en la tinta secundaria', async () => {
     await openCheckout();
     const summary = screen.getByTestId('payment-summary');
     expect(styleOf(summary)).toMatchObject({ borderRadius: 22, padding: 16 });
@@ -223,7 +223,7 @@ describe('Resumen y barra', () => {
     expect(styleOf(within(summary).getByText('Precio final, sin cargos ocultos'))).toMatchObject({
       fontSize: 12,
       fontFamily: 'Manrope_700Bold',
-      color: lightPalette.brand,
+      color: lightPalette.inkSecondary,
     });
   });
 
@@ -267,7 +267,7 @@ describe('WebView de Wompi', () => {
     const progress = screen.getByTestId('payment-progress');
     expect(styleOf(progress)).toMatchObject({ backgroundColor: lightPalette.tonal, height: 3 });
     await act(async () => webview!.onLoadProgress({ nativeEvent: { progress: 0.4 } }));
-    expect(styleOf(screen.getByTestId('payment-progress-fill'))).toMatchObject({ width: '40%', backgroundColor: lightPalette.brand });
+    expect(styleOf(screen.getByTestId('payment-progress-fill'))).toMatchObject({ width: '40%', backgroundColor: lightPalette.ink });
     await act(async () => webview!.onLoadProgress({ nativeEvent: { progress: 1 } }));
     expect(screen.queryByTestId('payment-progress')).toBeNull();
   });

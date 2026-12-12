@@ -33,7 +33,7 @@ export interface CheckboxProps {
 
 /**
  * Casilla Niebla: caja de 22 y radio 7; sin marcar, borde 2 `checkboxBorder` sobre `surface`;
- * marcada, `brand` con el check `onBrand`. Toda la fila se toca y para el lector de pantalla es UNA
+ * marcada, `inverse` con el check `onInverse`. Toda la fila se toca y para el lector de pantalla es UNA
  * casilla; la caja llega a 44 de alto táctil sin cambiar el dibujo.
  */
 export function Checkbox({
@@ -66,11 +66,11 @@ export function Checkbox({
         style={[
           styles.box,
           checked
-            ? { backgroundColor: p.brand, borderColor: p.brand }
+            ? { backgroundColor: p.inverse, borderColor: p.inverse }
             : { backgroundColor: p.surface, borderColor: error ? p.danger : p.checkboxBorder },
         ]}
       >
-        {checked ? <Icon name="check" size={15} color={p.onBrand} /> : null}
+        {checked ? <Icon name="check" size={15} color={p.onInverse} /> : null}
       </View>
       {/* La primera línea queda centrada con la caja. */}
       <Text height={null} style={[type, styles.label, { marginTop: (BOX - type.lineHeight) / 2, color: p.body }]}>

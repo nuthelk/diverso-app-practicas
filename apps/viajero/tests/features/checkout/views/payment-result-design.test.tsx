@@ -59,7 +59,7 @@ describe('verificando', () => {
     });
     expect(styleOf(screen.getByTestId('payment-spinner-arc', { includeHiddenElements: true }))).toMatchObject({
       borderWidth: 6,
-      borderTopColor: lightPalette.brand,
+      borderTopColor: lightPalette.ink,
       borderRightColor: 'transparent',
     });
     expect(styleOf(screen.getByTestId('payment-spinner-center', { includeHiddenElements: true }))).toMatchObject({
@@ -98,7 +98,7 @@ describe('verificando', () => {
     expect(step('Tu cupo queda confirmado').props.accessibilityLabel).toBe('Tu cupo queda confirmado: por hacer');
 
     expect(styleOf(screen.getByTestId('payment-step-mark-done'))).toMatchObject({ width: 28, height: 28, backgroundColor: lightPalette.brand });
-    expect(styleOf(screen.getByTestId('payment-step-mark-active'))).toMatchObject({ backgroundColor: lightPalette.mint });
+    expect(styleOf(screen.getByTestId('payment-step-mark-active'))).toMatchObject({ backgroundColor: lightPalette.tonal });
     expect(styleOf(screen.getByTestId('payment-step-mark-upcoming'))).toMatchObject({ borderWidth: 2, borderColor: lightPalette.handle });
     expect(styleOf(screen.getByText('Wompi confirma el pago'))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_700Bold', color: lightPalette.ink });
     expect(styleOf(screen.getByText('Tu cupo queda confirmado'))).toMatchObject({ fontFamily: 'Manrope_600SemiBold', color: lightPalette.muted });
@@ -137,7 +137,7 @@ describe('verificando', () => {
     await openVerifying({ mode: 'dark' });
     expect(styleOf(screen.getByTestId('payment-steps'))).toMatchObject({ backgroundColor: darkPalette.surface, borderColor: darkPalette.border });
     expect(styleOf(screen.getByTestId('payment-spinner-arc', { includeHiddenElements: true }))).toMatchObject({
-      borderTopColor: darkPalette.brand,
+      borderTopColor: darkPalette.ink,
     });
   });
 });

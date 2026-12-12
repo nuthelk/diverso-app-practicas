@@ -40,11 +40,11 @@ describe('Checkbox', () => {
     expect(onChange).toHaveBeenLastCalledWith(false);
   });
 
-  it('marcada: estado accesible, caja `brand` con el check `onBrand`', async () => {
+  it('marcada: estado accesible, caja `inverse` con el check `onInverse`', async () => {
     await renderWithTheme(<Checkbox label={TERMS} checked onChange={() => {}} />);
     expect(screen.getByRole('checkbox', { name: TERMS })).toBeChecked();
-    expect(styleOf(screen.getByTestId('checkbox-box')).backgroundColor).toBe(lightPalette.brand);
-    expect(icon('check')).toMatchObject({ size: 15, color: lightPalette.onBrand });
+    expect(styleOf(screen.getByTestId('checkbox-box')).backgroundColor).toBe(lightPalette.inverse);
+    expect(icon('check')).toMatchObject({ size: 15, color: lightPalette.onInverse });
   });
 
   it('el texto visible puede llevar enlaces; el nombre accesible es la etiqueta', async () => {
@@ -94,6 +94,6 @@ describe('Checkbox', () => {
     expect(box.borderColor).toBe(p.checkboxBorder);
     expect(box.backgroundColor).toBe(p.surface);
     expect(contrastRatio(p.checkboxBorder, p.surface)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(p.onBrand, p.brand)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(p.onInverse, p.inverse)).toBeGreaterThanOrEqual(3);
   });
 });

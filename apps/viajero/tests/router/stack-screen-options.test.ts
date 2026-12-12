@@ -10,7 +10,7 @@ import { screenOptions } from '@/ui/theme';
  * Expo Router avisa): checkout desde la ficha tiene que verse como pantalla normal.
  */
 
-const PAGE = '#F2F5F2';
+const PAGE = '#FFFFFF';
 
 afterEach(() => {
   forgetOrigin();

@@ -69,8 +69,8 @@ export function LoginNotice({ text }: { text: string }) {
       onLayout={onLayout}
       style={[styles.notice, { backgroundColor: p.tonal }, style]}
     >
-      <Icon name="check" size={20} color={p.onMint} />
-      <Text height={null} style={[noticeType, styles.text, { color: p.onMint }]}>
+      <Icon name="check" size={20} color={p.ink} />
+      <Text height={null} style={[noticeType, styles.text, { color: p.ink }]}>
         {text}
       </Text>
     </Animated.View>

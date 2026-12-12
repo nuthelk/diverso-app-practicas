@@ -62,7 +62,7 @@ describe.each([
       alignItems: 'center',
       gap: 12,
     });
-    expect(flat(screen.getByTestId('profile-avatar', hidden))).toMatchObject({ width: 92, height: 92, backgroundColor: p.brand });
+    expect(flat(screen.getByTestId('profile-avatar', hidden))).toMatchObject({ width: 92, height: 92, backgroundColor: p.tonal });
   });
 
   test('botón de la cámara: 36, `inverse` con el borde de 3 de la superficie, abajo a la derecha del avatar', async () => {
@@ -118,13 +118,13 @@ describe.each([
       expect.objectContaining({ borderBottomWidth: 0 }),
     ]);
     for (const name of ['user', 'mail', 'smartphone']) {
-      expect(icons(name).map((i) => [i.size, i.color])).toEqual([[18, p.brand]]);
+      expect(icons(name).map((i) => [i.size, i.color])).toEqual([[18, p.ink]]);
     }
     expect(flat(screen.getAllByTestId('basic-info-icon', hidden)[0]!)).toMatchObject({
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: p.background,
+      backgroundColor: p.field,
     });
     expect(flat(within(rows[2]!).getByText('Teléfono', hidden))).toMatchObject({ fontSize: 12, fontFamily: 'Manrope_700Bold', color: p.muted });
     expect(flat(within(rows[2]!).getByText('+57 310 456 7890', hidden))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_700Bold', color: p.ink });
@@ -135,14 +135,17 @@ describe.each([
     expect(flat(screen.getByTestId('appearance-picker'))).toMatchObject({ height: 48, borderRadius: 24, backgroundColor: p.tonal });
   });
 
-  test('«Confianza»: dos tarjetas de radio 22 con el escudo y el candado en círculos menta de 40', async () => {
+  test('«Confianza»: dos tarjetas de radio 22; «Compra protegida» es la sección teñida y «Tus datos» queda neutra', async () => {
     await renderProfile({ mode });
     const cards = screen.getAllByTestId('trust-card');
     expect(cards).toHaveLength(2);
-    expect(flat(cards[0]!)).toMatchObject({ borderRadius: 22, padding: 16, gap: 12, backgroundColor: p.surface, borderColor: p.border });
+    expect(flat(cards[0]!)).toMatchObject({ borderRadius: 22, padding: 16, gap: 12, backgroundColor: p.mint, borderColor: p.mintBorder });
+    expect(flat(cards[1]!)).toMatchObject({ backgroundColor: p.surface, borderColor: p.border });
     expect(icons('shield-check').map((i) => [i.size, i.color])).toEqual([[20, p.onMint]]);
-    expect(icons('lock').map((i) => [i.size, i.color])).toEqual([[20, p.onMint]]);
-    expect(flat(screen.getAllByTestId('trust-card-icon', hidden)[0]!)).toMatchObject({ width: 40, height: 40, borderRadius: 20, backgroundColor: p.mint });
+    expect(icons('lock').map((i) => [i.size, i.color])).toEqual([[20, p.ink]]);
+    const circles = screen.getAllByTestId('trust-card-icon', hidden);
+    expect(flat(circles[0]!)).toMatchObject({ width: 40, height: 40, borderRadius: 20, backgroundColor: p.surface });
+    expect(flat(circles[1]!)).toMatchObject({ backgroundColor: p.field });
     expect(flat(screen.getByText('Compra protegida'))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: p.ink });
     expect(flat(screen.getByText(/^Solo mostramos agencias/))).toMatchObject({ fontSize: 13, lineHeight: 20, fontFamily: 'Manrope_500Medium', color: p.body });
   });
@@ -164,8 +167,8 @@ describe.each([
     expect(flat(screen.getByTestId('support-help'))).toMatchObject({ borderRadius: 22, borderColor: p.border, backgroundColor: p.surface, overflow: 'hidden' });
     const row = screen.getByRole('button', { name: /^Escríbenos por WhatsApp/ });
     expect(flat(row)).toMatchObject({ paddingVertical: 14, paddingHorizontal: 16, gap: 14, minHeight: 44 });
-    expect(flat(within(row).getByTestId('support-help-icon', hidden))).toMatchObject({ width: 36, height: 36, borderRadius: 18, backgroundColor: p.background });
-    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, p.brand]]);
+    expect(flat(within(row).getByTestId('support-help-icon', hidden))).toMatchObject({ width: 36, height: 36, borderRadius: 18, backgroundColor: p.field });
+    expect(icons('message-circle').map((i) => [i.size, i.color])).toEqual([[18, p.ink]]);
     expect(flat(within(row).getByText('Escríbenos por WhatsApp', hidden))).toMatchObject({ fontSize: 15, fontFamily: 'Manrope_700Bold', color: p.ink });
     expect(flat(within(row).getByText('Te responde una persona del equipo Diverso', hidden))).toMatchObject({
       fontSize: 12,
