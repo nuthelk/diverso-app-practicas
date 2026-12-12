@@ -13,9 +13,9 @@
 export const APK_URL = 'https://github.com/nuthelk/diverso-app-practicas/releases/latest/download/diverso.apk';
 
 /** (VERSION) Versión de la app. */
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.2';
 
-/** (TAMAÑO) Peso del APK en MB (34 678 623 bytes en la v1.0.0, como lo muestra Android). */
+/** (TAMAÑO) Peso del APK en MB (34 674 527 bytes en la v1.0.2, como lo muestra Android). */
 export const SIZE_MB = '34,7';
 
 /** (FECHA) Fecha de publicación del APK. */
