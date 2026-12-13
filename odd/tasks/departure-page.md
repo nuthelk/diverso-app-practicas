@@ -18,6 +18,8 @@ y `03-printable-manifest.html` quedan como alternativas). Backend nuevo en `supa
 - **S4** — Reglas de datos vigentes (0028 y 0030): datos completos solo de reservas pagadas (confirmadas; completadas
   hasta 30 días después de la salida), pendientes de pago con nombre corto, canceladas fuera de la lista; nunca la foto;
   teléfono y correo como texto plano; nota «Datos compartidos para operar el viaje y el seguro (Ley 1581).»
+- **S5** — Pedido de la agencia (rama `feat/per-person-checkin`): un acompañante no tenía control de llegada, solo la nota
+  «Llega con …». Cada persona se marca por separado (llegó / no se presentó), sea quien compra o un acompañante.
 
 ## Tasks
 
@@ -27,7 +29,8 @@ y `03-printable-manifest.html` quedan como alternativas). Backend nuevo en `supa
 | T2 | S1-S4 | worker panel: ruta `salidas/:id`, página, imprimir/PDF, CSV, check-in, enlaces de entrada | hecho | `078f516`, `c9030be`, `b6efe8a`, ver L6 |
 | T3 | S2, S4 | verificación independiente (Risk: item 2) + revisión RDD | hecho (L5, L6) | — |
 | T4 | S1 | inline: comparación visual con el artboard y handoff «implemented» | hecho (L5) | — |
-| T5 | S2 | inline: subir 0031 a la nube con confirmación explícita | pendiente | |
+| T5 | S2 | inline: subir 0031 a la nube con confirmación explícita | hecho (aplicada en la nube desde el PR #16) | — |
+| T6 | S5 | check-in por persona: `0033_per_person_checkin.sql`, su prueba y el panel (rama `feat/per-person-checkin`) | hecho en local; falta subir 0033 a la nube (antes que el panel) con confirmación explícita | |
 
 ## Contrato
 
@@ -51,6 +54,54 @@ y `03-printable-manifest.html` quedan como alternativas). Backend nuevo en `supa
   (`LLEGADAS_INVALIDAS`), y la fecha de hoy en America/Bogota entre el día de la salida y 2 días después
   (`CHECKIN_FUERA_DE_FECHA`). Guarda `llegaron` y `checkin_at = now()`. `p_llegaron` null borra el registro (vuelve a
   «sin registrar»).
+
+### Base (T6) — `0033_per_person_checkin.sql`: check-in por persona
+
+Reemplaza lo que dice el contrato de 0031 sobre dónde vive la llegada; 0031 no se edita.
+
+- `booking_checkins(booking_id, orden, llego boolean not null, checkin_at timestamptz not null)`, clave
+  `(booking_id, orden)`, `on delete cascade` con la reserva. Un registro por **cupo**: `orden` 0 = quien compra,
+  1..pax−1 = acompañantes (el mismo `orden` de `booking_companions`). `llego` true = llegó, false = no se presentó; **sin
+  fila = sin registrar**. Cubre también los cupos pagados sin acompañante registrado (reservas anteriores a 0030, las de
+  la demo, cuentas eliminadas). No guarda datos personales. RLS activo **sin políticas** y sin permisos para `anon` ni
+  `authenticated`: nadie la lee ni la escribe directo.
+- **Regla del total**: `bookings.llegaron` y `bookings.checkin_at` se conservan como total mantenido, para que lo que ya
+  los lee no cambie. Tras cada escritura, en la misma transacción (`recalcular_llegadas`, interna): `llegaron` = cupos con
+  `llego = true`, o null si ningún cupo de la reserva está registrado (0 = todos los registrados son «no se presentó»);
+  `checkin_at` = `now()` de la última escritura, o null.
+- `registrar_asistencia_persona(p_booking_id uuid, p_orden int, p_llego boolean)` — `security definer`, `search_path` fijo,
+  solo `authenticated`. Mismas compuertas, códigos y precedencia de `registrar_asistencia`: `RESERVA_NO_EXISTE`,
+  `CHECKIN_NO_PERMITIDO`, `LLEGADAS_INVALIDAS` (aquí: `p_orden` nulo o fuera de 0..pax−1) y `CHECKIN_FUERA_DE_FECHA`.
+  `p_llego` null borra el registro de ese cupo. Repetir el mismo valor no mueve la hora del cupo. Bloquea la fila de la
+  reserva (`for update`) antes de escribir: dos pestañas sobre cupos distintos de la misma reserva no corrompen el total.
+- `registrar_asistencia(p_booking_id, p_llegaron)` (0031) **sigue vigente** con las mismas compuertas, pero ahora reescribe
+  los cupos: los primeros `p_llegaron` cupos llegaron y los demás no; null los borra todos. El total sale de ahí, así
+  que las dos representaciones no pueden discrepar. El panel la usa para «Marcar todos» (`p_llegaron = pax`).
+- Copia inicial: cada `llegaron` ya guardado se convierte en sus cupos con esa misma regla y la hora de la reserva (solo
+  reservas sin ningún cupo; repetir la migración no cambia nada).
+- `lista_viajeros_salida` devuelve las 16 columnas de 0031 y, al final, `llego boolean`, `llego_at timestamptz` (lo de esa
+  persona) y `registrado boolean`. Una reserva con datos trae **siempre `pax` filas**: un cupo sin acompañante registrado
+  sale con `registrado = false`, rol `acompanante` y `nombre` y demás datos personales en null. Sin datos (sin pagar, o
+  completada hace más de 30 días) sigue la única fila de nombre corto, con el total y `llego`/`llego_at` en null. Cambiar el
+  tipo de retorno obligó a `drop function` + `create`; nada más en la base depende de ella.
+- Despliegue: 0033 **antes** que el panel nuevo (el panel viejo sigue funcionando contra 0033; el nuevo no funciona
+  contra 0031).
+
+### Panel (T6): check-in por persona
+
+Reemplaza la viñeta «Check-in por reserva» de T2.
+
+- Cada fila de la tabla es una persona con su control en «Llegada»: quien compra, cada acompañante y cada cupo sin datos
+  («Acompañante N», «Sin datos · Acompañante de …»). «Marcar llegada» → «Llegó 6:48 a. m.» + «Deshacer»; «No se presentó»
+  queda pulsado (`aria-pressed`) y se quita con «Deshacer» o pulsándolo de nuevo. Nombres accesibles con la persona:
+  «Marcar la llegada de …», «Deshacer el registro de …», «No se presentó: …», grupo «Llegada de …». Ya no existe la nota
+  «Llega con …» ni el ajuste − / +.
+- «Marcar todos» (fila de quien compra): una sola llamada a `registrar_asistencia(reserva, pax)`. Solo en reservas de
+  varias personas, con alguien sin registrar y nadie en «No se presentó» (no pisa una ausencia anotada).
+- Guardado optimista por cupo con vuelta atrás y el motivo en la fila de la persona; una petición a la vez por cupo.
+- Cifras, filtro y pie siguen leyendo el total de la reserva. CSV: una fila por cupo y la última columna pasa de
+  «Llegaron» (total de la reserva repetido) a «Llegó» de esa persona («Sí», «No» o vacío); un cupo sin datos va como
+  «Sin datos». La planilla impresa no cambia: sus casillas siguen en blanco para marcar a mano.
 
 ### Panel (T2)
 
@@ -103,3 +154,8 @@ y `03-printable-manifest.html` quedan como alternativas). Backend nuevo en `supa
   (la recarga silenciosa no pisa un check-in en curso y el rollback no pisa un valor más nuevo), R3-002 (descarga del CSV
   con el enlace en el documento y la URL liberada después), R3-003 (la ventana y el estado se actualizan cada minuto y al
   cruzar la medianoche de Bogotá). Panel: 2128 tests.
+- **L7** — Check-in por persona (S5, T6): migración `0033_per_person_checkin.sql` y prueba
+  `supabase/tests/0033_per_person_checkin.sql` (70 aserciones) en la base local; `0031_salida_viajeros.sql` de pruebas
+  actualizada solo donde cambió el contrato (columnas de la lista y los cupos sin datos de una cuenta eliminada). Carrera
+  comprobada con tres sesiones sobre cupos distintos de la misma reserva: se ponen en fila y el total queda en 2 de 3.
+  0033 **no** está en la nube.

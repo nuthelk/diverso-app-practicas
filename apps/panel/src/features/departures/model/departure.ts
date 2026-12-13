@@ -1,6 +1,7 @@
 /**
- * La página de una salida (`lista_viajeros_salida`, migración 0031): la lista de viajeros por reserva, las cifras del
- * pie, la ventana del check-in y la edad que cuenta el día de la salida. Todo es puro: la hora la pone quien llama.
+ * La página de una salida (`lista_viajeros_salida`, migraciones 0031 y 0033): la lista de viajeros por reserva, la llegada
+ * de cada persona, las cifras del pie, la ventana del check-in y la edad que cuenta el día de la salida. Todo es puro: la
+ * hora la pone quien llama.
  */
 
 import { addDays } from '@/features/overview/model/dates';
@@ -10,21 +11,39 @@ import { bogotaDate, type Plan, type PlanDate } from '@/features/plans/model/pla
 import { reservedSeats } from '@/features/plans/model/plan-dates';
 import { plural } from '@/shared/lib/format';
 
-/** Una reserva de la salida: quien compra, sus acompañantes y lo que se registró de su llegada. */
+/** Lo registrado de la llegada de una persona: null sin registrar, true llegó y false no se presentó. */
+export type Attendance = boolean | null;
+
+/** Un cupo de una reserva con datos: quien compra o un acompañante, y lo registrado de su llegada. */
+export interface DepartureSeat {
+  /** El `orden` de la base: 0 es quien compra; 1..pax−1, sus acompañantes. */
+  order: number;
+  /** Quién es; null: un cupo pagado sin acompañante registrado (reserva vieja o de una cuenta eliminada). Se marca igual. */
+  traveler: Traveler | null;
+  attendance: Attendance;
+  /** timestamptz: cuándo se registró su llegada; null sin registrar. */
+  attendanceAt: string | null;
+}
+
+/** Lo que se registra de un cupo: la llegada y su hora. */
+export type SeatMark = Pick<DepartureSeat, 'attendance' | 'attendanceAt'>;
+
+/** Una reserva de la salida: quien compra, sus cupos y cuántas de sus personas llegaron. */
 export interface DepartureBooking {
   bookingId: string;
   code: string;
   status: BookingStatus;
   pax: number;
-  /** Cuántas personas llegaron: null sin registrar, 0 «no se presentó», 1..pax. */
+  /** Cuántas personas llegaron (el total que mantiene la base): null si nadie está registrado; si no, de 0 a `pax`. */
   arrived: number | null;
-  /** timestamptz: cuándo se registró la llegada; null sin registrar. */
-  checkinAt: string | null;
   /** Hay datos completos: reserva pagada y, si ya se completó, de hace 30 días o menos. Si no, `buyer` solo trae el nombre corto. */
   dataAvailable: boolean;
   buyer: Traveler;
-  /** Los registrados, por orden; una reserva vieja puede traer menos de los que pide su `pax`. */
-  companions: Traveler[];
+  /**
+   * Con datos, un cupo por persona (son `pax`), por orden: el primero es quien compra (el mismo `buyer`). Sin datos, vacío:
+   * la base no dice quién llegó, solo el total (`arrived`).
+   */
+  seats: DepartureSeat[];
 }
 
 /** Todo lo de la página: el plan (con su agencia), la fecha y las reservas de la salida. */
@@ -84,11 +103,39 @@ export function occupancyText(date: Pick<PlanDate, 'cupo_total' | 'cupo_disponib
 }
 
 /**
- * Cuántos acompañantes de una reserva con datos no están registrados: las personas menos quien compra y los registrados.
- * Sin datos (sin pagar, o pagada hace más de 30 días) la lista viene vacía por la regla de la base, no porque falten.
+ * Cuántos acompañantes de una reserva con datos no están registrados: sus cupos sin persona. Sin datos (sin pagar, o
+ * pagada hace más de 30 días) no hay cupos por la regla de la base, no porque falten.
  */
 export function missingCompanions(booking: DepartureBooking): number {
-  return booking.dataAvailable ? Math.max(0, booking.pax - 1 - booking.companions.length) : 0;
+  return booking.seats.filter((seat) => !seat.traveler).length;
+}
+
+/** Cómo se nombra a la persona de un cupo: su nombre o, sin datos, «Acompañante 2 de <quien compra>». */
+export function seatName(booking: DepartureBooking, seat: DepartureSeat): string {
+  return seat.traveler?.fullName ?? `Acompañante ${seat.order} de ${booking.buyer.fullName}`;
+}
+
+/** La clave de un cupo en toda la salida: para saber cuál se está guardando y cuál falló. */
+export const seatKey = (bookingId: string, order: number) => `${bookingId}:${order}`;
+
+/**
+ * La reserva con la llegada de un cupo cambiada y su total recalculado con la regla de la base: cuántos cupos llegaron, o
+ * null si ninguno está registrado. Un cupo que no es de la reserva no cambia nada.
+ */
+export function withAttendance(booking: DepartureBooking, order: number, mark: SeatMark): DepartureBooking {
+  if (!booking.seats.some((seat) => seat.order === order)) return booking;
+  const seats = booking.seats.map((seat) => (seat.order === order ? { ...seat, ...mark } : seat));
+  const recorded = seats.some((seat) => seat.attendance !== null);
+  return { ...booking, seats, arrived: recorded ? seats.filter((seat) => seat.attendance).length : null };
+}
+
+/**
+ * «Marcar todos» anota como llegadas a todas las personas de la reserva: se ofrece si son varias, falta alguna por registrar
+ * y ninguna quedó como «No se presentó» (a esa la marcaría como llegada).
+ */
+export function canMarkAll(booking: DepartureBooking): boolean {
+  const marks = booking.seats.map((seat) => seat.attendance);
+  return marks.length > 1 && marks.includes(null) && !marks.includes(false);
 }
 
 /** Una reserva pagada deja de compartir sus datos 30 días después del viaje (0028 y 0030). */
@@ -107,7 +154,7 @@ export interface ManifestRow {
   number: number;
   /** Quién es; null: un acompañante que Diverso no tiene registrado, para completar a mano. */
   traveler: Traveler | null;
-  /** 0 es quien compra; 1, 2… sus acompañantes (primero los registrados, luego los que faltan). */
+  /** 0 es quien compra; 1, 2… sus acompañantes, por el orden de su cupo. */
   companion: number;
 }
 
@@ -125,17 +172,15 @@ export interface Manifest {
 }
 
 /**
- * Arma la planilla: cada reserva pagada con datos son sus personas (quien compra, los acompañantes registrados y un hueco por
+ * Arma la planilla: cada reserva pagada con datos son sus cupos (quien compra, los acompañantes registrados y un hueco por
  * cada uno que falta). Una pagada sin datos (más de 30 días) solo tiene el renglón de quien compra, con su nombre corto.
  * Las pendientes no se numeran ni llevan datos.
  */
 export function departureManifest(bookings: DepartureBooking[]): Manifest {
   let number = 0;
   const paid = bookings.filter(isPaid).map((booking) => {
-    const travelers: (Traveler | null)[] = booking.dataAvailable
-      ? [booking.buyer, ...booking.companions, ...Array<null>(missingCompanions(booking)).fill(null)]
-      : [booking.buyer];
-    return { booking, rows: travelers.map((traveler, companion) => ({ number: ++number, traveler, companion })) };
+    const people = booking.dataAvailable ? booking.seats.map((seat) => ({ traveler: seat.traveler, companion: seat.order })) : [{ traveler: booking.buyer, companion: 0 }];
+    return { booking, rows: people.map((person) => ({ number: ++number, ...person })) };
   });
   return {
     paid,
@@ -174,14 +219,6 @@ export function totalsText(totals: DepartureTotals, window: CheckinWindow): stri
   return parts.join(' · ');
 }
 
-/** Lo que falta o sobra de la llegada de una reserva: «Faltan 2», «Llegaron todos». Sin registrar o sin presentarse, null (lo dicen sus botones). */
-export function arrivalSummary(booking: Pick<DepartureBooking, 'pax' | 'arrived'>): string | null {
-  if (!booking.arrived) return null;
-  const missing = booking.pax - booking.arrived;
-  if (missing <= 0) return booking.pax === 1 ? 'Llegó' : 'Llegaron todos';
-  return missing === 1 ? 'Falta 1' : `Faltan ${missing}`;
-}
-
 /** Qué reservas ve la lista: todas, las que ya tienen gente llegada o las pagadas a las que aún les falta gente. */
 export type ArrivalFilter = 'all' | 'arrived' | 'missing';
 
@@ -202,9 +239,11 @@ const fold = (text: string) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-/** Lo que se busca de una reserva: el código y el nombre y documento de quien compra y de sus acompañantes. */
-const searchable = (booking: DepartureBooking) =>
-  fold([booking.code, ...[booking.buyer, ...booking.companions].flatMap((t) => [t.fullName, t.documentNumber ?? ''])].join(' '));
+/** Lo que se busca de una reserva: el código y el nombre y documento de quien compra y de sus acompañantes registrados. */
+const searchable = (booking: DepartureBooking) => {
+  const companions = booking.seats.slice(1).flatMap((seat) => seat.traveler ?? []);
+  return fold([booking.code, ...[booking.buyer, ...companions].flatMap((t) => [t.fullName, t.documentNumber ?? ''])].join(' '));
+};
 
 /**
  * Las reservas que se ven con el filtro y la búsqueda. «Llegaron»: pagadas con alguien llegado; «Faltan»: pagadas con menos

@@ -4,7 +4,7 @@ import { departureBooking, pendingDepartureBooking, traveler } from '@tests/fixt
 
 const BOM = '\uFEFF';
 const HEADER =
-  'Reserva;Estado;Rol;Nombre;Documento;Fecha de nacimiento;Edad a la salida;Menor de edad;Celular;Celular de emergencia;Correo;Personas de la reserva;Llegaron';
+  'Reserva;Estado;Rol;Nombre;Documento;Fecha de nacimiento;Edad a la salida;Menor de edad;Celular;Celular de emergencia;Correo;Personas de la reserva;Llegó';
 
 const lines = (csv: string) => csv.slice(BOM.length).split('\r\n');
 
@@ -16,12 +16,12 @@ describe('CSV de la lista de viajeros', () => {
     expect(lines(csv)[0]).toBe(HEADER);
   });
 
-  it('escribe una fila por viajero: quien compra y luego cada acompañante', () => {
-    const csv = travelersCsv([departureBooking({ bookingId: 'b1', arrived: 1 })], '2026-10-25');
+  it('escribe una fila por viajero, cada una con su llegada: quien compra y luego cada acompañante', () => {
+    const csv = travelersCsv([departureBooking({ bookingId: 'b1', attendance: [true, false] })], '2026-10-25');
     expect(lines(csv)).toEqual([
       HEADER,
-      'DIV-b1;Confirmada;Comprador;Laura Vélez Restrepo;CC 1.037.654.321;1996-03-14;30;;300 482 1177;3115550101;laura.velez@gmail.com;2;1',
-      'DIV-b1;Confirmada;Acompañante;Sebastián Vélez Ríos;CC 1.020.304.050;1994-07-02;32;;3201112233;3115550101;;2;1',
+      'DIV-b1;Confirmada;Comprador;Laura Vélez Restrepo;CC 1.037.654.321;1996-03-14;30;;300 482 1177;3115550101;laura.velez@gmail.com;2;Sí',
+      'DIV-b1;Confirmada;Acompañante;Sebastián Vélez Ríos;CC 1.020.304.050;1994-07-02;32;;3201112233;3115550101;;2;No',
       '',
     ]);
   });
@@ -37,11 +37,21 @@ describe('CSV de la lista de viajeros', () => {
     expect(lines(csv)).toEqual([HEADER, 'DIV-b2;Pendiente de pago;Comprador;Valentina R.;;;;;;;;2;', '']);
   });
 
-  it('una reserva sin check-in deja «Llegaron» vacío y con «No se presentó» pone 0', () => {
-    const row = (arrived: number | null) =>
-      lines(travelersCsv([departureBooking({ bookingId: 'b1', companions: [], pax: 1, arrived })], '2026-10-25'))[1];
+  it('«Llegó» es de cada persona: vacío sin registrar, «Sí» si llegó y «No» si no se presentó', () => {
+    const row = (attendance: boolean | null) =>
+      lines(travelersCsv([departureBooking({ bookingId: 'b1', companions: [], pax: 1, attendance: [attendance] })], '2026-10-25'))[1];
     expect(row(null).endsWith(';1;')).toBe(true);
-    expect(row(0).endsWith(';1;0')).toBe(true);
+    expect(row(true).endsWith(';1;Sí')).toBe(true);
+    expect(row(false).endsWith(';1;No')).toBe(true);
+  });
+
+  it('un cupo pagado sin acompañante registrado va en su fila, «Sin datos», con su llegada: las filas suman las personas de la reserva', () => {
+    const old = departureBooking({ bookingId: 'b1', pax: 3, companions: [], attendance: [true, null, true] });
+    expect(lines(travelersCsv([old], '2026-10-25')).slice(2)).toEqual([
+      'DIV-b1;Confirmada;Acompañante;Sin datos;;;;;;;;3;',
+      'DIV-b1;Confirmada;Acompañante;Sin datos;;;;;;;;3;Sí',
+      '',
+    ]);
   });
 
   it('escapa comillas, punto y coma y saltos de línea entre comillas', () => {

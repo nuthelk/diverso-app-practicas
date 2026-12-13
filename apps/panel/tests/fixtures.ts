@@ -7,7 +7,7 @@ import type {
   CancellationResult,
 } from '@/features/plans/model/departure-cancellation';
 import type { BookingTravelers, PlanBuyer, Traveler } from '@/features/plan-insights/model/buyers';
-import type { DepartureBooking, DepartureSheet } from '@/features/departures/model/departure';
+import type { Attendance, DepartureBooking, DepartureSheet } from '@/features/departures/model/departure';
 import type { SaleRow } from '@/features/sales/model/sales';
 import type { PayoutAccountSummary, Settlement, SettlementItem } from '@/features/settlements/model/settlements';
 
@@ -199,23 +199,50 @@ export function bookingTravelers(partial: Partial<BookingTravelers> = {}): Booki
   };
 }
 
-/** Una reserva pagada de la lista de viajeros: Laura V., 2 personas (ella y un acompañante adulto), sin check-in registrado. */
-export function departureBooking(partial: Partial<DepartureBooking> & Pick<DepartureBooking, 'bookingId'>): DepartureBooking {
+/** Cuándo quedó registrada la llegada de un cupo de `departureBooking`: las 6:48 a. m. de Bogotá del día de la salida. */
+export const CHECKIN_TIME = '2026-10-25T11:48:00Z';
+
+/** Lo que se puede decir de una reserva de la lista: sus campos y, en lugar de los cupos, quiénes la acompañan y la llegada de cada persona. */
+type DepartureBookingParts = Partial<Omit<DepartureBooking, 'seats'>> &
+  Pick<DepartureBooking, 'bookingId'> & {
+    /** Los acompañantes registrados, por orden; los cupos que falten hasta `pax` quedan sin datos (reserva vieja). */
+    companions?: Traveler[];
+    /** La llegada de cada cupo, por orden (0 es quien compra); los que no se digan quedan sin registrar. */
+    attendance?: Attendance[];
+  };
+
+/**
+ * Una reserva pagada de la lista de viajeros: Laura V., 2 personas (ella y un acompañante adulto), sin check-in registrado.
+ * Arma un cupo por persona, como la base: quien compra, sus acompañantes y los cupos sin datos. `arrived` sale de
+ * `attendance` con la regla de la base (cuántos llegaron, o null si nadie está registrado), salvo que se dé.
+ */
+export function departureBooking(partial: DepartureBookingParts): DepartureBooking {
+  const { companions, attendance = [], ...fields } = partial;
+  const pax = fields.pax ?? 2;
+  const buyer = fields.buyer ?? traveler();
+  const dataAvailable = fields.dataAvailable ?? true;
+  const registered = companions ?? bookingTravelers().companions.slice(0, pax - 1);
+  const people = [buyer, ...registered, ...Array<null>(Math.max(0, pax - 1 - registered.length)).fill(null)];
+  const seats = dataAvailable
+    ? people.map((person, order) => {
+        const mark = attendance[order] ?? null;
+        return { order, traveler: person, attendance: mark, attendanceAt: mark === null ? null : CHECKIN_TIME };
+      })
+    : [];
   return {
-    code: `DIV-${partial.bookingId}`,
+    code: `DIV-${fields.bookingId}`,
     status: 'confirmada',
-    pax: 2,
-    arrived: null,
-    checkinAt: null,
-    dataAvailable: true,
-    buyer: traveler(),
-    companions: bookingTravelers().companions,
-    ...partial,
+    pax,
+    arrived: seats.some((seat) => seat.attendance !== null) ? seats.filter((seat) => seat.attendance).length : null,
+    dataAvailable,
+    buyer,
+    seats,
+    ...fields,
   };
 }
 
-/** Una reserva sin pagar de la lista de viajeros: Valentina R., 2 personas, solo con el nombre corto. */
-export function pendingDepartureBooking(partial: Partial<DepartureBooking> & Pick<DepartureBooking, 'bookingId'>): DepartureBooking {
+/** Una reserva sin pagar de la lista de viajeros: Valentina R., 2 personas, solo con el nombre corto y sin cupos. */
+export function pendingDepartureBooking(partial: DepartureBookingParts): DepartureBooking {
   return departureBooking({
     status: 'pendiente_pago',
     dataAvailable: false,
@@ -228,13 +255,12 @@ export function pendingDepartureBooking(partial: Partial<DepartureBooking> & Pic
       emergencyPhone: null,
       email: null,
     }),
-    companions: [],
     ...partial,
   });
 }
 
 /** Una reserva completada hace más de 30 días: pagada, pero la base ya no comparte sus datos (solo el nombre corto). */
-export function expiredDataDepartureBooking(partial: Partial<DepartureBooking> & Pick<DepartureBooking, 'bookingId'>): DepartureBooking {
+export function expiredDataDepartureBooking(partial: DepartureBookingParts): DepartureBooking {
   return pendingDepartureBooking({ status: 'completada', ...partial });
 }
 

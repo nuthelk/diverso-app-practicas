@@ -25,12 +25,12 @@ function Unavailable({ children }: { children: ReactNode }) {
 
 /**
  * La página de una salida (`#/salidas/:id`): el día de la salida de la agencia. Las cifras de la salida, la lista de
- * viajeros por reserva con sus acompañantes (datos completos solo de reservas pagadas), el check-in de cada reserva dentro
+ * viajeros por reserva con sus acompañantes (datos completos solo de reservas pagadas), el check-in de cada persona dentro
  * de su ventana, imprimir (la impresión del navegador, que también guarda PDF: sale la planilla `PrintManifest`, no la
  * pantalla), bajar el CSV y cancelar la salida.
  */
 export default function DeparturePage({ planDateId }: { planDateId: string }) {
-  const { loading, error, data, retry, reload, record, saving, failures } = useDeparture(planDateId);
+  const { loading, error, data, retry, reload, record, recordAll, saving, failures } = useDeparture(planDateId);
   // Cada minuto: el «Hoy» y la ventana del check-in cambian con la medianoche de Bogotá sin recargar la página.
   const now = useNow(60_000);
 
@@ -76,7 +76,7 @@ export default function DeparturePage({ planDateId }: { planDateId: string }) {
 
         <div className="mt-4 grid gap-4">
           <DepartureFigures sheet={data} totals={totals} checkin={checkin} />
-          <TravelersCard sheet={data} totals={totals} checkin={checkin} saving={saving} failures={failures} onRecord={record} />
+          <TravelersCard sheet={data} totals={totals} checkin={checkin} saving={saving} failures={failures} onRecord={record} onRecordAll={recordAll} />
 
           {totals.missingCompanions > 0 && (
             <Notice tone="warning" role="note">

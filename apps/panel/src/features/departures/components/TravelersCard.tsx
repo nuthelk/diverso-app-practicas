@@ -9,6 +9,7 @@ import {
   totalsText,
   visibleBookings,
   type ArrivalFilter,
+  type Attendance,
   type CheckinWindow,
   type DepartureSheet,
   type DepartureTotals,
@@ -23,8 +24,9 @@ function emptyText(total: number, query: string, filter: ArrivalFilter): string 
 }
 
 /**
- * «Lista de viajeros»: la búsqueda, el filtro «Todos / Llegaron / Faltan» con las personas de cada uno, la tabla con su
- * check-in y, al pie, las cifras y la nota de los datos compartidos. Es la vista de pantalla: lo que se imprime es `PrintManifest`.
+ * «Lista de viajeros»: la búsqueda, el filtro «Todos / Llegaron / Faltan» con las personas de cada uno, la tabla con el
+ * check-in de cada persona y, al pie, las cifras y la nota de los datos compartidos. Es la vista de pantalla: lo que se
+ * imprime es `PrintManifest`.
  */
 export default function TravelersCard({
   sheet,
@@ -33,14 +35,17 @@ export default function TravelersCard({
   saving,
   failures,
   onRecord,
+  onRecordAll,
 }: {
   sheet: DepartureSheet;
   totals: DepartureTotals;
   /** La ventana del check-in: solo con `open` se puede registrar. */
   checkin: CheckinWindow;
+  /** Las claves (`seatKey`) de los cupos que se están guardando y de los que fallaron, con su motivo. */
   saving: ReadonlySet<string>;
   failures: Readonly<Record<string, string>>;
-  onRecord: (bookingId: string, arrived: number | null) => void;
+  onRecord: (bookingId: string, order: number, attendance: Attendance) => void;
+  onRecordAll: (bookingId: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ArrivalFilter>('all');
@@ -101,6 +106,7 @@ export default function TravelersCard({
         noticeId={noticeId}
         empty={emptyText(sheet.bookings.length, query, filter)}
         onRecord={onRecord}
+        onRecordAll={onRecordAll}
       />
       <p data-testid="departure-totals" aria-live="polite" className="figure border-t border-line bg-surface-2 px-4.5 py-2.5 text-detail">
         {totalsText(totals, checkin)}

@@ -3,15 +3,19 @@ import { myAgency } from '@/features/agencies/api/agencies.api';
 import { planBuyers } from '@/features/plan-insights/api/plan-insights.api';
 import type { BookingStatus, Traveler } from '@/features/plan-insights/model/buyers';
 import type { Plan, PlanDate } from '@/features/plans/model/plan';
-import { collectedOn, type DepartureBooking, type DepartureSheet } from '../model/departure';
+import { collectedOn, type Attendance, type DepartureBooking, type DepartureSheet } from '../model/departure';
 
 /**
  * La página de una salida: su plan y su fecha (consulta a `plans`), y las reservas con sus viajeros
- * (`lista_viajeros_salida`) y el check-in (`registrar_asistencia`, migración 0031). Aquí, y solo aquí, se traducen las
- * columnas de la base al modelo del código.
+ * (`lista_viajeros_salida`) y el check-in de cada persona (`registrar_asistencia_persona` y `registrar_asistencia`,
+ * migraciones 0031 y 0033). Aquí, y solo aquí, se traducen las columnas de la base al modelo del código.
  */
 
-/** Una fila de `lista_viajeros_salida`: un viajero de una reserva; orden 0 es quien compra, 1..n los acompañantes. */
+/**
+ * Una fila de `lista_viajeros_salida`: un cupo de una reserva; orden 0 es quien compra, 1..pax−1 los acompañantes. `llegaron`
+ * es el total de la reserva; `llego` y `llego_at`, lo de esa persona. `registrado` false: un cupo pagado sin acompañante
+ * registrado, sin nombre ni datos.
+ */
 interface TravelerRow {
   booking_id: string;
   codigo: string;
@@ -22,17 +26,21 @@ interface TravelerRow {
   datos_disponibles: boolean;
   orden: number;
   rol: 'comprador' | 'acompanante';
-  nombre: string;
+  /** null solo en un cupo sin acompañante registrado. */
+  nombre: string | null;
   tipo_documento: string | null;
   numero_documento: string | null;
   fecha_nacimiento: string | null;
   celular: string | null;
   celular_emergencia: string | null;
   correo: string | null;
+  llego: Attendance;
+  llego_at: string | null;
+  registrado: boolean;
 }
 
 const travelerFromRow = (row: TravelerRow): Traveler => ({
-  fullName: row.nombre,
+  fullName: row.nombre ?? '',
   documentType: row.tipo_documento,
   documentNumber: row.numero_documento,
   birthDate: row.fecha_nacimiento,
@@ -43,8 +51,8 @@ const travelerFromRow = (row: TravelerRow): Traveler => ({
 
 /**
  * Los viajeros de la salida, una reserva por elemento y en el orden en que llegan (la base las entrega por fecha de
- * reserva). Una reserva sin pagar trae solo el nombre corto, sin acompañantes ni datos. Fecha ajena o inexistente:
- * `DATOS_NO_DISPONIBLES`, que `errorMessage` traduce.
+ * reserva), cada una con un cupo por persona. Una reserva sin datos (sin pagar, o pagada hace más de 30 días) trae solo el
+ * nombre corto y ningún cupo. Fecha ajena o inexistente: `DATOS_NO_DISPONIBLES`, que `errorMessage` traduce.
  */
 export async function departureTravelers(planDateId: string): Promise<DepartureBooking[]> {
   const { data, error } = await supabase.rpc('lista_viajeros_salida', { p_plan_date_id: planDateId });
@@ -64,24 +72,34 @@ export async function departureTravelers(planDateId: string): Promise<DepartureB
       status: buyer.estado,
       pax: buyer.pax,
       arrived: buyer.llegaron,
-      checkinAt: buyer.checkin_at,
       dataAvailable: buyer.datos_disponibles,
       buyer: travelerFromRow(buyer),
-      companions: group
-        .filter((row) => row.rol === 'acompanante')
-        .sort((a, b) => a.orden - b.orden)
-        .map(travelerFromRow),
+      seats: buyer.datos_disponibles
+        ? [...group]
+            .sort((a, b) => a.orden - b.orden)
+            .map((row) => ({ order: row.orden, traveler: row.registrado ? travelerFromRow(row) : null, attendance: row.llego, attendanceAt: row.llego_at }))
+        : [],
     });
   }
   return bookings;
 }
 
 /**
- * Guarda cuántas personas de la reserva llegaron: 0 «no se presentó», 1..pax, o null para volver a «sin registrar».
- * La base valida la reserva, que sea pagada, el rango y la ventana de fechas; sus códigos de error los traduce `errorMessage`.
+ * Guarda la llegada de una persona de la reserva (`order` es su cupo): true llegó, false no se presentó, o null para volver
+ * a «sin registrar». La base valida la reserva, que sea pagada, el cupo y la ventana de fechas, y recalcula el total de la
+ * reserva; sus códigos de error los traduce `errorMessage`.
  */
-export async function recordArrival(bookingId: string, arrived: number | null): Promise<void> {
-  const { error } = await supabase.rpc('registrar_asistencia', { p_booking_id: bookingId, p_llegaron: arrived });
+export async function recordAttendance(bookingId: string, order: number, attendance: Attendance): Promise<void> {
+  const { error } = await supabase.rpc('registrar_asistencia_persona', { p_booking_id: bookingId, p_orden: order, p_llego: attendance });
+  if (error) throw error;
+}
+
+/**
+ * «Marcar todos»: anota como llegadas a las `pax` personas de la reserva en una sola llamada. `registrar_asistencia` marca
+ * cada cupo (quien ya estaba como llegado conserva su hora), con las mismas validaciones.
+ */
+export async function recordAllArrived(bookingId: string, pax: number): Promise<void> {
+  const { error } = await supabase.rpc('registrar_asistencia', { p_booking_id: bookingId, p_llegaron: pax });
   if (error) throw error;
 }
 
