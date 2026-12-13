@@ -9,10 +9,11 @@ vi.mock('@/features/plan-insights/api/plan-insights.api', () => ({
   planInsights: vi.fn(),
   bookingTravelers: vi.fn(),
 }));
-// «Fechas y cupos» tiene sus propias pruebas: aquí solo importa que se abra con el plan y que al cerrarlo la página recargue.
+// «Fechas y cupos» tiene sus propias pruebas: aquí solo importa que se abra con el plan (y, si se pidió, en las salidas
+// pasadas) y que al cerrarlo la página recargue.
 vi.mock('@/features/plans/components/DatesModal', () => ({
-  default: ({ plan: p, onClose }: { plan: Plan; onClose: () => void }) => (
-    <div role="dialog" aria-label={`Fechas y cupos de ${p.titulo}`}>
+  default: ({ plan: p, onClose, startAtPast }: { plan: Plan; onClose: () => void; startAtPast?: boolean }) => (
+    <div role="dialog" aria-label={`Fechas y cupos de ${p.titulo}`} data-start-at-past={startAtPast ? 'true' : 'false'}>
       <button type="button" onClick={onClose}>
         Cerrar fechas
       </button>
@@ -299,6 +300,163 @@ describe('Página del plan · próximas salidas', () => {
     expect(section('Próximas salidas').getAllByRole('heading', { level: 3 })).toHaveLength(3);
     fireEvent.click(section('Próximas salidas').getAllByRole('button', { name: 'Ver quiénes van' })[1]);
     expect(section('Próximas salidas').getByText('Camilo A.')).toBeTruthy(); // reservó hace más de 30 días y sigue yendo
+  });
+});
+
+describe('Página del plan · salidas pasadas', () => {
+  const filter = () => within(screen.getByRole('group', { name: 'Qué salidas ver' }));
+  const showPast = () => fireEvent.click(filter().getByRole('button', { name: 'Ya salieron' }));
+  const pressed = () => filter().getAllByRole('button').map((b) => b.getAttribute('aria-pressed'));
+  /** Cuatro salidas que ya pasaron (de agosto a octubre) y una próxima. */
+  const manyPast: Plan = {
+    ...comuna,
+    plan_dates: [
+      planDate({ fecha: '2026-08-08' }),
+      planDate({ fecha: '2026-09-19' }),
+      planDate({ fecha: '2026-09-05' }),
+      comuna.plan_dates[0],
+      comuna.plan_dates[1],
+    ],
+  };
+
+  it('el filtro «Qué salidas ver» ofrece «Próximas», que viene elegido, y «Ya salieron»', async () => {
+    await mount();
+    expect(filter().getAllByRole('button').map((b) => text(b))).toEqual(['Próximas', 'Ya salieron']);
+    expect(pressed()).toEqual(['true', 'false']);
+    showPast();
+    expect(pressed()).toEqual(['false', 'true']);
+  });
+
+  it('«Ya salieron» lista las salidas pasadas con fecha, hora, ocupación y reservas, y la tarjeta lo dice en su título', async () => {
+    await mount();
+    showPast();
+    expect(screen.queryByRole('region', { name: 'Próximas salidas' })).toBeNull();
+    const past = section('Salidas pasadas');
+    expect(text(screen.getByRole('region', { name: 'Salidas pasadas' }))).toContain('1 salida pasada');
+    const items = past.getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    expect(text(items[0])).toContain('Sábado 10 de octubre');
+    expect(text(items[0])).toContain('9:00 a. m.');
+    expect(text(items[0])).toContain('5 de 10 ocupados');
+    expect(text(items[0])).toContain('5 libres');
+    expect(text(items[0])).toContain('2 reservas'); // Juliana y Mateo: la cancelada de Daniela no cuenta
+    expect(past.getByRole('meter', { name: '5 de 10 cupos ocupados' }).getAttribute('aria-valuenow')).toBe('5');
+  });
+
+  it('el título de una salida pasada también es un enlace «Abrir salida» a la página de esa fecha', async () => {
+    await mount();
+    showPast();
+    const link = section('Salidas pasadas').getByRole('link', { name: 'Abrir salida del Sábado 10 de octubre' });
+    expect(link.getAttribute('href')).toBe('#/salidas/fecha-2026-10-10');
+    expect(text(link)).toBe('Sábado 10 de octubre');
+  });
+
+  it('«Ver quiénes fueron» despliega a las personas de esa salida; la reserva cancelada no aparece', async () => {
+    await mount();
+    showPast();
+    const past = section('Salidas pasadas');
+    expect(past.queryByRole('button', { name: 'Ver quiénes van' })).toBeNull();
+    const toggle = past.getByRole('button', { name: 'Ver quiénes fueron' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toContain('Ocultar lista');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const people = within(past.getByRole('list', { name: /^Quiénes fueron/ })).getAllByRole('listitem');
+    expect(people).toHaveLength(2);
+    expect(text(people[0])).toContain('Juliana P.');
+    expect(text(people[0])).toContain('2 personas');
+    expect(text(people[0])).toContain('Completada');
+    expect(text(people[1])).toContain('Mateo C.');
+    expect(past.queryByText('Daniela T.')).toBeNull();
+  });
+
+  it('«Ver datos» conserva su regla: solo en las reservas que todavía comparten sus datos', async () => {
+    detailsMock.mockResolvedValue(bookingTravelers({ buyer: traveler({ fullName: 'Juliana Pérez Mesa' }), companions: [] }));
+    // La de Mateo se completó hace más de 30 días: la base ya no comparte sus datos.
+    await mount(insights({ buyers: buyers.map((b) => (b.bookingId === 'b-mateo' ? { ...b, detailsAvailable: false } : b)) }));
+    showPast();
+    const past = section('Salidas pasadas');
+    fireEvent.click(past.getByRole('button', { name: 'Ver quiénes fueron' }));
+    expect(past.queryByRole('button', { name: /Ver datos de Mateo C\./ })).toBeNull();
+    await act(async () => {
+      fireEvent.click(past.getByRole('button', { name: 'Ver datos de Juliana P.' }));
+    });
+    expect(detailsMock).toHaveBeenCalledWith('b-juliana');
+    expect(past.getByText('Juliana Pérez Mesa')).toBeTruthy();
+  });
+
+  it('con más de tres muestra las tres más recientes, lo dice y «Ver todas las salidas» abre «Fechas y cupos»', async () => {
+    await mount(insights({ plan: manyPast }));
+    expect(section('Próximas salidas').queryByRole('button', { name: 'Ver todas las salidas' })).toBeNull(); // una sola próxima
+    showPast();
+    const past = section('Salidas pasadas');
+    expect(past.getAllByRole('heading', { level: 3 }).map((h) => text(h))).toEqual([
+      'Sábado 10 de octubre',
+      'Sábado 19 de septiembre',
+      'Sábado 5 de septiembre',
+    ]);
+    expect(text(screen.getByRole('region', { name: 'Salidas pasadas' }))).toContain('Las 3 más recientes de 4');
+    fireEvent.click(past.getByRole('button', { name: 'Ver todas las salidas' }));
+    expect(screen.getByRole('dialog', { name: 'Fechas y cupos de Comuna 13 + cable tour' })).toBeTruthy();
+  });
+
+  it('«Ver todas las salidas» desde «Ya salieron» abre «Fechas y cupos» en las salidas pasadas; desde la cabecera vuelve a abrir como siempre', async () => {
+    await mount(insights({ plan: manyPast }));
+    showPast();
+    fireEvent.click(section('Salidas pasadas').getByRole('button', { name: 'Ver todas las salidas' }));
+    expect(screen.getByRole('dialog').getAttribute('data-start-at-past')).toBe('true');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar fechas' }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Fechas y cupos' }));
+    expect(screen.getByRole('dialog').getAttribute('data-start-at-past')).toBe('false');
+  });
+
+  it('«Ver todas las salidas» desde «Próximas» abre «Fechas y cupos» con las pasadas plegadas', async () => {
+    await mount();
+    fireEvent.click(section('Próximas salidas').getByRole('button', { name: 'Ver todas las salidas' }));
+    expect(screen.getByRole('dialog').getAttribute('data-start-at-past')).toBe('false');
+  });
+
+  it('de una salida pasada dice cuántos cupos se pagaron, no cuántos están «confirmados»', async () => {
+    await mount();
+    expect(text(section('Próximas salidas').getAllByRole('listitem')[0])).toContain('2 confirmados · 2 por pagar');
+    showPast();
+    const item = text(section('Salidas pasadas').getAllByRole('listitem')[0]);
+    expect(item).toContain('3 pagados'); // Juliana (2) y Mateo (1), completadas
+    expect(item).not.toContain('confirmados');
+  });
+
+  it('con tres o menos salidas pasadas no hace falta «Ver todas», aunque las próximas sí lo ofrezcan', async () => {
+    await mount();
+    expect(section('Próximas salidas').getByRole('button', { name: 'Ver todas las salidas' })).toBeTruthy();
+    showPast();
+    expect(section('Salidas pasadas').queryByRole('button', { name: 'Ver todas las salidas' })).toBeNull();
+  });
+
+  it('una salida pasada sin reservas lo dice al desplegarla, sin hablar de cupos que «siguen libres»', async () => {
+    await mount(insights({ buyers: [] }));
+    showPast();
+    const past = section('Salidas pasadas');
+    fireEvent.click(past.getByRole('button', { name: 'Ver quiénes fueron' }));
+    expect(past.getByText('Nadie reservó esta salida.')).toBeTruthy();
+    expect(text(screen.getByRole('region', { name: 'Salidas pasadas' }))).not.toContain('siguen libres');
+  });
+
+  it('un plan sin salidas pasadas lo dice', async () => {
+    await mount(insights({ plan: { ...comuna, plan_dates: comuna.plan_dates.slice(1) } }));
+    showPast();
+    const past = section('Salidas pasadas');
+    expect(past.getByText('Este plan todavía no tiene salidas pasadas.')).toBeTruthy();
+    expect(past.queryAllByRole('listitem')).toHaveLength(0);
+  });
+
+  it('«Próximas» vuelve a las próximas salidas', async () => {
+    await mount();
+    showPast();
+    fireEvent.click(filter().getByRole('button', { name: 'Próximas' }));
+    expect(screen.queryByRole('region', { name: 'Salidas pasadas' })).toBeNull();
+    expect(section('Próximas salidas').getAllByRole('heading', { level: 3 })).toHaveLength(3);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
@@ -46,6 +46,10 @@ export interface CancelledRowProps {
  * Una salida en la lista por meses: la ficha del día, su hora, los cupos con su barra de ocupación, el estado, el cupo
  * editable y las acciones que le corresponden: «Eliminar» si está libre (con reservas queda desactivado y dice por qué),
  * «Cancelar salida» si tiene reservas (o está llena) y «Ver detalle» si está cancelada. Una que ya salió es de solo lectura.
+ *
+ * La ficha del día y el título enlazan a la página de la salida (`#/salidas/:id`, con sus viajeros): también las que ya
+ * salieron y las canceladas. El enlace que se nombra y se recorre con el teclado es el del título; la ficha es el mismo
+ * destino para el puntero. La fila entera no es clicable porque lleva sus propios controles.
  */
 export default function DateRow({
   plan,
@@ -78,6 +82,8 @@ export default function DateRow({
   const uid = useId();
   const tile = dateTile(d.fecha);
   const day = proseDate(d.fecha);
+  const date = shortDate(d.fecha);
+  const departureHref = `#/salidas/${d.id}`;
   const cancelled = status === 'cancelled';
   const editable = canEditSpots(plan, d, now);
   const spotsIssue = editable ? spotsProblem(d, spots) : null;
@@ -86,22 +92,26 @@ export default function DateRow({
   return (
     <li data-date={d.fecha} className="border-t border-line first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-        <div
+        <a
+          href={departureHref}
           aria-hidden="true"
-          className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-block border border-line leading-tight ${
+          tabIndex={-1}
+          className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-block border border-line leading-tight transition-colors hover:border-edge motion-reduce:transition-none ${
             cancelled ? 'bg-bad-soft' : 'bg-sunken'
           }`}
         >
           <span className="text-note text-ink-2">{tile.weekday}</span>
           <span className="figure text-lead font-bold text-ink">{tile.day}</span>
-        </div>
+        </a>
 
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
           <span className="sr-only">{longDate(d.fecha)}: </span>
           {cancelled ? (
             <>
               <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span className="font-semibold text-ink-2">Salida cancelada</span>{' '}
+                <DepartureLink href={departureHref} label={`Ver la salida cancelada del ${date}`} className="text-ink-2">
+                  Salida cancelada
+                </DepartureLink>{' '}
                 <span className={`pill ${STATUS_CHIP[status]}`}>{DATE_STATUS_LABELS[status]}</span>
               </p>
               <p className="text-detail text-ink-3">
@@ -111,7 +121,9 @@ export default function DateRow({
           ) : (
             <>
               <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-detail whitespace-nowrap">
-                <b className="font-semibold">{shortDate(d.fecha)}</b>
+                <DepartureLink href={departureHref} label={`Ver la salida del ${date}`}>
+                  {date}
+                </DepartureLink>
                 <span className="inline-flex items-center gap-1 text-ink-3">
                   <Icon path={ICONS.clock} className="size-3.5" />
                   {shortTime(plan.hora_salida)}
@@ -213,6 +225,16 @@ export default function DateRow({
       )}
       {removeError && <ErrorAlert className="mb-3 md:ml-15">{removeError}</ErrorAlert>}
     </li>
+  );
+}
+
+/** El título de la fila como enlace a la página de la salida; la flecha avisa que lleva a otra página. */
+function DepartureLink({ href, label, className = '', children }: { href: string; label: string; className?: string; children: ReactNode }) {
+  return (
+    <a href={href} aria-label={label} className={`inline-flex items-center gap-0.5 font-semibold underline-offset-3 hover:underline ${className}`}>
+      {children}
+      <Icon path={ICONS['chevron-right']} className="size-3.5 text-ink-3" />
+    </a>
   );
 }
 

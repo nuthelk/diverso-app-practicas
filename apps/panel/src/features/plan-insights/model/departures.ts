@@ -1,4 +1,4 @@
-/** Las salidas de un plan para su página: las próximas con sus cupos y sus viajeros, y la ocupación de las que ya salieron. */
+/** Las salidas de un plan para su página: las próximas y las que ya salieron con sus cupos y sus viajeros, y la ocupación de las pasadas. */
 
 import { hasDeparted, isCancelled, type Plan, type PlanDate } from '@/features/plans/model/plan';
 import { dateSchedule, reservedSeats } from '@/features/plans/model/plan-dates';
@@ -16,27 +16,37 @@ export interface Departure {
   /** Personas de reservas por pagar. */
   pendingSeats: number;
   free: number;
-  /** Quiénes van: las reservas vivas de esa fecha, las pagadas primero (la cancelada no va). */
+  /** Quiénes van (o fueron): las reservas vivas de esa fecha, las pagadas primero (la cancelada no va). */
   buyers: PlanBuyer[];
+}
+
+/** Una fecha con sus cupos y sus reservas vivas, las pagadas primero. */
+function departureOf(date: PlanDate, buyers: PlanBuyer[]): Departure {
+  const going = buyers.filter((b) => b.planDateId === date.id && b.status !== 'cancelada');
+  const paid = going.filter(isPaid);
+  const pending = going.filter((b) => !isPaid(b));
+  return {
+    date,
+    reserved: reservedSeats(date),
+    paidSeats: paid.reduce((total, b) => total + b.pax, 0),
+    pendingSeats: pending.reduce((total, b) => total + b.pax, 0),
+    free: Math.max(0, date.cupo_disponible),
+    buyers: [...paid, ...pending],
+  };
 }
 
 /** Las salidas que no han partido ni están canceladas (también las llenas), de la más cercana a la más lejana. */
 export function upcomingDepartures(plan: Plan, buyers: PlanBuyer[], now = new Date()): Departure[] {
   return dateSchedule(plan, now)
     .upcoming.filter((date) => !isCancelled(date))
-    .map((date) => {
-      const going = buyers.filter((b) => b.planDateId === date.id && b.status !== 'cancelada');
-      const paid = going.filter(isPaid);
-      const pending = going.filter((b) => !isPaid(b));
-      return {
-        date,
-        reserved: reservedSeats(date),
-        paidSeats: paid.reduce((total, b) => total + b.pax, 0),
-        pendingSeats: pending.reduce((total, b) => total + b.pax, 0),
-        free: Math.max(0, date.cupo_disponible),
-        buyers: [...paid, ...pending],
-      };
-    });
+    .map((date) => departureOf(date, buyers));
+}
+
+/** Las salidas que ya partieron y no se cancelaron, de la más reciente a la más vieja, con quiénes fueron. */
+export function pastDepartures(plan: Plan, buyers: PlanBuyer[], now = new Date()): Departure[] {
+  return dateSchedule(plan, now)
+    .past.filter((date) => !isCancelled(date))
+    .map((date) => departureOf(date, buyers));
 }
 
 /** Sin rango («Desde el inicio»): cualquier día. */

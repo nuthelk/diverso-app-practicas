@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { plan, planBuyer, planDate, TODAY_BOGOTA } from '@tests/fixtures';
-import { departureTimeText, pastOccupancy, upcomingDepartures } from '@/features/plan-insights/model/departures';
+import { departureTimeText, pastDepartures, pastOccupancy, upcomingDepartures } from '@/features/plan-insights/model/departures';
 
 const dates = [
   planDate({ fecha: '2026-09-01', cupo_total: 10, cupo_disponible: 5 }), // ya salió: 5 de 10
@@ -39,6 +39,48 @@ describe('próximas salidas', () => {
     expect(departures[0].buyers.map((b) => b.bookingId)).toEqual(['a', 'b']);
     expect(departures[1].buyers.map((b) => b.bookingId)).toEqual(['e', 'd']);
     expect(departures[2].buyers).toEqual([]);
+  });
+});
+
+describe('salidas pasadas', () => {
+  const buyers = [
+    planBuyer({ bookingId: 'a', planDateId: 'fecha-2026-10-10', pax: 2, status: 'pendiente_pago', method: null }),
+    planBuyer({ bookingId: 'b', planDateId: 'fecha-2026-10-10', pax: 6, status: 'completada' }),
+    planBuyer({ bookingId: 'c', planDateId: 'fecha-2026-10-10', pax: 2, status: 'cancelada', method: null }),
+    planBuyer({ bookingId: 'd', planDateId: 'fecha-2026-10-10', pax: 2 }),
+    planBuyer({ bookingId: 'e', planDateId: 'fecha-2026-09-01', pax: 5, status: 'completada' }),
+    planBuyer({ bookingId: 'f', planDateId: 'fecha-2026-10-12', pax: 3, status: 'cancelada', method: null }), // de la salida cancelada
+    planBuyer({ bookingId: 'g', planDateId: 'fecha-2026-11-06', pax: 3 }), // de una próxima
+  ];
+  const departures = pastDepartures(guatape, buyers, TODAY_BOGOTA);
+
+  it('son las que ya salieron y no se cancelaron, de la más reciente a la más vieja', () => {
+    expect(departures.map((d) => d.date.fecha)).toEqual(['2026-10-10', '2026-09-01']);
+  });
+
+  it('cada una trae sus cupos como quedaron: ocupados, pagados, por pagar y libres', () => {
+    expect(departures.map(({ reserved, paidSeats, pendingSeats, free }) => ({ reserved, paidSeats, pendingSeats, free }))).toEqual([
+      { reserved: 10, paidSeats: 8, pendingSeats: 2, free: 0 },
+      { reserved: 5, paidSeats: 5, pendingSeats: 0, free: 5 },
+    ]);
+  });
+
+  it('quiénes fueron: las reservas no canceladas de esa fecha, las pagadas (completadas y confirmadas) primero', () => {
+    expect(departures[0].buyers.map((b) => b.bookingId)).toEqual(['b', 'd', 'a']);
+    expect(departures[1].buyers.map((b) => b.bookingId)).toEqual(['e']);
+  });
+
+  it('la salida de hoy pasa a esta lista cuando llega su hora (el «ahora» entra como argumento)', () => {
+    const today = plan('Hoy', [planDate({ fecha: '2026-10-25' })]); // sale a las 6:00 a. m. de Bogotá
+    const beforeDeparture = new Date(Date.UTC(2026, 9, 25, 10, 0, 0)); // 5:00 a. m. en Bogotá
+    expect(pastDepartures(today, [], beforeDeparture)).toEqual([]);
+    expect(upcomingDepartures(today, [], beforeDeparture).map((d) => d.date.fecha)).toEqual(['2026-10-25']);
+    expect(pastDepartures(today, [], TODAY_BOGOTA).map((d) => d.date.fecha)).toEqual(['2026-10-25']);
+    expect(upcomingDepartures(today, [], TODAY_BOGOTA)).toEqual([]);
+  });
+
+  it('un plan sin salidas pasadas no trae ninguna', () => {
+    expect(pastDepartures(plan('Nuevo', [planDate({ fecha: '2026-11-06' })]), buyers, TODAY_BOGOTA)).toEqual([]);
   });
 });
 
