@@ -5,10 +5,12 @@
 --     viaja: DATOS_NO_DISPONIBLES; anon: permission denied). Una fila por viajero de cada reserva no cancelada, por
 --     `created_at` de la reserva y luego `orden`. Con la regla de 0028/0030 (`comprador_con_datos`): pagada = quien compra
 --     (orden 0, con correo) y sus acompañantes (1..n) con todos los datos; pendiente o completada fuera de plazo = una sola
---     fila con el nombre corto y los datos personales en null. Nunca la foto.
+--     fila con el nombre corto y los datos personales en null. Nunca la foto. Desde 0033 la lista trae además `llego`,
+--     `llego_at` y `registrado`, y una reserva pagada trae siempre pax filas (ver 0033_per_person_checkin.sql).
 --   * registrar_asistencia(booking, llegaron): solo la agencia dueña (RESERVA_NO_EXISTE para todo lo demás), reserva
 --     confirmada o completada (CHECKIN_NO_PERMITIDO), llegaron entre 0 y pax (LLEGADAS_INVALIDAS) y hoy (Bogotá) entre el
 --     día de la salida y 2 días después (CHECKIN_FUERA_DE_FECHA). null borra el registro. Un rechazo no cambia nada.
+--     Desde 0033 reescribe los cupos de booking_checkins y `llegaron` es su total; lo que se comprueba aquí no cambia.
 -- Fixtures propios (planes, fechas y reservas creados aquí; datos de los viajeros cambiados dentro de la transacción).
 -- Uso (sobre la BD local ya migrada; NO requiere db reset):
 --   (echo "begin;"; cat supabase/tests/0031_salida_viajeros.sql; echo "rollback;") | docker exec -i supabase_db_diverso-app psql -U postgres -v ON_ERROR_STOP=1 -q
@@ -123,8 +125,8 @@ select pg_temp.ok(has_function_privilege('authenticated', 'public.lista_viajeros
                                      and a.grantee = 0),
                   'solo authenticated ejecuta las dos funciones (ni anon, ni service_role, ni PUBLIC)');
 select pg_temp.ok((select p.proargnames::text from pg_proc p where p.oid = 'public.lista_viajeros_salida(uuid)'::regprocedure)
-                  = '{p_plan_date_id,booking_id,codigo,estado,pax,llegaron,checkin_at,datos_disponibles,orden,rol,nombre,tipo_documento,numero_documento,fecha_nacimiento,celular,celular_emergencia,correo}',
-                  'lista_viajeros_salida devuelve las 16 columnas del contrato (sin foto_path)');
+                  = '{p_plan_date_id,booking_id,codigo,estado,pax,llegaron,checkin_at,datos_disponibles,orden,rol,nombre,tipo_documento,numero_documento,fecha_nacimiento,celular,celular_emergencia,correo,llego,llego_at,registrado}',
+                  'lista_viajeros_salida devuelve las 16 columnas de 0031 y las 3 de 0033 (sin foto_path)');
 select pg_temp.ok((select format_type(a.atttypid, a.atttypmod) from pg_attribute a
                     where a.attrelid = 'public.bookings'::regclass and a.attname = 'llegaron') = 'smallint'
                   and (select format_type(a.atttypid, a.atttypmod) from pg_attribute a
@@ -192,7 +194,7 @@ select pg_temp.ok((select array_agg(distinct booking_id) from public.lista_viaje
                                    where booking_id in (current_setting('test.lcanc')::uuid, current_setting('test.lotra')::uuid)),
                   'las canceladas y las de otra salida no aparecen');
 select pg_temp.ok((select array_agg(booking_id::text || ':' || orden order by ord)
-                     from public.lista_viajeros_salida(current_setting('test.pdHoy')::uuid) with ordinality as l(booking_id, codigo, estado, pax, llegaron, checkin_at, datos_disponibles, orden, rol, nombre, tipo_documento, numero_documento, fecha_nacimiento, celular, celular_emergencia, correo, ord))
+                     from public.lista_viajeros_salida(current_setting('test.pdHoy')::uuid) with ordinality as l(booking_id, codigo, estado, pax, llegaron, checkin_at, datos_disponibles, orden, rol, nombre, tipo_documento, numero_documento, fecha_nacimiento, celular, celular_emergencia, correo, llego, llego_at, registrado, ord))
                   = array[current_setting('test.lpag') || ':0', current_setting('test.lpag') || ':1', current_setting('test.lpag') || ':2',
                           current_setting('test.lpend') || ':0',
                           current_setting('test.lpag1') || ':0'],
@@ -232,12 +234,17 @@ select pg_temp.ok((select count(*) = 1 and bool_and(orden = 0 and not datos_disp
                      from public.lista_viajeros_salida(current_setting('test.pd40')::uuid)),
                   'completada de hace 40 días: solo el nombre corto, una fila y datos personales null');
 -- `count(*) filter` y no `bool_and`: bool_and ignora los null y dejaría pasar un nombre null.
-select pg_temp.ok((select count(*) = 3 and count(*) filter (where orden = 0 and rol = 'comprador' and nombre = 'Viajero'
+-- Desde 0033 las dos pagadas (2 personas) traen además el cupo del acompañante que se borró, sin ningún dato: 3 + 2 filas.
+select pg_temp.ok((select count(*) = 5 and count(*) filter (where orden = 0 and rol = 'comprador' and nombre = 'Viajero'
                           and tipo_documento is null and numero_documento is null and fecha_nacimiento is null
                           and celular is null and celular_emergencia is null and correo is null) = 3
+                          and count(*) filter (where orden = 1 and rol = 'acompanante' and not registrado and nombre is null
+                          and tipo_documento is null and numero_documento is null and fecha_nacimiento is null
+                          and celular is null and celular_emergencia is null and correo is null
+                          and booking_id in (current_setting('test.ldel_c')::uuid, current_setting('test.ldel_k')::uuid)) = 2
                      from public.lista_viajeros_salida(current_setting('test.pd5')::uuid)),
-                  'cuenta eliminada (completada, confirmada o pendiente): una sola fila con «Viajero», nunca nombre null, y ningún dato personal');
-select pg_temp.ok((select count(*) filter (where datos_disponibles and booking_id in (current_setting('test.ldel_c')::uuid, current_setting('test.ldel_k')::uuid)) = 2
+                  'cuenta eliminada (completada, confirmada o pendiente): quien compró es «Viajero», nunca nombre null, y ningún dato personal; las pagadas suman su cupo sin datos');
+select pg_temp.ok((select count(*) filter (where orden = 0 and datos_disponibles and booking_id in (current_setting('test.ldel_c')::uuid, current_setting('test.ldel_k')::uuid)) = 2
                           and count(*) filter (where not datos_disponibles and booking_id = current_setting('test.ldel_p')::uuid) = 1
                      from public.lista_viajeros_salida(current_setting('test.pd5')::uuid)),
                   'cuenta eliminada: datos_disponibles sigue la regla del estado (pagada true, pendiente false)');
