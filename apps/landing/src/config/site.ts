@@ -6,14 +6,15 @@
  * marcador visible: la página lo muestra tal cual hasta que pongas el dato real.
  */
 
-/**
- * (APK_URL) Enlace de descarga del APK. También es lo que codifica el código QR. Apunta a la última versión publicada
- * en GitHub Releases con el nombre fijo `diverso.apk`, así que no cambia al publicar una versión nueva.
- */
-export const APK_URL = 'https://github.com/nuthelk/diverso-app-practicas/releases/latest/download/diverso.apk';
-
-/** (VERSION) Versión de la app. */
+/** (VERSION) Versión de la app. De aquí sale el enlace de descarga: súbela solo cuando su release ya esté publicado. */
 export const VERSION = '1.0.4';
+
+/**
+ * (APK_URL) Enlace de descarga del APK: el botón, el código QR y `/version.json`. Es `diverso_<versión>.apk` del release
+ * de esa versión. Cada release lleva también una copia como `diverso.apk`, para los enlaces y QR repartidos antes, que
+ * usan `releases/latest/download/diverso.apk`.
+ */
+export const APK_URL = `https://github.com/nuthelk/diverso-app-practicas/releases/download/v${VERSION}/diverso_${VERSION}.apk`;
 
 /**
  * (VERSION_CODE) Número de versión que compara la app (`android.versionCode` de `apps/viajero/app.json`): 1.0.0 = 1,
