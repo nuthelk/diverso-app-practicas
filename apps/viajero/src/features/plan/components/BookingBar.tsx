@@ -37,9 +37,9 @@ export interface BookingBarProps {
 /**
  * Barra de la ficha (`FinalPlan`): el botón «Fecha elegida» (caja mes/día, fecha larga, cupos en la
  * tinta secundaria o en ámbar si quedan pocos, «Cambiar») y abajo el precio «por persona, precio final» con
- * «Reservar». No guarda estado (la fecha la maneja el view model). Va DEBAJO del scroll, no encima
- * (el final del contenido no queda tapado) y respeta la barra de gestos. Sin salidas reservables
- * avisa y ofrece «Ver otros planes».
+ * «Reservar y pagar» (siempre se cobra el total). No guarda estado (la fecha la maneja el view model).
+ * Va DEBAJO del scroll, no encima (el final del contenido no queda tapado) y respeta la barra de
+ * gestos. Sin salidas reservables avisa y ofrece «Ver otros planes».
  */
 export function BookingBar({ plan, selectedDate, onChangeDate, onBook, onSeeOtherPlans, onLayout }: BookingBarProps) {
   const p = useTheme().palette;
@@ -61,7 +61,7 @@ export function BookingBar({ plan, selectedDate, onChangeDate, onBook, onSeeOthe
     <BottomActionBar testID="booking-bar" style={styles.column} onLayout={onLayout}>
       <ChosenDateButton date={selectedDate} onPress={onChangeDate} />
       <View style={styles.priceRow}>
-        <View style={styles.shrinkable}>
+        <View style={styles.price}>
           <Text height={null} numberOfLines={1} style={[priceType, { color: p.ink }]}>
             {cardPrice(plan.priceCop)}
           </Text>
@@ -69,7 +69,7 @@ export function BookingBar({ plan, selectedDate, onChangeDate, onBook, onSeeOthe
             por persona, precio final
           </Text>
         </View>
-        <Button label="Reservar" onPress={() => onBook(selectedDate)} style={styles.book} />
+        <Button label="Reservar y pagar" onPress={() => onBook(selectedDate)} style={styles.book} />
       </View>
     </BottomActionBar>
   );
@@ -139,8 +139,12 @@ const styles = StyleSheet.create({
   shrinkable: { flexShrink: 1 },
   column: { gap: 12 },
   noDates: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  book: { paddingHorizontal: 32 },
+  // Si el precio y el botón no caben juntos (celular angosto, letra grande), el botón baja a su propia
+  // línea y la llena, en vez de cortar el precio. Juntos, el precio se queda con casi todo lo que sobra
+  // (999 a 1) y el botón conserva su ancho, a la derecha.
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  price: { flexGrow: 999, flexShrink: 1 },
+  book: { flexGrow: 1, flexShrink: 1, paddingHorizontal: 32 },
   dateButton: {
     flexDirection: 'row',
     alignItems: 'center',

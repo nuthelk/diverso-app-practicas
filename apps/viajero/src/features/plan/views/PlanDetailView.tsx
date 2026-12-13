@@ -54,8 +54,8 @@ export interface PlanDetailViewProps {
  * claros a los del tema, en el mismo umbral. La hoja trae: categoría · duración · lugar,
  * título, puntaje, agencia, «La experiencia», «Incluye», «Itinerario», «Punto de encuentro»,
  * «Política de cancelación» y al final las reseñas (OK-7). Debajo del scroll (no encima), la barra
- * con la fecha elegida, el precio y «Reservar»; «Cambiar» abre «Elige la fecha». Comparar usa la
- * selección de Explorar (`compare-selection`). «Volver» y «Ver otros planes» usan `safeGoBack`
+ * con la fecha elegida, el precio y «Reservar y pagar»; «Cambiar» abre «Elige la fecha». Comparar usa
+ * la selección de Explorar (`compare-selection`). «Volver» y «Ver otros planes» usan `safeGoBack`
  * (abierta en frío no hay a dónde volver). El estado vive en `usePlanDetailViewModel` (MVVM).
  *
  * Abierta desde una tarjeta, la foto de la tarjeta crece hasta ser esta foto y al volver regresa a
