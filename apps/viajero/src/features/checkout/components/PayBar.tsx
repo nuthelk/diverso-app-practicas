@@ -46,12 +46,17 @@ export function PayBar({
         onPress={onPay ?? undefined}
         disabled={onPay === null && !processing}
         loading={processing}
+        style={styles.pay}
       />
     </BottomActionBar>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  total: { flex: 1, minWidth: 0 },
+  // Como en `BookingBar`: si el total y el botón no caben juntos (celular angosto, letra grande), el botón
+  // baja a su propia línea y la llena, en vez de cortar el total. Juntos, el total se queda con casi todo
+  // lo que sobra (999 a 1) y el botón conserva su ancho, a la derecha.
+  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  total: { flexGrow: 999, flexShrink: 1 },
+  pay: { flexGrow: 1, flexShrink: 1 },
 });
