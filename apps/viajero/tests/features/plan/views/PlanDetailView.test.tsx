@@ -39,9 +39,9 @@ jest.mock('expo-status-bar', () => {
 /**
  * Ficha del plan: la barra de reserva con la fecha elegida (`FinalPlan`: caja mes/día, fecha larga,
  * cupos y «Cambiar», que abre «Elige la fecha»; confirmar otra fecha la cambia con un destello menta
- * y «Reservar» lleva a checkout con ella), sin fechas, error + reintentar, tarjeta de la agencia,
- * reseñas y el orden de la pantalla (la barra va debajo del scroll). Reloj fijo: jueves 26 de
- * noviembre de 2026, 12:00 en Bogotá.
+ * y «Reservar y pagar» lleva a checkout con ella), sin fechas, error + reintentar, tarjeta de la
+ * agencia, reseñas y el orden de la pantalla (la barra va debajo del scroll). Reloj fijo: jueves 26
+ * de noviembre de 2026, 12:00 en Bogotá.
  */
 
 const THURSDAY = utcDate(2026, 11, 26, 17);
@@ -126,10 +126,10 @@ describe('barra de reserva (FinalPlan)', () => {
     expect(bar().getByText('por persona, precio final')).toBeOnTheScreen();
   });
 
-  test('sin elegir, «Reservar» lleva a checkout con la fecha más cercana', async () => {
+  test('sin elegir, «Reservar y pagar» lleva a checkout con la fecha más cercana', async () => {
     await renderPlanDetail(catalogWithDates());
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar y pagar' }));
 
     expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/nov-29');
   });
@@ -159,7 +159,7 @@ describe('barra de reserva (FinalPlan)', () => {
     expect(screen.getByTestId('date-sheet-confirm')).toHaveTextContent('Mantener esta fecha');
   });
 
-  test('confirmar otra fecha actualiza la barra y «Reservar» lleva a checkout con esa fecha', async () => {
+  test('confirmar otra fecha actualiza la barra y «Reservar y pagar» lleva a checkout con esa fecha', async () => {
     await renderPlanDetail(catalogWithDates());
     await openDates();
     await fireEvent.press(screen.getByTestId('date-option-dec-02'));
@@ -173,7 +173,7 @@ describe('barra de reserva (FinalPlan)', () => {
     expect(bar().getByText('Miércoles 2 de diciembre')).toBeOnTheScreen();
     // Pocos cupos: en el ámbar de aviso.
     expect(styleOf(bar().getByText('Últimos 2 cupos')).color).toBe(lightPalette.onWarning);
-    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar y pagar' }));
     expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/dec-02');
   });
 
@@ -186,7 +186,7 @@ describe('barra de reserva (FinalPlan)', () => {
     await settle();
 
     expect(bar().getByText('Domingo 29 de noviembre')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar y pagar' }));
     expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/nov-29');
   });
 
@@ -217,16 +217,16 @@ describe('barra de reserva (FinalPlan)', () => {
     await settle();
 
     await setWindowSize(700, 1000);
-    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar y pagar' }));
 
     expect(fakeRouter.push).toHaveBeenCalledWith('/checkout/plan-1/dec-02');
   });
 
-  test('plan sin fechas: avisa y no ofrece «Reservar»; «Ver otros planes» vuelve seguro', async () => {
+  test('plan sin fechas: avisa y no ofrece «Reservar y pagar»; «Ver otros planes» vuelve seguro', async () => {
     await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': testPlan() } }));
 
     expect(bar().getByText('Sin fechas disponibles por ahora')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reservar y pagar' })).toBeNull();
     expect(screen.queryByTestId('chosen-date')).toBeNull();
 
     // Abierta en frío no hay historial: en vez de un `pop` que no hace nada, va al catálogo.
@@ -238,7 +238,7 @@ describe('barra de reserva (FinalPlan)', () => {
     await renderPlanDetail(catalogWithDates([departure('dec-05', 12, 5, 0)]));
 
     expect(bar().getByText('Sin fechas disponibles por ahora')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reservar y pagar' })).toBeNull();
   });
 
   test('error: muestra el aviso y «Reintentar» carga la ficha', async () => {
@@ -252,7 +252,7 @@ describe('barra de reserva (FinalPlan)', () => {
     await fireEvent.press(screen.getByText('Reintentar'));
 
     expect(screen.queryByText('No pudimos cargar el plan')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Reservar' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Reservar y pagar' })).toBeOnTheScreen();
     expect(catalog.requestedPlanIds).toEqual(['plan-1', 'plan-1']);
   });
 
@@ -1149,7 +1149,7 @@ describe('orden de la pantalla (detalle_scroll_test)', () => {
     expect(within(screen.getByTestId('plan-detail-content')).queryByTestId('booking-bar')).toBeNull();
     expect(within(view).getByTestId('chosen-date')).toBeOnTheScreen();
     expect(screen.getByTestId('booking-bar')).not.toHaveStyle({ position: 'absolute' });
-    expect(screen.getByRole('button', { name: 'Reservar' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Reservar y pagar' })).toBeOnTheScreen();
   });
 
   test('itinerario: la línea de tiempo termina en el último paso (12 pasos, 11 tramos)', async () => {

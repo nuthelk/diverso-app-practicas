@@ -6,20 +6,21 @@
  * marcador visible: la página lo muestra tal cual hasta que pongas el dato real.
  */
 
-/**
- * (APK_URL) Enlace de descarga del APK. También es lo que codifica el código QR. Apunta a la última versión publicada
- * en GitHub Releases con el nombre fijo `diverso.apk`, así que no cambia al publicar una versión nueva.
- */
-export const APK_URL = 'https://github.com/nuthelk/diverso-app-practicas/releases/latest/download/diverso.apk';
+/** (VERSION) Versión de la app. De aquí sale el enlace de descarga: súbela solo cuando su release ya esté publicado. */
+export const VERSION = '1.0.5';
 
-/** (VERSION) Versión de la app. */
-export const VERSION = '1.0.4';
+/**
+ * (APK_URL) Enlace de descarga del APK: el botón, el código QR y `/version.json`. Es `diverso_<versión>.apk` del release
+ * de esa versión. Cada release lleva también una copia como `diverso.apk`, para los enlaces y QR repartidos antes, que
+ * usan `releases/latest/download/diverso.apk`.
+ */
+export const APK_URL = `https://github.com/nuthelk/diverso-app-practicas/releases/download/v${VERSION}/diverso_${VERSION}.apk`;
 
 /**
  * (VERSION_CODE) Número de versión que compara la app (`android.versionCode` de `apps/viajero/app.json`): 1.0.0 = 1,
- * 1.0.1 = 2, 1.0.2 = 3, 1.0.3 = 4, 1.0.4 = 5. Súbelo en cada APK nuevo; la app avisa cuando es mayor que el suyo. Se publica en `/version.json`.
+ * 1.0.1 = 2, 1.0.2 = 3, 1.0.3 = 4, 1.0.4 = 5, 1.0.5 = 6. Súbelo en cada APK nuevo; la app avisa cuando es mayor que el suyo. Se publica en `/version.json`.
  */
-export const VERSION_CODE = 5;
+export const VERSION_CODE = 6;
 
 /**
  * (MIN_VERSION_CODE) Versión más vieja que aún puede usarse. La app con un `versionCode` menor a este debe actualizar
@@ -29,10 +30,10 @@ export const MIN_VERSION_CODE = 1;
 
 /** (NOTAS) Qué cambió en esta versión, en una o dos frases: es el texto del aviso de actualización en la app. */
 export const RELEASE_NOTES =
-  'Nuevo diseño: fondo blanco en modo claro y negro en modo oscuro, con el verde solo en lo importante.';
+  'Mira qué versión tienes y busca actualizaciones desde tu Perfil. El botón de cada plan ahora dice «Reservar y pagar».';
 
-/** (TAMAÑO) Peso del APK en MB (34 740 063 bytes en la v1.0.4, como lo muestra Android). */
-export const SIZE_MB = '34,7';
+/** (TAMAÑO) Peso del APK en MB (34 752 351 bytes en la v1.0.5, como lo muestra Android). */
+export const SIZE_MB = '34,8';
 
 /** (FECHA) Fecha de publicación del APK. */
 export const RELEASE_DATE = '12 de diciembre de 2026';

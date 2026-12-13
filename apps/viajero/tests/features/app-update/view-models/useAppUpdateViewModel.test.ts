@@ -313,3 +313,146 @@ describe('«Más tarde»', () => {
     expect(result.current.phase).toBe('downloading');
   });
 });
+
+describe('«Buscar actualización» (desde Perfil)', () => {
+  /** Arranca al día (la consulta al abrir no encuentra nada) y deja [next] para la búsqueda. */
+  async function mountUpToDate(next: VersionManifest | null = manifest()) {
+    jest.mocked(fetchVersionManifest).mockResolvedValueOnce(manifest({ versionCode: 2, version: '1.0.1' }));
+    const hook = await mount();
+    expect(hook.result.current.phase).toBe('idle');
+    jest.mocked(fetchVersionManifest).mockResolvedValue(next);
+    return hook;
+  }
+  const search = (hook: Awaited<ReturnType<typeof mount>>) =>
+    act(async () => {
+      await hook.result.current.search();
+    });
+
+  test('si hay una versión nueva la descarga y abre el instalador, sin abrir el aviso', async () => {
+    const hook = await mountUpToDate();
+    const check = createGate<VersionManifest | null>();
+    const download = createGate<string>();
+    const installer = createGate();
+    jest.mocked(fetchVersionManifest).mockReturnValue(check.promise);
+    jest.mocked(downloadApk).mockReturnValue(download.promise);
+    jest.mocked(openInstaller).mockReturnValue(installer.promise);
+
+    await act(async () => {
+      void hook.result.current.search();
+    });
+    expect(hook.result.current.phase).toBe('checking');
+
+    await act(async () => check.resolve(manifest()));
+    expect(hook.result.current).toMatchObject({ phase: 'downloading', manifest: manifest(), noticeOpen: false });
+    expect(downloadApk).toHaveBeenCalledWith(manifest(), expect.any(Function));
+
+    await act(async () => download.resolve('file:///cache/diverso_1.0.2.apk'));
+    expect(hook.result.current).toMatchObject({ phase: 'installing', noticeOpen: false });
+
+    await act(async () => installer.resolve());
+    expect(hook.result.current).toMatchObject({ phase: 'available', failure: 'not-installed', noticeOpen: false });
+  });
+
+  test('encuentra también la versión que se pospuso con «Más tarde»: la persona la está pidiendo', async () => {
+    jest.mocked(readPostponedVersionCode).mockResolvedValue(3);
+    const hook = await mountUpToDate();
+    await search(hook);
+    expect(downloadApk).toHaveBeenCalledTimes(1);
+  });
+
+  test('con la última versión instalada queda `current`, y volver a la app no lo borra', async () => {
+    const hook = await mountUpToDate(manifest({ versionCode: 2 }));
+    await search(hook);
+    expect(hook.result.current).toMatchObject({ phase: 'current', failure: null });
+    expect(downloadApk).not.toHaveBeenCalled();
+
+    now += CHECK_INTERVAL_MS;
+    await appState.goToBackgroundAndBack();
+    expect(hook.result.current.phase).toBe('current');
+  });
+
+  test('sin respuesta queda `error` de la búsqueda y se puede buscar otra vez', async () => {
+    const hook = await mountUpToDate(null);
+    await search(hook);
+    expect(hook.result.current).toMatchObject({ phase: 'error', failure: 'check', noticeOpen: false });
+
+    jest.mocked(fetchVersionManifest).mockResolvedValue(manifest());
+    await search(hook);
+    expect(downloadApk).toHaveBeenCalledTimes(1);
+  });
+
+  test('distingue la descarga que falla del instalador que no abre; reintentar descarga sin volver a buscar', async () => {
+    const hook = await mountUpToDate();
+    jest.mocked(downloadApk).mockRejectedValueOnce(new Error('UnableToDownload'));
+    await search(hook);
+    expect(hook.result.current).toMatchObject({ phase: 'error', failure: 'download', noticeOpen: false });
+
+    const checks = jest.mocked(fetchVersionManifest).mock.calls.length;
+    jest.mocked(openInstaller).mockRejectedValueOnce(new Error('ActivityNotFound'));
+    await act(async () => {
+      await hook.result.current.update();
+    });
+    expect(hook.result.current).toMatchObject({ phase: 'error', failure: 'installer', noticeOpen: false });
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(checks);
+  });
+
+  test('dos toques seguidos hacen una sola búsqueda', async () => {
+    const hook = await mountUpToDate();
+    jest.mocked(fetchVersionManifest).mockClear();
+    await act(async () => {
+      void hook.result.current.search();
+      void hook.result.current.search();
+    });
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(1);
+    expect(downloadApk).toHaveBeenCalledTimes(1);
+  });
+
+  test('cuenta para el intervalo de 6 horas: al volver del instalador no aparece el aviso encima', async () => {
+    jest.mocked(fetchVersionManifest).mockResolvedValueOnce(null);
+    const hook = await mount();
+    await search(hook);
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(2);
+
+    await appState.goToBackgroundAndBack();
+    expect(fetchVersionManifest).toHaveBeenCalledTimes(2);
+    expect(hook.result.current).toMatchObject({ phase: 'available', noticeOpen: false });
+  });
+
+  test('la consulta al abrir la app que responde tarde no pisa la búsqueda', async () => {
+    const late = createGate<VersionManifest | null>();
+    jest.mocked(fetchVersionManifest).mockReturnValueOnce(late.promise);
+    const hook = await mount();
+    jest.mocked(downloadApk).mockReturnValue(createGate<string>().promise);
+    await act(async () => {
+      void hook.result.current.search();
+    });
+    expect(hook.result.current.phase).toBe('downloading');
+
+    await act(async () => late.resolve(manifest()));
+    expect(hook.result.current).toMatchObject({ phase: 'downloading', noticeOpen: false });
+  });
+
+  test('si la versión resulta obligatoria, la pantalla que bloquea toma el control', async () => {
+    const hook = await mountUpToDate(manifest({ minVersionCode: 3 }));
+    await search(hook);
+    expect(hook.result.current).toMatchObject({ mandatory: true, noticeOpen: true });
+  });
+
+  test('fuera de Android no se puede: no consulta nada', async () => {
+    jest.mocked(installedVersionCode).mockReturnValue(null);
+    const hook = await mount();
+    expect(hook.result.current.supported).toBe(false);
+    await search(hook);
+    expect(fetchVersionManifest).not.toHaveBeenCalled();
+    expect(hook.result.current.phase).toBe('idle');
+  });
+});
+
+test('el aviso se abre solo con la consulta automática y se cierra con «Más tarde»', async () => {
+  const { result } = await mount();
+  expect(result.current).toMatchObject({ supported: true, phase: 'available', noticeOpen: true });
+  await act(async () => {
+    await result.current.postpone();
+  });
+  expect(result.current.noticeOpen).toBe(false);
+});

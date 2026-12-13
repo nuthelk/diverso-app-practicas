@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppUpdateProvider } from '@/features/app-update/view-models/AppUpdateProvider';
 import { AppUpdateView } from '@/features/app-update/views/AppUpdateView';
 import { SessionProvider } from '@/features/auth/view-models/SessionProvider';
 import { ConsentProvider } from '@/features/legal/view-models/ConsentProvider';
@@ -14,7 +15,8 @@ import { DependenciesProvider, type Dependencies } from './DependenciesProvider'
 
 /**
  * Los providers raíz: dependencias, tema, sesión y
- * consentimiento, en ese orden (la sesión y el consentimiento piden `auth` a las dependencias).
+ * consentimiento, en ese orden (la sesión y el consentimiento piden `auth` a las dependencias), y la
+ * actualización de la app, que comparten el aviso de la raíz y el Perfil.
  * El tema solo cambia el valor de su contexto: no remonta la navegación. Todo va dentro
  * de `GestureHandlerRootView`, que los gestos de Gesture Handler necesitan (hojas, D-c).
  */
@@ -33,7 +35,9 @@ export function AppProviders({
         <DependenciesProvider dependencies={dependencies}>
           <ThemeProvider initialMode={initialThemeMode}>
             <SessionProvider>
-              <ConsentProvider>{children}</ConsentProvider>
+              <ConsentProvider>
+                <AppUpdateProvider>{children}</AppUpdateProvider>
+              </ConsentProvider>
             </SessionProvider>
           </ThemeProvider>
         </DependenciesProvider>

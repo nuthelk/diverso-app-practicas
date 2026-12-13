@@ -1,10 +1,12 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LEGAL_VERSION } from '@/core';
 import { useDependencies } from '@/composition';
+import { VERSION_SECTION_TITLE } from '@/features/app-update/model/update-text';
+import { AppVersionView } from '@/features/app-update/views/AppVersionView';
 import { SnackbarHost, showSnackbar } from '@/features/shared/components/snackbar';
 import { useTabBarClearance } from '@/features/shell/hooks/use-tab-bar-clearance';
 import { openSupportChat } from '@/features/support/device/open-support-chat';
@@ -76,7 +78,8 @@ const APPEARANCE_OPTIONS = THEME_MODES.map((mode) => ({ value: mode, label: them
  * si al perfil de viajero le faltan (lleva a `/registro/datos?desde=/perfil`); «Información básica»;
  * «Apariencia» (Sistema / Claro / Oscuro sobre el modo global del tema, sin persistir); «Confianza»;
  * «Ayuda» (T4: WhatsApp de Diverso, solo si hay número); «Documentos legales», «Cerrar sesión» y, debajo,
- * «Eliminar cuenta» (T8: de texto en rojo, discreto; nunca el botón principal).
+ * «Eliminar cuenta» (T8: de texto en rojo, discreto; nunca el botón principal). Al final, «Versión de la
+ * app»: la instalada y «Buscar actualización» (`AppVersionView`).
  * «Editar perfil» abre `EditProfileSheet`; al guardar avisa «Perfil actualizado.» (3,2 s, sobre la
  * barra flotante). «Eliminar cuenta» abre `DeleteAccountSheet`; su ayuda por WhatsApp cierra la hoja
  * antes de abrir el chat (si no abre, el aviso queda a la vista en Perfil). El estado vive en
@@ -96,6 +99,7 @@ export function ProfileView() {
   const tabBarClearance = useTabBarClearance();
   const { mode, setMode } = useThemeMode();
   const supportWhatsApp = useSupportWhatsApp();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -121,6 +125,7 @@ export function ProfileView() {
   return (
     <View testID="screen-ProfileView" style={[styles.flex, { backgroundColor: p.background }]}>
       <ScrollView
+        ref={scroll}
         testID="profile-scroll"
         contentContainerStyle={[styles.content, { paddingTop: insets.top + TITLE_TOP, paddingBottom: tabBarClearance }]}
       >
@@ -203,6 +208,9 @@ export function ProfileView() {
               style={styles.deleteAccount}
             />
           </View>
+          <Section testID="section-app-version" title={VERSION_SECTION_TITLE}>
+            <AppVersionView onGrow={() => scroll.current?.scrollToEnd()} />
+          </Section>
         </View>
       </ScrollView>
       {/* La barra de estado es transparente (borde a borde): lo que pasa por debajo se tapa con el fondo. */}

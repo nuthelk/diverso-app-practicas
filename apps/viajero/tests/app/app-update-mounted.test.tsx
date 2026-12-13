@@ -1,17 +1,18 @@
-import { screen } from 'expo-router/testing-library';
+import { fireEvent, screen } from 'expo-router/testing-library';
 
+import { downloadApk } from '@/features/app-update/device/apk-installer';
 import { fetchVersionManifest } from '@/features/app-update/device/fetch-version-manifest';
-import { installedVersionCode } from '@/features/app-update/device/installed-version';
+import { installedVersionCode, installedVersionName } from '@/features/app-update/device/installed-version';
 import { postponeVersionCode, readPostponedVersionCode } from '@/features/app-update/device/update-storage';
 import type { VersionManifest } from '@/features/app-update/model/version-manifest';
 
-import { startApp } from '../support/app';
+import { settle, startApp } from '../support/app';
 import { FakeAuth } from '../support/fake-auth';
 import { testDependencies } from '../support/test-dependencies';
 
 jest.mock('@/features/app-update/device/apk-installer', () => ({ downloadApk: jest.fn(), openInstaller: jest.fn() }));
 jest.mock('@/features/app-update/device/fetch-version-manifest', () => ({ fetchVersionManifest: jest.fn() }));
-jest.mock('@/features/app-update/device/installed-version', () => ({ installedVersionCode: jest.fn() }));
+jest.mock('@/features/app-update/device/installed-version', () => ({ installedVersionCode: jest.fn(), installedVersionName: jest.fn() }));
 jest.mock('@/features/app-update/device/update-storage', () => ({ postponeVersionCode: jest.fn(), readPostponedVersionCode: jest.fn() }));
 
 /**
@@ -30,6 +31,7 @@ const manifest = (over: Partial<VersionManifest> = {}): VersionManifest => ({
 
 beforeEach(() => {
   jest.mocked(installedVersionCode).mockReturnValue(2);
+  jest.mocked(installedVersionName).mockReturnValue('1.0.1');
   jest.mocked(fetchVersionManifest).mockResolvedValue(manifest());
   jest.mocked(readPostponedVersionCode).mockResolvedValue(null);
   jest.mocked(postponeVersionCode).mockResolvedValue(undefined);
@@ -54,4 +56,18 @@ test('sin sesión y con una actualización obligatoria, la pantalla que bloquea 
 
   expect(screen.getByTestId('app-update-blocking')).toBeOnTheScreen();
   expect(screen.getByText('Hay una versión nueva')).toBeOnTheScreen();
+});
+
+test('en Perfil, «Buscar actualización» descarga ahí mismo: comparte el estado con el aviso y este no se abre', async () => {
+  jest.mocked(fetchVersionManifest).mockResolvedValueOnce(manifest({ version: '1.0.1', versionCode: 2 }));
+  jest.mocked(downloadApk).mockReturnValue(new Promise(() => {}));
+  await startApp('/perfil');
+
+  expect(screen.getByLabelText('Versión instalada: 1.0.1')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Buscar actualización' }));
+  await settle();
+
+  expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  expect(screen.getByText('Descargando… 0%')).toBeOnTheScreen();
+  expect(screen.queryByText('Hay una versión nueva')).toBeNull();
 });

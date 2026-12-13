@@ -5,17 +5,19 @@ import { downloadApk, openInstaller } from '../device/apk-installer';
 import { fetchVersionManifest } from '../device/fetch-version-manifest';
 import { installedVersionCode } from '../device/installed-version';
 import { postponeVersionCode, readPostponedVersionCode } from '../device/update-storage';
-import { shouldCheck, updateKind } from '../model/update-rules';
+import { shouldCheck, updateKind, type UpdateFailure } from '../model/update-rules';
 import type { VersionManifest } from '../model/version-manifest';
 
 /**
  * - `idle`: nada que avisar (o la persona dijo «Más tarde»).
- * - `available`: hay una versión nueva y se muestra el aviso.
+ * - `checking`: buscando porque la persona lo pidió (la consulta automática es silenciosa).
+ * - `current`: la persona buscó y ya tiene la última versión.
+ * - `available`: hay una versión nueva sin instalar.
  * - `downloading`: bajando el APK ([AppUpdateViewModel.progress] en %).
- * - `installing`: abriendo el instalador de Android.
- * - `error`: falló la descarga o no se pudo abrir el instalador; «Reintentar» lo vuelve a intentar.
+ * - `installing`: el instalador de Android está abierto. No informa su avance a la app.
+ * - `error`: falló el paso que dice [AppUpdateViewModel.failure]; se puede reintentar.
  */
-export type UpdatePhase = 'idle' | 'available' | 'downloading' | 'installing' | 'error';
+export type UpdatePhase = 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'installing' | 'error';
 
 export interface AppUpdateViewModel {
   readonly phase: UpdatePhase;
@@ -25,28 +27,42 @@ export interface AppUpdateViewModel {
   readonly mandatory: boolean;
   /** Porcentaje descargado, 0–100. */
   readonly progress: number;
+  /** Por qué no terminó el último intento; null si no hubo o si hay uno en curso. */
+  readonly failure: UpdateFailure | null;
+  /**
+   * El aviso (la hoja o la pantalla que bloquea) está abierto. Lo abre la consulta automática; una búsqueda
+   * desde Perfil se sigue ahí mismo y solo lo abre si la versión es obligatoria.
+   */
+  readonly noticeOpen: boolean;
+  /** Este dispositivo puede instalar un APK (solo Android). */
+  readonly supported: boolean;
+  /** «Buscar actualización»: consulta ahora y, si hay una versión nueva, la descarga y abre el instalador. */
+  search: () => Promise<void>;
   /** «Actualizar» y «Reintentar»: descarga el APK y abre el instalador. */
   update: () => Promise<void>;
   /** «Más tarde»: oculta esa versión en el dispositivo. No hace nada si es obligatoria o está en curso. */
   postpone: () => Promise<void>;
 }
 
-interface State {
-  phase: UpdatePhase;
-  manifest: VersionManifest | null;
-  mandatory: boolean;
-  progress: number;
-}
+type State = Pick<AppUpdateViewModel, 'phase' | 'manifest' | 'mandatory' | 'progress' | 'failure' | 'noticeOpen'>;
 
-const initialState: State = { phase: 'idle', manifest: null, mandatory: false, progress: 0 };
+const initialState: State = {
+  phase: 'idle',
+  manifest: null,
+  mandatory: false,
+  progress: 0,
+  failure: null,
+  noticeOpen: false,
+};
 
-/** Una consulta nueva solo cambia lo que se ve si no hay una descarga o instalación en curso. */
-const isQuiet = (phase: UpdatePhase) => phase === 'idle' || phase === 'available';
+/** Una consulta automática solo cambia lo que se ve si no hay una búsqueda, descarga o instalación en curso. */
+const isQuiet = (phase: UpdatePhase) => phase === 'idle' || phase === 'current' || phase === 'available';
 
 /**
- * Aviso de versión nueva de la app (solo Android): consulta el `version.json` de la landing al abrir
- * la app y al volver a primer plano (como máximo cada 6 horas), compara con el `versionCode` instalado
- * y lleva la descarga y la instalación. Todo fallo de la consulta es silencioso.
+ * Actualización de la app (solo Android): consulta el `version.json` de la landing al abrir la app, al
+ * volver a primer plano (como máximo cada 6 horas) y cuando la persona lo pide; compara con el
+ * `versionCode` instalado y lleva la descarga y la instalación. Un fallo de la consulta automática es
+ * silencioso; el de una búsqueda se explica. Hay una sola instancia, en `AppUpdateProvider`.
  */
 export function useAppUpdateViewModel(): AppUpdateViewModel {
   const [state, setState] = useState<State>(initialState);
@@ -65,8 +81,9 @@ export function useAppUpdateViewModel(): AppUpdateViewModel {
     const kind = updateKind({ manifest, installedVersionCode: installed, postponedVersionCode: await readPostponedVersionCode() });
     setState((current) => {
       if (!isQuiet(current.phase)) return current;
-      if (kind === null) return { ...initialState };
-      return { phase: 'available', manifest, mandatory: kind === 'mandatory', progress: 0 };
+      // «Ya tienes la versión más reciente» sigue siendo cierto: no se borra.
+      if (kind === null) return current.phase === 'current' ? current : initialState;
+      return { ...initialState, phase: 'available', manifest, mandatory: kind === 'mandatory', noticeOpen: true };
     });
   }, []);
 
@@ -78,32 +95,66 @@ export function useAppUpdateViewModel(): AppUpdateViewModel {
     return () => subscription.remove();
   }, [check]);
 
+  const install = useCallback(async (manifest: VersionManifest) => {
+    let step: UpdateFailure = 'download';
+    setState((current) => ({ ...current, phase: 'downloading', progress: 0, failure: null }));
+    try {
+      const fileUri = await downloadApk(manifest, (progress) =>
+        setState((current) => (current.phase === 'downloading' && current.progress !== progress ? { ...current, progress } : current)),
+      );
+      step = 'installer';
+      setState((current) => ({ ...current, phase: 'installing', progress: 100 }));
+      await openInstaller(fileUri);
+      // El instalador se cerró y la app sigue viva: no se instaló. La versión queda para intentarlo otra vez.
+      setState((current) => ({ ...current, phase: 'available', progress: 0, failure: 'not-installed' }));
+    } catch {
+      setState((current) => ({ ...current, phase: 'error', failure: step }));
+    }
+  }, []);
+
+  const search = useCallback(async () => {
+    const installed = installedVersionCode();
+    if (installed === null || working.current) return;
+    working.current = true;
+    try {
+      setState((current) => ({ ...current, phase: 'checking', failure: null }));
+      const manifest = await fetchVersionManifest();
+      if (manifest === null) {
+        setState((current) => ({ ...current, phase: 'error', failure: 'check' }));
+        return;
+      }
+      lastCheckAt.current = Date.now();
+      // La persona la está pidiendo: cuenta también la que había dejado para más tarde.
+      const kind = updateKind({ manifest, installedVersionCode: installed, postponedVersionCode: null });
+      if (kind === null) {
+        setState({ ...initialState, phase: 'current' });
+        return;
+      }
+      const mandatory = kind === 'mandatory';
+      setState({ ...initialState, phase: 'available', manifest, mandatory, noticeOpen: mandatory });
+      await install(manifest);
+    } finally {
+      working.current = false;
+    }
+  }, [install]);
+
   const update = useCallback(async () => {
     const { manifest, phase } = state;
     if (manifest === null || working.current || (phase !== 'available' && phase !== 'error')) return;
     working.current = true;
-    setState((current) => ({ ...current, phase: 'downloading', progress: 0 }));
     try {
-      const fileUri = await downloadApk(manifest, (progress) =>
-        setState((current) => (current.phase === 'downloading' ? { ...current, progress } : current)),
-      );
-      setState((current) => ({ ...current, phase: 'installing', progress: 100 }));
-      await openInstaller(fileUri);
-      // El instalador se cerró y la app sigue viva: la persona no instaló. El aviso queda para intentarlo otra vez.
-      setState((current) => ({ ...current, phase: 'available', progress: 0 }));
-    } catch {
-      setState((current) => ({ ...current, phase: 'error' }));
+      await install(manifest);
     } finally {
       working.current = false;
     }
-  }, [state]);
+  }, [state, install]);
 
   const postpone = useCallback(async () => {
     const { manifest, phase, mandatory } = state;
     if (manifest === null || mandatory || (phase !== 'available' && phase !== 'error')) return;
-    setState((current) => ({ ...current, phase: 'idle', progress: 0 }));
+    setState((current) => ({ ...current, phase: 'idle', progress: 0, failure: null, noticeOpen: false }));
     await postponeVersionCode(manifest.versionCode);
   }, [state]);
 
-  return { ...state, update, postpone };
+  return { ...state, supported: installedVersionCode() !== null, search, update, postpone };
 }

@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { Linking, StyleSheet } from 'react-native';
 
 import { AccountDeletionBlockers, DiversoError, LEGAL_VERSION, Profile, StateError, UserRole } from '@/core';
+import { AppUpdateProvider } from '@/features/app-update/view-models/AppUpdateProvider';
 import { forgetLoginNotice, loginNotice } from '@/features/auth/model/login-notice';
 import { hideSnackbar } from '@/features/shared/components/snackbar';
 import { ProfileView } from '@/features/profile/views/ProfileView';
@@ -43,7 +44,12 @@ async function renderProfile({
 }: { mode?: 'system' | 'light' | 'dark'; supportWhatsApp?: string | null } = {}) {
   await setWindowSize(800, 1600);
   // El tema arranca en «Sistema», como la app (no se persiste).
-  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles, bookings, supportWhatsApp }), mode });
+  await renderScreen(
+    <AppUpdateProvider>
+      <ProfileView />
+    </AppUpdateProvider>,
+    { dependencies: testDependencies({ auth, profiles, bookings, supportWhatsApp }), mode },
+  );
   await settleScreen();
 }
 
@@ -177,6 +183,16 @@ describe('lo que se muestra', () => {
   });
 });
 
+describe('versión de la app', () => {
+  test('es lo último de la pantalla, debajo de «Eliminar cuenta»', async () => {
+    await renderProfile();
+    const column = screen.getByTestId('profile-column');
+    const last = column.children.at(-1) as { props: { testID?: string } };
+    expect(last.props.testID).toBe('section-app-version');
+    expect(within(screen.getByTestId('section-app-version')).getByLabelText(/^Versión instalada: /)).toBeOnTheScreen();
+  });
+});
+
 describe('aviso «Completa tus datos»', () => {
   test('sin los datos del paso 2 aparece y lleva a «Completa tus datos» con vuelta a Perfil', async () => {
     profiles.profile = testProfile({ withDetails: false });
@@ -235,7 +251,7 @@ describe('ayuda por WhatsApp (T4)', () => {
   test('con número: la sección «Ayuda» va antes de «Documentos legales», con su fila', async () => {
     await renderProfile({ supportWhatsApp: NUMBER });
 
-    expect(headers().slice(-3)).toEqual(['Confianza', 'Ayuda', 'Documentos legales']);
+    expect(headers().slice(-4)).toEqual(['Confianza', 'Ayuda', 'Documentos legales', 'Versión de la app']);
     const row = screen.getByRole('button', { name: HELP_ROW });
     expect(row.props.accessibilityHint).toBe('Abre WhatsApp');
     expect(within(row).getByText('Escríbenos por WhatsApp', hidden)).toBeTruthy();
@@ -250,7 +266,7 @@ describe('ayuda por WhatsApp (T4)', () => {
 
     expect(screen.queryByRole('header', { name: 'Ayuda' })).toBeNull();
     expect(screen.queryByText('Escríbenos por WhatsApp')).toBeNull();
-    expect(headers().slice(-2)).toEqual(['Confianza', 'Documentos legales']);
+    expect(headers().slice(-3)).toEqual(['Confianza', 'Documentos legales', 'Versión de la app']);
   });
 
   test('tocarla abre wa.me con el mensaje general escrito', async () => {

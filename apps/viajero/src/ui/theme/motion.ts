@@ -141,6 +141,8 @@ export const Timings = {
   paymentSpin: { duration: 1100, easing: 'linear' },
   /** Medio pulso del paso activo del pago: .35 → 1 (`fpgPulse` de 1600 ms, en bucle de ida y vuelta). */
   paymentPulse: { duration: 800, easing: 'easeInOut' },
+  /** El tramo de la barra «Instalando…» recorre la pista una vez (en bucle). */
+  installSweep: { duration: 1400, easing: 'easeInOut' },
   /** El aviso sube y aparece (el 8 % de los 3,8 s de `frdSnack`). */
   snackbarIn: { duration: 300, easing: 'emphasized' },
   /** …y al irse baja un poco y se apaga (el último 12 %). */

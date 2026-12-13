@@ -22,26 +22,27 @@ describe('versionManifest', () => {
       version: VERSION,
       versionCode: VERSION_CODE,
       minVersionCode: MIN_VERSION_CODE,
-      apkUrl: `https://github.com/nuthelk/diverso-app-practicas/releases/download/v${VERSION}/diverso.apk`,
+      apkUrl: APK_URL,
       notes: RELEASE_NOTES,
       publishedAt: RELEASE_DATE_ISO,
     });
   });
 
-  it('vale lo acordado para la 1.0.4', () => {
-    expect(manifest.version).toBe('1.0.4');
-    expect(manifest.versionCode).toBe(5);
+  it('vale lo acordado para la 1.0.5', () => {
+    expect(manifest.version).toBe('1.0.5');
+    expect(manifest.versionCode).toBe(6);
     expect(manifest.minVersionCode).toBe(1);
     expect(manifest.publishedAt).toBe('2026-12-12');
     expect(manifest.notes).toBe(
-      'Nuevo diseño: fondo blanco en modo claro y negro en modo oscuro, con el verde solo en lo importante.',
+      'Mira qué versión tienes y busca actualizaciones desde tu Perfil. El botón de cada plan ahora dice «Reservar y pagar».',
     );
   });
 
-  it('apunta al APK del release con etiqueta de esa versión (no al «latest», que se mueve)', () => {
-    expect(manifest.apkUrl).toBe('https://github.com/nuthelk/diverso-app-practicas/releases/download/v1.0.4/diverso.apk');
-    expect(manifest.apkUrl).not.toBe(APK_URL);
-    expect(manifest.apkUrl.startsWith('https://github.com/nuthelk/diverso-app-practicas/releases/')).toBe(true);
+  it('la página, el QR y la app descargan `diverso_<versión>.apk` del release de esa versión (no del «latest», que se mueve)', () => {
+    expect(APK_URL).toBe(
+      `https://github.com/nuthelk/diverso-app-practicas/releases/download/v${VERSION}/diverso_${VERSION}.apk`,
+    );
+    expect(manifest.apkUrl).toBe(APK_URL);
   });
 
   it('la versión mínima no supera la vigente', () => {

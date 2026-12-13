@@ -79,8 +79,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk   # -r conserva los dat
 
 ### APK de release: firma y publicación
 
-El APK que descarga la gente se publica en **GitHub Releases** con el nombre fijo `diverso.apk`. La landing lo enlaza
-con `releases/latest/download/diverso.apk` y lo usa en su código QR. Está firmado con la **llave de release de
+El APK que descarga la gente se publica en **GitHub Releases** como `diverso_<version>.apk` (por ejemplo,
+`diverso_1.0.5.apk`). Es el que enlazan la landing, su código QR y el aviso de la app. Cada release lleva además **el
+mismo archivo como `diverso.apk`**: los enlaces y QR repartidos hasta la 1.0.4 usan
+`releases/latest/download/diverso.apk` y, sin esa copia, darían 404. Está firmado con la **llave de release de
 Diverso**, no con la de depuración:
 
 - **Dónde está la llave:** en `C:\Users\omega\OneDrive\Documentos\Diverso-firma\`, fuera del repositorio. Allí están
@@ -107,10 +109,11 @@ Pasos para una versión nueva:
    usa CMake 3.31.6 (trae ninja 1.12): `cmake.dir=<ruta del Android SDK>/cmake/3.31.6` en
    `android/local.properties`, con barras normales (`/`).
 3. Fírmalo con la llave de Diverso:
-   `tools/release/sign-apk.sh app-release.apk diverso.apk`. El script imprime la verificación (el DN y la huella
+   `tools/release/sign-apk.sh app-release.apk diverso_X.Y.Z.apk`. El script imprime la verificación (el DN y la huella
    del certificado, que debe ser la de arriba) y falla si no queda exactamente un firmante. `DIVERSO_SIGNING_DIR`
    cambia la carpeta de la llave. Para probar el script sin la llave real: `tools/release/sign-apk.test.sh <cualquier.apk>`.
-4. Publícalo: `gh release create vX.Y.Z diverso.apk --title "Diverso X.Y.Z" --latest`.
+4. Publícalo con los dos nombres: `cp diverso_X.Y.Z.apk diverso.apk` y
+   `gh release create vX.Y.Z diverso_X.Y.Z.apk diverso.apk --title "Diverso X.Y.Z" --latest`.
 5. Cuando el release ya esté publicado, actualiza `apps/landing/src/config/site.ts`: `VERSION`, `SIZE_MB`,
    `RELEASE_DATE` y `RELEASE_DATE_ISO` (juntas), `VERSION_CODE` (el mismo `android.versionCode` del paso 1) y
    `RELEASE_NOTES` (qué cambió, en texto corto: es lo que lee la gente en el aviso). Si la versión **tiene** que
@@ -133,15 +136,26 @@ salir de ella. Solo en Android (en iOS y web no hace nada). Código en `src/feat
   se ignora sin avisar ni fallar.
   Si el `version.json` quedara comprometido, la app solo acepta APK de los releases de este repositorio en GitHub y
   Android se niega a instalar una actualización de `com.diversoapp.viajero` firmada con otra llave.
-- **Cuándo:** al abrir la app y al volver a primer plano, esto último como máximo una vez cada 6 horas.
+- **Cuándo:** al abrir la app y al volver a primer plano, esto último como máximo una vez cada 6 horas. También cuando
+  la persona toca «Buscar actualización» en Perfil.
 - **Qué compara:** hay versión nueva si el `versionCode` remoto es mayor que el instalado (se lee del paquete
   nativo con `expo-application`: `nativeBuildVersion`). Es obligatoria si el instalado es menor que
   `minVersionCode`.
 - **Qué ve la persona:** si es opcional, una hoja con «Hay una versión nueva», la versión, las notas y
   «Actualizar» / «Más tarde»; «Más tarde» oculta esa versión (`versionCode`) en el dispositivo
   (AsyncStorage) hasta que salga otra. Si es obligatoria, una pantalla que bloquea con solo «Actualizar».
+- **En Perfil, «Versión de la app»** (`AppVersionView`, al final de la pantalla): la versión instalada
+  (`nativeApplicationVersion`, del paquete nativo) y «Buscar actualización». Si hay una versión nueva —también la que se
+  dejó para «Más tarde»— la descarga y abre el instalador ahí mismo, sin la hoja; si no hay, o si falla la búsqueda, la
+  descarga o la instalación, lo dice y deja reintentar. En iOS y en la web muestra la versión y explica que solo se
+  actualiza en Android. Comparte el estado con el aviso (`AppUpdateProvider`): hay una sola descarga.
+- **Qué se puede medir:** la descarga informa sus bytes y la barra muestra el porcentaje real. La instalación la hace la
+  pantalla de Android, que no le informa su avance a la app (y la cierra al reemplazarla): ahí la barra se mueve sin
+  porcentaje y dice «Instalando…». Si el instalador se cierra y la app sigue abierta, no se instaló; Android no dice si
+  fue porque la persona canceló o porque no dio permiso, así que el mensaje cubre los dos casos.
 - **Cómo se instala:** descarga el APK a la caché con `expo-file-system` (con el porcentaje), lo deja como
-  `diverso-<versionCode>.apk` (reutiliza el ya descargado y borra los de versiones viejas) y abre el instalador de
+  `diverso_<version>.apk` (reutiliza el ya descargado y borra los de versiones viejas, también los
+  `diverso-<versionCode>.apk` de la 1.0.3 y la 1.0.4) y abre el instalador de
   Android con `expo-intent-launcher` (`ACTION_VIEW`, URI `content://` y permiso de lectura). Si falla, dice «No se
   pudo descargar la actualización.» con «Reintentar». `app.json` pide `REQUEST_INSTALL_PACKAGES`. Android siempre
   pide confirmar la instalación y, la primera vez, permitir «instalar apps desconocidas» desde Diverso.

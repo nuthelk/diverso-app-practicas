@@ -7,25 +7,25 @@ import { TypeScale, useTheme } from '@/ui/theme';
 
 import { UpdateDetails } from '../components/UpdateDetails';
 import { UPDATE_DISMISS_LABEL, UPDATE_TITLE } from '../model/update-text';
-import { useAppUpdateViewModel } from '../view-models/useAppUpdateViewModel';
+import { useAppUpdate } from '../view-models/AppUpdateProvider';
+import type { AppUpdateViewModel } from '../view-models/useAppUpdateViewModel';
 
 /**
  * El aviso de versión nueva, visible desde cualquier pantalla (con o sin sesión: va en la raíz, encima
- * de la navegación). Sin versión nueva no pinta nada.
+ * de la navegación). Sin versión nueva, o si la persona la buscó desde Perfil (se sigue ahí), no se abre.
  * - Opcional: una hoja inferior que no bloquea; el velo, el atrás y el arrastre equivalen a «Más tarde»
  *   (el view model no deja posponer mientras descarga).
  * - Obligatoria: una pantalla completa que bloquea (el atrás de Android no la cierra) con solo «Actualizar».
  */
 export function AppUpdateView() {
-  const vm = useAppUpdateViewModel();
+  const vm = useAppUpdate();
   if (vm.manifest === null) return null;
-  const visible = vm.phase !== 'idle';
 
-  if (vm.mandatory) return <BlockingUpdate vm={vm} visible={visible} />;
+  if (vm.mandatory) return <BlockingUpdate vm={vm} />;
   return (
     <BottomSheet
       testID="app-update-sheet"
-      visible={visible}
+      visible={vm.noticeOpen}
       onClose={() => void vm.postpone()}
       title={UPDATE_TITLE}
       dismissLabel={UPDATE_DISMISS_LABEL}
@@ -35,14 +35,14 @@ export function AppUpdateView() {
   );
 }
 
-function BlockingUpdate({ vm, visible }: { vm: ReturnType<typeof useAppUpdateViewModel>; visible: boolean }) {
+function BlockingUpdate({ vm }: { vm: AppUpdateViewModel }) {
   const theme = useTheme();
   const p = theme.palette;
   const insets = useSafeAreaInsets();
   return (
     <Modal
       testID="app-update-blocking"
-      visible={visible}
+      visible={vm.noticeOpen}
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
