@@ -381,6 +381,58 @@ describe('«Buscar actualización» (desde Perfil)', () => {
     expect(downloadApk).toHaveBeenCalledTimes(1);
   });
 
+  describe('una búsqueda que falló no calla la consulta automática al volver a la app', () => {
+    /** Busca sin conexión y vuelve a la app cuando ya toca consultar, con [next] como respuesta. */
+    async function searchOfflineAndReturn(next: VersionManifest | null) {
+      const hook = await mountUpToDate(null);
+      await search(hook);
+      expect(hook.result.current).toMatchObject({ phase: 'error', failure: 'check' });
+      jest.mocked(fetchVersionManifest).mockResolvedValue(next);
+      now += CHECK_INTERVAL_MS;
+      await appState.goToBackgroundAndBack();
+      return hook;
+    }
+
+    test.each([
+      ['opcional', manifest(), false],
+      ['obligatoria', manifest({ minVersionCode: 3 }), true],
+    ])('si hay una versión nueva %s, abre el aviso y quita el error', async (_kind, next, mandatory) => {
+      const hook = await searchOfflineAndReturn(next);
+      expect(hook.result.current).toMatchObject({ phase: 'available', manifest: next, mandatory, failure: null, noticeOpen: true });
+      expect(downloadApk).not.toHaveBeenCalled();
+    });
+
+    test('si ya tiene la última versión, responde lo que la persona había preguntado', async () => {
+      const hook = await searchOfflineAndReturn(manifest({ versionCode: 2 }));
+      expect(hook.result.current).toMatchObject({ phase: 'current', failure: null, noticeOpen: false });
+    });
+
+    test('si la nueva es la que dejó para «Más tarde», quita el error sin avisar ni decir que está al día', async () => {
+      jest.mocked(readPostponedVersionCode).mockResolvedValue(3);
+      const hook = await searchOfflineAndReturn(manifest());
+      expect(hook.result.current).toMatchObject({ phase: 'idle', failure: null, noticeOpen: false });
+    });
+
+    test('si sigue sin respuesta, el error se queda', async () => {
+      const hook = await searchOfflineAndReturn(null);
+      expect(hook.result.current).toMatchObject({ phase: 'error', failure: 'check', noticeOpen: false });
+    });
+  });
+
+  test.each([
+    ['download', () => jest.mocked(downloadApk).mockRejectedValueOnce(new Error('UnableToDownload'))],
+    ['installer', () => jest.mocked(openInstaller).mockRejectedValueOnce(new Error('ActivityNotFound'))],
+  ] as const)('el error de `%s` no lo tapa la consulta automática: hay una versión a medio instalar', async (failure, breakStep) => {
+    const hook = await mountUpToDate();
+    breakStep();
+    await search(hook);
+    expect(hook.result.current).toMatchObject({ phase: 'error', failure });
+
+    now += CHECK_INTERVAL_MS;
+    await appState.goToBackgroundAndBack();
+    expect(hook.result.current).toMatchObject({ phase: 'error', failure, manifest: manifest(), noticeOpen: false });
+  });
+
   test('distingue la descarga que falla del instalador que no abre; reintentar descarga sin volver a buscar', async () => {
     const hook = await mountUpToDate();
     jest.mocked(downloadApk).mockRejectedValueOnce(new Error('UnableToDownload'));
