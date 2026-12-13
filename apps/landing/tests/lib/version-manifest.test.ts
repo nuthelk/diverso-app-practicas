@@ -28,13 +28,13 @@ describe('versionManifest', () => {
     });
   });
 
-  it('vale lo acordado para la 1.0.4', () => {
-    expect(manifest.version).toBe('1.0.4');
-    expect(manifest.versionCode).toBe(5);
+  it('vale lo acordado para la 1.0.5', () => {
+    expect(manifest.version).toBe('1.0.5');
+    expect(manifest.versionCode).toBe(6);
     expect(manifest.minVersionCode).toBe(1);
     expect(manifest.publishedAt).toBe('2026-12-12');
     expect(manifest.notes).toBe(
-      'Nuevo diseño: fondo blanco en modo claro y negro en modo oscuro, con el verde solo en lo importante.',
+      'Mira qué versión tienes y busca actualizaciones desde tu Perfil. El botón de cada plan ahora dice «Reservar y pagar».',
     );
   });
 
