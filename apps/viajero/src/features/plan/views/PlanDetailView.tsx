@@ -34,6 +34,7 @@ import {
 import { PlanAgencyCard } from '../components/PlanAgencyCard';
 import { GLASS_INSET, GLASS_SIZE, planTopBarMetrics, PlanTopBar } from '../components/PlanTopBar';
 import { ReviewItem } from '../components/ReviewItem';
+import { sharePlan } from '../device/share-plan';
 import { takePlanPreview } from '../model/plan-preview';
 import { useContainerTransform, type PlanStage } from '../hooks/use-container-transform';
 import { usePlanDetailViewModel } from '../view-models/usePlanDetailViewModel';
@@ -52,7 +53,7 @@ export interface PlanDetailViewProps {
  * a comparar» quedan fijos encima; al scrollear, cuando la hoja llega a ellos, aparece detrás una barra
  * con el fondo de la página y el título (`PlanTopBar`) y los íconos de la barra de estado pasan de
  * claros a los del tema, en el mismo umbral. La hoja trae: categoría · duración · lugar,
- * título, puntaje, agencia, «La experiencia», «Incluye», «Itinerario», «Punto de encuentro»,
+ * título, puntaje, «Compartir plan», agencia, «La experiencia», «Incluye», «Itinerario», «Punto de encuentro»,
  * «Política de cancelación» y al final las reseñas (OK-7). Debajo del scroll (no encima), la barra
  * con la fecha elegida, el precio y «Reservar y pagar»; «Cambiar» abre «Elige la fecha». Comparar usa
  * la selección de Explorar (`compare-selection`). «Volver» y «Ver otros planes» usan `safeGoBack`
@@ -301,12 +302,21 @@ function PlanDetailContent({
   );
 }
 
-/** Lo de la hoja que se ve al abrir (el primer viewport): la cabecera, la agencia, «La experiencia» e «Incluye». */
+/** Lo de la hoja que se ve al abrir (el primer viewport): la cabecera, «Compartir plan», la agencia, «La experiencia» e «Incluye». */
 function PlanFirstScreen({ plan }: { plan: Plan }) {
   const included = includedItems(plan);
   return (
     <>
       <PlanFacts plan={plan} />
+      <Button
+        variant="outline"
+        size="small"
+        icon="share"
+        label="Compartir plan"
+        accessibilityHint="Abre las opciones para compartir"
+        onPress={() => void sharePlan(plan)}
+        style={styles.share}
+      />
       {plan.agency !== null ? <PlanAgencyCard agency={plan.agency} /> : null}
       {plan.description !== '' ? (
         <DetailSection title="La experiencia" gap={6}>
@@ -378,6 +388,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radii.sheet,
     borderTopRightRadius: Radii.sheet,
   },
+  share: { alignSelf: 'flex-start' },
   // «Cómo llegar» bajo la dirección: su ícono alineado con el texto (el botón trae 12 de relleno).
   directions: { alignSelf: 'flex-start', marginLeft: -12 },
   // En pantallas anchas (web) una columna de lectura centrada: sin esto las líneas cruzaban toda la

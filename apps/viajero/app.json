@@ -2,7 +2,7 @@
   "expo": {
     "name": "Diverso App",
     "slug": "diverso-viajero",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "diverso",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.diversoapp.viajero",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],

@@ -62,6 +62,7 @@ const iconMap = {
   'rotate-ccw': ['FE', 'rotate-ccw'],
   search: ['FE', 'search'],
   send: ['FE', 'send'],
+  share: ['FE', 'share-2'],
   shield: ['FE', 'shield'],
   'shield-alert': ['MCI', 'shield-alert-outline'],
   'shield-check': ['MCI', 'shield-check-outline'],

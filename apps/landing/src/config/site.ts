@@ -7,7 +7,7 @@
  */
 
 /** (VERSION) Versión de la app. De aquí sale el enlace de descarga: súbela solo cuando su release ya esté publicado. */
-export const VERSION = '1.0.5';
+export const VERSION = '1.0.6';
 
 /**
  * (APK_URL) Enlace de descarga del APK: el botón, el código QR y `/version.json`. Es `diverso_<versión>.apk` del release
@@ -18,9 +18,9 @@ export const APK_URL = `https://github.com/nuthelk/diverso-app-practicas/release
 
 /**
  * (VERSION_CODE) Número de versión que compara la app (`android.versionCode` de `apps/viajero/app.json`): 1.0.0 = 1,
- * 1.0.1 = 2, 1.0.2 = 3, 1.0.3 = 4, 1.0.4 = 5, 1.0.5 = 6. Súbelo en cada APK nuevo; la app avisa cuando es mayor que el suyo. Se publica en `/version.json`.
+ * 1.0.1 = 2, 1.0.2 = 3, 1.0.3 = 4, 1.0.4 = 5, 1.0.5 = 6, 1.0.6 = 7. Súbelo en cada APK nuevo; la app avisa cuando es mayor que el suyo. Se publica en `/version.json`.
  */
-export const VERSION_CODE = 6;
+export const VERSION_CODE = 7;
 
 /**
  * (MIN_VERSION_CODE) Versión más vieja que aún puede usarse. La app con un `versionCode` menor a este debe actualizar
@@ -30,9 +30,9 @@ export const MIN_VERSION_CODE = 1;
 
 /** (NOTAS) Qué cambió en esta versión, en una o dos frases: es el texto del aviso de actualización en la app. */
 export const RELEASE_NOTES =
-  'Mira qué versión tienes y busca actualizaciones desde tu Perfil. El botón de cada plan ahora dice «Reservar y pagar».';
+  'Comparte un plan con quien quieras y mira el total completo antes de pagar.';
 
-/** (TAMAÑO) Peso del APK en MB (34 752 351 bytes en la v1.0.5, como lo muestra Android). */
+/** (TAMAÑO) Peso del APK en MB (34 752 351 bytes en la v1.0.6, como lo muestra Android). */
 export const SIZE_MB = '34,8';
 
 /** (FECHA) Fecha de publicación del APK. */

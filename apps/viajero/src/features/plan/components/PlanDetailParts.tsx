@@ -202,6 +202,8 @@ export function PlanDetailSkeleton() {
         </View>
         <Skeleton width={280} height={26} radius={8} />
         <Skeleton width={180} height={14} radius={6} />
+        {/* «Compartir plan». */}
+        <Skeleton width={158} height={40} radius={20} />
         <Skeleton height={74} radius={20} />
       </View>
     </View>

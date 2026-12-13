@@ -4,6 +4,7 @@ import { downloadApk, openInstaller } from '@/features/app-update/device/apk-ins
 import { fetchVersionManifest } from '@/features/app-update/device/fetch-version-manifest';
 import { installedVersionCode, installedVersionName } from '@/features/app-update/device/installed-version';
 import { postponeVersionCode, readPostponedVersionCode } from '@/features/app-update/device/update-storage';
+import { CHECK_INTERVAL_MS } from '@/features/app-update/model/update-rules';
 import type { VersionManifest } from '@/features/app-update/model/version-manifest';
 import { AppUpdateProvider } from '@/features/app-update/view-models/AppUpdateProvider';
 import { AppUpdateView } from '@/features/app-update/views/AppUpdateView';
@@ -170,6 +171,33 @@ test('sin internet al buscar: lo explica, y reintentar vuelve a buscar', async (
   jest.mocked(fetchVersionManifest).mockResolvedValue(manifest({ version: '1.0.4', versionCode: 5 }));
   await press(RETRY);
   expect(screen.getByText('Ya tienes la versión más reciente.')).toBeOnTheScreen();
+});
+
+describe('sin internet al buscar, y al volver a la app ya hay conexión', () => {
+  const SEARCH_FAILED = 'No pudimos buscar la actualización. Revisa tu conexión a internet e intenta de nuevo.';
+  async function searchOfflineAndReturn(next: VersionManifest) {
+    await renderSection(null);
+    await press(SEARCH);
+    expect(screen.getByText(SEARCH_FAILED)).toBeOnTheScreen();
+    jest.mocked(fetchVersionManifest).mockResolvedValue(next);
+    jest.setSystemTime(Date.now() + CHECK_INTERVAL_MS);
+    await appState.goToBackgroundAndBack();
+    await advanceTime(600);
+  }
+
+  test('con una versión nueva sale el aviso, y la tarjeta ya no dice que falló', async () => {
+    await searchOfflineAndReturn(manifest());
+    expect(screen.getByText('Hay una versión nueva')).toBeOnTheScreen();
+    expect(screen.queryByText(SEARCH_FAILED, { includeHiddenElements: true })).toBeNull();
+  });
+
+  test('sin versión nueva, la tarjeta lo dice y deja buscar otra vez', async () => {
+    await searchOfflineAndReturn(manifest({ version: '1.0.4', versionCode: 5 }));
+    expect(screen.getByText('Ya tienes la versión más reciente.')).toBeOnTheScreen();
+    expect(screen.queryByText(SEARCH_FAILED)).toBeNull();
+    expect(button(SEARCH)).toBeEnabled();
+    expect(screen.queryByText('Hay una versión nueva')).toBeNull();
+  });
 });
 
 test('si la descarga se corta: lo explica, y reintentar descarga de nuevo', async () => {

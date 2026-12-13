@@ -1,4 +1,4 @@
-import { configFrom, metroHost, SUPPORT_WHATSAPP, whatsAppNumber } from '@/core/config/diverso-config';
+import { configFrom, LANDING_URL, metroHost, SUPPORT_WHATSAPP, whatsAppNumber } from '@/core/config/diverso-config';
 
 describe('configFrom', () => {
   test('sin variables usa la instancia local de Supabase (puerto 54331)', () => {
@@ -38,6 +38,7 @@ describe('configFrom', () => {
   });
 
   test('el manifiesto de versiones es el version.json de la landing', () => {
+    expect(LANDING_URL).toBe('https://diverso-landing.vercel.app');
     expect(configFrom({}).versionManifestUrl).toBe('https://diverso-landing.vercel.app/version.json');
   });
 

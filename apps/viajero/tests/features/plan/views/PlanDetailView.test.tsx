@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { Linking, StyleSheet } from 'react-native';
+import { Linking, Share, StyleSheet } from 'react-native';
 
 import {
   Agency,
@@ -655,6 +655,60 @@ describe('comparar desde la ficha (la selección de Explorar)', () => {
 
     expect(compareSelection().map((p) => p.id)).toEqual(['a', 'b', 'c']);
     expect(screen.getByText('Puedes comparar hasta 3 planes a la vez.')).toBeOnTheScreen();
+  });
+});
+
+describe('«Compartir plan»', () => {
+  afterEach(async () => {
+    await act(() => hideSnackbar());
+  });
+  const shareButton = () => within(screen.getByTestId('plan-detail-column')).getByRole('button', { name: 'Compartir plan' });
+
+  test('va en la hoja, debajo del título y antes de la agencia', async () => {
+    const agency = new Agency({
+      id: 'ag-1',
+      name: 'Rutas de Antioquia Cultural',
+      rntNumber: '12345',
+      commercialRegistration: '999',
+      verificationStatus: VerificationStatus.pending,
+    });
+    await renderPlanDetail(new FakeCatalogRepository({ details: { 'plan-1': new Plan({ ...testPlan(), agency }) } }));
+
+    const column = within(screen.getByTestId('plan-detail-column'));
+    expect(within(shareButton()).getByTestId('icon-share', { includeHiddenElements: true })).toBeTruthy();
+    expect(shareButton().props.accessibilityHint).toBe('Abre las opciones para compartir');
+    expect(column.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+      'Compartir plan',
+      'Rutas de Antioquia Cultural, RNT 12345',
+    ]);
+  });
+
+  test('tocarlo abre el menú del sistema con el texto de este plan', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    await renderPlanDetail(catalogWithDates());
+
+    await fireEvent.press(shareButton());
+
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(share.mock.calls[0]![0]).toMatchObject({ message: expect.stringContaining('Santa Fe termal, en ') });
+  });
+
+  test('si no se puede compartir, lo avisa en la ficha', async () => {
+    jest.spyOn(Share, 'share').mockRejectedValue(new Error('Share is not supported in this browser'));
+    await renderPlanDetail(catalogWithDates());
+
+    await fireEvent.press(shareButton());
+    await act(async () => {});
+
+    expect(screen.getByText('No pudimos abrir las opciones para compartir.')).toBeOnTheScreen();
+  });
+
+  test('mientras carga o con error no está: todavía no hay plan que compartir', async () => {
+    const catalog = catalogWithDates();
+    catalog.failure = new Error('sin red');
+    await renderPlanDetail(catalog);
+
+    expect(screen.queryByRole('button', { name: 'Compartir plan' })).toBeNull();
   });
 });
 

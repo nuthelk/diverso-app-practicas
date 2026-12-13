@@ -55,14 +55,19 @@ const initialState: State = {
   noticeOpen: false,
 };
 
-/** Una consulta automática solo cambia lo que se ve si no hay una búsqueda, descarga o instalación en curso. */
-const isQuiet = (phase: UpdatePhase) => phase === 'idle' || phase === 'current' || phase === 'available';
+/**
+ * Una consulta automática solo cambia lo que se ve si no hay nada a medias: una búsqueda, descarga o instalación
+ * en curso, o una versión que no se pudo descargar o instalar. Una búsqueda que falló no dejó nada a medias.
+ */
+const isQuiet = ({ phase, failure }: State) =>
+  phase === 'idle' || phase === 'current' || phase === 'available' || (phase === 'error' && failure === 'check');
 
 /**
  * Actualización de la app (solo Android): consulta el `version.json` de la landing al abrir la app, al
  * volver a primer plano (como máximo cada 6 horas) y cuando la persona lo pide; compara con el
  * `versionCode` instalado y lleva la descarga y la instalación. Un fallo de la consulta automática es
- * silencioso; el de una búsqueda se explica. Hay una sola instancia, en `AppUpdateProvider`.
+ * silencioso; el de una búsqueda se explica hasta que otra consulta responda. Hay una sola instancia, en
+ * `AppUpdateProvider`.
  */
 export function useAppUpdateViewModel(): AppUpdateViewModel {
   const [state, setState] = useState<State>(initialState);
@@ -80,9 +85,15 @@ export function useAppUpdateViewModel(): AppUpdateViewModel {
     lastCheckAt.current = now;
     const kind = updateKind({ manifest, installedVersionCode: installed, postponedVersionCode: await readPostponedVersionCode() });
     setState((current) => {
-      if (!isQuiet(current.phase)) return current;
-      // «Ya tienes la versión más reciente» sigue siendo cierto: no se borra.
-      if (kind === null) return current.phase === 'current' ? current : initialState;
+      if (!isQuiet(current)) return current;
+      if (kind === null) {
+        // «Ya tienes la versión más reciente» sigue siendo cierto: no se borra.
+        if (current.phase === 'current') return current;
+        // La búsqueda que falló ya tiene respuesta. Si hay una versión nueva que dejó para «Más tarde», no está
+        // al día: solo se quita el error.
+        const upToDate = manifest.versionCode <= installed;
+        return current.failure === 'check' && upToDate ? { ...initialState, phase: 'current' } : initialState;
+      }
       return { ...initialState, phase: 'available', manifest, mandatory: kind === 'mandatory', noticeOpen: true };
     });
   }, []);
