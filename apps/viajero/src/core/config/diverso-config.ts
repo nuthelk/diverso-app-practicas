@@ -54,7 +54,9 @@ const LOCAL_URL = `http://127.0.0.1:${LOCAL_PORT}`;
 /** Clave publicable de la instancia local (la misma que trae `supabase start` por defecto). */
 const LOCAL_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 const PAYMENT_RESULT_PATH = '/pago/resultado';
-const VERSION_MANIFEST_URL = 'https://diverso-landing.vercel.app/version.json';
+/** La landing: de ahí se descarga la app («Compartir plan») y ahí vive su `version.json`. */
+export const LANDING_URL = 'https://diverso-landing.vercel.app';
+const VERSION_MANIFEST_URL = `${LANDING_URL}/version.json`;
 
 /**
  * Arma la configuración a partir de las variables (vacío = ausente). [devHost]: host de
