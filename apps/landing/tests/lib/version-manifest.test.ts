@@ -28,13 +28,13 @@ describe('versionManifest', () => {
     });
   });
 
-  it('vale lo acordado para la 1.0.5', () => {
-    expect(manifest.version).toBe('1.0.5');
-    expect(manifest.versionCode).toBe(6);
+  it('vale lo acordado para la 1.0.6', () => {
+    expect(manifest.version).toBe('1.0.6');
+    expect(manifest.versionCode).toBe(7);
     expect(manifest.minVersionCode).toBe(1);
     expect(manifest.publishedAt).toBe('2026-12-12');
     expect(manifest.notes).toBe(
-      'Mira qué versión tienes y busca actualizaciones desde tu Perfil. El botón de cada plan ahora dice «Reservar y pagar».',
+      'Comparte un plan con quien quieras y mira el total completo antes de pagar.',
     );
   });
 
