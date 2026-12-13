@@ -5,7 +5,8 @@ import { startActivityAsync } from 'expo-intent-launcher';
 import { apkFileName, downloadPercent } from '../model/update-rules';
 import type { VersionManifest } from '../model/version-manifest';
 
-const OWN_FILES = /^diverso-\d+\.apk(\.part)?$/;
+/** Los APK de esta app en la caché. La 1.0.3 y la 1.0.4 los guardaban como `diverso-<versionCode>.apk`. */
+const OWN_FILES = /^diverso(_\d+(\.\d+)+|-\d+)\.apk(\.part)?$/;
 const PACKAGE_MIME_TYPE = 'application/vnd.android.package-archive';
 /** `Intent.FLAG_GRANT_READ_URI_PERMISSION`: el instalador puede leer el archivo de la app. */
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
@@ -32,7 +33,7 @@ export function downloadApk(manifest: VersionManifest, onProgress: (percent: num
 
 async function fetchApk(manifest: VersionManifest, onProgress: (percent: number) => void): Promise<string> {
   const cache = new Directory(Paths.cache);
-  const name = apkFileName(manifest.versionCode);
+  const name = apkFileName(manifest.version);
   const target = new File(cache, name);
   for (const entry of cache.list()) {
     if (entry instanceof File && OWN_FILES.test(entry.name) && (entry.name !== name || entry.size <= 0)) entry.delete();

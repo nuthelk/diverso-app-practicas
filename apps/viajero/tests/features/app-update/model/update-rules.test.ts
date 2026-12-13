@@ -77,8 +77,8 @@ describe('shouldCheck: como máximo una vez cada 6 horas, salvo al abrir', () =>
 });
 
 describe('apkFileName', () => {
-  test('lleva el versionCode para reutilizar la descarga de esa versión y borrar las viejas', () => {
-    expect(apkFileName(3)).toBe('diverso-3.apk');
+  test('es `diverso_<versión>.apk`', () => {
+    expect(apkFileName('1.0.4')).toBe('diverso_1.0.4.apk');
   });
 });
 

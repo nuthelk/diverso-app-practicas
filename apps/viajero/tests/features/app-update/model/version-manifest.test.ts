@@ -54,6 +54,13 @@ describe('parseVersionManifest', () => {
     expect(parseVersionManifest({ ...valid, [field]: value })).toBeNull();
   });
 
+  test.each(['../1.0.5', '1.0/5', '1.0.5 beta', 'v1.0.5', '1', '1..5', '1.0.5.'])(
+    'la versión da nombre al archivo: %p no son números separados por puntos y se ignora',
+    (version) => {
+      expect(parseVersionManifest({ ...valid, version })).toBeNull();
+    },
+  );
+
   test.each(['version', 'apkUrl', 'notes', 'publishedAt'])('«%s» vacío, en blanco o que no es texto se ignora', (field) => {
     expect(parseVersionManifest({ ...valid, [field]: '' })).toBeNull();
     expect(parseVersionManifest({ ...valid, [field]: '   ' })).toBeNull();
@@ -89,7 +96,7 @@ describe('parseVersionManifest', () => {
   });
 
   test('un apkUrl de un release con etiqueta también vale', () => {
-    const apkUrl = 'https://github.com/nuthelk/diverso-app-practicas/releases/download/v1.0.2/diverso.apk';
+    const apkUrl = 'https://github.com/nuthelk/diverso-app-practicas/releases/download/v1.0.5/diverso_1.0.5.apk';
     expect(parseVersionManifest({ ...valid, apkUrl })?.apkUrl).toBe(apkUrl);
   });
 });

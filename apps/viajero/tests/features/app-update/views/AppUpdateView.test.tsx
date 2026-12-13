@@ -5,6 +5,7 @@ import { fetchVersionManifest } from '@/features/app-update/device/fetch-version
 import { installedVersionCode } from '@/features/app-update/device/installed-version';
 import { postponeVersionCode, readPostponedVersionCode } from '@/features/app-update/device/update-storage';
 import type { VersionManifest } from '@/features/app-update/model/version-manifest';
+import { AppUpdateProvider } from '@/features/app-update/view-models/AppUpdateProvider';
 import { AppUpdateView } from '@/features/app-update/views/AppUpdateView';
 
 import { controlAppState } from '../../../support/app-state';
@@ -35,7 +36,11 @@ const manifest = (over: Partial<VersionManifest> = {}): VersionManifest => ({
 let appState: ReturnType<typeof controlAppState>;
 
 async function renderNotice() {
-  await renderWithTheme(<AppUpdateView />);
+  await renderWithTheme(
+    <AppUpdateProvider>
+      <AppUpdateView />
+    </AppUpdateProvider>,
+  );
   // La consulta de la versión es asíncrona: se espera a que termine y a que la hoja termine de subir.
   await act(async () => {});
   await advanceTime(600);

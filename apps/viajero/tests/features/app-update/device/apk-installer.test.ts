@@ -95,11 +95,11 @@ beforeEach(() => {
 });
 
 describe('downloadApk', () => {
-  test('descarga el APK a la caché con el nombre de su versionCode y devuelve su ubicación', async () => {
+  test('descarga el APK a la caché como `diverso_<versión>.apk` y devuelve su ubicación', async () => {
     const uri = await downloadApk(manifest, () => {});
-    expect(mockFs.downloads).toEqual([{ url: manifest.apkUrl, to: 'diverso-3.apk.part' }]);
-    expect(uri).toBe('file:///cache/diverso-3.apk');
-    expect([...mockFs.files.keys()]).toEqual(['diverso-3.apk']);
+    expect(mockFs.downloads).toEqual([{ url: manifest.apkUrl, to: 'diverso_1.0.2.apk.part' }]);
+    expect(uri).toBe('file:///cache/diverso_1.0.2.apk');
+    expect([...mockFs.files.keys()]).toEqual(['diverso_1.0.2.apk']);
   });
 
   test('informa el progreso en porcentaje', async () => {
@@ -113,29 +113,36 @@ describe('downloadApk', () => {
   });
 
   test('reutiliza el archivo ya descargado de la misma versión sin volver a bajarlo', async () => {
-    mockFs.files.set('diverso-3.apk', 1000);
+    mockFs.files.set('diverso_1.0.2.apk', 1000);
     const seen: number[] = [];
     const uri = await downloadApk(manifest, (percent) => seen.push(percent));
-    expect(uri).toBe('file:///cache/diverso-3.apk');
+    expect(uri).toBe('file:///cache/diverso_1.0.2.apk');
     expect(mockFs.downloads).toEqual([]);
     expect(seen).toEqual([100]);
   });
 
   test('borra los APK de versiones anteriores y las descargas a medias, y deja lo que no es suyo', async () => {
-    mockFs.files.set('diverso-2.apk', 900);
-    mockFs.files.set('diverso-1.apk', 800);
-    mockFs.files.set('diverso-2.apk.part', 10);
+    mockFs.files.set('diverso_1.0.1.apk', 900);
+    mockFs.files.set('diverso_1.0.0.apk', 800);
+    mockFs.files.set('diverso_1.0.1.apk.part', 10);
     mockFs.files.set('foto.jpg', 5);
     await downloadApk(manifest, () => {});
-    expect([...mockFs.files.keys()].sort()).toEqual(['diverso-3.apk', 'foto.jpg']);
+    expect([...mockFs.files.keys()].sort()).toEqual(['diverso_1.0.2.apk', 'foto.jpg']);
+  });
+
+  test('también borra los que dejaron la 1.0.3 y la 1.0.4, que los guardaban como `diverso-<versionCode>.apk`', async () => {
+    mockFs.files.set('diverso-5.apk', 900);
+    mockFs.files.set('diverso-5.apk.part', 10);
+    await downloadApk(manifest, () => {});
+    expect([...mockFs.files.keys()]).toEqual(['diverso_1.0.2.apk']);
   });
 
   test('un archivo vacío de esa versión no se reutiliza: se borra y se vuelve a descargar', async () => {
-    mockFs.files.set('diverso-3.apk', 0);
+    mockFs.files.set('diverso_1.0.2.apk', 0);
     const uri = await downloadApk(manifest, () => {});
-    expect(uri).toBe('file:///cache/diverso-3.apk');
-    expect(mockFs.downloads).toEqual([{ url: manifest.apkUrl, to: 'diverso-3.apk.part' }]);
-    expect([...mockFs.files.entries()]).toEqual([['diverso-3.apk', 1000]]);
+    expect(uri).toBe('file:///cache/diverso_1.0.2.apk');
+    expect(mockFs.downloads).toEqual([{ url: manifest.apkUrl, to: 'diverso_1.0.2.apk.part' }]);
+    expect([...mockFs.files.entries()]).toEqual([['diverso_1.0.2.apk', 1000]]);
   });
 
   test('una respuesta con el cuerpo vacío es una descarga fallida: no queda ni el .part ni el nombre final', async () => {
@@ -148,8 +155,8 @@ describe('downloadApk', () => {
     mockFs.downloadedBytes = 0;
     await expect(downloadApk(manifest, () => {})).rejects.toThrow();
     mockFs.downloadedBytes = 1000;
-    await expect(downloadApk(manifest, () => {})).resolves.toBe('file:///cache/diverso-3.apk');
-    expect([...mockFs.files.entries()]).toEqual([['diverso-3.apk', 1000]]);
+    await expect(downloadApk(manifest, () => {})).resolves.toBe('file:///cache/diverso_1.0.2.apk');
+    expect([...mockFs.files.entries()]).toEqual([['diverso_1.0.2.apk', 1000]]);
   });
 
   test('dos descargas de la misma versión a la vez comparten una sola: un solo .part', async () => {
@@ -158,9 +165,9 @@ describe('downloadApk', () => {
     const first = downloadApk(manifest, () => {});
     const second = downloadApk(manifest, () => {});
     release();
-    await expect(Promise.all([first, second])).resolves.toEqual(['file:///cache/diverso-3.apk', 'file:///cache/diverso-3.apk']);
+    await expect(Promise.all([first, second])).resolves.toEqual(['file:///cache/diverso_1.0.2.apk', 'file:///cache/diverso_1.0.2.apk']);
     expect(mockFs.downloads).toHaveLength(1);
-    expect([...mockFs.files.entries()]).toEqual([['diverso-3.apk', 1000]]);
+    expect([...mockFs.files.entries()]).toEqual([['diverso_1.0.2.apk', 1000]]);
   });
 
   test('terminada (o fallida) una descarga, la siguiente de esa versión ya no comparte la anterior', async () => {
@@ -174,24 +181,24 @@ describe('downloadApk', () => {
   test('si la descarga falla no queda un archivo a medias con el nombre final y el error se propaga', async () => {
     mockFs.downloadFailure = new Error('UnableToDownload');
     await expect(downloadApk(manifest, () => {})).rejects.toThrow('UnableToDownload');
-    expect(mockFs.files.has('diverso-3.apk')).toBe(false);
+    expect(mockFs.files.has('diverso_1.0.2.apk')).toBe(false);
   });
 
   test('tras un fallo, reintentar vuelve a descargar desde cero', async () => {
     mockFs.downloadFailure = new Error('UnableToDownload');
     await expect(downloadApk(manifest, () => {})).rejects.toThrow();
     mockFs.downloadFailure = null;
-    await expect(downloadApk(manifest, () => {})).resolves.toBe('file:///cache/diverso-3.apk');
-    expect(mockFs.files.get('diverso-3.apk')).toBe(1000);
+    await expect(downloadApk(manifest, () => {})).resolves.toBe('file:///cache/diverso_1.0.2.apk');
+    expect(mockFs.files.get('diverso_1.0.2.apk')).toBe(1000);
   });
 });
 
 describe('openInstaller', () => {
   test('abre el instalador de Android con la URI content:// del archivo, su tipo y el permiso de lectura', async () => {
-    await openInstaller('file:///cache/diverso-3.apk');
+    await openInstaller('file:///cache/diverso_1.0.2.apk');
     expect(IntentLauncher.startActivityAsync).toHaveBeenCalledTimes(1);
     expect(IntentLauncher.startActivityAsync).toHaveBeenCalledWith('android.intent.action.VIEW', {
-      data: 'content://com.diversoapp.viajero.FileSystemFileProvider/cached_expo_files/diverso-3.apk',
+      data: 'content://com.diversoapp.viajero.FileSystemFileProvider/cached_expo_files/diverso_1.0.2.apk',
       type: 'application/vnd.android.package-archive',
       // FLAG_GRANT_READ_URI_PERMISSION
       flags: 1,
@@ -200,6 +207,6 @@ describe('openInstaller', () => {
 
   test('si no se puede abrir el instalador, el error se propaga', async () => {
     jest.mocked(IntentLauncher.startActivityAsync).mockRejectedValueOnce(new Error('ActivityNotFound'));
-    await expect(openInstaller('file:///cache/diverso-3.apk')).rejects.toThrow('ActivityNotFound');
+    await expect(openInstaller('file:///cache/diverso_1.0.2.apk')).rejects.toThrow('ActivityNotFound');
   });
 });

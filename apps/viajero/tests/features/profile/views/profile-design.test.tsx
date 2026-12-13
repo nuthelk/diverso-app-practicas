@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { LEGAL_VERSION } from '@/core';
+import { AppUpdateProvider } from '@/features/app-update/view-models/AppUpdateProvider';
 import { ProfileView } from '@/features/profile/views/ProfileView';
 import { darkPalette, lightPalette, type Palette } from '@/ui/theme';
 
@@ -32,7 +33,12 @@ async function renderProfile({
   auth.profile = testProfile({ name: 'Valentina Restrepo', phone: '3104567890', createdAt: new Date('2026-11-02T15:00:00Z') });
   const profiles = new FakeProfileRepository({ profile: testProfile({ withDetails }) });
   await setWindowSize(390, 844);
-  await renderScreen(<ProfileView />, { dependencies: testDependencies({ auth, profiles, supportWhatsApp }), mode });
+  await renderScreen(
+    <AppUpdateProvider>
+      <ProfileView />
+    </AppUpdateProvider>,
+    { dependencies: testDependencies({ auth, profiles, supportWhatsApp }), mode },
+  );
   await settleScreen();
 }
 

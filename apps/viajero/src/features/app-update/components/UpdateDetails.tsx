@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button, Icon, Text } from '@/ui/components';
-import { pillRadius, TypeScale, useTheme } from '@/ui/theme';
+import { TypeScale, useTheme } from '@/ui/theme';
 
 import {
   downloadingText,
@@ -14,6 +14,7 @@ import {
   versionText,
 } from '../model/update-text';
 import type { AppUpdateViewModel } from '../view-models/useAppUpdateViewModel';
+import { UpdateProgressBar } from './UpdateProgressBar';
 
 /**
  * El cuerpo del aviso de versión nueva, igual en la hoja (opcional) y en la pantalla que bloquea
@@ -40,15 +41,7 @@ export function UpdateDetails({ vm }: { vm: AppUpdateViewModel }) {
         {phase === 'downloading' ? (
           <>
             <Text style={[TypeScale.label, { color: p.ink }]}>{downloadingText(progress)}</Text>
-            <View
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={downloadingText(progress)}
-              accessibilityValue={{ min: 0, max: 100, now: progress }}
-              style={[styles.track, { backgroundColor: p.tonal }]}
-            >
-              <View style={[styles.fill, { backgroundColor: p.ink, width: `${progress}%` }]} />
-            </View>
+            <UpdateProgressBar label={downloadingText(progress)} percent={progress} />
           </>
         ) : null}
         {phase === 'installing' ? (
@@ -81,7 +74,5 @@ const styles = StyleSheet.create({
   column: { gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   errorText: { flex: 1 },
-  track: { height: 8, borderRadius: pillRadius(8), overflow: 'hidden' },
-  fill: { height: 8 },
   actions: { gap: 10, paddingTop: 4 },
 });

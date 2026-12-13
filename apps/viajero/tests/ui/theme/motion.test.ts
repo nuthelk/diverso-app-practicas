@@ -99,6 +99,7 @@ describe('duraciones', () => {
       checkTick: { duration: 360, easing: 'emphasized' },
       paymentSpin: { duration: 1100, easing: 'linear' },
       paymentPulse: { duration: 800, easing: 'easeInOut' },
+      installSweep: { duration: 1400, easing: 'easeInOut' },
       snackbarIn: { duration: 300, easing: 'emphasized' },
       snackbarOut: { duration: 460, easing: 'emphasized' },
       noticeCollapse: { duration: 320, easing: 'emphasized' },

@@ -33,7 +33,7 @@ function isRepositoryReleaseUrl(raw: string): boolean {
 
 /** `version.json` de la landing: la versión vigente de la app y dónde bajarla. */
 export interface VersionManifest {
-  /** Nombre visible («1.0.1»). */
+  /** Nombre visible («1.0.1»): números separados por puntos. También da nombre al APK descargado. */
   readonly version: string;
   /** Entero que sube con cada versión publicada (`android.versionCode` de `app.json`). */
   readonly versionCode: number;
@@ -47,17 +47,18 @@ export interface VersionManifest {
 }
 
 const isCode = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const isVersion = (value: unknown): value is string => typeof value === 'string' && /^\d+(\.\d+)+$/.test(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 
 /**
- * Valida lo que respondió la red contra el contrato: enteros, textos no vacíos y un `apkUrl` de los
- * releases del repositorio. Devuelve null (se ignora, sin avisar a la persona) si algo no cumple;
+ * Valida lo que respondió la red contra el contrato: enteros, textos no vacíos, una `version` que sirve
+ * como nombre de archivo y un `apkUrl` de los releases del repositorio. Devuelve null (se ignora, sin avisar a la persona) si algo no cumple;
  * descarta los campos que no son del contrato.
  */
 export function parseVersionManifest(raw: unknown): VersionManifest | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const { version, versionCode, minVersionCode, apkUrl, notes, publishedAt } = raw as Record<string, unknown>;
-  if (!isText(version) || !isText(notes) || !isText(publishedAt)) return null;
+  if (!isVersion(version) || !isText(notes) || !isText(publishedAt)) return null;
   if (!isCode(versionCode) || !isCode(minVersionCode)) return null;
   if (!isText(apkUrl) || !isRepositoryReleaseUrl(apkUrl)) return null;
   return { version, versionCode, minVersionCode, apkUrl, notes, publishedAt };
