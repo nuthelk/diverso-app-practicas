@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Avatar from '@/shared/ui/Avatar';
 import Card from '@/shared/ui/Card';
+import Chips from '@/shared/ui/Chips';
 import Icon from '@/shared/ui/Icon';
 import { ICONS } from '@/shared/ui/icons';
 import Meter from '@/shared/ui/Meter';
@@ -18,44 +19,80 @@ const VISIBLE_DEPARTURES = 3;
 
 const countOf = (n: number, one: string, other: string) => `${n} ${plural(n, one, other)}`;
 
-/** «Próximas salidas»: las primeras salidas con su ocupación y, desplegable, quiénes van en cada una. */
+/** Qué salidas muestra la tarjeta: las próximas o las que ya salieron. */
+type DeparturesView = 'upcoming' | 'past';
+
+const VIEW_OPTIONS: { value: DeparturesView; label: string }[] = [
+  { value: 'upcoming', label: 'Próximas' },
+  { value: 'past', label: 'Ya salieron' },
+];
+
+/**
+ * Las salidas del plan: las próximas (de la más cercana a la más lejana) o, con el filtro «Ya salieron», las pasadas (de
+ * la más reciente a la más vieja). De cada vista se listan las primeras, con su ocupación, el enlace a la página de la
+ * salida y, desplegable, quiénes van o quiénes fueron.
+ */
 export default function DeparturesPanel({
   plan,
-  departures,
+  upcoming,
+  past,
   details,
   onSeeAll,
 }: {
   plan: Plan;
-  departures: Departure[];
+  upcoming: Departure[];
+  past: Departure[];
   details: BuyerDetailsState;
-  onSeeAll: () => void;
+  /** «Ver todas las salidas»: dice si se pidió mirando las que ya salieron, para abrir «Fechas y cupos» ahí. */
+  onSeeAll: (showingPast: boolean) => void;
 }) {
+  const [view, setView] = useState<DeparturesView>('upcoming');
+  const showingPast = view === 'past';
+  const departures = showingPast ? past : upcoming;
   const shown = departures.slice(0, VISIBLE_DEPARTURES);
+  const hasMore = departures.length > shown.length;
+
+  let description: string;
+  if (showingPast) {
+    description = hasMore
+      ? `Las ${shown.length} más recientes de ${departures.length}`
+      : countOf(departures.length, 'salida pasada', 'salidas pasadas');
+  } else {
+    description = hasMore
+      ? `Las ${shown.length} siguientes de ${departures.length} programadas`
+      : countOf(departures.length, 'salida programada', 'salidas programadas');
+  }
+
   return (
     <Card
-      title="Próximas salidas"
-      description={
-        departures.length > shown.length
-          ? `Las ${shown.length} siguientes de ${departures.length} programadas`
-          : countOf(departures.length, 'salida programada', 'salidas programadas')
-      }
+      title={showingPast ? 'Salidas pasadas' : 'Próximas salidas'}
+      description={description}
       action={
-        departures.length > shown.length && (
-          <button type="button" className="link text-detail" onClick={onSeeAll}>
+        hasMore && (
+          <button type="button" className="link text-detail" onClick={() => onSeeAll(showingPast)}>
             Ver todas las salidas
           </button>
         )
       }
       flush
     >
+      <div className="px-4.5 pb-3">
+        <Chips label="Qué salidas ver" size="sm" options={VIEW_OPTIONS} value={view} onChange={(next) => setView(next as DeparturesView)} />
+      </div>
       {shown.length === 0 ? (
         <p className="px-4.5 pb-5 text-ink-2">
-          <b className="text-ink">Este plan no tiene salidas próximas.</b> Agrega fechas en «Fechas y cupos» para poder vender.
+          {showingPast ? (
+            <b className="text-ink">Este plan todavía no tiene salidas pasadas.</b>
+          ) : (
+            <>
+              <b className="text-ink">Este plan no tiene salidas próximas.</b> Agrega fechas en «Fechas y cupos» para poder vender.
+            </>
+          )}
         </p>
       ) : (
         <ul>
           {shown.map((d) => (
-            <DepartureItem key={d.date.id} plan={plan} departure={d} details={details} />
+            <DepartureItem key={d.date.id} plan={plan} departure={d} departed={showingPast} details={details} />
           ))}
         </ul>
       )}
@@ -63,7 +100,18 @@ export default function DeparturesPanel({
   );
 }
 
-function DepartureItem({ plan, departure: d, details }: { plan: Plan; departure: Departure; details: BuyerDetailsState }) {
+function DepartureItem({
+  plan,
+  departure: d,
+  departed,
+  details,
+}: {
+  plan: Plan;
+  departure: Departure;
+  /** La salida ya partió: se habla de quiénes fueron, no de quiénes van. */
+  departed: boolean;
+  details: BuyerDetailsState;
+}) {
   const [open, setOpen] = useState(false);
   const total = d.date.cupo_total;
   const listId = `departure-${d.date.id}`;
@@ -71,7 +119,8 @@ function DepartureItem({ plan, departure: d, details }: { plan: Plan; departure:
   const date = shortDate(d.date.fecha);
   const weekday = day.slice(0, 3).toLowerCase();
   const breakdown = [
-    d.paidSeats > 0 && countOf(d.paidSeats, 'confirmado', 'confirmados'),
+    // De una que ya salió las reservas pagadas están completadas, no «confirmadas».
+    d.paidSeats > 0 && countOf(d.paidSeats, departed ? 'pagado' : 'confirmado', departed ? 'pagados' : 'confirmados'),
     d.pendingSeats > 0 && `${d.pendingSeats} por pagar`,
   ].filter(Boolean);
 
@@ -117,7 +166,7 @@ function DepartureItem({ plan, departure: d, details }: { plan: Plan; departure:
           aria-controls={listId}
           onClick={() => setOpen(!open)}
         >
-          {open ? 'Ocultar lista' : 'Ver quiénes van'}
+          {open ? 'Ocultar lista' : departed ? 'Ver quiénes fueron' : 'Ver quiénes van'}
           <Icon path={ICONS.chevron} className={`size-4 ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
@@ -126,10 +175,16 @@ function DepartureItem({ plan, departure: d, details }: { plan: Plan; departure:
         <div id={listId} className="mt-2">
           {d.buyers.length === 0 ? (
             <p className="rounded-block bg-sunken px-3.5 py-3 text-detail text-ink-2">
-              <b className="text-ink">Todavía nadie reserva esta salida.</b> Los {total} cupos siguen libres.
+              {departed ? (
+                <b className="text-ink">Nadie reservó esta salida.</b>
+              ) : (
+                <>
+                  <b className="text-ink">Todavía nadie reserva esta salida.</b> Los {total} cupos siguen libres.
+                </>
+              )}
             </p>
           ) : (
-            <ul aria-label={`Quiénes van el ${date}`} className="grid gap-2">
+            <ul aria-label={`${departed ? 'Quiénes fueron' : 'Quiénes van'} el ${date}`} className="grid gap-2">
               {d.buyers.map((b) => {
                 const showing = details.entries[b.bookingId];
                 return (

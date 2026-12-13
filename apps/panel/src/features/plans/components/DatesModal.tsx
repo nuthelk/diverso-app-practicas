@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import ErrorAlert from '@/shared/ui/ErrorAlert';
 import Field from '@/shared/ui/Field';
 import Dialog from '@/shared/ui/Dialog';
@@ -21,8 +21,23 @@ import SpotsStepper from './SpotsStepper';
  * con «Guardar cambios») y ofrece solo la acción que le corresponde: una libre se elimina, una con reservas se cancela
  * («Cancelar salida», con vista previa y motivo; quitarla queda desactivado con su motivo) y una cancelada muestra su
  * motivo y sus reembolsos. Las que ya salieron quedan plegadas y son de solo lectura.
+ *
+ * Cada fila enlaza a la página de su salida (`#/salidas/:id`). Seguir el enlace cambia de ruta y desmonta el diálogo sin
+ * pasar por `onClose`: los cupos editados y sin guardar se descartan, igual que con «Cancelar».
+ *
+ * Con `startAtPast` abre en las salidas pasadas: desplegadas, con su botón arriba de la lista y con el foco en él
+ * (quien pidió «Ver todas las salidas» mirando las que ya salieron no tiene que buscarlas al final).
  */
-export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+export default function DatesModal({
+  plan,
+  onClose,
+  startAtPast = false,
+}: {
+  plan: Plan;
+  onClose: () => void;
+  /** Abre con las salidas pasadas desplegadas y a la vista; sin él quedan plegadas al final. */
+  startAtPast?: boolean;
+}) {
   const {
     date,
     setDate,
@@ -43,7 +58,8 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
   const { refunds, retrying, retryErrors, retry } = useCancelledDates(plan, onClose);
   const [cancelling, setCancelling] = useState<PlanDate | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [showPast, setShowPast] = useState(false);
+  const [showPast, setShowPast] = useState(startAtPast);
+  const pastToggle = useRef<HTMLButtonElement>(null);
   /** Las canceladas cuyo detalle se plegó (por defecto se ve abierto). */
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const afterRender = useAfterRender();
@@ -53,6 +69,12 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
 
   const now = new Date();
   const { upcoming, past } = dateSchedule(plan, now);
+
+  // Solo al abrir. El foco lo pone `Dialog` (el botón lleva `data-autofocus`) y aquí se sube el botón al borde de arriba:
+  // el foco solo lo dejaría asomando abajo, con las pasadas todavía fuera de la vista. jsdom no trae `scrollIntoView`.
+  useLayoutEffect(() => {
+    if (startAtPast) pastToggle.current?.scrollIntoView?.({ block: 'start' });
+  }, []);
 
   /** Primero se cierra la vista previa (el foco vuelve a la fila) y después «Fechas y cupos» (vuelve a quien lo abrió). */
   function cancelled() {
@@ -203,8 +225,10 @@ export default function DatesModal({ plan, onClose }: { plan: Plan; onClose: () 
                   <>
                     <div className="flex flex-wrap items-center gap-x-3 pt-3">
                       <button
+                        ref={pastToggle}
                         type="button"
                         className="btn btn-text pl-1"
+                        data-autofocus={startAtPast ? '' : undefined}
                         aria-expanded={showPast}
                         aria-controls={pastId}
                         onClick={() => setShowPast((show) => !show)}

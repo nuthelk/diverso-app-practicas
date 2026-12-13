@@ -16,7 +16,7 @@ import {
   statusCounts,
   type InsightsPeriod,
 } from '../model/buyers';
-import { pastOccupancy, upcomingDepartures } from '../model/departures';
+import { pastDepartures, pastOccupancy, upcomingDepartures } from '../model/departures';
 import BookingStatusPanel from '../components/BookingStatusPanel';
 import BuyersTable from '../components/BuyersTable';
 import DeparturesPanel from '../components/DeparturesPanel';
@@ -38,15 +38,16 @@ function Unavailable({ children }: { children: ReactNode }) {
 }
 
 /**
- * La página de un plan (`#/planes/:id`): sus cifras del período, los gráficos, la tabla de compradores y las próximas
- * salidas con quiénes van. De cada comprador se ve el nombre corto; los datos completos de las reservas pagadas se piden
- * uno a uno con «Ver datos».
+ * La página de un plan (`#/planes/:id`): sus cifras del período, los gráficos, la tabla de compradores y las salidas
+ * (las próximas con quiénes van y las que ya salieron con quiénes fueron). De cada comprador se ve el nombre corto; los
+ * datos completos de las reservas pagadas se piden uno a uno con «Ver datos».
  */
 export default function PlanInsightsPage({ planId }: { planId: string }) {
   const { loading, error, data, reload, retry } = usePlanInsights(planId);
   const details = useBuyerDetails();
   const [period, setPeriod] = useState<InsightsPeriod>(DEFAULT_PERIOD);
-  const [datesOpen, setDatesOpen] = useState(false);
+  /** «Fechas y cupos» abierto (null si está cerrado) y si abre en las salidas pasadas. */
+  const [dates, setDates] = useState<{ startAtPast: boolean } | null>(null);
   const summaryId = useId();
 
   if (loading) return <PageSkeleton rows={4} className="h-40" />;
@@ -88,7 +89,7 @@ export default function PlanInsightsPage({ planId }: { planId: string }) {
   return (
     <>
       <Page>
-        <PlanInsightsHeader plan={plan} onDates={() => setDatesOpen(true)} />
+        <PlanInsightsHeader plan={plan} onDates={() => setDates({ startAtPast: false })} />
 
         <PeriodToolbar headingId={summaryId} period={period} range={range} onChange={setPeriod} />
         <div aria-labelledby={summaryId} role="group">
@@ -108,17 +109,24 @@ export default function PlanInsightsPage({ planId }: { planId: string }) {
             <BuyersTable key={period} planTitle={plan.titulo} buyers={inPeriod} hasBuyers={buyers.length > 0} details={details} />
           </div>
           <div className="grid min-w-0 gap-4 lg:col-span-4">
-            <DeparturesPanel plan={plan} departures={upcomingDepartures(plan, buyers, now)} details={details} onSeeAll={() => setDatesOpen(true)} />
+            <DeparturesPanel
+              plan={plan}
+              upcoming={upcomingDepartures(plan, buyers, now)}
+              past={pastDepartures(plan, buyers, now)}
+              details={details}
+              onSeeAll={(showingPast) => setDates({ startAtPast: showingPast })}
+            />
             <LatestReviewPanel review={review} />
           </div>
         </div>
       </Page>
 
-      {datesOpen && (
+      {dates && (
         <DatesModal
           plan={plan}
+          startAtPast={dates.startAtPast}
           onClose={() => {
-            setDatesOpen(false);
+            setDates(null);
             reload();
           }}
         />

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { createHashRouter, RouterProvider } from 'react-router';
 import { affectedTraveler, cancellationPreview, cancellationResult, planDate, plan, text } from '@tests/fixtures';
 
 vi.mock('@/features/plans/api/plans.api', () => ({
@@ -63,9 +64,9 @@ afterEach(() => {
   toast.set({ message: '' });
 });
 
-function openDialog(p: Plan = aPlan()) {
+function openDialog(p: Plan = aPlan(), { startAtPast }: { startAtPast?: boolean } = {}) {
   const onClose = vi.fn();
-  render(<DatesModal plan={p} onClose={onClose} />);
+  render(<DatesModal plan={p} onClose={onClose} startAtPast={startAtPast} />);
   return { onClose, dialog: screen.getByRole('dialog', { name: 'Fechas y cupos' }) };
 }
 
@@ -188,6 +189,126 @@ describe('FechasModal · lista por meses', () => {
     expect(text(dialog)).toContain('No hay salidas próximas — agrega la siguiente.');
     expect(text(dialog)).toContain('Sin salidas próximas');
     expect(within(dialog).getByRole('button', { name: 'Mostrar salidas pasadas' })).toBeTruthy();
+  });
+});
+
+describe('FechasModal · enlace a la página de la salida', () => {
+  const departureLink = (dialog: HTMLElement, iso: string) => within(row(dialog, iso)).getByRole('link');
+
+  it('el título de cada fecha próxima es un enlace a la página de su salida, con la fecha en el nombre', () => {
+    const { dialog } = openDialog();
+    const link = within(row(dialog, '2099-01-10')).getByRole('link', { name: 'Ver la salida del sáb, 10 de ene' });
+    expect(link.getAttribute('href')).toBe('#/salidas/f-1');
+    expect(text(link)).toBe('sáb, 10 de ene');
+    expect(departureLink(dialog, '2099-01-17').getAttribute('href')).toBe('#/salidas/f-2');
+    expect(departureLink(dialog, '2099-02-03').getAttribute('href')).toBe('#/salidas/f-3');
+  });
+
+  it('la ficha del día lleva al mismo lugar sin sumar otra parada de teclado ni otro enlace para el lector de pantalla', () => {
+    const { dialog } = openDialog();
+    const tile = row(dialog, '2099-01-10').querySelector<HTMLAnchorElement>('a[aria-hidden="true"]')!;
+    expect(text(tile)).toBe('sáb10');
+    expect(tile.getAttribute('href')).toBe('#/salidas/f-1');
+    expect(tile.tabIndex).toBe(-1);
+    expect(within(row(dialog, '2099-01-10')).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('una salida pasada también enlaza a su página y sigue siendo de solo lectura', async () => {
+    const { dialog } = openDialog();
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Mostrar salidas pasadas' }));
+    const past = row(dialog, '2020-01-05');
+    const link = within(past).getByRole('link', { name: 'Ver la salida del dom, 5 de ene' });
+    expect(link.getAttribute('href')).toBe('#/salidas/f-0');
+    expect(within(past).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('una cancelada enlaza a su página y lo dice en el nombre del enlace', async () => {
+    previewMock.mockResolvedValue(cancellationPreview({ planDateId: 'f-c', date: '2099-02-01', cancelled: true, travelers: [] }));
+    const cancelledDate = planDate({ id: 'f-c', fecha: '2099-02-01', cancelada_at: '2026-11-30T15:00:00+00:00', motivo_cancelacion: 'Río crecido' });
+    const { dialog } = openDialog({ ...plan('Guatapé', [cancelledDate]), id: 'p-1' });
+    const link = within(row(dialog, '2099-02-01')).getByRole('link', { name: 'Ver la salida cancelada del dom, 1 de feb' });
+    expect(link.getAttribute('href')).toBe('#/salidas/f-c');
+    expect(text(link)).toBe('Salida cancelada');
+    await flushRender();
+  });
+
+  it('seguir el enlace cambia de página y cierra el diálogo: sin fondo, sin bloqueo del desplazamiento y sin guardar los cupos a medio editar', async () => {
+    window.location.hash = '#/planes/p-1';
+    const onClose = vi.fn();
+    const router = createHashRouter([
+      { path: 'planes/:id', element: <DatesModal plan={aPlan()} onClose={onClose} /> },
+      { path: 'salidas/:id', element: <h1>Página de la salida</h1> },
+    ]);
+    try {
+      render(<RouterProvider router={router} />);
+      const dialog = await screen.findByRole('dialog', { name: 'Fechas y cupos' });
+      expect(document.documentElement.style.overflow).toBe('hidden');
+      const spots = within(row(dialog, '2099-01-17')).getByLabelText<HTMLInputElement>('Cupo total');
+      await fireEvent.input(spots, { target: { value: '20' } }); // un cupo editado y sin guardar
+
+      fireEvent.click(departureLink(dialog, '2099-01-10'));
+      expect(await screen.findByRole('heading', { name: 'Página de la salida' })).toBeTruthy();
+      expect(window.location.hash).toBe('#/salidas/f-1');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.querySelector('[data-dialog-backdrop]')).toBeNull();
+      expect(document.documentElement.style.overflow).toBe('');
+      // El borrador de cupos se descarta como con «Cancelar»: ni se guarda ni se pide recargar.
+      expect(spotsMock).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      // El diálogo ya no atiende el teclado en la página nueva.
+      await fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      router.dispose();
+      window.location.hash = '';
+    }
+  });
+});
+
+describe('FechasModal · abrir en las salidas pasadas', () => {
+  // jsdom no trae `scrollIntoView`: se pone uno de prueba solo donde se mira el desplazamiento.
+  const scrollIntoView = vi.fn();
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  it('con `startAtPast` abre con las salidas pasadas desplegadas y el foco en su botón', () => {
+    const { dialog } = openDialog(aPlan(), { startAtPast: true });
+    const toggle = within(dialog).getByRole('button', { name: 'Ocultar salidas pasadas' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(text(row(dialog, '2020-01-05').querySelector('.pill'))).toBe('Pasada');
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('lleva ese botón al borde de arriba de la lista para que las pasadas queden a la vista', () => {
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { dialog } = openDialog(aPlan(), { startAtPast: true });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+    expect(scrollIntoView.mock.contexts[0]).toBe(within(dialog).getByRole('button', { name: 'Ocultar salidas pasadas' }));
+  });
+
+  it('el botón sigue plegando y desplegando las pasadas', async () => {
+    const { dialog } = openDialog(aPlan(), { startAtPast: true });
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Ocultar salidas pasadas' }));
+    expect(row(dialog, '2020-01-05')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Mostrar salidas pasadas' }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('sin `startAtPast` abre como siempre: pasadas plegadas, foco en la fecha de salida y sin mover la lista', () => {
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { dialog } = openDialog();
+    expect(within(dialog).getByRole('button', { name: 'Mostrar salidas pasadas' }).getAttribute('aria-expanded')).toBe('false');
+    expect(row(dialog, '2020-01-05')).toBeNull();
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Fecha de salida'));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('con `startAtPast` en un plan sin salidas pasadas el foco va al primer campo', () => {
+    const p = aPlan();
+    const { dialog } = openDialog({ ...p, plan_dates: p.plan_dates.filter((d) => d.id !== 'f-0') }, { startAtPast: true });
+    expect(within(dialog).queryByRole('button', { name: /salidas pasadas$/ })).toBeNull();
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Fecha de salida'));
   });
 });
 
