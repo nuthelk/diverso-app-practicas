@@ -54,7 +54,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   // `datos_comprador` (0028) y `viajeros_reserva` (0030): el mismo error para otra agencia, reserva inexistente, sin pagar o cancelada.
   DATOS_NO_DISPONIBLES:
     'Los datos de este viajero no están disponibles: solo se comparten los de reservas pagadas de tus salidas.',
-  // `registrar_asistencia` (0031): el check-in de una reserva en la página de la salida.
+  // `registrar_asistencia` (0031) y `registrar_asistencia_persona` (0033): el check-in en la página de la salida.
   CHECKIN_NO_PERMITIDO: 'Solo se puede registrar la llegada de reservas pagadas (confirmadas o completadas).',
   LLEGADAS_INVALIDAS: 'Las llegadas deben ser entre 0 y las personas de la reserva.',
   CHECKIN_FUERA_DE_FECHA: 'El check-in solo se puede registrar desde el día de la salida hasta 2 días después.',

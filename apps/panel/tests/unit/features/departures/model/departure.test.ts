@@ -3,19 +3,23 @@ import {
   ageAtDeparture,
   ageText,
   arrivalCounts,
-  arrivalSummary,
+  canMarkAll,
   checkinNotice,
   checkinWindow,
   clockText,
   collectedOn,
+  departureManifest,
   departureStateText,
   departureTotals,
   generatedText,
   missingCompanions,
   occupancyText,
+  seatKey,
+  seatName,
   shortName,
   totalsText,
   visibleBookings,
+  withAttendance,
 } from '@/features/departures/model/departure';
 import { departureBooking, expiredDataDepartureBooking, pendingDepartureBooking, planBuyer, planDate, traveler } from '@tests/fixtures';
 
@@ -96,14 +100,10 @@ describe('ocupación', () => {
 });
 
 describe('acompañantes que faltan', () => {
-  it('en una reserva pagada son las personas menos quien compra y los acompañantes registrados', () => {
+  it('en una reserva pagada son los cupos sin acompañante registrado', () => {
     expect(missingCompanions(departureBooking({ bookingId: 'b', pax: 4, companions: [traveler()] }))).toBe(2);
     expect(missingCompanions(departureBooking({ bookingId: 'b', pax: 2 }))).toBe(0);
     expect(missingCompanions(departureBooking({ bookingId: 'b', pax: 1, companions: [] }))).toBe(0);
-  });
-
-  it('nunca es negativo', () => {
-    expect(missingCompanions(departureBooking({ bookingId: 'b', pax: 1, companions: [traveler(), traveler()] }))).toBe(0);
   });
 
   it('una reserva sin pagar no los reclama: todavía no hay datos', () => {
@@ -117,9 +117,9 @@ describe('acompañantes que faltan', () => {
 
 describe('totales', () => {
   const bookings = [
-    departureBooking({ bookingId: 'b1', pax: 2, arrived: 1 }),
-    departureBooking({ bookingId: 'b2', pax: 3, arrived: null, companions: [] }),
-    departureBooking({ bookingId: 'b3', pax: 1, status: 'completada', arrived: 1, companions: [] }),
+    departureBooking({ bookingId: 'b1', pax: 2, attendance: [true, false] }),
+    departureBooking({ bookingId: 'b2', pax: 3, companions: [] }),
+    departureBooking({ bookingId: 'b3', pax: 1, status: 'completada', attendance: [true], companions: [] }),
     pendingDepartureBooking({ bookingId: 'b4', pax: 2, arrived: 2 }),
   ];
 
@@ -152,17 +152,94 @@ describe('totales', () => {
   });
 });
 
-describe('resumen de llegadas de una reserva', () => {
-  it('sin registrar o sin presentarse no hay resumen: lo dicen los botones', () => {
-    expect(arrivalSummary(departureBooking({ bookingId: 'b', arrived: null }))).toBeNull();
-    expect(arrivalSummary(departureBooking({ bookingId: 'b', arrived: 0 }))).toBeNull();
+describe('la llegada de cada persona', () => {
+  const sebastian = traveler({ fullName: 'Sebastián Vélez Ríos' });
+  const booking = departureBooking({ bookingId: 'b', pax: 3, companions: [sebastian] });
+  const at = '2026-10-25T17:00:00Z';
+
+  it('cada cupo trae su orden, quién es y su llegada; el que no tiene acompañante registrado no trae a nadie', () => {
+    expect(booking.seats.map((seat) => [seat.order, seat.traveler?.fullName ?? null, seat.attendance])).toEqual([
+      [0, 'Laura Vélez Restrepo', null],
+      [1, 'Sebastián Vélez Ríos', null],
+      [2, null, null],
+    ]);
   });
 
-  it('dice cuántas personas faltan o que llegaron todas', () => {
-    expect(arrivalSummary(departureBooking({ bookingId: 'b', pax: 3, arrived: 1 }))).toBe('Faltan 2');
-    expect(arrivalSummary(departureBooking({ bookingId: 'b', pax: 3, arrived: 2 }))).toBe('Falta 1');
-    expect(arrivalSummary(departureBooking({ bookingId: 'b', pax: 3, arrived: 3 }))).toBe('Llegaron todos');
-    expect(arrivalSummary(departureBooking({ bookingId: 'b', pax: 1, arrived: 1 }))).toBe('Llegó');
+  it('marcar a una persona cambia solo su cupo y el total de la reserva cuenta a quienes llegaron', () => {
+    const marked = withAttendance(booking, 1, { attendance: true, attendanceAt: at });
+    expect(marked.seats.map((seat) => seat.attendance)).toEqual([null, true, null]);
+    expect(marked.seats[1].attendanceAt).toBe(at);
+    expect(marked.arrived).toBe(1);
+    expect(booking.seats[1].attendance).toBeNull(); // no cambia la reserva que recibió
+  });
+
+  it('«no se presentó» queda registrado pero no suma: con solo ausentes el total es 0, no «sin registrar»', () => {
+    const absent = withAttendance(booking, 0, { attendance: false, attendanceAt: at });
+    expect(absent.arrived).toBe(0);
+    expect(withAttendance(absent, 2, { attendance: true, attendanceAt: at }).arrived).toBe(1);
+  });
+
+  it('al borrar el último registro la reserva vuelve a «sin registrar» (null)', () => {
+    const marked = withAttendance(booking, 2, { attendance: true, attendanceAt: at });
+    const cleared = withAttendance(marked, 2, { attendance: null, attendanceAt: null });
+    expect(cleared.arrived).toBeNull();
+    expect(cleared.seats[2]).toMatchObject({ attendance: null, attendanceAt: null });
+  });
+
+  it('un cupo que no es de la reserva no cambia nada', () => {
+    expect(withAttendance(booking, 7, { attendance: true, attendanceAt: at })).toEqual(booking);
+  });
+
+  it('nombra a cada persona: su nombre o, sin datos, «Acompañante N de <quien compra>»', () => {
+    expect(seatName(booking, booking.seats[0])).toBe('Laura Vélez Restrepo');
+    expect(seatName(booking, booking.seats[1])).toBe('Sebastián Vélez Ríos');
+    expect(seatName(booking, booking.seats[2])).toBe('Acompañante 2 de Laura Vélez Restrepo');
+  });
+
+  it('la clave de un cupo distingue la reserva y la persona', () => {
+    expect(seatKey('b-1', 0)).not.toBe(seatKey('b-1', 1));
+    expect(seatKey('b-1', 1)).not.toBe(seatKey('b-2', 1));
+  });
+});
+
+describe('«Marcar todos»', () => {
+  it('se ofrece en una reserva de varias personas mientras alguien esté sin registrar', () => {
+    expect(canMarkAll(departureBooking({ bookingId: 'b', pax: 3 }))).toBe(true);
+    expect(canMarkAll(departureBooking({ bookingId: 'b', pax: 3, attendance: [true] }))).toBe(true);
+  });
+
+  it('no en una reserva de una persona, ni cuando ya están todos registrados', () => {
+    expect(canMarkAll(departureBooking({ bookingId: 'b', pax: 1, companions: [] }))).toBe(false);
+    expect(canMarkAll(departureBooking({ bookingId: 'b', pax: 2, attendance: [true, true] }))).toBe(false);
+  });
+
+  it('tampoco si alguien quedó como «no se presentó»: marcaría como llegada a quien no vino', () => {
+    expect(canMarkAll(departureBooking({ bookingId: 'b', pax: 3, attendance: [true, false] }))).toBe(false);
+  });
+
+  it('una reserva sin datos no tiene a quién marcar', () => {
+    expect(canMarkAll(pendingDepartureBooking({ bookingId: 'b', pax: 3 }))).toBe(false);
+  });
+});
+
+describe('planilla: un renglón por persona', () => {
+  it('cada reserva pagada trae a quien compra, sus acompañantes y un hueco por cada cupo sin datos, numerados de corrido', () => {
+    const sebastian = traveler({ fullName: 'Sebastián Vélez Ríos' });
+    const manifest = departureManifest([
+      departureBooking({ bookingId: 'b1', pax: 3, companions: [sebastian] }),
+      pendingDepartureBooking({ bookingId: 'b2' }),
+      expiredDataDepartureBooking({ bookingId: 'b3', pax: 2 }),
+    ]);
+    expect(manifest.paid.map(({ rows }) => rows.map((row) => [row.number, row.traveler?.fullName ?? null, row.companion]))).toEqual([
+      [
+        [1, 'Laura Vélez Restrepo', 0],
+        [2, 'Sebastián Vélez Ríos', 1],
+        [3, null, 2],
+      ],
+      [[4, 'Valentina R.', 0]], // pagada sin datos: solo quien compra, con su nombre corto
+    ]);
+    expect(manifest.pending.map((b) => b.bookingId)).toEqual(['b2']);
+    expect(manifest.blankRows).toBe(1);
   });
 });
 
@@ -212,10 +289,10 @@ describe('lo recaudado por una salida', () => {
 });
 
 describe('llegadas para el filtro «Todos / Llegaron / Faltan»', () => {
-  const laura = departureBooking({ bookingId: 'b-laura', pax: 2, arrived: 1 });
-  const camilo = departureBooking({ bookingId: 'b-camilo', pax: 3, arrived: null });
-  const mateo = departureBooking({ bookingId: 'b-mateo', pax: 1, arrived: 0 });
-  const ana = departureBooking({ bookingId: 'b-ana', pax: 2, arrived: 2 });
+  const laura = departureBooking({ bookingId: 'b-laura', pax: 2, attendance: [true] });
+  const camilo = departureBooking({ bookingId: 'b-camilo', pax: 3 });
+  const mateo = departureBooking({ bookingId: 'b-mateo', pax: 1, attendance: [false] });
+  const ana = departureBooking({ bookingId: 'b-ana', pax: 2, attendance: [true, true] });
   const valentina = pendingDepartureBooking({ bookingId: 'b-valentina', pax: 2 });
   const all = [laura, camilo, mateo, ana, valentina];
 
@@ -274,6 +351,12 @@ describe('buscar un viajero', () => {
   it('la búsqueda y el filtro se combinan', () => {
     expect(visibleBookings([{ ...laura, arrived: 2 }, camilo], 'arrived', 'camilo')).toEqual([]);
     expect(visibleBookings([{ ...laura, arrived: 2 }, camilo], 'arrived', 'laura').map((b) => b.bookingId)).toEqual(['b-laura']);
+  });
+
+  it('un cupo sin datos no rompe la búsqueda ni coincide con nada', () => {
+    const old = departureBooking({ bookingId: 'b-vieja', code: 'DIV-OLD9', pax: 3, companions: [] });
+    expect(visibleBookings([old], 'all', 'null')).toEqual([]);
+    expect(visibleBookings([old], 'all', 'old9')).toEqual([old]);
   });
 });
 

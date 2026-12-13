@@ -1,8 +1,8 @@
-/** El CSV de la lista de viajeros (para Excel o la aseguradora): una fila por viajero, `;` como separador y BOM de UTF-8. */
+/** El CSV de la lista de viajeros (para Excel o la aseguradora): una fila por viajero con su llegada, `;` como separador y BOM de UTF-8. */
 
 import { documentText } from '@/features/plan-insights/model/buyer-details';
-import type { BookingStatus, Traveler } from '@/features/plan-insights/model/buyers';
-import { ageAtDeparture, type DepartureBooking } from './departure';
+import type { BookingStatus } from '@/features/plan-insights/model/buyers';
+import { ageAtDeparture, type Attendance, type DepartureBooking, type DepartureSeat } from './departure';
 
 const BOM = '\uFEFF';
 
@@ -19,7 +19,7 @@ const HEADERS = [
   'Celular de emergencia',
   'Correo',
   'Personas de la reserva',
-  'Llegaron',
+  'Llegó',
 ];
 
 const STATUS_TEXT: Record<BookingStatus, string> = {
@@ -40,7 +40,26 @@ function field(raw: string): string {
   return /[";,\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
-function travelerRow(booking: DepartureBooking, traveler: Traveler, role: string, tripDate: string): string[] {
+/** «Llegó» de una persona: vacío sin registrar, «Sí» si llegó y «No» si no se presentó. */
+const attendanceText = (attendance: Attendance) => (attendance === null ? '' : attendance ? 'Sí' : 'No');
+
+/** La fila de una reserva con lo que se sabe de ella y el resto en blanco: el código, el estado, el rol, el nombre y las personas. */
+function bareRow(booking: DepartureBooking, role: string, name: string): string[] {
+  const row = HEADERS.map(() => '');
+  row[0] = booking.code;
+  row[1] = STATUS_TEXT[booking.status];
+  row[2] = role;
+  row[3] = name;
+  row[11] = String(booking.pax);
+  return row;
+}
+
+/** La fila de un cupo: la persona con sus datos y su llegada, o «Sin datos» (con su llegada) si el acompañante no está registrado. */
+function seatRow(booking: DepartureBooking, seat: DepartureSeat, tripDate: string): string[] {
+  const role = seat.order === 0 ? 'Comprador' : 'Acompañante';
+  const arrived = attendanceText(seat.attendance);
+  const { traveler } = seat;
+  if (!traveler) return [...bareRow(booking, role, 'Sin datos').slice(0, -1), arrived];
   const age = ageAtDeparture(traveler.birthDate, tripDate);
   return [
     booking.code,
@@ -55,30 +74,18 @@ function travelerRow(booking: DepartureBooking, traveler: Traveler, role: string
     traveler.emergencyPhone ?? '',
     traveler.email ?? '',
     String(booking.pax),
-    booking.arrived === null ? '' : String(booking.arrived),
+    arrived,
   ];
 }
 
-/** Una reserva sin pagar va con una sola fila y solo el nombre corto: sus datos no se comparten hasta que pague. */
-function pendingRow(booking: DepartureBooking): string[] {
-  const row = HEADERS.map(() => '');
-  row[0] = booking.code;
-  row[1] = STATUS_TEXT[booking.status];
-  row[2] = 'Comprador';
-  row[3] = booking.buyer.fullName;
-  row[11] = String(booking.pax);
-  return row;
-}
-
-/** La lista como texto CSV: BOM, cabecera en español y, por reserva, quien compra y luego sus acompañantes; líneas con CRLF. */
+/**
+ * La lista como texto CSV: BOM, cabecera en español y, por reserva, una fila por cupo (quien compra y luego sus
+ * acompañantes); líneas con CRLF. Una reserva sin datos (sin pagar, o pagada hace más de 30 días) va con una sola fila y
+ * solo el nombre corto: sus datos no se comparten y no hay llegada por persona.
+ */
 export function travelersCsv(bookings: DepartureBooking[], tripDate: string): string {
   const rows = bookings.flatMap((booking) =>
-    booking.dataAvailable
-      ? [
-          travelerRow(booking, booking.buyer, 'Comprador', tripDate),
-          ...booking.companions.map((companion) => travelerRow(booking, companion, 'Acompañante', tripDate)),
-        ]
-      : [pendingRow(booking)],
+    booking.dataAvailable ? booking.seats.map((seat) => seatRow(booking, seat, tripDate)) : [bareRow(booking, 'Comprador', booking.buyer.fullName)],
   );
   return BOM + [HEADERS, ...rows].map((row) => row.map(field).join(';')).join('\r\n') + '\r\n';
 }

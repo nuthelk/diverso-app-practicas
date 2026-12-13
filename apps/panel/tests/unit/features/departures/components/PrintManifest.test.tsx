@@ -140,7 +140,7 @@ describe('Planilla imprimible · tabla de viajeros', () => {
   });
 
   it('la casilla sale vacía aunque el check-in ya haya registrado la llegada: se marca a mano', () => {
-    mount(departureSheet({ bookings: [{ ...laura, arrived: 2, checkinAt: '2026-10-25T14:00:00Z' }] }));
+    mount(departureSheet({ bookings: [departureBooking({ bookingId: 'b-laura', code: 'DIV-C13A27', pax: 2, companions: [sebastian], attendance: [true, true] })] }));
     for (const row of bodyRows()) expect(text(within(row).getAllByRole('cell').at(-2)!)).toBe('');
   });
 
